@@ -36,7 +36,8 @@ export type AuditTarget =
         | "payment"
         | "refund"
         | "payout"
-        | "ledger_transaction";
+        | "ledger_transaction"
+        | "ledger_account";
       id: string;
     };
 

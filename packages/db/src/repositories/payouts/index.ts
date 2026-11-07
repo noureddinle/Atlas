@@ -1,5 +1,11 @@
 export { cancelPayoutRequest } from "./cancellations.js";
-export { PayoutError, PayoutIdempotencyConflictError } from "./errors.js";
+export { confirmPayoutFailed, confirmPayoutPaid } from "./confirmations.js";
+export {
+  PayoutError,
+  PayoutIdempotencyConflictError,
+  PayoutOutcomeConflictError,
+} from "./errors.js";
+export { claimPayoutForProcessing, recordPayoutSubmission } from "./processing.js";
 export {
   findPayoutById,
   findPayoutByIdempotencyKey,
@@ -9,11 +15,18 @@ export {
 export { requestPayout } from "./requests.js";
 export type {
   CancelPayoutInput,
+  ConfirmPayoutFailedInput,
+  ConfirmPayoutPaidInput,
   ListMerchantPayoutsInput,
+  PartnerPayoutResultInput,
   Payout,
   PayoutCommandResult,
+  PayoutFailureCode,
   PayoutPage,
+  PayoutProcessingInput,
+  PayoutProcessingResult,
   PayoutScope,
   PayoutTarget,
+  RecordPayoutSubmissionInput,
   RequestPayoutInput,
 } from "./types.js";

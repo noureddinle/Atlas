@@ -9,6 +9,8 @@ import * as bankAccountVerification from "./0007_bank_account_verification.js";
 import * as ledgerPostingGuards from "./0008_ledger_posting_guards.js";
 
 import * as payoutReservations from "./0009_payout_reservations.js";
+import * as partnerSafeguarding from "./0010_partner_safeguarding.js";
+import * as payoutCompletion from "./0011_payout_completion.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -22,6 +24,8 @@ export const migrationProvider: MigrationProvider = {
       "0007_bank_account_verification": bankAccountVerification,
       "0008_ledger_posting_guards": ledgerPostingGuards,
       "0009_payout_reservations": payoutReservations,
+      "0010_partner_safeguarding": partnerSafeguarding,
+      "0011_payout_completion": payoutCompletion,
     };
   },
 };

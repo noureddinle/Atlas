@@ -18,6 +18,7 @@ export const payoutColumns = [
   "partner_ref",
   "failure_reason",
   "requested_at",
+  "processing_started_at",
   "paid_at",
   "updated_at",
 ] as const satisfies readonly (keyof Database["payouts"])[];

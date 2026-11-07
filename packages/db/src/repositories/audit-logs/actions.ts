@@ -1,4 +1,9 @@
 export const auditActions = [
+  "payout.processing",
+  "payout.submitted",
+  "payout.paid",
+  "payout.failed",
+  "ledger_account.provisioned",
   "payout.requested",
   "payout.canceled",
   "ledger.posted",

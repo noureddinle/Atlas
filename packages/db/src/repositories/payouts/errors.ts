@@ -1,4 +1,6 @@
 const messages = {
+  not_processable: "Payout must be an eligible unsent request or an already claimed transfer",
+  safeguard_not_ready: "Partner safeguarding account is missing or cannot cover the principal",
   merchant_not_found: "Payout merchant does not exist",
   payout_not_found: "Payout does not exist in this context",
   wallet_not_eligible: "Wallet cannot request a payout",
@@ -23,5 +25,12 @@ export class PayoutIdempotencyConflictError extends Error {
   constructor() {
     super("Payout idempotency key was already used for a different request");
     this.name = "PayoutIdempotencyConflictError";
+  }
+}
+
+export class PayoutOutcomeConflictError extends Error {
+  constructor() {
+    super("Partner result conflicts with payout intent or its recorded outcome");
+    this.name = "PayoutOutcomeConflictError";
   }
 }

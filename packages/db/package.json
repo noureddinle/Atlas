@@ -93,6 +93,10 @@
     "./repositories/payouts": {
       "types": "./dist/repositories/payouts/index.d.ts",
       "import": "./dist/repositories/payouts/index.js"
+    },
+    "./repositories/safeguarding-accounts": {
+      "types": "./dist/repositories/safeguarding-accounts/index.d.ts",
+      "import": "./dist/repositories/safeguarding-accounts/index.js"
     }
   },
   "files": [

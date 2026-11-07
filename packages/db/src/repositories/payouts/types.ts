@@ -45,3 +45,40 @@ export interface PayoutPage {
   items: Payout[];
   next_cursor: string | null;
 }
+
+export interface PayoutProcessingInput extends PayoutTarget {
+  actor: AuditActor;
+  request_id?: string;
+}
+
+export interface PayoutProcessingResult {
+  payout: Payout;
+  claimed: boolean;
+  provider_idempotency_key: string;
+}
+
+export interface RecordPayoutSubmissionInput extends PayoutProcessingInput {
+  acquirer_id: number;
+  partner_ref: string;
+}
+
+export interface PartnerPayoutResultInput extends RecordPayoutSubmissionInput {
+  amount_minor: bigint;
+  currency: string;
+}
+
+export interface ConfirmPayoutPaidInput extends PartnerPayoutResultInput {
+  paid_at: Date;
+}
+
+export type PayoutFailureCode =
+  | "rejected"
+  | "invalid_destination"
+  | "account_closed"
+  | "compliance_rejected"
+  | "insufficient_partner_funds"
+  | "transfer_failed";
+
+export interface ConfirmPayoutFailedInput extends PartnerPayoutResultInput {
+  failure_code: PayoutFailureCode;
+}

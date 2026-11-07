@@ -25,7 +25,6 @@ export function listWalletLedgerAccounts(
     .execute();
 }
 
-// Internal platform lookup, not a merchant/assistant browsing endpoint.
 export function findPlatformLedgerAccount(
   db: Kysely<Database>,
   scope: PlatformLedgerAccountScope,

@@ -1,4 +1,6 @@
 const messages = {
+  legacy_safeguard_account: "New postings cannot use a historical pooled safeguarding account",
+  partner_context_mismatch: "Safeguarding partner does not match the journal context",
   merchant_not_found: "Ledger merchant does not exist",
   account_not_found: "A ledger account does not exist",
   account_context_mismatch: "Ledger account ownership, mode or currency does not match",

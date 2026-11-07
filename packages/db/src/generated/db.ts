@@ -238,6 +238,7 @@ export interface IdempotencyKeys {
 }
 
 export interface LedgerAccounts {
+  acquirer_id: number | null;
   allow_negative: Generated<boolean>;
   code: string;
   created_at: Generated<Timestamp>;
@@ -413,6 +414,7 @@ export interface Payouts {
   mode: EnvMode;
   paid_at: Timestamp | null;
   partner_ref: string | null;
+  processing_started_at: Timestamp | null;
   request_hash: string | null;
   requested_at: Generated<Timestamp>;
   reservation_transaction_id: string | null;

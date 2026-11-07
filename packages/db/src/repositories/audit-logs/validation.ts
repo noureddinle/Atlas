@@ -61,6 +61,7 @@ export function serializeAuditTarget(target: AuditTarget): string {
       "refund",
       "payout",
       "ledger_transaction",
+      "ledger_account",
     ].includes(target.kind)
   ) {
     throw new RangeError("Unknown audit target");

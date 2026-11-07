@@ -4,6 +4,7 @@ import { ledgerAccountColumns } from "../ledger-accounts/columns.js";
 import type { LedgerAccount } from "../ledger-accounts/types.js";
 import { LedgerPostingError } from "./errors.js";
 import type { PreparedLedgerPosting } from "./fingerprint.js";
+import { assertLedgerPartnerContext } from "./partner-context.js";
 import type { LedgerEntryInput } from "./types.js";
 import { compareLedgerEntries, MAX_LEDGER_AMOUNT, MIN_LEDGER_BALANCE } from "./validation.js";
 
@@ -29,7 +30,7 @@ export async function lockLedgerPostingAccounts(
       ? []
       : await trx
           .selectFrom("wallets")
-          .select(["id", "merchant_id", "mode", "currency"])
+          .select(["id", "merchant_id", "mode", "currency", "held_by"])
           .where("id", "in", walletIds)
           .where("merchant_id", "=", posting.merchant_id)
           .where("mode", "=", posting.mode)
@@ -66,6 +67,8 @@ export async function lockLedgerPostingAccounts(
       }
     }
   }
+
+  await assertLedgerPartnerContext(trx, posting, accounts, wallets);
 
   const corrupt = await trx
     .selectFrom("ledger_accounts")
