@@ -25,12 +25,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
 }
 try {
   await boss.start();
-  for (const name of [
-    "process-acquirer-callback",
-    "deliver-webhook",
-    "check-kyc-document",
-    "publish-outbox",
-  ]) {
+  for (const name of ["process-acquirer-callback", "deliver-webhook", "publish-outbox"]) {
     if (stopping) break;
     await boss.createQueue(name);
     if (stopping) break;

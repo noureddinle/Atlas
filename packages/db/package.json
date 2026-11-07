@@ -29,6 +29,70 @@
     "./client": {
       "types": "./dist/client/index.d.ts",
       "import": "./dist/client/index.js"
+    },
+    "./repositories/users": {
+      "types": "./dist/repositories/users/index.d.ts",
+      "import": "./dist/repositories/users/index.js"
+    },
+    "./repositories/sessions": {
+      "types": "./dist/repositories/sessions/index.d.ts",
+      "import": "./dist/repositories/sessions/index.js"
+    },
+    "./repositories/tokens": {
+      "types": "./dist/repositories/tokens/index.d.ts",
+      "import": "./dist/repositories/tokens/index.js"
+    },
+    "./repositories/merchants": {
+      "types": "./dist/repositories/merchants/index.d.ts",
+      "import": "./dist/repositories/merchants/index.js"
+    },
+    "./repositories/memberships": {
+      "types": "./dist/repositories/memberships/index.d.ts",
+      "import": "./dist/repositories/memberships/index.js"
+    },
+    "./repositories/verifications": {
+      "types": "./dist/repositories/verifications/index.d.ts",
+      "import": "./dist/repositories/verifications/index.js"
+    },
+    "./repositories/api-keys": {
+      "types": "./dist/repositories/api-keys/index.d.ts",
+      "import": "./dist/repositories/api-keys/index.js"
+    },
+    "./repositories/audit-logs": {
+      "types": "./dist/repositories/audit-logs/index.d.ts",
+      "import": "./dist/repositories/audit-logs/index.js"
+    },
+    "./repositories/bank-accounts": {
+      "types": "./dist/repositories/bank-accounts/index.d.ts",
+      "import": "./dist/repositories/bank-accounts/index.js"
+    },
+    "./repositories/bank-verifications": {
+      "types": "./dist/repositories/bank-verifications/index.d.ts",
+      "import": "./dist/repositories/bank-verifications/index.js"
+    },
+    "./repositories/acquirers": {
+      "types": "./dist/repositories/acquirers/index.d.ts",
+      "import": "./dist/repositories/acquirers/index.js"
+    },
+    "./repositories/merchant-acquirer-accounts": {
+      "types": "./dist/repositories/merchant-acquirer-accounts/index.d.ts",
+      "import": "./dist/repositories/merchant-acquirer-accounts/index.js"
+    },
+    "./repositories/wallets": {
+      "types": "./dist/repositories/wallets/index.d.ts",
+      "import": "./dist/repositories/wallets/index.js"
+    },
+    "./repositories/ledger-accounts": {
+      "types": "./dist/repositories/ledger-accounts/index.d.ts",
+      "import": "./dist/repositories/ledger-accounts/index.js"
+    },
+    "./repositories/ledger": {
+      "types": "./dist/repositories/ledger/index.d.ts",
+      "import": "./dist/repositories/ledger/index.js"
+    },
+    "./repositories/payouts": {
+      "types": "./dist/repositories/payouts/index.d.ts",
+      "import": "./dist/repositories/payouts/index.js"
     }
   },
   "files": [

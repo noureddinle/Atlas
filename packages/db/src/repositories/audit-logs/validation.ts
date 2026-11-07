@@ -1,0 +1,145 @@
+import { isIP } from "node:net";
+import type { JsonObject } from "../../generated/db.js";
+import { assertApiKeyPermissions } from "../api-keys/validation.js";
+import { auditActions } from "./actions.js";
+import type { AuditAction, AuditActor, AuditMetadata, AuditTarget } from "./types.js";
+
+export function assertUuid(value: string): void {
+  if (typeof value !== "string" || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)) {
+    throw new RangeError("Audit identifiers must be UUIDs");
+  }
+}
+
+export function assertAuditAction(value: AuditAction): void {
+  if (!auditActions.some((action) => action === value)) {
+    throw new RangeError("Unknown audit action");
+  }
+}
+
+export function serializeAuditActor(actor: AuditActor): string {
+  if (actor.kind === "user" || actor.kind === "api_key") {
+    assertUuid(actor.id);
+    return `${actor.kind}:${actor.id}`;
+  }
+  if (actor.kind === "system" && ["api", "scheduler", "migration"].includes(actor.name)) {
+    return `system:${actor.name}`;
+  }
+  if (
+    actor.kind === "worker" &&
+    [
+      "process-acquirer-callback",
+      "deliver-webhook",
+      "publish-outbox",
+      "reconcile-partner",
+    ].includes(actor.name)
+  ) {
+    return `worker:${actor.name}`;
+  }
+  throw new RangeError("Unknown audit actor");
+}
+
+export function serializeAuditTarget(target: AuditTarget): string {
+  if (target.kind === "acquirer") {
+    if (!Number.isInteger(target.id) || target.id < 1 || target.id > 32767) {
+      throw new RangeError("Audit acquirer target must be a positive SMALLINT");
+    }
+    return `acquirer:${target.id}`;
+  }
+  if (
+    ![
+      "merchant_acquirer_account",
+      "bank_account",
+      "bank_verification",
+      "api_key",
+      "merchant",
+      "user",
+      "session",
+      "token",
+      "verification",
+      "wallet",
+      "payment",
+      "refund",
+      "payout",
+      "ledger_transaction",
+    ].includes(target.kind)
+  ) {
+    throw new RangeError("Unknown audit target");
+  }
+  assertUuid(target.id);
+  return `${target.kind}:${target.id}`;
+}
+
+export function assertAuditIp(value: string): void {
+  if (typeof value !== "string" || isIP(value) === 0) {
+    throw new RangeError("Audit IP must be a valid IP address");
+  }
+}
+
+// Only technical fields are persisted. Never spread request bodies, provider
+// payloads, credentials, labels or document data into an audit record.
+export function serializeAuditMetadata(metadata: AuditMetadata = {}): JsonObject {
+  if (typeof metadata !== "object" || metadata === null || Array.isArray(metadata)) {
+    throw new RangeError("Audit metadata must be a structured object");
+  }
+  const data: JsonObject = {};
+
+  for (const field of [
+    "request_id",
+    "related_user_id",
+    "previous_key_id",
+    "verification_id",
+    "reversal_of",
+  ] as const) {
+    const value = metadata[field];
+    if (value !== undefined) {
+      assertUuid(value);
+      data[field] = value;
+    }
+  }
+
+  if (metadata.mode !== undefined) {
+    if (metadata.mode !== "test" && metadata.mode !== "live") {
+      throw new RangeError("Unknown audit mode");
+    }
+    data.mode = metadata.mode;
+  }
+  if (metadata.permissions !== undefined) {
+    if (!Array.isArray(metadata.permissions)) throw new RangeError("Invalid audit permissions");
+    if (metadata.permissions.length > 0) assertApiKeyPermissions(metadata.permissions);
+    data.permissions = [...metadata.permissions];
+  }
+
+  for (const field of ["from_role", "to_role"] as const) {
+    const value = metadata[field];
+    if (value !== undefined) {
+      if (!["owner", "admin", "developer", "viewer"].includes(value)) {
+        throw new RangeError("Unknown audit membership role");
+      }
+      data[field] = value;
+    }
+  }
+  for (const field of ["from_merchant_status", "to_merchant_status"] as const) {
+    const value = metadata[field];
+    if (value !== undefined) {
+      if (
+        !["draft", "submitted", "under_review", "approved", "rejected", "suspended"].includes(value)
+      ) {
+        throw new RangeError("Unknown audit merchant status");
+      }
+      data[field] = value;
+    }
+  }
+  if (metadata.expires_at !== undefined) {
+    if (!(metadata.expires_at instanceof Date) || !Number.isFinite(metadata.expires_at.getTime())) {
+      throw new RangeError("Audit expiry must be a valid Date");
+    }
+    data.expires_at = metadata.expires_at.toISOString();
+  }
+  if (metadata.affected_count !== undefined) {
+    if (typeof metadata.affected_count !== "bigint" || metadata.affected_count < 0n) {
+      throw new RangeError("Audit affected count must be a non-negative bigint");
+    }
+    data.affected_count = metadata.affected_count.toString();
+  }
+  return data;
+}

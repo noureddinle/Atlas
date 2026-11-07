@@ -75,36 +75,6 @@ class Settings(BaseSettings):
         validation_alias="AI_MODEL_MAX_OUTPUT_TOKENS",
     )
 
-    max_file_mb: int = Field(
-        default=10,
-        ge=1,
-        le=25,
-        validation_alias="MAX_FILE_MB",
-    )
-    max_image_pixels: int = Field(
-        default=20_000_000,
-        ge=1,
-        le=50_000_000,
-        validation_alias="AI_MAX_IMAGE_PIXELS",
-    )
-    download_timeout_seconds: float = Field(
-        default=10.0,
-        gt=0,
-        le=60,
-        allow_inf_nan=False,
-        validation_alias="AI_DOWNLOAD_TIMEOUT_SECONDS",
-    )
-    max_concurrent_checks: int = Field(
-        default=1,
-        ge=1,
-        le=8,
-        validation_alias="AI_MAX_CONCURRENT_CHECKS",
-    )
-
-    @property
-    def max_file_bytes(self) -> int:
-        return self.max_file_mb * 1024 * 1024
-
     @field_validator("service_secret")
     @classmethod
     def validate_service_secret(cls, value: SecretStr) -> SecretStr:

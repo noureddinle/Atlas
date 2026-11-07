@@ -1,0 +1,59 @@
+import type { ApiKeyPermission, CreateApiKeyInput } from "./types.js";
+
+export const apiKeyPermissions = [
+  "payments:read",
+  "payments:write",
+  "payment_links:read",
+  "payment_links:write",
+  "checkout:read",
+  "checkout:write",
+  "refunds:read",
+  "refunds:write",
+  "wallets:read",
+  "payouts:read",
+  "payouts:write",
+  "webhooks:read",
+  "webhooks:write",
+] as const satisfies readonly ApiKeyPermission[];
+
+export function assertApiKeyHash(value: string): void {
+  if (typeof value !== "string" || !/^[a-f0-9]{64}$/.test(value)) {
+    throw new RangeError("API key hash must be a lowercase SHA-256 hex digest");
+  }
+}
+
+export function assertApiKeyPermission(value: ApiKeyPermission): void {
+  if (!apiKeyPermissions.some((permission) => permission === value)) {
+    throw new RangeError("Unknown API key permission");
+  }
+}
+
+export function assertApiKeyPermissions(values: readonly ApiKeyPermission[]): void {
+  if (!Array.isArray(values) || values.length === 0 || new Set(values).size !== values.length) {
+    throw new RangeError("API key permissions must be a nonempty list without duplicates");
+  }
+  for (const value of values) assertApiKeyPermission(value);
+}
+
+export function assertApiKeyLabel(value: string): void {
+  if (typeof value !== "string" || value.trim().length === 0) {
+    throw new RangeError("API key label must not be blank");
+  }
+}
+
+export function assertCreateApiKeyInput(input: CreateApiKeyInput): void {
+  assertApiKeyHash(input.key_hash);
+  assertApiKeyLabel(input.label);
+  assertApiKeyPermissions(input.permissions);
+  if (
+    !/^sk_(?:test|live)_[A-Za-z0-9]{8}$/.test(input.prefix) ||
+    !input.prefix.startsWith(`sk_${input.mode}_`)
+  ) {
+    throw new RangeError(
+      "API key display prefix must match its mode and contain eight suffix characters",
+    );
+  }
+  if (!Number.isSafeInteger(input.ttl_seconds) || input.ttl_seconds <= 0) {
+    throw new RangeError("API key duration must be a positive safe integer in seconds");
+  }
+}

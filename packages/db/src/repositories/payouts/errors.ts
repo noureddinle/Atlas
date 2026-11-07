@@ -1,0 +1,27 @@
+const messages = {
+  merchant_not_found: "Payout merchant does not exist",
+  payout_not_found: "Payout does not exist in this context",
+  wallet_not_eligible: "Wallet cannot request a payout",
+  partner_not_eligible: "Wallet partner account is not available",
+  verification_required: "Current partner verification does not support the wallet tier",
+  bank_not_eligible: "Payout bank account is not verified for this partner and mode",
+  limits_invalid: "Payout limits are missing or invalid",
+  single_transaction_limit: "Payout total exceeds the configured single-transaction limit",
+  account_configuration: "Payout ledger accounts are missing or inconsistent",
+  legacy_metadata_missing: "Historical payout has no managed reservation metadata",
+  not_cancelable: "Only an unsent requested payout can be canceled",
+} as const;
+
+export class PayoutError extends Error {
+  constructor(readonly code: keyof typeof messages) {
+    super(messages[code]);
+    this.name = "PayoutError";
+  }
+}
+
+export class PayoutIdempotencyConflictError extends Error {
+  constructor() {
+    super("Payout idempotency key was already used for a different request");
+    this.name = "PayoutIdempotencyConflictError";
+  }
+}

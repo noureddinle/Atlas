@@ -18,7 +18,7 @@ const child = spawn(
     "--out-file",
     "src/generated/db.ts",
     "--type-mapping",
-    '{"int8":"bigint"}',
+    '{"int8":"bigint","xid8":"string"}',
   ],
   { stdio: "inherit", env: process.env },
 );

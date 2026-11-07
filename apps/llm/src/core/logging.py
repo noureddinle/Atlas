@@ -14,7 +14,6 @@ class LogEvent(StrEnum):
     SERVICE_STOPPED = "service_stopped"
     REQUEST_COMPLETED = "request_completed"
     REQUEST_FAILED = "request_failed"
-    DOCUMENT_CHECK_COMPLETED = "document_check_completed"
     MODEL_REQUEST_FAILED = "model_request_failed"
     MODEL_RETRY = "model_retry"
 
@@ -25,10 +24,10 @@ _request_id: ContextVar[str | None] = ContextVar(
 )
 
 _TIMING_STAGES = (
-    "fetch",
-    "quality",
-    "extraction",
-    "validation",
+    "transcription",
+    "generation",
+    "tools",
+    "search",
     "total",
 )
 

@@ -1,0 +1,77 @@
+import type { Selectable } from "kysely";
+import type { Database } from "../../client/types.js";
+import type { ApiKeyPermission } from "../api-keys/types.js";
+import type { auditActions } from "./actions.js";
+
+export type AuditLog = Selectable<Database["audit_logs"]>;
+
+export type AuditAction = (typeof auditActions)[number];
+
+export type AuditActor =
+  | { kind: "user" | "api_key"; id: string }
+  | { kind: "system"; name: "api" | "scheduler" | "migration" }
+  | {
+      kind: "worker";
+      name:
+        | "process-acquirer-callback"
+        | "deliver-webhook"
+        | "publish-outbox"
+        | "reconcile-partner";
+    };
+
+export type AuditTarget =
+  | { kind: "acquirer"; id: number }
+  | {
+      kind:
+        | "merchant_acquirer_account"
+        | "bank_account"
+        | "bank_verification"
+        | "api_key"
+        | "merchant"
+        | "user"
+        | "session"
+        | "token"
+        | "verification"
+        | "wallet"
+        | "payment"
+        | "refund"
+        | "payout"
+        | "ledger_transaction";
+      id: string;
+    };
+
+export interface AuditMetadata {
+  request_id?: string;
+  related_user_id?: string;
+  previous_key_id?: string;
+  verification_id?: string;
+  reversal_of?: string;
+  mode?: Selectable<Database["api_keys"]>["mode"];
+  permissions?: readonly ApiKeyPermission[];
+  from_role?: Selectable<Database["merchant_members"]>["role"];
+  to_role?: Selectable<Database["merchant_members"]>["role"];
+  from_merchant_status?: Selectable<Database["merchants"]>["status"];
+  to_merchant_status?: Selectable<Database["merchants"]>["status"];
+  expires_at?: Date;
+  affected_count?: bigint;
+}
+
+export interface AppendAuditLogInput {
+  merchant_id?: string | null;
+  actor: AuditActor;
+  action: AuditAction;
+  target?: AuditTarget | null;
+  ip?: string | null;
+  metadata?: AuditMetadata;
+}
+
+export interface ListMerchantAuditLogsInput {
+  merchant_id: string;
+  limit?: number;
+  after_audit_id?: bigint;
+}
+
+export interface AuditLogPage {
+  items: AuditLog[];
+  next_cursor: bigint | null;
+}

@@ -7,13 +7,23 @@ import type { ColumnType } from "kysely";
 
 export type AlertStatus = "dismissed" | "escalated" | "open" | "reviewing";
 
+export type ApiKeyPermission = "checkout:read" | "checkout:write" | "payment_links:read" | "payment_links:write" | "payments:read" | "payments:write" | "payouts:read" | "payouts:write" | "refunds:read" | "refunds:write" | "wallets:read" | "webhooks:read" | "webhooks:write";
+
+export type ArrayType<T> = ArrayTypeImpl<T> extends (infer U)[]
+  ? U[]
+  : ArrayTypeImpl<T>;
+
+export type ArrayTypeImpl<T> = T extends ColumnType<infer S, infer I, infer U>
+  ? ColumnType<S[], I[], U[]>
+  : T[];
+
+export type AuthTokenPurpose = "email_verification" | "password_reset";
+
+export type BankVerificationMethod = "name_check" | "test_transfer";
+
 export type CheckoutStatus = "canceled" | "complete" | "expired" | "open" | "redirected";
 
 export type DeliveryStatus = "failed" | "gave_up" | "pending" | "succeeded";
-
-export type DocumentStatus = "ai_checking" | "ai_flagged" | "ai_passed" | "approved" | "rejected" | "uploaded";
-
-export type DocumentType = "ae_card" | "ice_certificate" | "national_id_back" | "national_id_front" | "rc_extract" | "rib" | "statuts";
 
 export type EntryDirection = "credit" | "debit";
 
@@ -47,8 +57,6 @@ export type MerchantType = "auto_entrepreneur" | "company";
 
 export type NormalSide = "credit" | "debit";
 
-export type Numeric = ColumnType<string, number | string, number | string>;
-
 export type PaymentStatus = "canceled" | "created" | "failed" | "partially_refunded" | "pending" | "refunded" | "succeeded";
 
 export type PayoutStatus = "canceled" | "failed" | "paid" | "processing" | "requested";
@@ -56,6 +64,10 @@ export type PayoutStatus = "canceled" | "failed" | "paid" | "processing" | "requ
 export type RefundStatus = "failed" | "pending" | "succeeded";
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
+
+export type VerificationMethod = "mon_eid" | "partner_kyc";
+
+export type VerificationStatus = "expired" | "pending" | "rejected" | "verified";
 
 export type WalletStatus = "active" | "closed" | "frozen";
 
@@ -89,11 +101,20 @@ export interface Acquirers {
 
 export interface ApiKeys {
   created_at: Generated<Timestamp>;
+  /**
+   * Required for granted permissions. Authentication must reject expired, revoked or unscoped keys.
+   */
+  expires_at: Timestamp | null;
   id: Generated<string>;
   key_hash: string;
+  label: Generated<string>;
   last_used_at: Timestamp | null;
   merchant_id: string;
   mode: EnvMode;
+  /**
+   * Explicit permissions. Empty means no access; write does not implicitly grant read.
+   */
+  permissions: Generated<ArrayType<ApiKeyPermission>>;
   prefix: string;
   revoked_at: Timestamp | null;
 }
@@ -109,16 +130,57 @@ export interface AuditLogs {
   target: string | null;
 }
 
+export interface AuthSessions {
+  created_at: Generated<Timestamp>;
+  expires_at: Timestamp;
+  id: Generated<string>;
+  idle_expires_at: Timestamp;
+  last_seen_at: Generated<Timestamp>;
+  revoked_at: Timestamp | null;
+  token_hash: Buffer;
+  user_id: string;
+}
+
+export interface AuthTokens {
+  consumed_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  email: string;
+  expires_at: Timestamp;
+  id: Generated<string>;
+  purpose: AuthTokenPurpose;
+  revoked_at: Timestamp | null;
+  token_hash: Buffer;
+  user_id: string;
+}
+
 export interface BankAccounts {
   bank_name: string | null;
   created_at: Generated<Timestamp>;
+  disabled_at: Timestamp | null;
   holder_name: string;
   id: Generated<string>;
   is_default: Generated<boolean>;
   merchant_id: string;
   rib_encrypted: Buffer;
   rib_last4: string;
+  updated_at: Generated<Timestamp>;
+  /**
+   * @deprecated Legacy flag only. Payout eligibility requires a matching partner/mode bank_account_verifications result and an active account.
+   */
   verified: Generated<boolean>;
+}
+
+export interface BankAccountVerifications {
+  acquirer_id: number;
+  bank_account_id: string;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  merchant_id: string;
+  method: BankVerificationMethod;
+  mode: EnvMode;
+  provider_reference: string;
+  status: Generated<VerificationStatus>;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface CheckoutLineItems {
@@ -175,19 +237,6 @@ export interface IdempotencyKeys {
   response_code: number | null;
 }
 
-export interface KycDocuments {
-  ai_confidence: Numeric | null;
-  ai_model: string | null;
-  ai_result: Json | null;
-  created_at: Generated<Timestamp>;
-  id: Generated<string>;
-  merchant_id: string;
-  sha256: string;
-  status: Generated<DocumentStatus>;
-  storage_key: string;
-  type: DocumentType;
-}
-
 export interface LedgerAccounts {
   allow_negative: Generated<boolean>;
   code: string;
@@ -215,11 +264,15 @@ export interface LedgerTransactions {
   description: string | null;
   id: Generated<string>;
   idempotency_key: string;
+  merchant_id: string | null;
   mode: EnvMode;
   payment_id: string | null;
   payout_id: string | null;
   posted_at: Generated<Timestamp>;
+  posting_xid: Generated<string | null>;
   refund_id: string | null;
+  request_hash: string | null;
+  reversal_of: string | null;
   type: LedgerTxnType;
 }
 
@@ -255,6 +308,19 @@ export interface Merchants {
   rc_number: string | null;
   status: Generated<MerchantStatus>;
   type: MerchantType;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface MerchantVerifications {
+  acquirer_id: number;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  level: WalletTier | null;
+  merchant_id: string;
+  method: VerificationMethod;
+  mode: EnvMode;
+  provider_reference: string;
+  status: Generated<VerificationStatus>;
   updated_at: Generated<Timestamp>;
 }
 
@@ -332,18 +398,24 @@ export interface Payments {
 }
 
 export interface Payouts {
+  acquirer_id: number | null;
   amount_minor: bigint;
   bank_account_id: string;
+  bank_verification_id: string | null;
+  completion_transaction_id: string | null;
   currency: Generated<string>;
   failure_reason: string | null;
   fee_minor: Generated<bigint>;
   id: Generated<string>;
   idempotency_key: string;
+  merchant_acquirer_account_id: string | null;
   merchant_id: string;
   mode: EnvMode;
   paid_at: Timestamp | null;
   partner_ref: string | null;
+  request_hash: string | null;
   requested_at: Generated<Timestamp>;
+  reservation_transaction_id: string | null;
   status: Generated<PayoutStatus>;
   updated_at: Generated<Timestamp>;
   wallet_id: string;
@@ -401,12 +473,16 @@ export interface Settlements {
 
 export interface Users {
   created_at: Generated<Timestamp>;
+  disabled_at: Timestamp | null;
   email: string;
+  email_verified_at: Timestamp | null;
   full_name: string;
   id: Generated<string>;
+  password_changed_at: Timestamp | null;
   password_hash: string;
   phone: string | null;
   preferred_lang: Generated<string>;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface WalletBalances {
@@ -473,17 +549,20 @@ export interface DB {
   acquirers: Acquirers;
   api_keys: ApiKeys;
   audit_logs: AuditLogs;
+  auth_sessions: AuthSessions;
+  auth_tokens: AuthTokens;
+  bank_account_verifications: BankAccountVerifications;
   bank_accounts: BankAccounts;
   checkout_line_items: CheckoutLineItems;
   checkout_sessions: CheckoutSessions;
   events: Events;
   idempotency_keys: IdempotencyKeys;
-  kyc_documents: KycDocuments;
   ledger_accounts: LedgerAccounts;
   ledger_entries: LedgerEntries;
   ledger_transactions: LedgerTransactions;
   merchant_acquirer_accounts: MerchantAcquirerAccounts;
   merchant_members: MerchantMembers;
+  merchant_verifications: MerchantVerifications;
   merchants: Merchants;
   monitoring_alerts: MonitoringAlerts;
   onboarding_decisions: OnboardingDecisions;
