@@ -1,0 +1,160 @@
+# Software
+
+A payments foundation for Moroccan merchants: a developer layer over licensed acquirers such as CMI and Attijari Payment. This repository contains working infrastructure and explicit stubs. Payment processing, authentication, KYC decisions, encryption operations, webhook delivery, and idempotency persistence are not implemented yet.
+
+## Prerequisites
+
+- Node.js 22 LTS, at least 22.12 (`nvm install && nvm use`).
+- pnpm 10.28.2 (`corepack enable`; `packageManager` pins the version).
+- Docker with Docker Compose and an available local port 5432.
+- Python 3.12 and uv 0.10.4 or newer.
+
+## Setup
+
+Run from the repository root:
+
+```sh
+cp .env.example .env
+pnpm install
+docker compose -f infra/docker-compose.yml up -d
+pnpm db:migrate
+pnpm db:codegen
+pnpm build
+pnpm dev
+```
+
+The API listens on `http://localhost:3000`, Vite on `http://localhost:5173`, and workers connect to the same local Postgres instance. `pnpm dev` builds once, then watches the applications and shared packages concurrently. A compiler error appears in its terminal; fix it before trusting a running process's previous output.
+
+`.env.example` contains synthetic local credentials and deliberately unusable production secrets. `.env` is ignored. Configure fresh secrets through your deployment's secret store. `ENCRYPTION_KEY` must contain exactly 32 bytes as 64 hexadecimal characters; encryption itself is a TODO. `WEB_ORIGIN` is one exact allowed browser origin, with no trailing slash. Node entry points load the root `.env` and validate configuration with Zod before starting.
+
+## Running each part
+
+```sh
+pnpm --filter @software/api start
+pnpm --filter @software/worker start
+pnpm --filter @software/web dev
+```
+
+Start the internal AI service separately. From the root, export the synthetic development variables for the child process; avoid putting real secrets in command history:
+
+```sh
+cd services/ai
+uv sync --frozen
+set -a
+. ../../.env
+set +a
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+Or run the optional Compose profile, explicitly loading the root environment:
+
+```sh
+docker compose --env-file .env -f infra/docker-compose.yml --profile ai up -d --build
+```
+
+Compose gives AI only its internal secret and environment name. The Python application has no payments database client or credentials. It validates document types and HTTP(S) URLs but never downloads files. Its only result is a mock; confidence `0.0` is a model score, not money. The caller supplies `X-Internal-Secret`. Keep this service internal when deployed.
+
+The web app contains empty `/dashboard` and `/c/:token` pages. For static hosting, rewrite unknown application paths to `index.html` so direct navigation works. Never expose backend secrets through Vite environment variables.
+
+## API examples
+
+```sh
+curl -fsS localhost:3000/health
+curl -fsS localhost:3000/health/db
+curl -fsS localhost:3000/v1/_echo \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: synthetic-example' \
+  -d '{"message":"hello"}'
+```
+
+Both health endpoints return `{"status":"ok"}` when healthy. The database check executes `select 1`; it returns HTTP 503 if Postgres is unavailable. Echo demonstrates TypeBox request and response schemas. The idempotency hook validates the header only; lookup, merchant scoping, request hashing, locking, response replay, and storage are explicit TODOs. It does **not** prevent duplicates yet.
+
+## Database workflow
+
+The supplied root `schema.sql` was moved unchanged to `packages/db/sql/0001_initial.sql`. Kysely's built-in Migrator applies it transactionally as `0001_initial`. The database user must be able to install `pgcrypto` and `citext`, or an administrator must install those extensions first.
+
+```sh
+pnpm db:migrate
+pnpm db:codegen
+# Destructive: reverses the most recent migration in the configured database.
+pnpm db:rollback
+```
+
+Rollback explicitly drops the initial tables and enums with `RESTRICT`, including their dependent indexes and sequences. It preserves Kysely bookkeeping, the separate pg-boss schema, and potentially shared extensions. Review `DATABASE_URL` before rolling back; never use a shared or production database for a local reset.
+
+Generated types are committed in `packages/db/src/generated/db.ts`. Regenerate after every schema migration; do not hand-edit them. CI checks for drift. Both the pg parser and code generator map Postgres `int8` to `bigint`, preserving money and large identifiers exactly. Numeric model confidence remains a Postgres numeric/string value. `withTransaction(db, fn)` commits on success and rolls back on failure.
+
+Create later migrations in `packages/db/src/migrations` and register them in `src/migrations/provider.ts`. Command entry points live in `src/cli/`. Do not change the initial SQL after it has been deployed.
+
+## Packages and processes
+
+```text
+apps/api/          Fastify 5 API, TypeBox schemas, health checks, error handling
+apps/worker/       Independent pg-boss process; four logging-only placeholder handlers
+apps/web/          Vite, React, React Router, Tailwind CSS; two empty pages
+services/ai/       Python 3.12 FastAPI mock, uv lockfile, pytest
+packages/db/       Kysely client, transaction helper, migrations, generated types
+packages/gateways/ Acquirer interface, registry, cmi-test stub
+packages/shared/   bigint money helpers, stable errors, status transitions
+packages/config/   Zod environment validation and shared log redaction
+packages/contract/ TypeBox HTTP schemas, DTO types, endpoint definitions
+infra/             PostgreSQL 16 Compose stack and optional AI profile
+```
+
+Each package groups code by the feature or responsibility that owns it. Tests live beside their implementation as `*.test.ts` and are excluded from production builds. `index.ts` files only export the public API. Use the package's declared subpath exports when importing a specific module; package root exports remain available.
+
+| Package    | Source modules                                 | Responsibility                                                                       |
+| ---------- | ---------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `contract` | `common/`, `health/`, `echo/`, `payments/`     | HTTP schemas and inferred DTOs. Each endpoint feature owns `dto.ts` and `routes.ts`. |
+| `config`   | `env/`, `logging/`                             | Environment schema and loading, separately from log redaction.                       |
+| `shared`   | `money/`, `errors/`, `payments/`               | Domain helpers, stable error definitions, payment transitions.                       |
+| `db`       | `client/`, `migrations/`, `generated/`, `cli/` | Connection/transaction helpers, migrations, generated types, command entry points.   |
+| `gateways` | `acquirer/`, `registry/`, `adapters/cmi-test/` | Acquirer interface, adapter selection, provider implementation.                      |
+
+Fastify handlers live in `apps/api/src/routes/`, with plugins in `src/plugins/`; `app.ts` composes them. They import endpoint definitions from `@software/contract/health` and `@software/contract/echo`. Frontend callers can import DTO types from the same modules without depending on Fastify or Node. Contract code declares data shapes; request execution, database access, and domain state changes belong to their owning apps or packages. `packages/infra/` is currently an empty placeholder; local Compose configuration lives in root `infra/`.
+
+`getGateway("cmi-test")` and `getGateway("cmi_test")` resolve the same stub; the latter matches the SQL seed. A caller must supply `hostedPageUrl` explicitly to get a synthetic redirect/form shape. No real endpoints or credentials are included. Callback verification always returns `valid: false` and an untrusted pending status until the acquirer's actual signing specification is implemented. Refunds return only a synthetic pending reference. Never send real jobs to the placeholder worker handlers: they currently log metadata and acknowledge work.
+
+Money helpers accept `bigint` centimes. `toMinor("299.50")` returns `29950n`; commas, negative decimal input, exponent notation, and more than two fractional digits are rejected. Addition and MAD formatting do not convert money to floating point. When adding a JSON API for money, serialize integer centimes as decimal strings because JSON does not support `bigint`.
+
+Logging redacts authorization, card, RIB, CIN, password, and secret fields, including the request body. Handlers must still avoid logging bodies, callback headers, job payloads, SQL errors, or environment values. Keep `AppError` messages safe for clients.
+
+## Validation
+
+```sh
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+cd services/ai
+uv run --frozen pytest
+```
+
+Node tests include money edge cases and large values, every payment-status pair, gateway failure behavior, configuration validation, Fastify `inject()` checks, and real Postgres health/transaction checks. DB integration tests run when `DATABASE_URL` is present (the root test script loads `.env`); they are skipped when no database is configured. CI always supplies Postgres 16 and applies the initial migration before tests.
+
+## Containers and Cloud Run
+
+Build from the repository root:
+
+```sh
+docker build -f apps/api/Dockerfile -t software-api .
+docker build -f apps/worker/Dockerfile -t software-worker .
+docker build -t software-ai services/ai
+```
+
+Images use multiple stages, production-only dependencies, and unprivileged runtime users. The API and AI bind to `0.0.0.0` and honor `PORT` for Cloud Run services. Deploy the continuously polling worker to a **Cloud Run worker pool** (or another continuously running process host); it has no HTTP listener and is not a request-driven Cloud Run service. Provision database networking and real secrets separately. Run migrations as a separate controlled deployment step, not automatically in every API instance. SIGINT/SIGTERM close the API's pool and stop pg-boss gracefully.
+
+## Rules
+
+1. Money is always integer centimes. Never floats.
+2. We never store or log card numbers. Card entry happens on the acquirer's hosted page.
+3. RIBs, gateway credentials and secrets are encrypted at the application level and never logged.
+4. Payment status only changes through `canTransition` + a `payment_events` row, inside a transaction.
+5. The AI service never writes to the payments database. Workers save its results.
+6. Business code talks to acquirers only through `packages/gateways`.
+7. No real credentials or personal data in the repo. Synthetic test data only.
+
+## Next steps
+
+Implement merchant authentication and application-level encryption, then transactional payment/event persistence and complete idempotency protection. Obtain the acquirer's test specification before replacing the CMI stub. Implement and test queue handlers and outbox publication before sending real work. Add real document checks only after storage URL access, timeouts, and worker-owned persistence are defined.
+# checkout
