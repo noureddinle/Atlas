@@ -1,0 +1,22 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "globalDependencies": ["biome.json", "tsconfig.base.json"],
+  "globalEnv": ["NODE_ENV"],
+  "globalPassThroughEnv": [
+    "DATABASE_URL",
+    "PORT",
+    "AI_SERVICE_URL",
+    "AI_SERVICE_SECRET",
+    "ENCRYPTION_KEY",
+    "LOG_LEVEL",
+    "WEB_ORIGIN",
+    "CI"
+  ],
+  "tasks": {
+    "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
+    "dev": { "cache": false, "persistent": true },
+    "test": { "dependsOn": ["^build"], "cache": false },
+    "lint": { "outputs": [] },
+    "typecheck": { "dependsOn": ["^build"], "outputs": [] }
+  }
+}

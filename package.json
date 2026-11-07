@@ -1,0 +1,28 @@
+{
+  "name": "software",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.2",
+  "engines": {
+    "node": ">=22.12.0 <23",
+    "pnpm": ">=10 <11"
+  },
+  "scripts": {
+    "dev": "pnpm build && turbo run dev",
+    "build": "turbo run build",
+    "test": "node --env-file-if-exists=.env scripts/run.mjs turbo run test",
+    "lint": "biome check . && turbo run lint",
+    "format": "biome check --write .",
+    "typecheck": "turbo run typecheck",
+    "db:migrate": "pnpm --filter @software/db... build && pnpm --filter @software/db db:migrate",
+    "db:rollback": "pnpm --filter @software/db... build && pnpm --filter @software/db db:rollback",
+    "db:codegen": "pnpm --filter @software/db... build && pnpm --filter @software/db db:codegen"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.6",
+    "@types/node": "^22.19.0",
+    "turbo": "2.11.10",
+    "typescript": "~5.9.3",
+    "vitest": "5.1.0"
+  }
+}

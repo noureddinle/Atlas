@@ -1,0 +1,27 @@
+/** Avoid logging bodies, callback headers, or job payloads even with redaction enabled. */
+export const logRedaction = {
+  paths: [
+    "authorization",
+    "card",
+    "rib",
+    "cin",
+    "password",
+    "password_hash",
+    "secret",
+    "credentials",
+    "*.authorization",
+    "*.card",
+    "*.rib",
+    "*.cin",
+    "*.password",
+    "*.password_hash",
+    "*.secret",
+    "*.credentials",
+    "req.headers.authorization",
+    "req.headers.cookie",
+    'req.headers["x-internal-secret"]',
+    "req.body",
+    'res.headers["set-cookie"]',
+  ],
+  censor: "[REDACTED]",
+};

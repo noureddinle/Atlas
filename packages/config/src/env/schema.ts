@@ -1,0 +1,29 @@
+import { z } from "zod";
+
+const httpUrl = z
+  .url()
+  .refine(
+    (value) => ["http:", "https:"].includes(new URL(value).protocol),
+    "Must be an HTTP(S) URL",
+  );
+export const envSchema = z.object({
+  DATABASE_URL: z
+    .url()
+    .refine(
+      (value) => ["postgres:", "postgresql:"].includes(new URL(value).protocol),
+      "Must be a PostgreSQL URL",
+    ),
+  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  AI_SERVICE_URL: httpUrl,
+  AI_SERVICE_SECRET: z.string().min(24),
+  ENCRYPTION_KEY: z
+    .string()
+    .regex(/^[a-fA-F0-9]{64}$/, "Must be 32 bytes encoded as 64 hex characters"),
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
+  WEB_ORIGIN: httpUrl.refine(
+    (value) => new URL(value).origin === value,
+    "Must be one exact origin without a trailing slash",
+  ),
+});
+export type Config = z.infer<typeof envSchema>;

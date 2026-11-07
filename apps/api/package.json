@@ -1,0 +1,33 @@
+{
+  "name": "@software/api",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0 <23"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "node ../../scripts/dev-node.mjs dist/server.js",
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "node --env-file-if-exists=../../.env dist/server.js"
+  },
+  "dependencies": {
+    "@software/config": "workspace:*",
+    "@software/db": "workspace:*",
+    "@software/shared": "workspace:*",
+    "fastify": "5.12.8",
+    "@fastify/type-provider-typebox": "5.2.0",
+    "@sinclair/typebox": "^0.34.41",
+    "@fastify/helmet": "13.2.0",
+    "@fastify/cors": "11.4.1",
+    "@fastify/sensible": "6.0.7",
+    "kysely": "0.29.8",
+    "@software/contract": "workspace:*"
+  },
+  "files": [
+    "dist"
+  ]
+}

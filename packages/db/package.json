@@ -1,0 +1,42 @@
+{
+  "name": "@software/db",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0 <23"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:migrate": "node --env-file-if-exists=../../.env dist/cli/migrate.js up",
+    "db:rollback": "node --env-file-if-exists=../../.env dist/cli/migrate.js down",
+    "db:codegen": "node --env-file-if-exists=../../.env dist/cli/codegen.js"
+  },
+  "dependencies": {
+    "@software/config": "workspace:*",
+    "kysely": "0.29.8",
+    "pg": "8.23.1"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./client": {
+      "types": "./dist/client/index.d.ts",
+      "import": "./dist/client/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "sql"
+  ],
+  "devDependencies": {
+    "@types/pg": "8.23.1",
+    "kysely-codegen": "0.20.0"
+  }
+}
