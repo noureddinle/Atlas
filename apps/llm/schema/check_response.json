@@ -1,0 +1,346 @@
+{
+  "$defs": {
+    "AeCardFields": {
+      "additionalProperties": false,
+      "properties": {
+        "activity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Activity"
+        },
+        "ae_number": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ae Number"
+        },
+        "document_type": {
+          "const": "ae_card",
+          "title": "Document Type",
+          "type": "string"
+        },
+        "full_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Full Name"
+        },
+        "issue_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Issue Date"
+        }
+      },
+      "required": [
+        "document_type"
+      ],
+      "title": "AeCardFields",
+      "type": "object"
+    },
+    "DocumentType": {
+      "enum": [
+        "national_id_front",
+        "national_id_back",
+        "ae_card",
+        "rib"
+      ],
+      "title": "DocumentType",
+      "type": "string"
+    },
+    "Issue": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/IssueCode"
+        },
+        "field": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Field"
+        },
+        "message": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "Issue",
+      "type": "object"
+    },
+    "IssueCode": {
+      "enum": [
+        "WRONG_DOCUMENT_TYPE",
+        "BLURRY",
+        "GLARE",
+        "CROPPED",
+        "LOW_RESOLUTION",
+        "MISSING_FIELD",
+        "EXPIRED",
+        "NAME_MISMATCH",
+        "CIN_MISMATCH",
+        "RIB_KEY_INVALID",
+        "UNREADABLE"
+      ],
+      "title": "IssueCode",
+      "type": "string"
+    },
+    "NationalIdFields": {
+      "additionalProperties": false,
+      "properties": {
+        "birth_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Birth Date"
+        },
+        "cin_number": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cin Number"
+        },
+        "document_type": {
+          "enum": [
+            "national_id_front",
+            "national_id_back"
+          ],
+          "title": "Document Type",
+          "type": "string"
+        },
+        "expiry_date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expiry Date"
+        },
+        "full_name_arabic": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Full Name Arabic"
+        },
+        "full_name_latin": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Full Name Latin"
+        }
+      },
+      "required": [
+        "document_type"
+      ],
+      "title": "NationalIdFields",
+      "type": "object"
+    },
+    "RibFields": {
+      "additionalProperties": false,
+      "properties": {
+        "bank_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bank Name"
+        },
+        "document_type": {
+          "const": "rib",
+          "title": "Document Type",
+          "type": "string"
+        },
+        "holder_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Holder Name"
+        },
+        "rib_24_digits": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rib 24 Digits"
+        }
+      },
+      "required": [
+        "document_type"
+      ],
+      "title": "RibFields",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "confidence": {
+      "description": "Heuristic extraction confidence, not proof of identity.",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "detected_document_type": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DocumentType"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "document_type": {
+      "$ref": "#/$defs/DocumentType"
+    },
+    "extracted": {
+      "anyOf": [
+        {
+          "discriminator": {
+            "mapping": {
+              "ae_card": "#/$defs/AeCardFields",
+              "national_id_back": "#/$defs/NationalIdFields",
+              "national_id_front": "#/$defs/NationalIdFields",
+              "rib": "#/$defs/RibFields"
+            },
+            "propertyName": "document_type"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/NationalIdFields"
+            },
+            {
+              "$ref": "#/$defs/AeCardFields"
+            },
+            {
+              "$ref": "#/$defs/RibFields"
+            }
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Extracted"
+    },
+    "issues": {
+      "items": {
+        "$ref": "#/$defs/Issue"
+      },
+      "title": "Issues",
+      "type": "array"
+    },
+    "model": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Model",
+      "type": "string"
+    },
+    "timings_ms": {
+      "additionalProperties": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "title": "Timings Ms",
+      "type": "object"
+    }
+  },
+  "required": [
+    "document_type",
+    "detected_document_type",
+    "extracted",
+    "issues",
+    "confidence",
+    "model",
+    "timings_ms"
+  ],
+  "title": "CheckResponse",
+  "type": "object"
+}

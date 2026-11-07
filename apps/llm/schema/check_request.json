@@ -1,0 +1,81 @@
+{
+  "$defs": {
+    "DocumentType": {
+      "enum": [
+        "national_id_front",
+        "national_id_back",
+        "ae_card",
+        "rib"
+      ],
+      "title": "DocumentType",
+      "type": "string"
+    },
+    "ExpectedIdentity": {
+      "additionalProperties": false,
+      "description": "Comparison values supplied by the caller, never extraction hints.",
+      "properties": {
+        "cin": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cin"
+        },
+        "full_name": {
+          "anyOf": [
+            {
+              "maxLength": 256,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Full Name"
+        }
+      },
+      "title": "ExpectedIdentity",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "document_type": {
+      "$ref": "#/$defs/DocumentType"
+    },
+    "expected": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ExpectedIdentity"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "file_url": {
+      "format": "uri",
+      "maxLength": 2083,
+      "minLength": 1,
+      "title": "File Url",
+      "type": "string"
+    }
+  },
+  "required": [
+    "document_type",
+    "file_url"
+  ],
+  "title": "CheckRequest",
+  "type": "object"
+}
