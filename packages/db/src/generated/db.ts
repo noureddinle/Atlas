@@ -5,6 +5,8 @@
 
 import type { ColumnType } from "kysely";
 
+export type AlertStatus = "dismissed" | "escalated" | "open" | "reviewing";
+
 export type CheckoutStatus = "canceled" | "complete" | "expired" | "open" | "redirected";
 
 export type DeliveryStatus = "failed" | "gave_up" | "pending" | "succeeded";
@@ -12,6 +14,8 @@ export type DeliveryStatus = "failed" | "gave_up" | "pending" | "succeeded";
 export type DocumentStatus = "ai_checking" | "ai_flagged" | "ai_passed" | "approved" | "rejected" | "uploaded";
 
 export type DocumentType = "ae_card" | "ice_certificate" | "national_id_back" | "national_id_front" | "rc_extract" | "rib" | "statuts";
+
+export type EntryDirection = "credit" | "debit";
 
 export type EnvMode = "live" | "test";
 
@@ -31,19 +35,37 @@ export type JsonPrimitive = boolean | number | string | null;
 
 export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
+export type LedgerAccountType = "acquirer_receivable" | "adjustments" | "fees_revenue" | "merchant_available" | "merchant_pending" | "merchant_reserved" | "partner_safeguard" | "payout_clearing" | "refund_clearing";
+
+export type LedgerTxnType = "adjustment" | "fee" | "hold" | "payment_captured" | "payment_settled" | "payout_failed" | "payout_paid" | "payout_requested" | "refund" | "release";
+
 export type MemberRole = "admin" | "developer" | "owner" | "viewer";
 
 export type MerchantStatus = "approved" | "draft" | "rejected" | "submitted" | "suspended" | "under_review";
 
 export type MerchantType = "auto_entrepreneur" | "company";
 
+export type NormalSide = "credit" | "debit";
+
 export type Numeric = ColumnType<string, number | string, number | string>;
 
 export type PaymentStatus = "canceled" | "created" | "failed" | "partially_refunded" | "pending" | "refunded" | "succeeded";
 
+export type PayoutStatus = "canceled" | "failed" | "paid" | "processing" | "requested";
+
 export type RefundStatus = "failed" | "pending" | "succeeded";
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
+
+export type WalletStatus = "active" | "closed" | "frozen";
+
+export type WalletTier = "level_1" | "level_2" | "level_3";
+
+export interface AccountBalances {
+  account_id: string;
+  balance_minor: Generated<bigint>;
+  updated_at: Generated<Timestamp>;
+}
 
 export interface AcquirerCallbacks {
   acquirer_id: number;
@@ -166,6 +188,41 @@ export interface KycDocuments {
   type: DocumentType;
 }
 
+export interface LedgerAccounts {
+  allow_negative: Generated<boolean>;
+  code: string;
+  created_at: Generated<Timestamp>;
+  currency: Generated<string>;
+  id: Generated<string>;
+  mode: EnvMode;
+  normal_balance: NormalSide;
+  type: LedgerAccountType;
+  wallet_id: string | null;
+}
+
+export interface LedgerEntries {
+  account_id: string;
+  amount_minor: bigint;
+  created_at: Generated<Timestamp>;
+  currency: Generated<string>;
+  direction: EntryDirection;
+  id: Generated<bigint>;
+  transaction_id: string;
+}
+
+export interface LedgerTransactions {
+  created_by: string;
+  description: string | null;
+  id: Generated<string>;
+  idempotency_key: string;
+  mode: EnvMode;
+  payment_id: string | null;
+  payout_id: string | null;
+  posted_at: Generated<Timestamp>;
+  refund_id: string | null;
+  type: LedgerTxnType;
+}
+
 export interface MerchantAcquirerAccounts {
   acquirer_id: number;
   active: Generated<boolean>;
@@ -199,6 +256,22 @@ export interface Merchants {
   status: Generated<MerchantStatus>;
   type: MerchantType;
   updated_at: Generated<Timestamp>;
+}
+
+export interface MonitoringAlerts {
+  created_at: Generated<Timestamp>;
+  details: Generated<Json>;
+  id: Generated<string>;
+  ledger_transaction_id: string | null;
+  merchant_id: string;
+  payment_id: string | null;
+  payout_id: string | null;
+  reviewed_at: Timestamp | null;
+  reviewed_by: string | null;
+  rule_code: string;
+  severity: number;
+  status: Generated<AlertStatus>;
+  wallet_id: string | null;
 }
 
 export interface OnboardingDecisions {
@@ -258,6 +331,38 @@ export interface Payments {
   version: Generated<number>;
 }
 
+export interface Payouts {
+  amount_minor: bigint;
+  bank_account_id: string;
+  currency: Generated<string>;
+  failure_reason: string | null;
+  fee_minor: Generated<bigint>;
+  id: Generated<string>;
+  idempotency_key: string;
+  merchant_id: string;
+  mode: EnvMode;
+  paid_at: Timestamp | null;
+  partner_ref: string | null;
+  requested_at: Generated<Timestamp>;
+  status: Generated<PayoutStatus>;
+  updated_at: Generated<Timestamp>;
+  wallet_id: string;
+}
+
+export interface ReconciliationRuns {
+  created_at: Generated<Timestamp>;
+  difference_minor: Generated<bigint | null>;
+  id: Generated<string>;
+  ledger_liabilities_minor: bigint;
+  ledger_safeguard_minor: bigint;
+  mode: EnvMode;
+  partner_id: number;
+  partner_reported_minor: bigint;
+  report: Generated<Json>;
+  run_date: Timestamp;
+  status: Generated<string | null>;
+}
+
 export interface Refunds {
   acquirer_ref: string | null;
   amount_minor: bigint;
@@ -304,6 +409,40 @@ export interface Users {
   preferred_lang: Generated<string>;
 }
 
+export interface WalletBalances {
+  available_minor: bigint | null;
+  currency: string | null;
+  merchant_id: string | null;
+  mode: EnvMode | null;
+  pending_minor: bigint | null;
+  reserved_minor: bigint | null;
+  status: WalletStatus | null;
+  tier: WalletTier | null;
+  wallet_id: string | null;
+}
+
+export interface Wallets {
+  created_at: Generated<Timestamp>;
+  currency: Generated<string>;
+  frozen_reason: string | null;
+  held_by: number | null;
+  id: Generated<string>;
+  merchant_id: string;
+  mode: EnvMode;
+  status: Generated<WalletStatus>;
+  tier: Generated<WalletTier>;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface WalletTierLimits {
+  description: string;
+  max_balance_minor: bigint;
+  max_monthly_in_minor: bigint;
+  max_single_txn_minor: bigint;
+  requires_verified_rib: boolean;
+  tier: WalletTier;
+}
+
 export interface WebhookDeliveries {
   attempt: Generated<number>;
   created_at: Generated<Timestamp>;
@@ -329,6 +468,7 @@ export interface WebhookEndpoints {
 }
 
 export interface DB {
+  account_balances: AccountBalances;
   acquirer_callbacks: AcquirerCallbacks;
   acquirers: Acquirers;
   api_keys: ApiKeys;
@@ -339,17 +479,26 @@ export interface DB {
   events: Events;
   idempotency_keys: IdempotencyKeys;
   kyc_documents: KycDocuments;
+  ledger_accounts: LedgerAccounts;
+  ledger_entries: LedgerEntries;
+  ledger_transactions: LedgerTransactions;
   merchant_acquirer_accounts: MerchantAcquirerAccounts;
   merchant_members: MerchantMembers;
   merchants: Merchants;
+  monitoring_alerts: MonitoringAlerts;
   onboarding_decisions: OnboardingDecisions;
   payment_events: PaymentEvents;
   payment_links: PaymentLinks;
   payments: Payments;
+  payouts: Payouts;
+  reconciliation_runs: ReconciliationRuns;
   refunds: Refunds;
   settlement_lines: SettlementLines;
   settlements: Settlements;
   users: Users;
+  wallet_balances: WalletBalances;
+  wallet_tier_limits: WalletTierLimits;
+  wallets: Wallets;
   webhook_deliveries: WebhookDeliveries;
   webhook_endpoints: WebhookEndpoints;
 }
