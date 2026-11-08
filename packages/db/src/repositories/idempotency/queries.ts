@@ -1,20 +1,24 @@
 import type { Kysely } from "kysely";
 import type { Database } from "../../client/types.js";
-import { normalizeLedgerScope } from "../ledger/validation.js";
-import type { IdempotencyRecord, IdempotencyScope } from "./types.js";
-import { clientKey, storageKey } from "./validation.js";
+import type {
+  IdempotencyRecord,
+  IdempotencyScope,
+} from "./types.js";
+import {
+  normalizeIdempotencyScope,
+  storageKey,
+} from "./validation.js";
 
-// Support/debugging view. The stored response body is not returned.
+// Support view excludes response bodies and lock tokens.
 export async function findIdempotencyRecord(
   db: Kysely<Database>,
   input: IdempotencyScope & { idempotency_key: string },
 ): Promise<IdempotencyRecord | undefined> {
-  const scope = normalizeLedgerScope(input);
+  const scope = normalizeIdempotencyScope(input);
+
   const row = await db
     .selectFrom("idempotency_keys")
     .select([
-      "merchant_id",
-      "key",
       "request_method",
       "request_path",
       "request_hash",
@@ -22,11 +26,27 @@ export async function findIdempotencyRecord(
       "response_code",
       "created_at",
     ])
-    .where("merchant_id", "=", scope.merchant_id)
+    .where(scope.ownerColumn, "=", scope.ownerId)
     .where("key", "=", storageKey(scope, input.idempotency_key))
     .executeTakeFirst();
+
   if (!row) return undefined;
-  const { key, ...rest } = row;
-  const parsed = clientKey(key);
-  return { ...rest, mode: parsed.mode, idempotency_key: parsed.key };
+
+  const record = {
+    ...row,
+    idempotency_key: input.idempotency_key,
+  };
+
+  if (scope.ownerColumn === "user_id") {
+    return {
+      ...record,
+      user_id: scope.user_id,
+    };
+  }
+
+  return {
+    ...record,
+    merchant_id: scope.merchant_id,
+    mode: scope.mode,
+  };
 }

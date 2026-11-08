@@ -229,15 +229,17 @@ export interface Events {
 
 export interface IdempotencyKeys {
   created_at: Generated<Timestamp>;
+  id: Generated<bigint>;
   key: string;
   lock_token: string | null;
   locked_at: Timestamp | null;
-  merchant_id: string;
+  merchant_id: string | null;
   request_hash: string;
   request_method: string;
   request_path: string;
   response_body: Json | null;
   response_code: number | null;
+  user_id: string | null;
 }
 
 export interface LedgerAccounts {

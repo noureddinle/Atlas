@@ -2,50 +2,97 @@ import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import sensible from "@fastify/sensible";
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
-import { type Config, getConfig, logRedaction } from "@software/config";
-import { createDatabase, type Database } from "@software/db";
+import {
+  type Config,
+  getConfig,
+  logRedaction,
+} from "@software/config";
+import { PasswordHasher } from "@software/crypto";
+import {
+  createDatabase,
+  type DatabaseClient,
+} from "@software/db";
 import Fastify, { type FastifyError } from "fastify";
-import type { Kysely } from "kysely";
 import { registerDocumentation } from "./documentation/register.js";
-import { apiErrorHandler, errorResponse } from "./plugins/errors.js";
+import { authRoutes } from "./modules/auth/routes.js";
+import { createAuthService } from "./modules/auth/service.js";
+import { usersRoutes } from "./modules/users/routes.js";
+import { createUsersService } from "./modules/users/service.js";
+import {
+  apiErrorHandler,
+  errorResponse,
+} from "./plugins/errors.js";
 import { configureValidation } from "./plugins/validation.js";
 import { echoRoutes } from "./routes/echo.js";
 import { healthRoutes } from "./routes/health.js";
 
 interface AppOptions {
   config?: Config;
-  db?: Kysely<Database>;
+  db?: DatabaseClient;
   logger?: boolean;
 }
+
 export async function buildApp(options: AppOptions = {}) {
   const config = options.config ?? getConfig();
   const db = options.db ?? createDatabase(config);
+
   const app = Fastify({
-    logger: options.logger === false ? false : { level: config.LOG_LEVEL, redact: logRedaction },
+    logger:
+      options.logger === false
+        ? false
+        : {
+            level: config.LOG_LEVEL,
+            redact: logRedaction,
+          },
     bodyLimit: 64 * 1024,
   }).withTypeProvider<ZodTypeProvider>();
+
   configureValidation(app);
 
-  if (!options.db)
+  if (!options.db) {
     app.addHook("onClose", async () => {
       await db.destroy();
     });
+  }
+
   app.setErrorHandler<FastifyError>(apiErrorHandler);
+
   app.setNotFoundHandler((_request, reply) =>
-    reply.code(404).send(errorResponse("not_found", "Route not found")),
+    reply.code(404).send(
+      errorResponse("not_found", "Route not found"),
+    ),
   );
 
   try {
     await app.register(helmet);
+
     await app.register(cors, {
       origin: config.WEB_ORIGIN,
-      methods: ["GET", "POST", "OPTIONS"],
+      methods: ["GET", "POST", "PATCH", "OPTIONS"],
       credentials: false,
     });
+
     await registerDocumentation(app);
     await app.register(sensible);
     await app.register(healthRoutes, { db });
     await app.register(echoRoutes);
+
+    const authService = await createAuthService({
+      db,
+      passwords: new PasswordHasher(),
+    });
+
+    const usersService = createUsersService({ db });
+
+    await app.register(authRoutes, {
+      service: authService,
+    });
+
+    await app.register(usersRoutes, {
+      service: usersService,
+      auth: authService,
+    });
+
     await app.ready();
     return app;
   } catch (error) {

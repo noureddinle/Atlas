@@ -3,7 +3,7 @@ import type { PasswordHasher } from "@software/crypto";
 import { createSecretToken, hashSecretToken } from "@software/crypto";
 import {
   createSession,
-  type Database,
+  type DatabaseClient,
   findActiveSessionByTokenHash,
   findUserById,
   findUserCredentialsByEmail,
@@ -15,7 +15,6 @@ import {
   withTransaction,
 } from "@software/db";
 import { AppError } from "@software/shared";
-import type { Kysely } from "kysely";
 
 export interface AuthenticatedSession {
   user: User;
@@ -27,7 +26,7 @@ export interface LoginResult extends AuthenticatedSession {
 }
 
 export interface AuthServiceOptions {
-  db: Kysely<Database>;
+  db: DatabaseClient;
   passwords: Pick<PasswordHasher, "hash" | "verify">;
   idleTtlSeconds?: number;
   absoluteTtlSeconds?: number;

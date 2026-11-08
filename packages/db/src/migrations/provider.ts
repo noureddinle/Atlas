@@ -19,6 +19,7 @@ import * as refundReservations from "./0016_refund_reservations.js";
 import * as integrationGuards from "./0017_integration_guards.js";
 import * as rejectedCallbackPrivacy from "./0018_rejected_callback_privacy.js";
 import * as publicCheckoutEventNames from "./0019_public_checkout_event_names.js";
+import * as idempotencyScopes from "./0020_idempotency_scopes.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -42,6 +43,7 @@ export const migrationProvider: MigrationProvider = {
       "0017_integration_guards": integrationGuards,
       "0018_rejected_callback_privacy": rejectedCallbackPrivacy,
       "0019_public_checkout_event_names": publicCheckoutEventNames,
+      "0020_idempotency_scopes": idempotencyScopes,
     };
   },
 };
