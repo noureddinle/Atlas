@@ -1,4 +1,4 @@
-import { MAX_WEBHOOK_EVENT_SUBSCRIPTIONS } from "@software/shared/events";
+import { MAX_WEBHOOK_EVENT_SUBSCRIPTIONS } from "@software/shared";
 import { z } from "zod";
 import { TimestampSchema } from "../common/dates.js";
 import { EnvironmentModeSchema } from "../common/environment.js";

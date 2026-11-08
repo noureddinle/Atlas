@@ -1,4 +1,4 @@
-import { getConfig } from "@software/config/env";
+import { getConfig } from "@software/config";
 import { Migrator } from "kysely/migration";
 import { createDatabase } from "../client/index.js";
 import { migrationProvider } from "../migrations/provider.js";

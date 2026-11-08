@@ -1,4 +1,4 @@
-import { getConfig } from "@software/config/env";
+import { getConfig } from "@software/config";
 import { buildApp } from "./app.js";
 
 const config = getConfig();

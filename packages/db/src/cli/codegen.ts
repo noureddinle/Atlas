@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { getConfig } from "@software/config/env";
+import { getConfig } from "@software/config";
 
 getConfig();
 const child = spawn(

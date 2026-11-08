@@ -1,4 +1,4 @@
-import { merchantEventTypes } from "@software/shared/events";
+import { merchantEventTypes } from "@software/shared";
 
 // Shared with HTTP schemas and webhook subscriptions.
 export const outboxEventTypes = merchantEventTypes;

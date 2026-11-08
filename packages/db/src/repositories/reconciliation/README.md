@@ -1,6 +1,6 @@
 # Partner reconciliation snapshots
 
-Internal platform worker operations from `@software/db/repositories/reconciliation`.
+Internal platform worker operations from `@software/db`.
 Never expose partner-wide totals or these commands to a merchant assistant.
 
 Fetch and authenticate the partner's normalized safeguarding statement through

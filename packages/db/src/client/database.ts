@@ -1,4 +1,4 @@
-import { type Config, getConfig } from "@software/config/env";
+import { type Config, getConfig } from "@software/config";
 import { Kysely, PostgresDialect } from "kysely";
 import { Pool, types } from "pg";
 import type { Database } from "./types.js";

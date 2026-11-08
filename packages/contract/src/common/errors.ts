@@ -1,4 +1,4 @@
-import { errorStatusCodes } from "@software/shared/errors";
+import { errorStatusCodes } from "@software/shared";
 import { z } from "zod";
 
 export const apiErrorStatusCodes = {

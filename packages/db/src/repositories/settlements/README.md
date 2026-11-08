@@ -1,6 +1,6 @@
 # Confirmed settlements
 
-Import from `@software/db/repositories/settlements`. Call
+Import from `@software/db`. Call
 `recordConfirmedSettlement` in `withTransaction` and propagate all failures.
 Only trusted partner-report/reconciliation workers may call it. The gateway
 adapter verifies authenticity, the destination safeguarding account, partner

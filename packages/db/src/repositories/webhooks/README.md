@@ -1,6 +1,6 @@
 # Webhook endpoints and deliveries
 
-Import from `@software/db/repositories/webhooks`. Endpoint commands lock the
+Import from `@software/db`. Endpoint commands lock the
 merchant, append their audit record in the same transaction and require
 merchant/mode from authentication.
 

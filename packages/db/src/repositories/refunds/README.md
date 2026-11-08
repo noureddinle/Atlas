@@ -1,6 +1,6 @@
 # Refund requests and reservations
 
-Import from `@software/db/repositories/refunds`. Call mutations inside
+Import from `@software/db`. Call mutations inside
 `withTransaction` and propagate failures. Authentication supplies merchant/mode;
 the business service authorizes the actor and user confirmation. Refund commands
 are never assistant tools. No gateway calls, card details or bank/RIB destinations

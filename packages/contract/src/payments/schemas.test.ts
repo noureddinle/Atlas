@@ -1,7 +1,4 @@
-import {
-  type PaymentStatus as DomainPaymentStatus,
-  paymentStatuses,
-} from "@software/shared/payments";
+import { type PaymentStatus as DomainPaymentStatus, paymentStatuses } from "@software/shared";
 import { expect, expectTypeOf, it } from "vitest";
 import { type PaymentStatus, PaymentStatusSchema } from "./schemas.js";
 

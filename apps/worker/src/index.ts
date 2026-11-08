@@ -1,5 +1,4 @@
-import { getConfig } from "@software/config/env";
-import { logRedaction } from "@software/config/logging";
+import { getConfig, logRedaction } from "@software/config";
 import { PgBoss } from "pg-boss";
 import pino from "pino";
 

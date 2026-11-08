@@ -1,5 +1,5 @@
-import type { ApiErrorCode, ApiErrorResponse } from "@software/contract/common";
-import { AppError } from "@software/shared/errors";
+import type { ApiErrorCode, ApiErrorResponse } from "@software/contract";
+import { AppError } from "@software/shared";
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify";
 
 export function errorResponse(code: ApiErrorCode, message: string): ApiErrorResponse {

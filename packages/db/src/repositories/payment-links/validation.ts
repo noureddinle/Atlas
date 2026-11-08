@@ -3,7 +3,7 @@ import {
   MAX_PAYMENT_LINK_TITLE_LENGTH,
   MIN_PAYMENT_LINK_SLUG_LENGTH,
   PAYMENT_LINK_SLUG_PATTERN,
-} from "@software/shared/payment-links";
+} from "@software/shared";
 import { MAX_LEDGER_AMOUNT } from "../ledger/validation.js";
 import { assertValidDate } from "../shared/validation.js";
 import type { CreatePaymentLinkInput } from "./types.js";

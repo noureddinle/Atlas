@@ -1,7 +1,7 @@
 # Partner receivable accounts
 
 Internal platform setup and reconciliation reads. Import from
-`@software/db/repositories/receivable-accounts`.
+`@software/db`.
 
 `provisionPartnerReceivableAccount(trx, {acquirer_id, mode, currency, actor})`
 creates one debit-normal, non-overdraft receivable and zero balance cache for

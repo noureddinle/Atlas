@@ -1,6 +1,6 @@
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
-import { healthContract } from "@software/contract/health";
-import type { Database } from "@software/db/client";
+import { healthContract } from "@software/contract";
+import type { Database } from "@software/db";
 import { type Kysely, sql } from "kysely";
 
 export const healthRoutes: FastifyPluginAsyncZod<{ db: Kysely<Database> }> = async (

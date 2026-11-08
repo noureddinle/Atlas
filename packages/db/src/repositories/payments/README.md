@@ -1,6 +1,6 @@
 # Payments repository
 
-Import from `@software/db/repositories/payments`. Run mutations in
+Import from `@software/db`. Run mutations in
 `withTransaction` and propagate failures: payment, versioned event, journal and
 audits must commit or roll back together. Authentication supplies merchant/mode;
 services authorize actors and server-trusted prices. The assistant has no access
@@ -16,7 +16,7 @@ changed intent conflicts. Actor and trace IDs are excluded from the fingerprint.
 
 `claimPaymentForProcessing` rechecks wallet/partner/verification, payment link and
 single-transaction eligibility. Provision a scoped partner receivable through
-`@software/db/repositories/receivable-accounts` before claiming submissions.
+`@software/db` before claiming submissions.
 Claim admission includes current pending+available+reserved wallet liabilities,
 all unresolved pending payment admissions and the new principal. Monthly capacity
 includes gross confirmed incoming amounts plus unresolved admissions. Claims are

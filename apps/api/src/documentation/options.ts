@@ -1,7 +1,7 @@
 import type { SwaggerOptions } from "@fastify/swagger";
 import { jsonSchemaTransform } from "@fastify/type-provider-zod";
 
-export const openApiOptions = {
+export const openApiOptions: SwaggerOptions = {
   mode: "dynamic",
   openapi: {
     openapi: "3.1.0",
@@ -26,4 +26,4 @@ export const openApiOptions = {
     },
   },
   transform: jsonSchemaTransform,
-} satisfies SwaggerOptions;
+};

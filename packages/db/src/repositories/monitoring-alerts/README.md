@@ -1,6 +1,6 @@
 # Monitoring alerts
 
-Import from `@software/db/repositories/monitoring-alerts`. Alerts are internal
+Import from `@software/db`. Alerts are internal
 compliance and risk records. Never expose them to merchants, merchant APIs or
 assistant tools.
 

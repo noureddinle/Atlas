@@ -1,6 +1,6 @@
 # Checkout sessions
 
-Import from `@software/db/repositories/checkout-sessions`.
+Import from `@software/db`.
 
 ## Create
 

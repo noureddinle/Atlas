@@ -1,6 +1,6 @@
 # Acquirer callback inbox
 
-Import from `@software/db/repositories/callbacks`. Store first, process later:
+Import from `@software/db`. Store first, process later:
 the HTTP callback route verifies the partner signature in the gateway adapter,
 calls `recordAcquirerCallback` in its own short transaction, commits, and only
 then answers the partner. Processing happens in a worker.

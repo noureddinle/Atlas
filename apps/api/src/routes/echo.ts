@@ -1,5 +1,5 @@
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
-import { echoContract } from "@software/contract/echo";
+import { echoContract } from "@software/contract";
 import { idempotencyPlugin } from "../plugins/idempotency.js";
 
 export const echoRoutes: FastifyPluginAsyncZod = async (app) => {

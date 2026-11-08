@@ -1,5 +1,5 @@
-import { IDEMPOTENCY_KEY_HEADER, IdempotencyKeySchema } from "@software/contract/common";
-import { AppError } from "@software/shared/errors";
+import { IDEMPOTENCY_KEY_HEADER, IdempotencyKeySchema } from "@software/contract";
+import { AppError } from "@software/shared";
 import type { FastifyPluginAsync } from "fastify";
 
 declare module "fastify" {

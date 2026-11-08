@@ -1,5 +1,4 @@
-import type { Minor } from "@software/shared/money";
-import type { PaymentStatus } from "@software/shared/payments";
+import type { Minor, PaymentStatus } from "@software/shared";
 
 export interface CreatePaymentInput {
   orderRef: string;

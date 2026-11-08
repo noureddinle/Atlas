@@ -33,7 +33,7 @@ pnpm --filter @software/crypto add @google-cloud/kms
 
 ```ts
 import { FieldEncryptor, LocalKeyProvider } from "@software/crypto";
-import { GcpKmsKeyProvider } from "@software/crypto/gcp-kms";
+import { GcpKmsKeyProvider } from "@software/crypto";
 
 const keyProvider =
   process.env.NODE_ENV === "production"

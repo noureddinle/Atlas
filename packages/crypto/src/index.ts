@@ -1,69 +1,77 @@
 // Errors
-export { CryptoError, type CryptoErrorCode } from "./errors.js";
-
-// Field encryption (envelope) + key providers
-export {
-  FieldEncryptor,
-  type FieldEncryptorOptions,
-  type EncryptOptions,
-  type DataKeyCacheOptions,
-  type CiphertextInfo,
-} from "./field-encryption.js";
-export type { KeyProvider, WrappedKey } from "./keys/types.js";
-export { LocalKeyProvider, type LocalKeyProviderOptions } from "./keys/local.js";
-// GcpKmsKeyProvider is exported from "@software/crypto/gcp-kms" so the KMS SDK stays optional.
-
-// Blind indexes
-export { BlindIndexer, normalizers, type BlindIndexerOptions, type Normalizer } from "./blind-index.js";
-
-// Hashing / HMAC / key derivation
-export { sha256, hmacSha256, hmacSha256Raw, deriveKey, type DigestEncoding } from "./hmac.js";
-
-// Webhook signatures
-export {
-  signWebhook,
-  verifyWebhook,
-  generateWebhookSecret,
-  WEBHOOK_SIGNATURE_HEADER,
-  DEFAULT_TOLERANCE_SECONDS,
-  type SignWebhookInput,
-  type SignedWebhook,
-  type VerifyWebhookInput,
-  type WebhookVerification,
-} from "./webhooks.js";
 
 // API keys
 export {
   ApiKeyHasher,
-  parseApiKey,
-  type ApiKeyType,
   type ApiKeyMode,
+  type ApiKeyType,
   type GeneratedApiKey,
   type ParsedApiKey,
+  parseApiKey,
 } from "./api-keys.js";
-
+// Blind indexes
+export {
+  BlindIndexer,
+  type BlindIndexerOptions,
+  type Normalizer,
+  normalizers,
+} from "./blind-index.js";
+// Constant-time comparison
+export { safeEqual } from "./compare.js";
+export { assertInput, CryptoError, type CryptoErrorCode } from "./errors.js";
+// Field encryption (envelope) + key providers
+export {
+  type CiphertextInfo,
+  type DataKeyCacheOptions,
+  type EncryptOptions,
+  FieldEncryptor,
+  type FieldEncryptorOptions,
+} from "./field-encryption.js";
+// Hashing / HMAC / key derivation
+export { type DigestEncoding, deriveKey, hmacSha256, hmacSha256Raw, sha256 } from "./hmac.js";
+// The optional KMS SDK is loaded lazily when the provider performs an operation.
+export {
+  GcpKmsKeyProvider,
+  type GcpKmsKeyProviderOptions,
+  type KmsClientLike,
+} from "./keys/gcp-kms.js";
+export { LocalKeyProvider, type LocalKeyProviderOptions } from "./keys/local.js";
+export type { KeyProvider, WrappedKey } from "./keys/types.js";
+// Display masking
+export { maskEmail, maskPhone, maskRib, maskTail } from "./mask.js";
 // Passwords
 export {
-  PasswordHasher,
   DEFAULT_PASSWORD_POLICY,
-  type PasswordPolicy,
+  PasswordHasher,
   type PasswordHasherOptions,
+  type PasswordPolicy,
 } from "./passwords.js";
 
+// Randomness & IDs
+export {
+  generateId,
+  generateNumericCode,
+  randomBase62,
+  randomBytes,
+  randomToken,
+} from "./random.js";
 // Tokens & OTP
 export {
   createSecretToken,
   hashSecretToken,
-  verifySecretToken,
   OtpService,
   type SecretToken,
+  verifySecretToken,
 } from "./tokens.js";
-
-// Randomness & IDs
-export { randomBytes, randomToken, randomBase62, generateId, generateNumericCode } from "./random.js";
-
-// Constant-time comparison
-export { safeEqual } from "./compare.js";
-
-// Display masking
-export { maskTail, maskRib, maskEmail, maskPhone } from "./mask.js";
+// Webhook signatures
+export {
+  DEFAULT_TOLERANCE_SECONDS,
+  generateWebhookSecret,
+  type SignedWebhook,
+  type SignWebhookInput,
+  signWebhook,
+  type VerifyWebhookInput,
+  verifyWebhook,
+  WEBHOOK_SIGNATURE_HEADER,
+  type WebhookVerification,
+} from "./webhooks.js";
