@@ -18,6 +18,8 @@ import { authRoutes } from "./modules/auth/routes.js";
 import { createAuthService } from "./modules/auth/service.js";
 import { usersRoutes } from "./modules/users/routes.js";
 import { createUsersService } from "./modules/users/service.js";
+import { sessionsRoutes } from "./modules/sessions/routes.js";
+import { createSessionsService } from "./modules/sessions/service.js";
 import {
   apiErrorHandler,
   errorResponse,
@@ -25,6 +27,13 @@ import {
 import { configureValidation } from "./plugins/validation.js";
 import { echoRoutes } from "./routes/echo.js";
 import { healthRoutes } from "./routes/health.js";
+import { merchantsRoutes } from "./modules/merchants/routes.js";
+import { createMerchantsService } from "./modules/merchants/service.js";
+import { membershipsRoutes } from "./modules/memberships/routes.js";
+import { createMembershipsService } from "./modules/memberships/service.js";
+import { apiKeysRoutes } from "./modules/api-keys/routes.js";
+import { createApiKeysService } from "./modules/api-keys/service.js";
+import { createConfiguredApiCrypto } from "./modules/crypto/index.js";
 
 interface AppOptions {
   config?: Config;
@@ -34,6 +43,7 @@ interface AppOptions {
 
 export async function buildApp(options: AppOptions = {}) {
   const config = options.config ?? getConfig();
+  const crypto = createConfiguredApiCrypto(config);
   const db = options.db ?? createDatabase(config);
 
   const app = Fastify({
@@ -51,7 +61,11 @@ export async function buildApp(options: AppOptions = {}) {
 
   if (!options.db) {
     app.addHook("onClose", async () => {
-      await db.destroy();
+      crypto.fieldEncryptor.clearCache();
+
+      if (!options.db) {
+        await db.destroy();
+      }
     });
   }
 
@@ -68,7 +82,7 @@ export async function buildApp(options: AppOptions = {}) {
 
     await app.register(cors, {
       origin: config.WEB_ORIGIN,
-      methods: ["GET", "POST", "PATCH", "OPTIONS"],
+      methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
       credentials: false,
     });
 
@@ -83,6 +97,10 @@ export async function buildApp(options: AppOptions = {}) {
     });
 
     const usersService = createUsersService({ db });
+    const sessionsService = createSessionsService({ db });
+    const merchantsService = createMerchantsService({ db });
+    const membershipsService = createMembershipsService({ db });
+    const apiKeysService = createApiKeysService({ db, crypto });
 
     await app.register(authRoutes, {
       service: authService,
@@ -90,6 +108,26 @@ export async function buildApp(options: AppOptions = {}) {
 
     await app.register(usersRoutes, {
       service: usersService,
+      auth: authService,
+    });
+
+    await app.register(sessionsRoutes, {
+      service: sessionsService,
+      auth: authService,
+    });
+
+    await app.register(merchantsRoutes, {
+      service: merchantsService,
+      auth: authService,
+    });
+
+    await app.register(membershipsRoutes, {
+      service: membershipsService,
+      auth: authService,
+    });
+
+    await app.register(apiKeysRoutes, {
+      service: apiKeysService,
       auth: authService,
     });
 

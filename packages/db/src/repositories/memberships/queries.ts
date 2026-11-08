@@ -1,7 +1,12 @@
 import { type Kysely, sql } from "kysely";
 import type { Database } from "../../client/types.js";
 import { membershipColumns, qualifiedMembershipColumns } from "./columns.js";
-import type { ListMerchantMembersInput, Membership, MembershipPage } from "./types.js";
+import type {
+  ListMerchantMembersInput,
+  Membership,
+  MembershipDetails,
+  MembershipPage,
+} from "./types.js";
 
 export function findMerchantMember(
   db: Kysely<Database>,
@@ -52,4 +57,27 @@ export async function listMerchantMembers(
     items,
     next_cursor: rows.length > limit ? (items[items.length - 1]?.user_id ?? null) : null,
   };
+}
+
+export function findMerchantMemberDetails(
+  db: Kysely<Database>,
+  merchantId: string,
+  userId: string,
+): Promise<MembershipDetails | undefined> {
+  return db
+    .selectFrom("merchant_members")
+    .innerJoin(
+      "users",
+      "users.id",
+      "merchant_members.user_id",
+    )
+    .select(qualifiedMembershipColumns)
+    .select([
+      "users.email",
+      "users.full_name",
+      "users.disabled_at",
+    ])
+    .where("merchant_members.merchant_id", "=", merchantId)
+    .where("merchant_members.user_id", "=", userId)
+    .executeTakeFirst();
 }

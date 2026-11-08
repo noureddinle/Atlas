@@ -4,7 +4,11 @@ export {
   removeMerchantMember,
 } from "./commands.js";
 export { MembershipConflictError } from "./errors.js";
-export { findMerchantMember, listMerchantMembers } from "./queries.js";
+export {
+  findMerchantMember,
+  findMerchantMemberDetails,
+  listMerchantMembers,
+} from "./queries.js";
 export type {
   AddMerchantMemberInput,
   ChangeMerchantMemberRoleInput,

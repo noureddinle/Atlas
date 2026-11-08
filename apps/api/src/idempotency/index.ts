@@ -4,4 +4,5 @@ export type {
   IdempotencyOptions,
   IdempotencyPayload,
   IdempotencyRequest,
+  IdempotencyResponseEncryption,
 } from "./types.js";

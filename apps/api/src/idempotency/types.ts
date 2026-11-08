@@ -1,14 +1,25 @@
+import type { FieldEncryptor } from "@software/crypto";
 import type {
   CompleteIdempotentRequestInput,
   DatabaseClient,
   DatabaseTransaction,
   IdempotencyScope,
   IdempotentMethod,
+  IdempotentRequest,
 } from "@software/db";
 import type { z } from "zod";
 
 export type IdempotencyPayload =
   CompleteIdempotentRequestInput["response_body"];
+
+export type IdempotencyResponseEncryption =
+  Pick<FieldEncryptor, "encrypt" | "decrypt">;
+
+export type IdempotencyResponseBinding = IdempotentRequest & {
+  request_method: IdempotentMethod;
+  request_path: string;
+  response_code: number;
+};
 
 export interface IdempotencyRequest {
   method: IdempotentMethod;
@@ -30,6 +41,9 @@ export interface IdempotencyOptions<T extends IdempotencyPayload>
   key: string;
   responseCode: number;
   responseSchema: z.ZodType<T>;
+
+  /** Required by callers whose response contains credentials. */
+  responseEncryption?: IdempotencyResponseEncryption;
 
   /** Checks and locks only. Runs for fresh requests and replays. */
   authorize: (trx: DatabaseTransaction) => Promise<void>;

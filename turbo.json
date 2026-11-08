@@ -1,5 +1,5 @@
 {
-  "$schema": "https://turborepo.dev/schema.json",
+  "$schema": "./node_modules/turbo/schema.json",
   "globalDependencies": ["biome.json", "tsconfig.base.json"],
   "globalEnv": ["NODE_ENV"],
   "globalPassThroughEnv": [
@@ -10,7 +10,10 @@
     "ENCRYPTION_KEY",
     "LOG_LEVEL",
     "WEB_ORIGIN",
-    "CI"
+    "CI",
+    "CRYPTO_KEY_PROVIDER",
+    "API_KEY_PEPPER",
+    "GCP_KMS_KEY_NAME"
   ],
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },

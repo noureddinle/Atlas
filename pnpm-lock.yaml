@@ -41,6 +41,9 @@ importers:
       '@fastify/type-provider-zod':
         specifier: 1.0.3
         version: 1.0.3(@fastify/swagger@9.9.3)(fastify@5.12.8)(openapi-types@12.1.3)(zod@4.6.7)
+      '@google-cloud/kms':
+        specifier: 6.3.0
+        version: 6.3.0
       '@software/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -111,6 +114,10 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.5
+        version: 22.20.5
 
   packages/contract:
     dependencies:

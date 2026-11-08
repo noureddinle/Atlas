@@ -5,6 +5,10 @@ import {
   withTransaction,
 } from "@software/db";
 import { AppError } from "@software/shared";
+import {
+  decryptIdempotencyResponse,
+  encryptIdempotencyResponse,
+} from "./encryption.js";
 import { createRequestHash } from "./hash.js";
 import type {
   IdempotencyOptions,
@@ -41,6 +45,13 @@ export async function executeIdempotently<
     request_path: options.path,
   };
 
+  const binding = {
+    ...request,
+    response_code: options.responseCode,
+  };
+
+  const encryption = options.responseEncryption;
+
   return withTransaction(options.db, async (trx) => {
     await options.authorize(trx);
 
@@ -67,9 +78,15 @@ export async function executeIdempotently<
         );
       }
 
-      const parsed = options.responseSchema.safeParse(
-        claim.response_body,
-      );
+      const body = encryption
+        ? await decryptIdempotencyResponse(
+            claim.response_body,
+            binding,
+            encryption,
+          )
+        : claim.response_body;
+
+      const parsed = options.responseSchema.safeParse(body);
 
       if (!parsed.success) {
         throw new Error(
@@ -85,14 +102,24 @@ export async function executeIdempotently<
     );
 
     if (!parsed.success) {
-      throw new Error("Idempotent response violates its contract");
+      throw new Error(
+        "Idempotent response violates its contract",
+      );
     }
+
+    const stored = encryption
+      ? await encryptIdempotencyResponse(
+          parsed.data,
+          binding,
+          encryption,
+        )
+      : parsed.data;
 
     const completed = await completeIdempotentRequest(trx, {
       ...request,
       lock_token: claim.lock_token,
       response_code: options.responseCode,
-      response_body: parsed.data,
+      response_body: stored,
     });
 
     if (!completed) {

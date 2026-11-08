@@ -22,3 +22,15 @@ export function lockUserById(
     .forUpdate()
     .executeTakeFirst();
 }
+
+export function lockUserForAuthorization(
+  trx: Transaction<Database>,
+  userId: string,
+): Promise<User | undefined> {
+  return trx
+    .selectFrom("users")
+    .select(userColumns)
+    .where("id", "=", userId)
+    .forNoKeyUpdate()
+    .executeTakeFirst();
+}

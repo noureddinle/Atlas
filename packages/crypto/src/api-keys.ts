@@ -77,6 +77,5 @@ export function parseApiKey(key: string): ParsedApiKey | null {
 }
 
 function prefixOf(key: string): string {
-  // "sk_live_" + first 4 secret chars
-  return key.slice(0, 12);
+  return key.slice(0, 16);
 }

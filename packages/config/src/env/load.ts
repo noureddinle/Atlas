@@ -1,20 +1,40 @@
 import { type Config, envSchema } from "./schema.js";
 
-export function getConfig(env: NodeJS.ProcessEnv = process.env): Config {
+export function getConfig(
+  env: NodeJS.ProcessEnv = process.env,
+): Config {
   const result = envSchema.safeParse(env);
+
   if (!result.success) {
-    // Deliberately exclude received values: validation errors must never print secrets.
-    throw new Error(
-      `Invalid environment:\n${result.error.issues.map((issue) => `  ${issue.path.join(".")}: ${issue.message}`).join("\n")}`,
+    const issues = result.error.issues.map(
+      (issue) => `  ${issue.path.join(".")}: ${issue.message}`,
     );
+
+    throw new Error(`Invalid environment:\n${issues.join("\n")}`);
   }
-  if (
-    result.data.NODE_ENV === "production" &&
-    (result.data.ENCRYPTION_KEY === "0".repeat(64) ||
-      result.data.AI_SERVICE_SECRET.startsWith("local-only-"))
-  )
-    throw new Error(
-      "Invalid environment: replace development secrets before running in production",
-    );
-  return result.data;
+
+  const config = result.data;
+
+  if (config.NODE_ENV === "production") {
+    if (
+      config.API_KEY_PEPPER === "0".repeat(64) ||
+      config.AI_SERVICE_SECRET.startsWith("local-only-") ||
+      (
+        config.CRYPTO_KEY_PROVIDER === "local" &&
+        config.ENCRYPTION_KEY === "0".repeat(64)
+      )
+    ) {
+      throw new Error(
+        "Invalid environment: replace development secrets before running in production",
+      );
+    }
+
+    if (config.CRYPTO_KEY_PROVIDER !== "gcp-kms") {
+      throw new Error(
+        "Invalid environment: production requires CRYPTO_KEY_PROVIDER=gcp-kms",
+      );
+    }
+  }
+
+  return config;
 }

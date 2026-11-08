@@ -10,7 +10,12 @@ export {
   lockUserCredentialsById,
   replaceUserPassword,
 } from "./credentials.js";
-export { findUserByEmail, findUserById, lockUserById } from "./queries.js";
+export {
+  findUserByEmail,
+  findUserById,
+  lockUserById,
+  lockUserForAuthorization,
+} from "./queries.js";
 export type {
   CreateUserInput,
   ReplaceUserPasswordInput,
