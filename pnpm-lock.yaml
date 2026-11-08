@@ -47,6 +47,9 @@ importers:
       '@software/contract':
         specifier: workspace:*
         version: link:../../packages/contract
+      '@software/crypto':
+        specifier: workspace:*
+        version: link:../../packages/crypto
       '@software/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -142,6 +145,9 @@ importers:
       '@software/config':
         specifier: workspace:*
         version: link:../config
+      '@software/shared':
+        specifier: workspace:*
+        version: link:../shared
       kysely:
         specifier: 0.29.8
         version: 0.29.8
@@ -149,6 +155,9 @@ importers:
         specifier: 8.23.1
         version: 8.23.1
     devDependencies:
+      '@software/contract':
+        specifier: workspace:*
+        version: link:../contract
       '@types/pg':
         specifier: 8.23.1
         version: 8.23.1

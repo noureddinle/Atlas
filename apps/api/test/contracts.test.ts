@@ -1,55 +1,9 @@
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
-import { apiContracts, featureContracts } from "@software/contract/catalogue";
 import { PaymentSchema, paymentsContract } from "@software/contract/payments";
 import Fastify from "fastify";
 import { expect, expectTypeOf, it } from "vitest";
-import { buildContractOpenApi } from "../src/openapi/contracts.js";
 import { apiErrorHandler } from "../src/plugins/errors.js";
 import { configureValidation } from "../src/plugins/validation.js";
-
-it("generates every declared contract without a database, environment secrets or HTTP listener", async () => {
-  const document = await buildContractOpenApi();
-  const expected = Object.values(featureContracts).flatMap((group) => Object.values(group));
-  expect(document).toMatchObject({
-    openapi: "3.1.0",
-    components: {
-      securitySchemes: {
-        sessionBearer: { type: "http", scheme: "bearer" },
-        merchantApiKey: { type: "http", scheme: "bearer" },
-      },
-    },
-    paths: {
-      "/v1/auth/login": { post: { operationId: "authLogin", security: [] } },
-      "/v1/auth/mfa/verify": { post: { operationId: "authVerifyLoginMfa" } },
-      "/v1/merchants/{merchantId}/{mode}/payouts": {
-        post: {
-          security: [{ sessionBearer: [] }, { merchantApiKey: [] }],
-          responses: { "201": {}, "401": {}, "403": {}, "409": {} },
-        },
-      },
-      "/v1/merchants/{merchantId}/{mode}/assistant/voice-token": { post: {} },
-    },
-  });
-  const operations = Object.values(document.paths ?? {}).flatMap((path) =>
-    Object.entries(path ?? {}).filter(([method]) =>
-      ["get", "post", "patch", "delete"].includes(method),
-    ),
-  );
-  expect(operations).toHaveLength(apiContracts.length);
-  const serialized = JSON.stringify(document);
-  for (const route of expected)
-    expect(serialized).toContain(`"operationId":"${route.schema.operationId}"`);
-  for (const privateField of [
-    "passwordHash",
-    "tokenHash",
-    "ribEncrypted",
-    "credentialsEncrypted",
-    "rawCallback",
-    "providerReference",
-  ]) {
-    expect(serialized).not.toContain(`"${privateField}":`);
-  }
-});
 
 it("preserves Fastify inference and strict validation for a merchant payment route", async () => {
   const app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();

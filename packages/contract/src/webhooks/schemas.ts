@@ -1,3 +1,4 @@
+import { MAX_WEBHOOK_EVENT_SUBSCRIPTIONS } from "@software/shared/events";
 import { z } from "zod";
 import { TimestampSchema } from "../common/dates.js";
 import { EnvironmentModeSchema } from "../common/environment.js";
@@ -5,14 +6,17 @@ import { SequenceIdSchema, UuidSchema } from "../common/identifiers.js";
 import { HttpsUrlSchema } from "../common/text.js";
 import { EventTypeSchema } from "../events/schemas.js";
 
-export const WebhookSubscriptionSchema = z
-  .array(EventTypeSchema)
-  .min(1)
-  .max(20)
-  .refine(
-    (values) => new Set(values).size === values.length,
-    "Duplicate event subscriptions are not allowed",
-  );
+export const WebhookSubscriptionSchema = z.union([
+  z.tuple([z.literal("*")]),
+  z
+    .array(EventTypeSchema)
+    .min(1)
+    .max(MAX_WEBHOOK_EVENT_SUBSCRIPTIONS)
+    .refine(
+      (values) => new Set(values).size === values.length,
+      "Duplicate event subscriptions are not allowed",
+    ),
+]);
 export type WebhookSubscription = z.infer<typeof WebhookSubscriptionSchema>;
 
 export const WebhookEndpointSchema = z.strictObject({

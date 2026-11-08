@@ -1,6 +1,15 @@
 import { z } from "zod";
 
-export const DisplayNameSchema = z.string().min(1).max(200).regex(/\S/);
+export const DisplayNameSchema = z
+  .string()
+  .min(1)
+  .max(200)
+  .regex(/\S/)
+  .refine(
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: names must not contain control characters
+    (value) => !/[\u0000-\u001f\u007f]/.test(value),
+    "Names must not contain control characters",
+  );
 export type DisplayName = z.infer<typeof DisplayNameSchema>;
 
 export const EmailSchema = z.email().max(254);

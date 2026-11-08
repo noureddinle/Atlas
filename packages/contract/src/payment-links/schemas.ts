@@ -1,3 +1,9 @@
+import {
+  MAX_PAYMENT_LINK_SLUG_LENGTH,
+  MAX_PAYMENT_LINK_TITLE_LENGTH,
+  MIN_PAYMENT_LINK_SLUG_LENGTH,
+  PAYMENT_LINK_SLUG_PATTERN,
+} from "@software/shared/payment-links";
 import { z } from "zod";
 import { TimestampSchema } from "../common/dates.js";
 import { EnvironmentModeSchema } from "../common/environment.js";
@@ -7,17 +13,20 @@ import { DisplayNameSchema, HttpsUrlSchema } from "../common/text.js";
 
 export const PaymentLinkSlugSchema = z
   .string()
-  .min(16)
-  .max(128)
-  .regex(/^[A-Za-z0-9_-]+$/);
+  .min(MIN_PAYMENT_LINK_SLUG_LENGTH)
+  .max(MAX_PAYMENT_LINK_SLUG_LENGTH)
+  .regex(PAYMENT_LINK_SLUG_PATTERN);
 export type PaymentLinkSlug = z.infer<typeof PaymentLinkSlugSchema>;
+
+export const PaymentLinkTitleSchema = DisplayNameSchema.max(MAX_PAYMENT_LINK_TITLE_LENGTH);
+export type PaymentLinkTitle = z.infer<typeof PaymentLinkTitleSchema>;
 
 export const PaymentLinkSchema = z.strictObject({
   id: UuidSchema,
   merchantId: UuidSchema,
   mode: EnvironmentModeSchema,
   slug: PaymentLinkSlugSchema,
-  title: DisplayNameSchema,
+  title: PaymentLinkTitleSchema,
   amountMinor: PositiveMinorAmountSchema.nullable(),
   currency: CurrencySchema,
   active: z.boolean(),
@@ -29,7 +38,7 @@ export type PaymentLink = z.infer<typeof PaymentLinkSchema>;
 
 export const PublicPaymentLinkSchema = z.strictObject({
   slug: PaymentLinkSlugSchema,
-  title: DisplayNameSchema,
+  title: PaymentLinkTitleSchema,
   merchantDisplayName: DisplayNameSchema,
   amountMinor: PositiveMinorAmountSchema.nullable(),
   currency: CurrencySchema,

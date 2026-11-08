@@ -1,3 +1,9 @@
+import {
+  MAX_CHECKOUT_ITEM_QUANTITY,
+  MAX_CHECKOUT_LIFETIME_SECONDS,
+  MAX_CHECKOUT_LINE_ITEMS,
+  MIN_CHECKOUT_LIFETIME_SECONDS,
+} from "@software/shared/checkout";
 import { z } from "zod";
 import { UuidSchema } from "../common/identifiers.js";
 import { CurrencySchema, MinorAmountSchema, PositiveMinorAmountSchema } from "../common/money.js";
@@ -27,18 +33,23 @@ export const CreateCheckoutSessionBodySchema = z.strictObject({
   locale: LocaleSchema.optional(),
   successUrl: HttpUrlSchema,
   cancelUrl: HttpUrlSchema,
-  expiresInSeconds: z.number().int().min(300).max(86_400).optional(),
+  expiresInSeconds: z
+    .number()
+    .int()
+    .min(MIN_CHECKOUT_LIFETIME_SECONDS)
+    .max(MAX_CHECKOUT_LIFETIME_SECONDS)
+    .optional(),
   lineItems: z
     .array(
       z.strictObject({
         name: DisplayNameSchema,
-        quantity: z.number().int().min(1).max(10_000),
+        quantity: z.number().int().min(1).max(MAX_CHECKOUT_ITEM_QUANTITY),
         unitAmountMinor: MinorAmountSchema,
         imageUrl: HttpsUrlSchema.optional(),
       }),
     )
     .min(1)
-    .max(100)
+    .max(MAX_CHECKOUT_LINE_ITEMS)
     .optional(),
 });
 export type CreateCheckoutSessionBody = z.infer<typeof CreateCheckoutSessionBodySchema>;

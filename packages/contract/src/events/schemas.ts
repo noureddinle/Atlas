@@ -1,35 +1,24 @@
+import {
+  checkoutEventTypes,
+  merchantEventTypes,
+  paymentEventTypes,
+  paymentLinkEventTypes,
+  payoutEventTypes,
+  refundEventTypes,
+  settlementEventTypes,
+} from "@software/shared/events";
 import { z } from "zod";
 import { CheckoutSessionSchema } from "../checkout/schemas.js";
 import { TimestampSchema } from "../common/dates.js";
 import { EnvironmentModeSchema } from "../common/environment.js";
 import { UuidSchema } from "../common/identifiers.js";
+import { PaymentLinkSchema } from "../payment-links/schemas.js";
 import { PaymentSchema } from "../payments/schemas.js";
 import { PayoutSchema } from "../payouts/schemas.js";
 import { RefundSchema } from "../refunds/schemas.js";
 import { SettlementSchema } from "../settlements/schemas.js";
 
-export const EventTypeSchema = z.enum([
-  "payment.created",
-  "payment.pending",
-  "payment.succeeded",
-  "payment.failed",
-  "payment.canceled",
-  "payment.refunded",
-  "payment.partially_refunded",
-  "refund.requested",
-  "refund.pending",
-  "refund.succeeded",
-  "refund.failed",
-  "refund.canceled",
-  "payout.requested",
-  "payout.processing",
-  "payout.paid",
-  "payout.failed",
-  "payout.canceled",
-  "checkout.completed",
-  "checkout.expired",
-  "settlement.confirmed",
-]);
+export const EventTypeSchema = z.enum(merchantEventTypes);
 export type EventType = z.infer<typeof EventTypeSchema>;
 
 const eventFields = {
@@ -43,47 +32,32 @@ export const MerchantEventSchema = z
   .discriminatedUnion("type", [
     z.strictObject({
       ...eventFields,
-      type: z.enum([
-        "payment.created",
-        "payment.pending",
-        "payment.succeeded",
-        "payment.failed",
-        "payment.canceled",
-        "payment.refunded",
-        "payment.partially_refunded",
-      ]),
+      type: z.enum(paymentEventTypes),
       data: z.strictObject({ payment: PaymentSchema }),
     }),
     z.strictObject({
       ...eventFields,
-      type: z.enum([
-        "refund.requested",
-        "refund.pending",
-        "refund.succeeded",
-        "refund.failed",
-        "refund.canceled",
-      ]),
+      type: z.enum(refundEventTypes),
       data: z.strictObject({ refund: RefundSchema }),
     }),
     z.strictObject({
       ...eventFields,
-      type: z.enum([
-        "payout.requested",
-        "payout.processing",
-        "payout.paid",
-        "payout.failed",
-        "payout.canceled",
-      ]),
+      type: z.enum(payoutEventTypes),
       data: z.strictObject({ payout: PayoutSchema }),
     }),
     z.strictObject({
       ...eventFields,
-      type: z.enum(["checkout.completed", "checkout.expired"]),
+      type: z.enum(checkoutEventTypes),
       data: z.strictObject({ checkoutSession: CheckoutSessionSchema }),
     }),
     z.strictObject({
       ...eventFields,
-      type: z.literal("settlement.confirmed"),
+      type: z.enum(paymentLinkEventTypes),
+      data: z.strictObject({ paymentLink: PaymentLinkSchema }),
+    }),
+    z.strictObject({
+      ...eventFields,
+      type: z.enum(settlementEventTypes),
       data: z.strictObject({ settlement: SettlementSchema }),
     }),
   ])
@@ -94,6 +68,9 @@ export const MerchantEventSchema = z
     if ("payout" in event.data) return event.data.payout.status === status;
     if ("checkoutSession" in event.data) {
       return event.data.checkoutSession.status === (status === "completed" ? "complete" : status);
+    }
+    if ("paymentLink" in event.data && event.type === "payment_link.deactivated") {
+      return !event.data.paymentLink.active;
     }
     return true;
   }, "Event type must match the resource status");

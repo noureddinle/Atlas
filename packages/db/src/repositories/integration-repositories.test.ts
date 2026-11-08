@@ -1,0 +1,1367 @@
+// Integration tests for the callback inbox, outbox, webhooks, payment links,
+// checkout sessions, HTTP idempotency and monitoring alerts.
+// Run against a migrated database: DATABASE_URL=… pnpm --filter @software/db test
+// Every test runs in a transaction that is rolled back, except the explicit
+// concurrency test, which cleans up after itself.
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { type Kysely, sql, type Transaction } from "kysely";
+import { afterAll, describe, expect, it } from "vitest";
+import { createDatabase } from "../client/index.js";
+import type { Database } from "../client/types.js";
+import { listMerchantAuditLogs } from "./audit-logs/queries.js";
+import {
+  claimPendingAcquirerCallbacks,
+  getAcquirerCallbackBacklog,
+  MAX_CALLBACK_ATTEMPTS,
+  markAcquirerCallbackProcessed,
+  recordAcquirerCallback,
+  recordAcquirerCallbackFailure,
+  rejectAcquirerCallback,
+  requeueAcquirerCallback,
+} from "./callbacks/index.js";
+import {
+  attachCheckoutPayment,
+  cancelCheckoutSession,
+  completeCheckoutSession,
+  createCheckoutSession,
+  expireCheckoutSessions,
+  findPublicCheckoutSessionByTokenHash,
+} from "./checkout-sessions/index.js";
+import {
+  beginIdempotentRequest,
+  completeIdempotentRequest,
+  findIdempotencyRecord,
+  pruneIdempotencyKeys,
+  releaseIdempotentRequest,
+} from "./idempotency/index.js";
+import {
+  changeMonitoringAlertStatus,
+  listMonitoringAlertQueue,
+  raiseMonitoringAlert,
+} from "./monitoring-alerts/index.js";
+import {
+  appendOutboxEvent,
+  claimUnpublishedOutboxEvents,
+  listMerchantOutboxEvents,
+  markOutboxEventsPublished,
+} from "./outbox/index.js";
+import {
+  createPaymentLink,
+  deactivatePaymentLink,
+  findPublicPaymentLinkBySlug,
+  reactivatePaymentLink,
+} from "./payment-links/index.js";
+import {
+  claimDueWebhookDeliveries,
+  createWebhookEndpoint,
+  disableWebhookEndpoint,
+  enableWebhookEndpoint,
+  enqueueWebhookDeliveries,
+  MAX_ACTIVE_WEBHOOK_ENDPOINTS,
+  MAX_WEBHOOK_DELIVERY_ATTEMPTS,
+  recordWebhookDeliveryFailed,
+  recordWebhookDeliverySucceeded,
+  retryWebhookDelivery,
+  rotateWebhookEndpointSecret,
+} from "./webhooks/index.js";
+
+const STAFF = { kind: "user", id: "99999999-9999-4999-8999-999999999999" } as const;
+const API = { kind: "system", name: "api" } as const;
+const hash = (seed: string) => sql<string>`encode(sha256(${seed}::bytea), 'hex')`;
+
+class Rollback extends Error {}
+
+describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
+  const db: Kysely<Database> = createDatabase({ DATABASE_URL: process.env.DATABASE_URL ?? "" });
+  afterAll(() => db.destroy());
+
+  async function inRollback(fn: (trx: Transaction<Database>) => Promise<void>): Promise<void> {
+    try {
+      await db.transaction().execute(async (trx) => {
+        await fn(trx);
+        throw new Rollback();
+      });
+    } catch (error) {
+      if (error instanceof Rollback) return;
+      throw error;
+    }
+    throw new Error("transaction unexpectedly committed");
+  }
+
+  async function digest(trx: Transaction<Database>, seed: string): Promise<string> {
+    const { rows } = await sql<{ value: string }>`SELECT ${hash(seed)} AS value`.execute(trx);
+    return rows[0]?.value ?? "";
+  }
+
+  async function seed(trx: Transaction<Database>, status: "approved" | "draft" = "approved") {
+    const merchant = randomUUID();
+    const other = randomUUID();
+    for (const id of [merchant, other]) {
+      await trx
+        .insertInto("merchants")
+        .values({
+          id,
+          type: "auto_entrepreneur",
+          status: id === merchant ? status : "approved",
+          legal_name: "Test Merchant",
+          display_name: "Test Shop",
+          ae_number: `AE-${id.slice(0, 8)}`,
+        })
+        .execute();
+    }
+    const acquirers = [];
+    for (const code of ["a", "b"]) {
+      acquirers.push(
+        await trx
+          .insertInto("acquirers")
+          .values({
+            code: `test_${code}_${randomBytes(4).toString("hex")}`,
+            name: "Test acquirer",
+            active: true,
+          })
+          .returning("id")
+          .executeTakeFirstOrThrow(),
+      );
+    }
+    const acquirerId = acquirers[0]?.id ?? 0;
+    const wallet = randomUUID();
+    const partner = randomUUID();
+    await trx
+      .insertInto("wallets")
+      .values({
+        id: wallet,
+        merchant_id: merchant,
+        mode: "test",
+        tier: "level_1",
+        held_by: acquirerId,
+      })
+      .execute();
+    await trx
+      .insertInto("merchant_acquirer_accounts")
+      .values({
+        id: partner,
+        merchant_id: merchant,
+        acquirer_id: acquirerId,
+        mode: "test",
+        external_merchant_id: "EXT-1",
+        active: true,
+      })
+      .execute();
+    const liveWallet = randomUUID();
+    const livePartner = randomUUID();
+    if (status === "approved") {
+      await trx
+        .insertInto("wallets")
+        .values({
+          id: liveWallet,
+          merchant_id: merchant,
+          mode: "live",
+          tier: "level_1",
+          held_by: acquirerId,
+        })
+        .execute();
+      await trx
+        .insertInto("merchant_acquirer_accounts")
+        .values({
+          id: livePartner,
+          merchant_id: merchant,
+          acquirer_id: acquirerId,
+          mode: "live",
+          external_merchant_id: "EXT-LIVE",
+          active: true,
+        })
+        .execute();
+    }
+    async function payment(
+      amount = 25000n,
+      linkId: string | null = null,
+      mode: "test" | "live" = "test",
+    ) {
+      const id = randomUUID();
+      await trx
+        .insertInto("payments")
+        .values({
+          id,
+          merchant_id: merchant,
+          acquirer_id: acquirerId,
+          mode,
+          amount_minor: amount,
+          order_ref: `ORD-${id.slice(0, 8)}`,
+          wallet_id: mode === "live" ? liveWallet : wallet,
+          merchant_acquirer_account_id: mode === "live" ? livePartner : partner,
+          payment_link_id: linkId,
+          idempotency_key: `payment:${id}`,
+          request_hash: "a".repeat(64),
+        })
+        .execute();
+      return id;
+    }
+    return {
+      merchant,
+      other,
+      acquirerId,
+      otherAcquirerId: acquirers[1]?.id ?? 0,
+      wallet,
+      liveWallet,
+      payment,
+      scope: { merchant_id: merchant, mode: "test" as "test" | "live" },
+    };
+  }
+
+  // Bypasses payment triggers to put a fixture payment in a terminal state.
+  // Needs a superuser connection; tests using it are skipped otherwise.
+  async function forcePaymentStatus(
+    trx: Transaction<Database>,
+    paymentId: string,
+    status: "succeeded" | "failed",
+  ): Promise<boolean> {
+    try {
+      await sql`SET LOCAL session_replication_role = replica`.execute(trx);
+    } catch {
+      return false;
+    }
+    await trx.updateTable("payments").set({ status }).where("id", "=", paymentId).execute();
+    await sql`SET LOCAL session_replication_role = origin`.execute(trx);
+    return true;
+  }
+
+  describe("callback inbox", () => {
+    it("deduplicates partner retries and reports payload drift", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const input = {
+          acquirer_id: s.acquirerId,
+          dedupe_key: "ORD-1:00:TX1",
+          raw_body: "oid=ORD-1&ProcReturnCode=00",
+          headers: { "content-type": "application/x-www-form-urlencoded" },
+          signature_valid: true,
+        };
+        const first = await recordAcquirerCallback(trx, input);
+        expect(first.duplicate).toBe(false);
+        const retry = await recordAcquirerCallback(trx, input);
+        expect(retry).toMatchObject({ duplicate: true, payload_matches: true });
+        expect(retry.callback.id).toBe(first.callback.id);
+        const drift = await recordAcquirerCallback(trx, {
+          ...input,
+          raw_body: "oid=ORD-1&ProcReturnCode=05",
+        });
+        expect(drift).toMatchObject({ duplicate: true, payload_matches: false });
+      }));
+
+    it("keeps invalid signatures terminal and unable to occupy a dedupe key", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const forged = await recordAcquirerCallback(trx, {
+          acquirer_id: s.acquirerId,
+          dedupe_key: "ORD-1:00:TX1",
+          raw_body: "forged",
+          headers: {},
+          signature_valid: false,
+        });
+        expect(forged.callback.process_error).toBe("invalid_signature");
+        expect(forged.callback.processed_at).not.toBeNull();
+        const genuine = await recordAcquirerCallback(trx, {
+          acquirer_id: s.acquirerId,
+          dedupe_key: "ORD-1:00:TX1",
+          raw_body: "genuine",
+          headers: {},
+          signature_valid: true,
+        });
+        expect(genuine.duplicate).toBe(false);
+        const claimed = await claimPendingAcquirerCallbacks(trx, { acquirer_id: s.acquirerId });
+        expect(claimed.map((c) => c.raw_body)).toEqual(["genuine"]);
+      }));
+
+    it("refuses credential headers", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        await expect(
+          recordAcquirerCallback(trx, {
+            acquirer_id: s.acquirerId,
+            dedupe_key: "k",
+            raw_body: "",
+            headers: { authorization: "Bearer x" },
+            signature_valid: true,
+          }),
+        ).rejects.toThrow(RangeError);
+      }));
+
+    it("processes, rejects and requeues with ownership checks", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const paymentId = await s.payment();
+        const record = (key: string, acquirer = s.acquirerId) =>
+          recordAcquirerCallback(trx, {
+            acquirer_id: acquirer,
+            dedupe_key: key,
+            raw_body: key,
+            headers: {},
+            signature_valid: true,
+          });
+        const a = await record("a");
+        const b = await record("b", s.otherAcquirerId);
+        const processed = await markAcquirerCallbackProcessed(trx, {
+          callback_id: a.callback.id,
+          payment_id: paymentId,
+        });
+        expect(processed.payment_id).toBe(paymentId);
+        await expect(
+          markAcquirerCallbackProcessed(trx, { callback_id: a.callback.id }),
+        ).rejects.toMatchObject({ code: "callback_not_found" });
+        await expect(
+          markAcquirerCallbackProcessed(trx, { callback_id: b.callback.id, payment_id: paymentId }),
+        ).rejects.toMatchObject({ code: "payment_mismatch" });
+
+        const rejected = await rejectAcquirerCallback(trx, {
+          callback_id: b.callback.id,
+          error_code: "unknown_order_ref",
+        });
+        expect(rejected.process_error).toBe("unknown_order_ref");
+        expect(
+          (await getAcquirerCallbackBacklog(trx, { acquirer_id: s.otherAcquirerId })).pending,
+        ).toBe(0n);
+        await requeueAcquirerCallback(trx, { callback_id: b.callback.id, actor: STAFF });
+        expect(
+          (await getAcquirerCallbackBacklog(trx, { acquirer_id: s.otherAcquirerId })).pending,
+        ).toBe(1n);
+        const audit = await trx
+          .selectFrom("audit_logs")
+          .select(["action", "data"])
+          .where("action", "=", "acquirer_callback.requeued")
+          .orderBy("id", "desc")
+          .executeTakeFirstOrThrow();
+        expect(audit.data).toMatchObject({ callback_id: b.callback.id.toString() });
+      }));
+    it("backs off failing callbacks and dead-letters them after the last attempt", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const { callback } = await recordAcquirerCallback(trx, {
+          acquirer_id: s.acquirerId,
+          dedupe_key: "poison",
+          raw_body: "poison",
+          headers: {},
+          signature_valid: true,
+        });
+        const failed = await recordAcquirerCallbackFailure(trx, {
+          callback_id: callback.id,
+          error_code: "payment_not_found",
+        });
+        expect(failed).toMatchObject({
+          attempts: 1,
+          processed_at: null,
+          process_error: "payment_not_found",
+        });
+        expect(failed.next_attempt_at).not.toBeNull();
+        expect(
+          (await claimPendingAcquirerCallbacks(trx, { acquirer_id: s.acquirerId })).map(
+            (c) => c.id,
+          ),
+        ).toEqual([]);
+
+        await trx
+          .updateTable("acquirer_callbacks")
+          .set({ attempts: MAX_CALLBACK_ATTEMPTS - 1, next_attempt_at: new Date(0) })
+          .where("id", "=", callback.id)
+          .execute();
+        expect(
+          (await claimPendingAcquirerCallbacks(trx, { acquirer_id: s.acquirerId })).map(
+            (c) => c.id,
+          ),
+        ).toEqual([callback.id]);
+        const dead = await recordAcquirerCallbackFailure(trx, {
+          callback_id: callback.id,
+          error_code: "payment_not_found",
+        });
+        expect(dead.processed_at).not.toBeNull();
+        expect(dead.attempts).toBe(MAX_CALLBACK_ATTEMPTS);
+        const requeued = await requeueAcquirerCallback(trx, {
+          callback_id: callback.id,
+          actor: STAFF,
+        });
+        expect(requeued).toMatchObject({ attempts: 0, next_attempt_at: null, processed_at: null });
+      }));
+
+    it("retains only technical metadata for rejected bodies and drops their headers", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const body = JSON.stringify({
+          card_number: "SYNTHETIC_CARD_MARKER",
+          identity_image: "SYNTHETIC_ID_MARKER",
+          text: "é".repeat(100_000),
+        });
+        const { callback } = await recordAcquirerCallback(trx, {
+          acquirer_id: s.acquirerId,
+          dedupe_key: "x",
+          raw_body: body,
+          headers: { "x-untrusted": "SYNTHETIC_HEADER_MARKER" },
+          signature_valid: false,
+        });
+        const stored = await trx
+          .selectFrom("acquirer_callbacks")
+          .select(["raw_body", "headers"])
+          .where("id", "=", callback.id)
+          .executeTakeFirstOrThrow();
+        expect(JSON.parse(stored.raw_body)).toEqual({
+          body_sha256: createHash("sha256").update(body, "utf8").digest("hex"),
+          body_bytes: Buffer.byteLength(body, "utf8"),
+        });
+        expect(stored.headers).toEqual({});
+        expect(JSON.stringify(stored)).not.toContain("SYNTHETIC_");
+      }));
+  });
+
+  describe("outbox", () => {
+    it("appends, validates, lists and publishes", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const event = await appendOutboxEvent(trx, {
+          ...s.scope,
+          type: "payment.succeeded",
+          data: { id: "pay_1", amount_minor: "25000" },
+        });
+        await expect(
+          appendOutboxEvent(trx, { ...s.scope, type: "payment.exploded" as never, data: {} }),
+        ).rejects.toThrow(RangeError);
+        await expect(
+          appendOutboxEvent(trx, {
+            ...s.scope,
+            type: "payment.created",
+            data: { amount: 1n } as never,
+          }),
+        ).rejects.toThrow(/JSON-serializable/);
+
+        const page = await listMerchantOutboxEvents(trx, { ...s.scope, limit: 10 });
+        expect(page.items.map((e) => e.id)).toContain(event.id);
+        const claimed = await claimUnpublishedOutboxEvents(trx, { limit: 500 });
+        expect(claimed.map((e) => e.id)).toContain(event.id);
+        expect(await markOutboxEventsPublished(trx, [event.id])).toBe(1n);
+        expect(await markOutboxEventsPublished(trx, [event.id])).toBe(0n);
+      }));
+
+    it("lets concurrent publishers claim disjoint batches", async () => {
+      const merchant = randomUUID();
+      await db
+        .insertInto("merchants")
+        .values({
+          id: merchant,
+          type: "auto_entrepreneur",
+          status: "approved",
+          legal_name: "Concurrency",
+          display_name: "Concurrency",
+          ae_number: "AE-CONC",
+        })
+        .execute();
+      try {
+        await db.transaction().execute(async (trx) => {
+          for (let i = 0; i < 6; i++) {
+            await appendOutboxEvent(trx, {
+              merchant_id: merchant,
+              mode: "test",
+              type: "payment.created",
+              data: { i },
+            });
+          }
+        });
+        const ids = (
+          await db.selectFrom("events").select("id").where("merchant_id", "=", merchant).execute()
+        ).map((e) => e.id);
+
+        let releaseFirst: () => void = () => undefined;
+        const hold = new Promise<void>((resolve) => {
+          releaseFirst = resolve;
+        });
+        let firstClaimed: string[] = [];
+        const first = db.transaction().execute(async (trx) => {
+          firstClaimed = (await claimUnpublishedOutboxEvents(trx, { limit: 3 }))
+            .filter((e) => ids.includes(e.id))
+            .map((e) => e.id);
+          await hold;
+        });
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        const secondClaimed = await db
+          .transaction()
+          .execute(async (trx) =>
+            (await claimUnpublishedOutboxEvents(trx, { limit: 500 }))
+              .filter((e) => ids.includes(e.id))
+              .map((e) => e.id),
+          );
+        releaseFirst();
+        await first;
+        expect(firstClaimed.length).toBeGreaterThan(0);
+        expect(secondClaimed.filter((id) => firstClaimed.includes(id))).toEqual([]);
+      } finally {
+        await db.deleteFrom("events").where("merchant_id", "=", merchant).execute();
+        await db.deleteFrom("merchants").where("id", "=", merchant).execute();
+      }
+    });
+  });
+
+  describe("webhooks", () => {
+    const secret = () => randomBytes(48);
+
+    it("serializes disable with in-flight fan-out and never resends it on re-enable", async () => {
+      const merchant = randomUUID();
+      const scope = { merchant_id: merchant, mode: "test" as const };
+      let releasePublisher: () => void = () => undefined;
+      const held = new Promise<void>((resolve) => {
+        releasePublisher = resolve;
+      });
+      let publisher: Promise<void> | undefined;
+      let disabling: ReturnType<typeof disableWebhookEndpoint> | undefined;
+      try {
+        const fixture = await db.transaction().execute(async (trx) => {
+          await trx
+            .insertInto("merchants")
+            .values({
+              id: merchant,
+              type: "auto_entrepreneur",
+              legal_name: "Synthetic concurrency merchant",
+              display_name: "Synthetic shop",
+            })
+            .execute();
+          const endpoint = await createWebhookEndpoint(trx, {
+            ...scope,
+            actor: API,
+            url: "https://example.com/hook",
+            event_types: ["*"],
+            secret_encrypted: secret(),
+          });
+          const event = await appendOutboxEvent(trx, {
+            ...scope,
+            type: "payment.created",
+            data: {},
+          });
+          return { endpoint, event };
+        });
+        let signalEnqueued: () => void = () => undefined;
+        const enqueued = new Promise<void>((resolve) => {
+          signalEnqueued = resolve;
+        });
+        publisher = db.transaction().execute(async (trx) => {
+          expect(await enqueueWebhookDeliveries(trx, fixture.event.id)).toBe(1n);
+          signalEnqueued();
+          await held;
+        });
+        await Promise.race([enqueued, publisher]);
+        let signalStarted: () => void = () => undefined;
+        const started = new Promise<void>((resolve) => {
+          signalStarted = resolve;
+        });
+        let disablePid = 0;
+        let disableFinished = false;
+        const target = { ...scope, actor: API, endpoint_id: fixture.endpoint.id };
+        disabling = db.transaction().execute(async (trx) => {
+          const result = await sql<{ pid: number }>`SELECT pg_backend_pid() AS pid`.execute(trx);
+          disablePid = result.rows[0]?.pid ?? 0;
+          signalStarted();
+          return disableWebhookEndpoint(trx, target);
+        });
+        void disabling.then(
+          () => {
+            disableFinished = true;
+          },
+          () => {
+            disableFinished = true;
+          },
+        );
+        await Promise.race([started, disabling]);
+        let blocked = false;
+        const deadline = Date.now() + 2000;
+        while (!disableFinished && Date.now() < deadline) {
+          const result = await sql<{
+            blocked: boolean;
+          }>`SELECT cardinality(pg_blocking_pids(${disablePid})) > 0 AS blocked`.execute(db);
+          blocked = result.rows[0]?.blocked === true;
+          if (blocked) break;
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+        releasePublisher();
+        await publisher;
+        const disabled = await disabling;
+        expect(blocked).toBe(true);
+        expect(disabled.abandoned_deliveries).toBe(1n);
+        await db.transaction().execute((trx) => enableWebhookEndpoint(trx, target));
+        const claimed = await db.transaction().execute((trx) => claimDueWebhookDeliveries(trx));
+        expect(claimed.some((delivery) => delivery.event.id === fixture.event.id)).toBe(false);
+        const delivery = await db
+          .selectFrom("webhook_deliveries")
+          .select(["status", "last_error"])
+          .where("event_id", "=", fixture.event.id)
+          .executeTakeFirstOrThrow();
+        expect(delivery).toEqual({ status: "failed", last_error: "endpoint_disabled" });
+      } finally {
+        releasePublisher();
+        await Promise.allSettled([publisher, disabling]);
+        await db.deleteFrom("webhook_endpoints").where("merchant_id", "=", merchant).execute();
+        await db.deleteFrom("events").where("merchant_id", "=", merchant).execute();
+        await db.deleteFrom("audit_logs").where("merchant_id", "=", merchant).execute();
+        await db.deleteFrom("merchants").where("id", "=", merchant).execute();
+      }
+    });
+
+    it("validates endpoints and enforces the active-endpoint limit", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const base = { ...s.scope, actor: API, secret_encrypted: secret() };
+        await expect(
+          createWebhookEndpoint(trx, {
+            ...base,
+            url: "http://example.com/hook",
+            event_types: ["*"],
+          }),
+        ).rejects.toThrow(/HTTPS/);
+        await expect(
+          createWebhookEndpoint(trx, {
+            ...base,
+            url: "https://example.com/hook",
+            event_types: ["*", "payment.created"] as never,
+          }),
+        ).rejects.toThrow(/on its own/);
+        for (let i = 0; i < MAX_ACTIVE_WEBHOOK_ENDPOINTS; i++) {
+          await createWebhookEndpoint(trx, {
+            ...base,
+            url: `https://example.com/${i}`,
+            event_types: ["*"],
+          });
+        }
+        await expect(
+          createWebhookEndpoint(trx, { ...base, url: "https://example.com/x", event_types: ["*"] }),
+        ).rejects.toMatchObject({ code: "endpoint_limit" });
+      }));
+
+    it("fans out only to matching endpoints of the same merchant and mode", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const make = (
+          types: readonly ["*"] | readonly ("payment.succeeded" | "refund.failed")[],
+          scope = s.scope,
+        ) =>
+          createWebhookEndpoint(trx, {
+            ...scope,
+            actor: API,
+            url: "https://example.com/hook",
+            event_types: types,
+            secret_encrypted: secret(),
+          });
+        const all = await make(["*"]);
+        const payments = await make(["payment.succeeded"]);
+        await make(["refund.failed"]);
+        await make(["*"], { merchant_id: s.other, mode: "test" });
+        await make(["*"], { merchant_id: s.merchant, mode: "live" });
+        const event = await appendOutboxEvent(trx, {
+          ...s.scope,
+          type: "payment.succeeded",
+          data: {},
+        });
+        expect(await enqueueWebhookDeliveries(trx, event.id)).toBe(2n);
+        expect(await enqueueWebhookDeliveries(trx, event.id)).toBe(0n);
+        const deliveries = await trx
+          .selectFrom("webhook_deliveries")
+          .select("endpoint_id")
+          .where("event_id", "=", event.id)
+          .execute();
+        expect(deliveries.map((d) => d.endpoint_id).sort()).toEqual([all.id, payments.id].sort());
+      }));
+
+    it("leases attempts with claim tokens, retries and gives up", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const endpoint = await createWebhookEndpoint(trx, {
+          ...s.scope,
+          actor: API,
+          url: "https://example.com/hook",
+          event_types: ["*"],
+          secret_encrypted: secret(),
+        });
+        const event = await appendOutboxEvent(trx, {
+          ...s.scope,
+          type: "payment.created",
+          data: { a: 1 },
+        });
+        await enqueueWebhookDeliveries(trx, event.id);
+        const mine = async () =>
+          (await claimDueWebhookDeliveries(trx)).filter((c) => c.endpoint_id === endpoint.id);
+
+        const [claim] = await mine();
+        expect(claim).toMatchObject({
+          attempt: 1,
+          url: "https://example.com/hook",
+          event: { id: event.id },
+        });
+        if (!claim) throw new Error("no claim");
+        expect(await mine()).toEqual([]);
+
+        const failed = await recordWebhookDeliveryFailed(trx, {
+          delivery_id: claim.delivery_id,
+          claim_token: claim.claim_token,
+          attempt: 1,
+          response_code: 500,
+          response_ms: 120,
+          error_code: "http_500",
+        });
+        expect(failed?.status).toBe("pending");
+        const { rows } = await sql<{ seconds: number }>`
+          SELECT round(extract(epoch FROM next_retry_at - statement_timestamp()))::int AS seconds
+          FROM webhook_deliveries WHERE id = ${claim.delivery_id}`.execute(trx);
+        expect(rows[0]?.seconds).toBeGreaterThanOrEqual(59);
+        // The same claim cannot record a second outcome.
+        expect(
+          await recordWebhookDeliverySucceeded(trx, {
+            delivery_id: claim.delivery_id,
+            claim_token: claim.claim_token,
+            attempt: 1,
+            response_code: 200,
+            response_ms: 10,
+          }),
+        ).toBeUndefined();
+
+        await trx
+          .updateTable("webhook_deliveries")
+          .set({ attempt: MAX_WEBHOOK_DELIVERY_ATTEMPTS - 1, next_retry_at: new Date(0) })
+          .where("id", "=", claim.delivery_id)
+          .execute();
+        const [last] = await mine();
+        expect(last?.attempt).toBe(MAX_WEBHOOK_DELIVERY_ATTEMPTS);
+        const gaveUp = await recordWebhookDeliveryFailed(trx, {
+          delivery_id: claim.delivery_id,
+          claim_token: last?.claim_token ?? "",
+          attempt: MAX_WEBHOOK_DELIVERY_ATTEMPTS,
+          response_code: null,
+          response_ms: null,
+          error_code: "timeout",
+        });
+        expect(gaveUp).toMatchObject({ status: "gave_up", next_retry_at: null });
+
+        const retried = await retryWebhookDelivery(trx, {
+          ...s.scope,
+          delivery_id: claim.delivery_id,
+          actor: STAFF,
+        });
+        expect(retried).toMatchObject({ status: "pending", attempt: 0 });
+        const audit = await trx
+          .selectFrom("audit_logs")
+          .select("data")
+          .where("action", "=", "webhook_delivery.retried")
+          .where("merchant_id", "=", s.merchant)
+          .executeTakeFirstOrThrow();
+        expect(audit.data).toMatchObject({ delivery_id: claim.delivery_id.toString() });
+        const [again] = await mine();
+        const ok = await recordWebhookDeliverySucceeded(trx, {
+          delivery_id: claim.delivery_id,
+          claim_token: again?.claim_token ?? "",
+          attempt: again?.attempt ?? 0,
+          response_code: 204,
+          response_ms: 30,
+        });
+        expect(ok?.status).toBe("succeeded");
+      }));
+
+    it("gives up deliveries whose final attempt lease expired", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const endpoint = await createWebhookEndpoint(trx, {
+          ...s.scope,
+          actor: API,
+          url: "https://example.com/hook",
+          event_types: ["*"],
+          secret_encrypted: secret(),
+        });
+        const event = await appendOutboxEvent(trx, {
+          ...s.scope,
+          type: "payment.created",
+          data: {},
+        });
+        await enqueueWebhookDeliveries(trx, event.id);
+        await trx
+          .updateTable("webhook_deliveries")
+          .set({ attempt: MAX_WEBHOOK_DELIVERY_ATTEMPTS, next_retry_at: new Date(0) })
+          .where("endpoint_id", "=", endpoint.id)
+          .execute();
+        await claimDueWebhookDeliveries(trx);
+        const row = await trx
+          .selectFrom("webhook_deliveries")
+          .select(["status", "last_error"])
+          .where("endpoint_id", "=", endpoint.id)
+          .executeTakeFirstOrThrow();
+        expect(row).toEqual({ status: "gave_up", last_error: "lease_expired" });
+      }));
+
+    it("invalidates an old worker's claim after a manual resend", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const endpoint = await createWebhookEndpoint(trx, {
+          ...s.scope,
+          actor: API,
+          url: "https://example.com/hook",
+          event_types: ["*"],
+          secret_encrypted: secret(),
+        });
+        const target = { ...s.scope, endpoint_id: endpoint.id, actor: STAFF };
+        const event = await appendOutboxEvent(trx, {
+          ...s.scope,
+          type: "payment.created",
+          data: {},
+        });
+        await enqueueWebhookDeliveries(trx, event.id);
+        const [oldClaim] = (await claimDueWebhookDeliveries(trx)).filter(
+          (c) => c.endpoint_id === endpoint.id,
+        );
+        if (!oldClaim) throw new Error("no claim");
+        await disableWebhookEndpoint(trx, target);
+        await enableWebhookEndpoint(trx, target);
+        await retryWebhookDelivery(trx, {
+          ...s.scope,
+          delivery_id: oldClaim.delivery_id,
+          actor: STAFF,
+        });
+        const [newClaim] = (await claimDueWebhookDeliveries(trx)).filter(
+          (c) => c.endpoint_id === endpoint.id,
+        );
+        expect(newClaim?.attempt).toBe(oldClaim.attempt);
+        expect(
+          await recordWebhookDeliveryFailed(trx, {
+            delivery_id: oldClaim.delivery_id,
+            claim_token: oldClaim.claim_token,
+            attempt: oldClaim.attempt,
+            response_code: null,
+            response_ms: null,
+            error_code: "timeout",
+          }),
+        ).toBeUndefined();
+        const ok = await recordWebhookDeliverySucceeded(trx, {
+          delivery_id: oldClaim.delivery_id,
+          claim_token: newClaim?.claim_token ?? "",
+          attempt: newClaim?.attempt ?? 0,
+          response_code: 200,
+          response_ms: 5,
+        });
+        expect(ok?.status).toBe("succeeded");
+      }));
+
+    it("abandons pending deliveries on disable and rotates secrets optimistically", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const original = secret();
+        const endpoint = await createWebhookEndpoint(trx, {
+          ...s.scope,
+          actor: API,
+          url: "https://example.com/hook",
+          event_types: ["*"],
+          secret_encrypted: original,
+        });
+        const target = { ...s.scope, endpoint_id: endpoint.id, actor: STAFF };
+        await expect(
+          rotateWebhookEndpointSecret(trx, {
+            ...target,
+            secret_encrypted: secret(),
+            expected_secret_encrypted: secret(),
+          }),
+        ).rejects.toMatchObject({ code: "stale_secret" });
+        await rotateWebhookEndpointSecret(trx, {
+          ...target,
+          secret_encrypted: secret(),
+          expected_secret_encrypted: original,
+        });
+
+        const event = await appendOutboxEvent(trx, {
+          ...s.scope,
+          type: "payment.created",
+          data: {},
+        });
+        await enqueueWebhookDeliveries(trx, event.id);
+        const result = await disableWebhookEndpoint(trx, target);
+        expect(result.abandoned_deliveries).toBe(1n);
+        expect((await disableWebhookEndpoint(trx, target)).abandoned_deliveries).toBe(0n);
+        const delivery = await trx
+          .selectFrom("webhook_deliveries")
+          .select(["status", "last_error"])
+          .where("event_id", "=", event.id)
+          .executeTakeFirstOrThrow();
+        expect(delivery).toEqual({ status: "failed", last_error: "endpoint_disabled" });
+      }));
+  });
+
+  describe("payment links", () => {
+    it("creates, hides unavailable links publicly and guards reactivation", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const base = { ...s.scope, actor: API, currency: "MAD" as const };
+        const link = await createPaymentLink(trx, {
+          ...base,
+          slug: `slug_${randomBytes(6).toString("hex")}`,
+          title: "  Handmade bag  ",
+          amount_minor: 30000n,
+        });
+        expect(link.title).toBe("Handmade bag");
+        await expect(
+          createPaymentLink(trx, { ...base, slug: link.slug, title: "Again", amount_minor: null }),
+        ).rejects.toMatchObject({ code: "slug_taken" });
+        await expect(
+          createPaymentLink(trx, {
+            ...base,
+            slug: `slug_${randomBytes(6).toString("hex")}`,
+            title: "Old",
+            amount_minor: null,
+            expires_at: new Date(Date.now() - 60_000),
+          }),
+        ).rejects.toMatchObject({ code: "expiry_in_past" });
+
+        expect((await findPublicPaymentLinkBySlug(trx, link.slug))?.merchant_display_name).toBe(
+          "Test Shop",
+        );
+        const target = { ...s.scope, payment_link_id: link.id, actor: STAFF };
+        await deactivatePaymentLink(trx, target);
+        expect(await findPublicPaymentLinkBySlug(trx, link.slug)).toBeUndefined();
+        await trx
+          .updateTable("payment_links")
+          .set({ expires_at: new Date(Date.now() - 1000) })
+          .where("id", "=", link.id)
+          .execute();
+        await expect(reactivatePaymentLink(trx, target)).rejects.toMatchObject({
+          code: "link_expired",
+        });
+      }));
+
+    it("refuses live links for merchants that are not approved", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx, "draft");
+        await expect(
+          createPaymentLink(trx, {
+            merchant_id: s.merchant,
+            mode: "live",
+            actor: API,
+            currency: "MAD",
+            slug: `slug_${randomBytes(6).toString("hex")}`,
+            title: "Live",
+            amount_minor: null,
+          }),
+        ).rejects.toMatchObject({ code: "merchant_not_eligible" });
+      }));
+  });
+
+  describe("checkout sessions", () => {
+    async function session(
+      trx: Transaction<Database>,
+      s: Awaited<ReturnType<typeof seed>>,
+      extra = {},
+    ) {
+      return createCheckoutSession(trx, {
+        ...s.scope,
+        actor: API,
+        public_token_hash: await digest(trx, randomUUID()),
+        amount_minor: 25000n,
+        currency: "MAD",
+        line_items: [{ name: "DET Level 3 — 1 month", quantity: 1, unit_amount_minor: 25000n }],
+        metadata: { order: "A-1" },
+        ...extra,
+      });
+    }
+
+    it("validates totals and payment-link amounts", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        await expect(
+          session(trx, s, { line_items: [{ name: "x", quantity: 2, unit_amount_minor: 100n }] }),
+        ).rejects.toThrow(/line items/);
+        const link = await createPaymentLink(trx, {
+          ...s.scope,
+          actor: API,
+          currency: "MAD",
+          slug: `slug_${randomBytes(6).toString("hex")}`,
+          title: "Fixed",
+          amount_minor: 10000n,
+        });
+        await expect(session(trx, s, { payment_link_id: link.id })).rejects.toMatchObject({
+          code: "payment_link_not_eligible",
+        });
+      }));
+
+    it("attaches a matching payment, refuses a mismatched one, completes once", async (context) =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const created = await session(trx, s);
+        expect(created.line_items).toHaveLength(1);
+        const target = { ...s.scope, checkout_session_id: created.id };
+
+        const wrongAmount = await s.payment(1000n);
+        await expect(
+          attachCheckoutPayment(trx, { ...target, payment_id: wrongAmount }),
+        ).rejects.toMatchObject({
+          code: "payment_mismatch",
+        });
+        const paymentId = await s.payment(25000n);
+        const attached = await attachCheckoutPayment(trx, { ...target, payment_id: paymentId });
+        expect(attached).toMatchObject({
+          changed: true,
+          session: { status: "redirected", payment_id: paymentId },
+        });
+        expect(
+          (await attachCheckoutPayment(trx, { ...target, payment_id: paymentId })).changed,
+        ).toBe(false);
+        await expect(
+          attachCheckoutPayment(trx, { ...target, payment_id: await s.payment() }),
+        ).rejects.toMatchObject({
+          code: "payment_in_progress",
+        });
+        await expect(cancelCheckoutSession(trx, { ...target, actor: STAFF })).rejects.toMatchObject(
+          {
+            code: "payment_in_progress",
+          },
+        );
+        await expect(completeCheckoutSession(trx, target)).rejects.toMatchObject({
+          code: "payment_not_succeeded",
+        });
+
+        if (!(await forcePaymentStatus(trx, paymentId, "succeeded"))) return context.skip();
+        expect((await completeCheckoutSession(trx, target)).changed).toBe(true);
+        const replay = await completeCheckoutSession(trx, target);
+        expect(replay).toMatchObject({ changed: false, session: { status: "complete" } });
+      }));
+
+    it("exposes a public view without metadata and expires stale sessions", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const token = randomUUID();
+        const created = await session(trx, s, { public_token_hash: await digest(trx, token) });
+        const view = await findPublicCheckoutSessionByTokenHash(trx, await digest(trx, token));
+        expect(view).toMatchObject({ id: created.id, merchant_display_name: "Test Shop" });
+        expect(view).not.toHaveProperty("metadata");
+        expect(view?.line_items[0]).not.toHaveProperty("checkout_session_id");
+
+        await trx
+          .updateTable("checkout_sessions")
+          .set({ expires_at: new Date(Date.now() - 1000) })
+          .where("id", "=", created.id)
+          .execute();
+        const expired = await expireCheckoutSessions(trx, { limit: 500 });
+        expect(expired.find((e) => e.id === created.id)?.status).toBe("expired");
+      }));
+    it("never attaches one payment to two sessions", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const a = await session(trx, s);
+        const b = await session(trx, s);
+        const paymentId = await s.payment(25000n);
+        await attachCheckoutPayment(trx, {
+          ...s.scope,
+          checkout_session_id: a.id,
+          payment_id: paymentId,
+        });
+        await expect(
+          attachCheckoutPayment(trx, {
+            ...s.scope,
+            checkout_session_id: b.id,
+            payment_id: paymentId,
+          }),
+        ).rejects.toMatchObject({ code: "payment_already_attached" });
+      }));
+
+    it("hides customer contact data once the session can no longer be paid", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const token = randomUUID();
+        const created = await session(trx, s, {
+          public_token_hash: await digest(trx, token),
+          customer: { email: "salma@example.com", name: "Salma" },
+        });
+        const open = await findPublicCheckoutSessionByTokenHash(trx, await digest(trx, token));
+        expect(open).toMatchObject({ customer_email: "salma@example.com", customer_name: "Salma" });
+        await cancelCheckoutSession(trx, {
+          ...s.scope,
+          checkout_session_id: created.id,
+          actor: STAFF,
+        });
+        const closed = await findPublicCheckoutSessionByTokenHash(trx, await digest(trx, token));
+        expect(closed).toMatchObject({
+          status: "canceled",
+          customer_email: null,
+          customer_name: null,
+        });
+        await trx
+          .updateTable("merchants")
+          .set({ status: "suspended" })
+          .where("id", "=", s.merchant)
+          .execute();
+        expect(
+          await findPublicCheckoutSessionByTokenHash(trx, await digest(trx, token)),
+        ).toBeUndefined();
+      }));
+  });
+
+  describe("HTTP idempotency", () => {
+    const base = (s: Awaited<ReturnType<typeof seed>>, key: string, path = "/v1/payments") => ({
+      ...s.scope,
+      idempotency_key: key,
+      request_method: "POST" as const,
+      request_path: path,
+      request_hash: "b".repeat(64),
+    });
+    const tokenOf = (result: Awaited<ReturnType<typeof beginIdempotentRequest>>) =>
+      result.state === "started" ? result.lock_token : "";
+
+    it("starts, blocks, replays, detects mismatch and isolates modes", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const request = base(s, "key-1");
+        const started = await beginIdempotentRequest(trx, request);
+        expect(started).toMatchObject({ state: "started", recovered: false });
+        expect(await beginIdempotentRequest(trx, request)).toEqual({ state: "in_progress" });
+        expect(
+          await completeIdempotentRequest(trx, {
+            ...request,
+            lock_token: tokenOf(started),
+            response_code: 201,
+            response_body: { id: "pay_1" },
+          }),
+        ).toBe(true);
+        expect(await beginIdempotentRequest(trx, request)).toEqual({
+          state: "replay",
+          response_code: 201,
+          response_body: { id: "pay_1" },
+        });
+        expect(
+          await beginIdempotentRequest(trx, { ...request, request_hash: "c".repeat(64) }),
+        ).toEqual({ state: "mismatch" });
+        const live = await beginIdempotentRequest(trx, { ...request, mode: "live" });
+        expect(live).toMatchObject({ state: "started", recovered: false });
+        expect(await findIdempotencyRecord(trx, request)).toMatchObject({
+          idempotency_key: "key-1",
+          mode: "test",
+          response_code: 201,
+        });
+        for (const code of [503, 409, 429]) {
+          await expect(
+            completeIdempotentRequest(trx, {
+              ...request,
+              mode: "live",
+              lock_token: tokenOf(live),
+              response_code: code,
+              response_body: null,
+            }),
+          ).rejects.toThrow(/replayable/);
+        }
+      }));
+
+    it("lets only the current holder release or complete after a takeover", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const request = base(s, "key-2", "/v1/refunds");
+        const first = await beginIdempotentRequest(trx, request);
+        await trx
+          .updateTable("idempotency_keys")
+          .set({ locked_at: new Date(Date.now() - 120_000) })
+          .where("merchant_id", "=", s.merchant)
+          .execute();
+        const second = await beginIdempotentRequest(trx, request);
+        expect(second).toMatchObject({ state: "started", recovered: true });
+        expect(
+          await releaseIdempotentRequest(trx, { ...request, lock_token: tokenOf(first) }),
+        ).toBe(false);
+        expect(
+          await completeIdempotentRequest(trx, {
+            ...request,
+            lock_token: tokenOf(first),
+            response_code: 200,
+            response_body: null,
+          }),
+        ).toBe(false);
+        expect(await beginIdempotentRequest(trx, request)).toEqual({ state: "in_progress" });
+        expect(
+          await completeIdempotentRequest(trx, {
+            ...request,
+            lock_token: tokenOf(second),
+            response_code: 200,
+            response_body: [1, 2],
+          }),
+        ).toBe(true);
+      }));
+
+    it("releases, refuses to recycle a held key and prunes expired keys", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const request = base(s, "key-3");
+        const started = await beginIdempotentRequest(trx, request);
+        expect(
+          await releaseIdempotentRequest(trx, { ...request, lock_token: tokenOf(started) }),
+        ).toBe(true);
+        const again = await beginIdempotentRequest(trx, request);
+        expect(again.state).toBe("started");
+
+        // Old created_at but a fresh lock: still in flight, never recycled.
+        await trx
+          .updateTable("idempotency_keys")
+          .set({ created_at: new Date(Date.now() - 2 * 86_400_000) })
+          .where("merchant_id", "=", s.merchant)
+          .execute();
+        expect(await beginIdempotentRequest(trx, request)).toEqual({ state: "in_progress" });
+
+        await completeIdempotentRequest(trx, {
+          ...request,
+          lock_token: tokenOf(again),
+          response_code: 200,
+          response_body: null,
+        });
+        expect(
+          await beginIdempotentRequest(trx, { ...request, request_hash: "e".repeat(64) }),
+        ).toMatchObject({ state: "started", recovered: false });
+        await trx
+          .updateTable("idempotency_keys")
+          .set({
+            created_at: new Date(Date.now() - 2 * 86_400_000),
+            locked_at: new Date(Date.now() - 2 * 86_400_000),
+          })
+          .where("merchant_id", "=", s.merchant)
+          .execute();
+        expect(await pruneIdempotencyKeys(trx, { limit: 5000 })).toBeGreaterThanOrEqual(1n);
+        expect(await findIdempotencyRecord(trx, request)).toBeUndefined();
+      }));
+  });
+
+  describe("monitoring alerts", () => {
+    const worker = { kind: "worker", name: "reconcile-partner" } as const;
+
+    it("deduplicates per rule and subject and checks ownership and mode", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const livePayment = await s.payment(25000n, null, "live");
+        const raise = (extra = {}) =>
+          raiseMonitoringAlert(trx, {
+            merchant_id: s.merchant,
+            rule_code: "RAPID_IN_OUT",
+            severity: 4,
+            details: { window_minutes: 60, amount_minor: "500000" },
+            actor: worker,
+            wallet_id: s.liveWallet,
+            ...extra,
+          });
+        expect((await raise()).created).toBe(true);
+        expect((await raise()).created).toBe(false);
+        expect((await raise({ payment_id: livePayment })).created).toBe(true);
+        await expect(raise({ wallet_id: s.wallet })).rejects.toMatchObject({
+          code: "test_mode_subject",
+        });
+        await expect(raise({ merchant_id: s.other })).rejects.toMatchObject({
+          code: "reference_mismatch",
+        });
+        await expect(raise({ rule_code: "rapid" })).rejects.toThrow(RangeError);
+      }));
+
+    it("enforces the review workflow and never tips off the merchant", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const { alert } = await raiseMonitoringAlert(trx, {
+          merchant_id: s.merchant,
+          rule_code: "TIER_LIMIT_NEAR",
+          severity: 5,
+          details: {},
+          actor: API,
+        });
+        type Status = "open" | "reviewing" | "escalated" | "dismissed";
+        const change = (
+          expected: Status,
+          status: Status,
+          actor: typeof STAFF | { kind: "api_key"; id: string } = STAFF,
+        ) =>
+          changeMonitoringAlertStatus(trx, {
+            alert_id: alert.id,
+            expected_status: expected,
+            status,
+            actor,
+          });
+        await expect(
+          change("open", "reviewing", { kind: "api_key", id: randomUUID() }),
+        ).rejects.toMatchObject({ code: "actor_not_allowed" });
+        const reviewing = await change("open", "reviewing");
+        expect(reviewing).toMatchObject({ status: "reviewing", reviewed_by: `user:${STAFF.id}` });
+        await expect(change("open", "escalated")).rejects.toMatchObject({ code: "stale_status" });
+        await change("reviewing", "escalated");
+        await expect(change("escalated", "open")).rejects.toMatchObject({
+          code: "invalid_transition",
+        });
+        await change("escalated", "dismissed");
+        await expect(change("dismissed", "open")).rejects.toMatchObject({
+          code: "invalid_transition",
+        });
+
+        const merchantAudit = await listMerchantAuditLogs(trx, {
+          merchant_id: s.merchant,
+          limit: 100,
+        });
+        expect(merchantAudit.items.filter((a) => a.action.startsWith("monitoring_alert."))).toEqual(
+          [],
+        );
+        const internal = await trx
+          .selectFrom("audit_logs")
+          .select("action")
+          .where("target", "=", `monitoring_alert:${alert.id}`)
+          .execute();
+        expect(internal).toHaveLength(4);
+
+        const queue = await listMonitoringAlertQueue(trx, {
+          statuses: ["dismissed"],
+          min_severity: 5,
+          limit: 100,
+        });
+        expect(queue.items.map((a) => a.id)).toContain(alert.id);
+      }));
+
+    it("raises a new alert when the open one is dismissed concurrently", async () => {
+      const merchant = randomUUID();
+      await db
+        .insertInto("merchants")
+        .values({
+          id: merchant,
+          type: "auto_entrepreneur",
+          status: "approved",
+          legal_name: "Concurrency",
+          display_name: "Concurrency",
+          ae_number: "AE-ALERT",
+        })
+        .execute();
+      const raiseInput = {
+        merchant_id: merchant,
+        rule_code: "MANY_SMALL_DEPOSITS",
+        severity: 3,
+        details: {},
+        actor: worker,
+      };
+      try {
+        const first = await db
+          .transaction()
+          .execute((trx) => raiseMonitoringAlert(trx, raiseInput));
+        let releaseReviewer: () => void = () => undefined;
+        const reviewerHolds = new Promise<void>((resolve) => {
+          releaseReviewer = resolve;
+        });
+        const reviewer = db.transaction().execute(async (trx) => {
+          await changeMonitoringAlertStatus(trx, {
+            alert_id: first.alert.id,
+            expected_status: "open",
+            status: "dismissed",
+            actor: STAFF,
+          });
+          await reviewerHolds;
+        });
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        const raising = db.transaction().execute((trx) => raiseMonitoringAlert(trx, raiseInput));
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        releaseReviewer();
+        await reviewer;
+        const second = await raising;
+        expect(second.created).toBe(true);
+        expect(second.alert.id).not.toBe(first.alert.id);
+      } finally {
+        const ids = (
+          await db
+            .selectFrom("monitoring_alerts")
+            .select("id")
+            .where("merchant_id", "=", merchant)
+            .execute()
+        ).map((a) => `monitoring_alert:${a.id}`);
+        if (ids.length > 0) await db.deleteFrom("audit_logs").where("target", "in", ids).execute();
+        await db.deleteFrom("monitoring_alerts").where("merchant_id", "=", merchant).execute();
+        await db.deleteFrom("merchants").where("id", "=", merchant).execute();
+      }
+    });
+  });
+});

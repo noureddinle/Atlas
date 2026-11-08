@@ -1,3 +1,4 @@
+import { MAX_CHECKOUT_ITEM_QUANTITY, MAX_CHECKOUT_LINE_ITEMS } from "@software/shared/checkout";
 import { z } from "zod";
 import { TimestampSchema } from "../common/dates.js";
 import { EnvironmentModeSchema } from "../common/environment.js";
@@ -23,7 +24,7 @@ export type CheckoutToken = z.infer<typeof CheckoutTokenSchema>;
 
 export const CheckoutLineItemSchema = z.strictObject({
   name: DisplayNameSchema,
-  quantity: z.number().int().min(1).max(10_000),
+  quantity: z.number().int().min(1).max(MAX_CHECKOUT_ITEM_QUANTITY),
   unitAmountMinor: MinorAmountSchema,
   imageUrl: HttpsUrlSchema.nullable(),
 });
@@ -51,7 +52,7 @@ export const PublicCheckoutSessionSchema = z.strictObject({
   amountMinor: PositiveMinorAmountSchema,
   currency: CurrencySchema,
   locale: LocaleSchema,
-  lineItems: z.array(CheckoutLineItemSchema).max(100),
+  lineItems: z.array(CheckoutLineItemSchema).max(MAX_CHECKOUT_LINE_ITEMS),
   expiresAt: TimestampSchema,
   completedAt: TimestampSchema.nullable(),
 });

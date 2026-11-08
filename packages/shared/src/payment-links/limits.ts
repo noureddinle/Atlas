@@ -1,0 +1,4 @@
+export const MIN_PAYMENT_LINK_SLUG_LENGTH = 16;
+export const MAX_PAYMENT_LINK_SLUG_LENGTH = 128;
+export const PAYMENT_LINK_SLUG_PATTERN = /^[A-Za-z0-9_-]+$/;
+export const MAX_PAYMENT_LINK_TITLE_LENGTH = 200;

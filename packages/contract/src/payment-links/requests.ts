@@ -3,8 +3,8 @@ import { TimestampSchema } from "../common/dates.js";
 import { UuidSchema } from "../common/identifiers.js";
 import { CurrencySchema, PositiveMinorAmountSchema } from "../common/money.js";
 import { MerchantModeParamsSchema } from "../common/params.js";
-import { DisplayNameSchema, LocaleSchema } from "../common/text.js";
-import { PaymentLinkSlugSchema } from "./schemas.js";
+import { LocaleSchema } from "../common/text.js";
+import { PaymentLinkSlugSchema, PaymentLinkTitleSchema } from "./schemas.js";
 
 export const PaymentLinkParamsSchema = MerchantModeParamsSchema.extend({
   paymentLinkId: UuidSchema,
@@ -15,7 +15,7 @@ export const PublicPaymentLinkParamsSchema = z.strictObject({ slug: PaymentLinkS
 export type PublicPaymentLinkParams = z.infer<typeof PublicPaymentLinkParamsSchema>;
 
 export const CreatePaymentLinkBodySchema = z.strictObject({
-  title: DisplayNameSchema,
+  title: PaymentLinkTitleSchema,
   amountMinor: PositiveMinorAmountSchema.nullable(),
   currency: CurrencySchema,
   expiresAt: TimestampSchema.optional(),
@@ -24,7 +24,7 @@ export type CreatePaymentLinkBody = z.infer<typeof CreatePaymentLinkBodySchema>;
 
 export const UpdatePaymentLinkBodySchema = z
   .strictObject({
-    title: DisplayNameSchema.optional(),
+    title: PaymentLinkTitleSchema.optional(),
     active: z.boolean().optional(),
     expiresAt: TimestampSchema.nullable().optional(),
   })

@@ -7,8 +7,8 @@ import { logRedaction } from "@software/config/logging";
 import { createDatabase, type Database } from "@software/db/client";
 import Fastify, { type FastifyError } from "fastify";
 import type { Kysely } from "kysely";
+import { registerDocumentation } from "./documentation/register.js";
 import { apiErrorHandler, errorResponse } from "./plugins/errors.js";
-import { registerOpenApi } from "./plugins/openapi.js";
 import { configureValidation } from "./plugins/validation.js";
 import { echoRoutes } from "./routes/echo.js";
 import { healthRoutes } from "./routes/health.js";
@@ -43,8 +43,8 @@ export async function buildApp(options: AppOptions = {}) {
       methods: ["GET", "POST", "OPTIONS"],
       credentials: false,
     });
+    await registerDocumentation(app);
     await app.register(sensible);
-    await registerOpenApi(app);
     await app.register(healthRoutes, { db });
     await app.register(echoRoutes);
     await app.ready();

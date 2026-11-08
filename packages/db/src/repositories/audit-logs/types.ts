@@ -39,7 +39,11 @@ export type AuditTarget =
         | "ledger_transaction"
         | "ledger_account"
         | "settlement"
-        | "reconciliation_run";
+        | "reconciliation_run"
+        | "payment_link"
+        | "checkout_session"
+        | "webhook_endpoint"
+        | "monitoring_alert";
       id: string;
     };
 
@@ -57,6 +61,10 @@ export interface AuditMetadata {
   to_merchant_status?: Selectable<Database["merchants"]>["status"];
   expires_at?: Date;
   affected_count?: bigint;
+  callback_id?: bigint;
+  delivery_id?: bigint;
+  from_alert_status?: Selectable<Database["monitoring_alerts"]>["status"];
+  to_alert_status?: Selectable<Database["monitoring_alerts"]>["status"];
 }
 
 export interface AppendAuditLogInput {

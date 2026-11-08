@@ -81,9 +81,11 @@ export interface AccountBalances {
 
 export interface AcquirerCallbacks {
   acquirer_id: number;
+  attempts: Generated<number>;
   dedupe_key: string;
   headers: Generated<Json>;
   id: Generated<bigint>;
+  next_attempt_at: Timestamp | null;
   payment_id: string | null;
   process_error: string | null;
   processed_at: Timestamp | null;
@@ -228,6 +230,7 @@ export interface Events {
 export interface IdempotencyKeys {
   created_at: Generated<Timestamp>;
   key: string;
+  lock_token: string | null;
   locked_at: Timestamp | null;
   merchant_id: string;
   request_hash: string;
@@ -563,6 +566,7 @@ export interface WalletTierLimits {
 
 export interface WebhookDeliveries {
   attempt: Generated<number>;
+  claim_token: string | null;
   created_at: Generated<Timestamp>;
   endpoint_id: string;
   event_id: string;

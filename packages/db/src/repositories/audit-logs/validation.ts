@@ -64,6 +64,10 @@ export function serializeAuditTarget(target: AuditTarget): string {
       "ledger_account",
       "settlement",
       "reconciliation_run",
+      "payment_link",
+      "checkout_session",
+      "webhook_endpoint",
+      "monitoring_alert",
     ].includes(target.kind)
   ) {
     throw new RangeError("Unknown audit target");
@@ -143,6 +147,24 @@ export function serializeAuditMetadata(metadata: AuditMetadata = {}): JsonObject
       throw new RangeError("Audit affected count must be a non-negative bigint");
     }
     data.affected_count = metadata.affected_count.toString();
+  }
+  for (const field of ["callback_id", "delivery_id"] as const) {
+    const value = metadata[field];
+    if (value !== undefined) {
+      if (typeof value !== "bigint" || value < 1n) {
+        throw new RangeError("Audit callback/delivery IDs must be positive bigints");
+      }
+      data[field] = value.toString();
+    }
+  }
+  for (const field of ["from_alert_status", "to_alert_status"] as const) {
+    const value = metadata[field];
+    if (value !== undefined) {
+      if (!["open", "reviewing", "escalated", "dismissed"].includes(value)) {
+        throw new RangeError("Unknown audit alert status");
+      }
+      data[field] = value;
+    }
   }
   return data;
 }

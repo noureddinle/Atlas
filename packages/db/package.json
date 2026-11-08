@@ -1,11 +1,27 @@
 {
   "name": "@software/db",
-  "version": "0.0.0",
   "private": true,
-  "description": "PostgreSQL client, migrations, generated types and scoped repositories.",
+  "version": "0.0.0",
   "type": "module",
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "engines": {
+    "node": ">=22.12.0 <23"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:migrate": "node --env-file-if-exists=../../.env dist/cli/migrate.js up",
+    "db:rollback": "node --env-file-if-exists=../../.env dist/cli/migrate.js down",
+    "db:codegen": "node --env-file-if-exists=../../.env dist/cli/codegen.js"
+  },
+  "dependencies": {
+    "@software/config": "workspace:*",
+    "@software/shared": "workspace:*",
+    "kysely": "0.29.8",
+    "pg": "8.23.1"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -15,9 +31,29 @@
       "types": "./dist/client/index.d.ts",
       "import": "./dist/client/index.js"
     },
-    "./repositories/acquirers": {
-      "types": "./dist/repositories/acquirers/index.d.ts",
-      "import": "./dist/repositories/acquirers/index.js"
+    "./repositories/users": {
+      "types": "./dist/repositories/users/index.d.ts",
+      "import": "./dist/repositories/users/index.js"
+    },
+    "./repositories/sessions": {
+      "types": "./dist/repositories/sessions/index.d.ts",
+      "import": "./dist/repositories/sessions/index.js"
+    },
+    "./repositories/tokens": {
+      "types": "./dist/repositories/tokens/index.d.ts",
+      "import": "./dist/repositories/tokens/index.js"
+    },
+    "./repositories/merchants": {
+      "types": "./dist/repositories/merchants/index.d.ts",
+      "import": "./dist/repositories/merchants/index.js"
+    },
+    "./repositories/memberships": {
+      "types": "./dist/repositories/memberships/index.d.ts",
+      "import": "./dist/repositories/memberships/index.js"
+    },
+    "./repositories/verifications": {
+      "types": "./dist/repositories/verifications/index.d.ts",
+      "import": "./dist/repositories/verifications/index.js"
     },
     "./repositories/api-keys": {
       "types": "./dist/repositories/api-keys/index.d.ts",
@@ -35,37 +71,45 @@
       "types": "./dist/repositories/bank-verifications/index.d.ts",
       "import": "./dist/repositories/bank-verifications/index.js"
     },
-    "./repositories/ledger": {
-      "types": "./dist/repositories/ledger/index.d.ts",
-      "import": "./dist/repositories/ledger/index.js"
-    },
-    "./repositories/ledger-accounts": {
-      "types": "./dist/repositories/ledger-accounts/index.d.ts",
-      "import": "./dist/repositories/ledger-accounts/index.js"
-    },
-    "./repositories/memberships": {
-      "types": "./dist/repositories/memberships/index.d.ts",
-      "import": "./dist/repositories/memberships/index.js"
+    "./repositories/acquirers": {
+      "types": "./dist/repositories/acquirers/index.d.ts",
+      "import": "./dist/repositories/acquirers/index.js"
     },
     "./repositories/merchant-acquirer-accounts": {
       "types": "./dist/repositories/merchant-acquirer-accounts/index.d.ts",
       "import": "./dist/repositories/merchant-acquirer-accounts/index.js"
     },
-    "./repositories/merchants": {
-      "types": "./dist/repositories/merchants/index.d.ts",
-      "import": "./dist/repositories/merchants/index.js"
+    "./repositories/wallets": {
+      "types": "./dist/repositories/wallets/index.d.ts",
+      "import": "./dist/repositories/wallets/index.js"
     },
-    "./repositories/payments": {
-      "types": "./dist/repositories/payments/index.d.ts",
-      "import": "./dist/repositories/payments/index.js"
+    "./repositories/ledger-accounts": {
+      "types": "./dist/repositories/ledger-accounts/index.d.ts",
+      "import": "./dist/repositories/ledger-accounts/index.js"
+    },
+    "./repositories/ledger": {
+      "types": "./dist/repositories/ledger/index.d.ts",
+      "import": "./dist/repositories/ledger/index.js"
     },
     "./repositories/payouts": {
       "types": "./dist/repositories/payouts/index.d.ts",
       "import": "./dist/repositories/payouts/index.js"
     },
+    "./repositories/safeguarding-accounts": {
+      "types": "./dist/repositories/safeguarding-accounts/index.d.ts",
+      "import": "./dist/repositories/safeguarding-accounts/index.js"
+    },
+    "./repositories/payments": {
+      "types": "./dist/repositories/payments/index.d.ts",
+      "import": "./dist/repositories/payments/index.js"
+    },
     "./repositories/receivable-accounts": {
       "types": "./dist/repositories/receivable-accounts/index.d.ts",
       "import": "./dist/repositories/receivable-accounts/index.js"
+    },
+    "./repositories/settlements": {
+      "types": "./dist/repositories/settlements/index.d.ts",
+      "import": "./dist/repositories/settlements/index.js"
     },
     "./repositories/reconciliation": {
       "types": "./dist/repositories/reconciliation/index.d.ts",
@@ -75,60 +119,41 @@
       "types": "./dist/repositories/refunds/index.d.ts",
       "import": "./dist/repositories/refunds/index.js"
     },
-    "./repositories/safeguarding-accounts": {
-      "types": "./dist/repositories/safeguarding-accounts/index.d.ts",
-      "import": "./dist/repositories/safeguarding-accounts/index.js"
+    "./repositories/callbacks": {
+      "types": "./dist/repositories/callbacks/index.d.ts",
+      "import": "./dist/repositories/callbacks/index.js"
     },
-    "./repositories/sessions": {
-      "types": "./dist/repositories/sessions/index.d.ts",
-      "import": "./dist/repositories/sessions/index.js"
+    "./repositories/outbox": {
+      "types": "./dist/repositories/outbox/index.d.ts",
+      "import": "./dist/repositories/outbox/index.js"
     },
-    "./repositories/settlements": {
-      "types": "./dist/repositories/settlements/index.d.ts",
-      "import": "./dist/repositories/settlements/index.js"
+    "./repositories/webhooks": {
+      "types": "./dist/repositories/webhooks/index.d.ts",
+      "import": "./dist/repositories/webhooks/index.js"
     },
-    "./repositories/tokens": {
-      "types": "./dist/repositories/tokens/index.d.ts",
-      "import": "./dist/repositories/tokens/index.js"
+    "./repositories/payment-links": {
+      "types": "./dist/repositories/payment-links/index.d.ts",
+      "import": "./dist/repositories/payment-links/index.js"
     },
-    "./repositories/users": {
-      "types": "./dist/repositories/users/index.d.ts",
-      "import": "./dist/repositories/users/index.js"
+    "./repositories/checkout-sessions": {
+      "types": "./dist/repositories/checkout-sessions/index.d.ts",
+      "import": "./dist/repositories/checkout-sessions/index.js"
     },
-    "./repositories/verifications": {
-      "types": "./dist/repositories/verifications/index.d.ts",
-      "import": "./dist/repositories/verifications/index.js"
+    "./repositories/idempotency": {
+      "types": "./dist/repositories/idempotency/index.d.ts",
+      "import": "./dist/repositories/idempotency/index.js"
     },
-    "./repositories/wallets": {
-      "types": "./dist/repositories/wallets/index.d.ts",
-      "import": "./dist/repositories/wallets/index.js"
-    },
-    "./package.json": "./package.json"
+    "./repositories/monitoring-alerts": {
+      "types": "./dist/repositories/monitoring-alerts/index.d.ts",
+      "import": "./dist/repositories/monitoring-alerts/index.js"
+    }
   },
   "files": [
     "dist",
     "sql"
   ],
-  "sideEffects": false,
-  "engines": {
-    "node": ">=22.12.0 <23"
-  },
-  "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
-    "lint": "biome check .",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "db:migrate": "node --env-file-if-exists=../../.env dist/cli/migrate.js up",
-    "db:rollback": "node --env-file-if-exists=../../.env dist/cli/migrate.js down",
-    "db:codegen": "node --env-file-if-exists=../../.env dist/cli/codegen.js"
-  },
-  "dependencies": {
-    "@software/config": "workspace:*",
-    "kysely": "0.29.8",
-    "pg": "8.23.1"
-  },
   "devDependencies": {
+    "@software/contract": "workspace:*",
     "@types/pg": "8.23.1",
     "kysely-codegen": "0.20.0"
   }

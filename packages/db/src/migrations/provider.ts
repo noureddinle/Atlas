@@ -16,6 +16,9 @@ import * as paymentOutcomes from "./0013_payment_outcomes.js";
 import * as confirmedSettlements from "./0014_confirmed_settlements.js";
 import * as partnerReconciliation from "./0015_partner_reconciliation.js";
 import * as refundReservations from "./0016_refund_reservations.js";
+import * as integrationGuards from "./0017_integration_guards.js";
+import * as rejectedCallbackPrivacy from "./0018_rejected_callback_privacy.js";
+import * as publicCheckoutEventNames from "./0019_public_checkout_event_names.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -36,6 +39,9 @@ export const migrationProvider: MigrationProvider = {
       "0014_confirmed_settlements": confirmedSettlements,
       "0015_partner_reconciliation": partnerReconciliation,
       "0016_refund_reservations": refundReservations,
+      "0017_integration_guards": integrationGuards,
+      "0018_rejected_callback_privacy": rejectedCallbackPrivacy,
+      "0019_public_checkout_event_names": publicCheckoutEventNames,
     };
   },
 };
