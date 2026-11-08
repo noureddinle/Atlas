@@ -12,20 +12,22 @@
     "lint": "biome check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "start": "node --env-file-if-exists=../../.env dist/server.js"
+    "start": "node --env-file-if-exists=../../.env dist/server.js",
+    "openapi:export": "node dist/cli/write-openapi.js"
   },
   "dependencies": {
     "@software/config": "workspace:*",
     "@software/db": "workspace:*",
     "@software/shared": "workspace:*",
     "fastify": "5.12.8",
-    "@fastify/type-provider-typebox": "5.2.0",
-    "@sinclair/typebox": "^0.34.41",
     "@fastify/helmet": "13.2.0",
     "@fastify/cors": "11.4.1",
     "@fastify/sensible": "6.0.7",
     "kysely": "0.29.8",
-    "@software/contract": "workspace:*"
+    "@software/contract": "workspace:*",
+    "@fastify/type-provider-zod": "1.0.3",
+    "@fastify/swagger": "9.9.3",
+    "zod": "4.6.7"
   },
   "files": [
     "dist"

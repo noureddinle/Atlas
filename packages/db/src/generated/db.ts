@@ -61,7 +61,7 @@ export type PaymentStatus = "canceled" | "created" | "failed" | "partially_refun
 
 export type PayoutStatus = "canceled" | "failed" | "paid" | "processing" | "requested";
 
-export type RefundStatus = "failed" | "pending" | "succeeded";
+export type RefundStatus = "canceled" | "failed" | "pending" | "processing" | "requested" | "succeeded";
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
@@ -356,6 +356,7 @@ export interface PaymentEvents {
   from_status: PaymentStatus | null;
   id: Generated<bigint>;
   payment_id: string;
+  payment_version: number | null;
   source: string;
   to_status: PaymentStatus;
 }
@@ -379,6 +380,8 @@ export interface Payments {
   acquirer_txn_id: string | null;
   amount_minor: bigint;
   amount_refunded_minor: Generated<bigint>;
+  capture_transaction_id: string | null;
+  confirmed_at: Timestamp | null;
   created_at: Generated<Timestamp>;
   currency: Generated<string>;
   customer_email: string | null;
@@ -387,15 +390,21 @@ export interface Payments {
   failure_code: string | null;
   failure_message: string | null;
   id: Generated<string>;
+  idempotency_key: string | null;
+  merchant_acquirer_account_id: string | null;
   merchant_id: string;
   metadata: Generated<Json>;
   mode: EnvMode;
   order_ref: string;
+  outcome_source: string | null;
   payment_link_id: string | null;
+  pending_at: Timestamp | null;
+  request_hash: string | null;
   status: Generated<PaymentStatus>;
   succeeded_at: Timestamp | null;
   updated_at: Generated<Timestamp>;
   version: Generated<number>;
+  wallet_id: string | null;
 }
 
 export interface Payouts {
@@ -424,28 +433,52 @@ export interface Payouts {
 }
 
 export interface ReconciliationRuns {
+  cache_issue_count: bigint | null;
+  configuration_issue_count: bigint | null;
   created_at: Generated<Timestamp>;
+  currency: string | null;
   difference_minor: Generated<bigint | null>;
+  high_water_entry_id: bigint | null;
   id: Generated<string>;
+  journal_entry_count: bigint | null;
   ledger_liabilities_minor: bigint;
+  ledger_receivable_minor: bigint | null;
   ledger_safeguard_minor: bigint;
   mode: EnvMode;
+  overall_status: Generated<string | null>;
   partner_id: number;
   partner_reported_minor: bigint;
   report: Generated<Json>;
+  request_hash: string | null;
   run_date: Timestamp;
+  run_key: string | null;
+  snapshot_at: Timestamp | null;
+  statement_as_of: Timestamp | null;
+  statement_reference: string | null;
   status: Generated<string | null>;
+  unallocated_asset_minor: bigint | null;
+  unallocated_liabilities_minor: bigint | null;
 }
 
 export interface Refunds {
+  acquirer_id: number | null;
   acquirer_ref: string | null;
   amount_minor: bigint;
+  completion_transaction_id: string | null;
   created_at: Generated<Timestamp>;
+  currency: string | null;
   id: Generated<string>;
+  idempotency_key: string | null;
+  merchant_acquirer_account_id: string | null;
+  merchant_id: string | null;
+  mode: EnvMode | null;
   payment_id: string;
   reason: string | null;
+  request_hash: string | null;
+  reservation_transaction_id: string | null;
   status: Generated<RefundStatus>;
   updated_at: Generated<Timestamp>;
+  wallet_id: string | null;
 }
 
 export interface SettlementLines {
@@ -455,22 +488,29 @@ export interface SettlementLines {
   id: Generated<bigint>;
   matched: Generated<boolean>;
   payment_id: string | null;
+  posting_transaction_id: string | null;
   settlement_id: string;
 }
 
 export interface Settlements {
   acquirer_id: number;
+  confirmation_source: string | null;
   created_at: Generated<Timestamp>;
   currency: Generated<string>;
   fees_minor: bigint;
   gross_minor: bigint;
   id: Generated<string>;
+  merchant_acquirer_account_id: string | null;
   merchant_id: string;
+  mode: EnvMode | null;
   net_minor: bigint;
   period_end: Timestamp;
   period_start: Timestamp;
+  provider_reference: string | null;
   report_file_key: string | null;
+  request_hash: string | null;
   settled_at: Timestamp | null;
+  wallet_id: string | null;
 }
 
 export interface Users {

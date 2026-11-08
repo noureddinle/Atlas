@@ -1,2 +1,2 @@
-export * from "./dto.js";
+export * from "./responses.js";
 export * from "./routes.js";

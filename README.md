@@ -67,7 +67,7 @@ curl -fsS localhost:3000/v1/_echo \
   -d '{"message":"hello"}'
 ```
 
-Both health endpoints return `{"status":"ok"}` when healthy. The database check executes `select 1`; it returns HTTP 503 if Postgres is unavailable. Echo demonstrates TypeBox request and response schemas. The idempotency hook validates the header only; lookup, merchant scoping, request hashing, locking, response replay, and storage are explicit TODOs. It does **not** prevent duplicates yet.
+Both health endpoints return `{"status":"ok"}` when healthy. The database check executes `select 1`; it returns HTTP 503 if Postgres is unavailable. Echo demonstrates Zod request and response schemas. The idempotency hook validates the header only; lookup, merchant scoping, request hashing, locking, response replay, and storage are explicit TODOs. It does **not** prevent duplicates yet.
 
 ## Database workflow
 
@@ -89,7 +89,7 @@ Create later migrations in `packages/db/src/migrations` and register them in `sr
 ## Packages and processes
 
 ```text
-apps/api/          Fastify 5 API, TypeBox schemas, health checks, error handling
+apps/api/          Fastify 5 API, Zod schemas, health checks, error handling
 apps/worker/       Independent pg-boss process; four logging-only placeholder handlers
 apps/web/          Vite, React, React Router, Tailwind CSS; two empty pages
 services/ai/       Python 3.12 FastAPI mock, uv lockfile, pytest
@@ -97,19 +97,19 @@ packages/db/       Kysely client, transaction helper, migrations, generated type
 packages/gateways/ Acquirer interface, registry, cmi-test stub
 packages/shared/   bigint money helpers, stable errors, status transitions
 packages/config/   Zod environment validation and shared log redaction
-packages/contract/ TypeBox HTTP schemas, DTO types, endpoint definitions
+packages/contract/ Zod HTTP schemas, DTO types, endpoint definitions
 infra/             PostgreSQL 16 Compose stack and optional AI profile
 ```
 
 Each package groups code by the feature or responsibility that owns it. Tests live beside their implementation as `*.test.ts` and are excluded from production builds. `index.ts` files only export the public API. Use the package's declared subpath exports when importing a specific module; package root exports remain available.
 
-| Package    | Source modules                                 | Responsibility                                                                       |
-| ---------- | ---------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `contract` | `common/`, `health/`, `echo/`, `payments/`     | HTTP schemas and inferred DTOs. Each endpoint feature owns `dto.ts` and `routes.ts`. |
-| `config`   | `env/`, `logging/`                             | Environment schema and loading, separately from log redaction.                       |
-| `shared`   | `money/`, `errors/`, `payments/`               | Domain helpers, stable error definitions, payment transitions.                       |
-| `db`       | `client/`, `migrations/`, `generated/`, `cli/` | Connection/transaction helpers, migrations, generated types, command entry points.   |
-| `gateways` | `acquirer/`, `registry/`, `adapters/cmi-test/` | Acquirer interface, adapter selection, provider implementation.                      |
+| Package    | Source modules                                 | Responsibility                                                                                                                 |
+| ---------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `contract` | `common/`, `health/`, `echo/`, `payments/`     | HTTP schemas and inferred DTOs. Each feature separates `schemas.ts`, `requests.ts`, `responses.ts`, and `routes.ts` as needed. |
+| `config`   | `env/`, `logging/`                             | Environment schema and loading, separately from log redaction.                                                                 |
+| `shared`   | `money/`, `errors/`, `payments/`               | Domain helpers, stable error definitions, payment transitions.                                                                 |
+| `db`       | `client/`, `migrations/`, `generated/`, `cli/` | Connection/transaction helpers, migrations, generated types, command entry points.                                             |
+| `gateways` | `acquirer/`, `registry/`, `adapters/cmi-test/` | Acquirer interface, adapter selection, provider implementation.                                                                |
 
 Fastify handlers live in `apps/api/src/routes/`, with plugins in `src/plugins/`; `app.ts` composes them. They import endpoint definitions from `@software/contract/health` and `@software/contract/echo`. Frontend callers can import DTO types from the same modules without depending on Fastify or Node. Contract code declares data shapes; request execution, database access, and domain state changes belong to their owning apps or packages. `packages/infra/` is currently an empty placeholder; local Compose configuration lives in root `infra/`.
 
@@ -157,4 +157,23 @@ Images use multiple stages, production-only dependencies, and unprivileged runti
 ## Next steps
 
 Implement merchant authentication and application-level encryption, then transactional payment/event persistence and complete idempotency protection. Obtain the acquirer's test specification before replacing the CMI stub. Implement and test queue handlers and outbox publication before sending real work. Add real document checks only after storage URL access, timeouts, and worker-owned persistence are defined.
+
 # checkout
+
+## API contracts and OpenAPI
+
+`packages/contract` owns browser-safe Zod schemas and inferred DTOs. Fastify validates
+requests and responses with those schemas. Unknown body and response properties
+are rejected; HTTP headers remain extensible. Money stays decimal integer strings
+on the wire. Environment validation remains in `packages/config`.
+
+Export OpenAPI 3.1 from registered routes without database access or secrets:
+
+```sh
+pnpm --filter @software/api... build
+pnpm --filter @software/api openapi:export
+```
+
+Output defaults to `apps/api/openapi.json`; pass a path after `openapi:export` to
+choose another destination. Export tooling belongs to `apps/api`, not the shared
+contract package.

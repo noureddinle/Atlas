@@ -1,4 +1,3 @@
-import { Value } from "@sinclair/typebox/value";
 import { IDEMPOTENCY_KEY_HEADER, IdempotencyKeySchema } from "@software/contract/common";
 import { AppError } from "@software/shared/errors";
 import type { FastifyPluginAsync } from "fastify";
@@ -16,13 +15,14 @@ export const idempotencyPlugin: FastifyPluginAsync = async (app) => {
     if (request.method !== "POST") return;
     const key = request.headers[IDEMPOTENCY_KEY_HEADER];
     if (key === undefined) return;
-    if (!Value.Check(IdempotencyKeySchema, key)) {
+    const parsed = IdempotencyKeySchema.safeParse(key);
+    if (!parsed.success) {
       throw new AppError(
         "validation_error",
         IdempotencyKeySchema.description ?? "Invalid Idempotency-Key",
       );
     }
-    request.idempotencyKey = key;
+    request.idempotencyKey = parsed.data;
     // TODO: resolve authenticated merchant_id before looking up idempotency_keys.
     // TODO: hash method, path and canonical body; reject mismatched reuse with idempotency_conflict.
     // TODO: acquire a transaction-scoped lock; replay completed responses or reject in-flight duplicates.

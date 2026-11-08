@@ -60,7 +60,7 @@ Licensed partners process payments and hold all funds.
 
 ## Implementation stack and environments
 
-Fastify and TypeScript API; Kysely and PostgreSQL; pg-boss workers; TypeBox
+Fastify and TypeScript API; Kysely and PostgreSQL; pg-boss workers; Zod
 contracts and OpenAPI; Python FastAPI assistant service; Google Cloud for demos.
 Development and demos use synthetic data only.
 

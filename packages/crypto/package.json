@@ -1,0 +1,48 @@
+{
+  "name": "@repo/crypto",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Security primitives for the payments platform: field encryption (envelope + KMS), blind indexes, webhook signatures, API keys, passwords, tokens. A thin wrapper over vetted libraries — no homemade cryptography.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./gcp-kms": {
+      "types": "./dist/keys/gcp-kms.d.ts",
+      "import": "./dist/keys/gcp-kms.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@node-rs/argon2": "^2.0.2"
+  },
+  "peerDependencies": {
+    "@google-cloud/kms": "^5.0.0 || ^6.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@google-cloud/kms": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}

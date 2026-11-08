@@ -1,9 +1,9 @@
-import type { FastifyPluginAsyncTypebox } from "@fastify/type-provider-typebox";
+import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import { healthContract } from "@software/contract/health";
 import type { Database } from "@software/db/client";
 import { type Kysely, sql } from "kysely";
 
-export const healthRoutes: FastifyPluginAsyncTypebox<{ db: Kysely<Database> }> = async (
+export const healthRoutes: FastifyPluginAsyncZod<{ db: Kysely<Database> }> = async (
   app,
   { db },
 ) => {

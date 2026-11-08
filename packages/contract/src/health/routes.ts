@@ -1,5 +1,5 @@
 import { errorResponseSchema } from "../common/errors.js";
-import { HealthResponseSchema } from "./dto.js";
+import { HealthResponseSchema } from "./responses.js";
 
 export const healthContract = {
   liveness: {

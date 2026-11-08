@@ -97,6 +97,26 @@
     "./repositories/safeguarding-accounts": {
       "types": "./dist/repositories/safeguarding-accounts/index.d.ts",
       "import": "./dist/repositories/safeguarding-accounts/index.js"
+    },
+    "./repositories/payments": {
+      "types": "./dist/repositories/payments/index.d.ts",
+      "import": "./dist/repositories/payments/index.js"
+    },
+    "./repositories/receivable-accounts": {
+      "types": "./dist/repositories/receivable-accounts/index.d.ts",
+      "import": "./dist/repositories/receivable-accounts/index.js"
+    },
+    "./repositories/settlements": {
+      "types": "./dist/repositories/settlements/index.d.ts",
+      "import": "./dist/repositories/settlements/index.js"
+    },
+    "./repositories/reconciliation": {
+      "types": "./dist/repositories/reconciliation/index.d.ts",
+      "import": "./dist/repositories/reconciliation/index.js"
+    },
+    "./repositories/refunds": {
+      "types": "./dist/repositories/refunds/index.d.ts",
+      "import": "./dist/repositories/refunds/index.js"
     }
   },
   "files": [

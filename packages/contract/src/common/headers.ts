@@ -1,15 +1,13 @@
-import { type Static, Type } from "@sinclair/typebox";
+import { z } from "zod";
 
 export const IDEMPOTENCY_KEY_HEADER = "idempotency-key";
-export const IdempotencyKeySchema = Type.String({
-  pattern: "^[!-~]{1,255}$",
-  description: "Idempotency-Key must be 1–255 printable ASCII characters without spaces",
+export const IdempotencyKeySchema = z
+  .string()
+  .regex(/^[!-~]{1,255}$/)
+  .describe("Idempotency-Key must be 1–255 printable ASCII characters without spaces");
+
+// HTTP clients supply transport headers in addition to our application headers.
+export const IdempotencyHeadersSchema = z.looseObject({
+  [IDEMPOTENCY_KEY_HEADER]: IdempotencyKeySchema.optional(),
 });
-// Headers remain extensible because HTTP clients supply their own transport headers.
-export const IdempotencyHeadersSchema = Type.Object(
-  {
-    [IDEMPOTENCY_KEY_HEADER]: Type.Optional(IdempotencyKeySchema),
-  },
-  { additionalProperties: true },
-);
-export type IdempotencyHeaders = Static<typeof IdempotencyHeadersSchema>;
+export type IdempotencyHeaders = z.infer<typeof IdempotencyHeadersSchema>;

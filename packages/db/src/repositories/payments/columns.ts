@@ -1,0 +1,35 @@
+import type { Database } from "../../client/types.js";
+
+export const paymentColumns = [
+  "id",
+  "merchant_id",
+  "acquirer_id",
+  "merchant_acquirer_account_id",
+  "wallet_id",
+  "payment_link_id",
+  "mode",
+  "status",
+  "amount_minor",
+  "amount_refunded_minor",
+  "currency",
+  "order_ref",
+  "acquirer_txn_id",
+  "failure_code",
+  "succeeded_at",
+  "pending_at",
+  "capture_transaction_id",
+  "confirmed_at",
+  "outcome_source",
+  "created_at",
+  "updated_at",
+  "version",
+] as const satisfies readonly (keyof Database["payments"])[];
+export const paymentEventColumns = [
+  "id",
+  "payment_id",
+  "payment_version",
+  "from_status",
+  "to_status",
+  "source",
+  "created_at",
+] as const satisfies readonly (keyof Database["payment_events"])[];

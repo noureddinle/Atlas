@@ -94,3 +94,125 @@ it("maps application errors and missing routes to stable envelopes", async () =>
     error: { code: "not_found", message: "Route not found" },
   });
 });
+
+it("preserves safe envelopes for malformed, oversized, and unsupported requests", async () => {
+  const cases = [
+    { payload: "{", headers: { "content-type": "application/json" }, expected: 400 },
+    {
+      payload: { message: "a".repeat(65 * 1024) },
+      headers: { "content-type": "application/json" },
+      expected: 413,
+    },
+    {
+      payload: "synthetic",
+      headers: { "content-type": "application/octet-stream" },
+      expected: 415,
+    },
+  ];
+  for (const { payload, headers, expected } of cases) {
+    const response = await app.inject({ method: "POST", url: "/v1/_echo", payload, headers });
+    expect(response.statusCode).toBe(expected);
+    expect(response.json()).toEqual({
+      error: { code: "validation_error", message: "Request validation failed" },
+    });
+  }
+});
+
+it("generates OpenAPI from the same strict Zod request and response schemas", () => {
+  expect(app.swagger()).toMatchObject({
+    openapi: "3.1.0",
+    paths: {
+      "/health": {
+        get: {
+          responses: {
+            "200": {
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: { status: { type: "string", enum: ["ok"] } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      "/health/db": {
+        get: {
+          responses: {
+            "503": {
+              content: {
+                "application/json": {
+                  schema: {
+                    properties: {
+                      error: {
+                        properties: {
+                          code: { enum: ["database_unavailable"] },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      "/v1/_echo": {
+        post: {
+          parameters: [
+            {
+              in: "header",
+              name: "idempotency-key",
+              required: false,
+              schema: { type: "string", pattern: "^[!-~]{1,255}$" },
+            },
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  additionalProperties: false,
+                  required: ["message"],
+                  properties: { message: { type: "string", minLength: 1, maxLength: 1000 } },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    additionalProperties: false,
+                    required: ["message"],
+                    properties: { message: { type: "string", minLength: 1, maxLength: 1000 } },
+                  },
+                },
+              },
+            },
+            "400": {
+              content: {
+                "application/json": {
+                  schema: {
+                    properties: {
+                      error: {
+                        additionalProperties: false,
+                        properties: { code: { enum: ["validation_error"] } },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+});

@@ -15,6 +15,12 @@ export async function assertLedgerPartnerContext(
   ) {
     throw new LedgerPostingError("legacy_safeguard_account");
   }
+  if (
+    accounts.some(
+      (account) => account.type === "acquirer_receivable" && account.acquirer_id === null,
+    )
+  )
+    throw new LedgerPostingError("legacy_receivable_account");
   const partners = [
     ...new Set(
       accounts.flatMap((account) => (account.acquirer_id === null ? [] : [account.acquirer_id])),

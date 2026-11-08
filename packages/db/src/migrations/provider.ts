@@ -11,6 +11,11 @@ import * as ledgerPostingGuards from "./0008_ledger_posting_guards.js";
 import * as payoutReservations from "./0009_payout_reservations.js";
 import * as partnerSafeguarding from "./0010_partner_safeguarding.js";
 import * as payoutCompletion from "./0011_payout_completion.js";
+import * as paymentRequests from "./0012_payment_requests.js";
+import * as paymentOutcomes from "./0013_payment_outcomes.js";
+import * as confirmedSettlements from "./0014_confirmed_settlements.js";
+import * as partnerReconciliation from "./0015_partner_reconciliation.js";
+import * as refundReservations from "./0016_refund_reservations.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -26,6 +31,11 @@ export const migrationProvider: MigrationProvider = {
       "0009_payout_reservations": payoutReservations,
       "0010_partner_safeguarding": partnerSafeguarding,
       "0011_payout_completion": payoutCompletion,
+      "0012_payment_requests": paymentRequests,
+      "0013_payment_outcomes": paymentOutcomes,
+      "0014_confirmed_settlements": confirmedSettlements,
+      "0015_partner_reconciliation": partnerReconciliation,
+      "0016_refund_reservations": refundReservations,
     };
   },
 };

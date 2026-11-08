@@ -1,6 +1,7 @@
 import { errorResponseSchema } from "../common/errors.js";
 import { IdempotencyHeadersSchema } from "../common/headers.js";
-import { EchoBodySchema, EchoResponseSchema } from "./dto.js";
+import { EchoBodySchema } from "./requests.js";
+import { EchoResponseSchema } from "./responses.js";
 
 export const echoContract = {
   method: "POST",
