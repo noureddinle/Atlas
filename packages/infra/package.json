@@ -1,13 +1,11 @@
 {
-  "name": "infra",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "packageManager": "pnpm@10.28.2"
+  "name": "@software/infra",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Infrastructure workspace placeholder; no JavaScript library is implemented.",
+  "type": "module",
+  "exports": {},
+  "engines": {
+    "node": ">=22.12.0 <23"
+  }
 }

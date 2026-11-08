@@ -1,66 +1,49 @@
 # @software/contract
 
-Browser-safe Zod schemas, inferred TypeScript DTOs, endpoint methods, paths, headers,
-and response status mappings. Fastify handlers and browser callers share these
-exports. Fastify adapters and OpenAPI export tooling live in `apps/api`.
+Browser-safe Zod schemas, inferred DTOs, endpoint definitions and access metadata
+for auth, merchant operations, hosted checkout, integrations and the assistant.
 
-```text
-src/
-  common/       Error envelopes, extensible HTTP headers, JSON money schemas
-  health/       responses.ts, routes.ts, index.ts
-  echo/         requests.ts, responses.ts, routes.ts, index.ts
-  payments/     schemas.ts, index.ts
-  index.ts      Public exports
-```
-
-Each feature owns its reusable objects/enums in `schemas.ts`, input schemas in
-`requests.ts`, public output schemas in `responses.ts`, and HTTP definitions in
-`routes.ts`. Create only the files the feature needs. `index.ts` only exports its
-public API. Infer DTO types beside their schemas with `z.infer<typeof Schema>`;
-do not duplicate shapes in handwritten interfaces or a global types file.
+Each feature separates `schemas.ts`, `requests.ts`, `responses.ts`, `routes.ts` and
+`index.ts`, creating only files it needs. `common/` owns HTTP primitives;
+`catalogue/` collects the declared surface for inspection and OpenAPI previews.
 
 ```ts
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
-import { echoContract } from "@software/contract/echo";
+import { paymentsContract } from "@software/contract";
+import type { CreatePaymentBody, PaymentResponse } from "@software/contract";
 
+// Future handler registration: authentication, authorization and idempotency
+// must already be configured before mounting this contract.
 export const routes: FastifyPluginAsyncZod = async (app) => {
-  app.route({
-    ...echoContract,
-    handler: async (request) => ({ message: request.body.message }),
-  });
+  // app.route({ ...paymentsContract.create, handler: createPaymentHandler });
 };
-
-// Browser code imports the same DTO without depending on Fastify or Node.
-import type { EchoBody, EchoResponse } from "@software/contract/echo";
 ```
 
-Use `z.strictObject` for bodies and public response DTOs: unknown fields fail
-validation instead of silently disappearing or leaking. Headers use `z.looseObject`
-because clients supply transport headers. Future query coercion must be explicit;
-do not coerce JSON money into JavaScript numbers.
+Use named imports from `@software/contract` by default. The root barrel preserves
+precise Fastify request/reply inference. Feature subpaths remain optional and expose
+the same symbols and types. The catalogue intentionally uses a common route type
+for inspection; it does not register handlers.
 
-Keep schemas JSON-compatible so runtime validation and OpenAPI agree. Money is a
-decimal integer string, timestamps are ISO strings, and calendar dates are
-`YYYY-MM-DD`. Convert database `bigint` and `Date` values in API mappers. Avoid
-transforms, codecs, `z.bigint`, or `z.date` in wire schemas.
+Money stays integer centime strings on the wire and `bigint` inside services.
+Bodies and responses use strict objects; headers stay extensible. DTOs are explicit
+safe projections, not database rows. Types use `z.infer` beside each schema. No
+transforms, database clients, Node APIs, configuration loading or provider clients
+belong in this package. Runtime handlers and OpenAPI export tooling live in `apps/api`.
 
-`@software/shared` owns bigint money arithmetic, payment status values and
-transition rules, and stable domain error codes. Their HTTP representations live
-here. Never expose database rows or partner callback payloads as public DTOs.
-Provider schemas belong with their adapters in `packages/gateways`.
+`config.access` and OpenAPI security declarations document requirements; neither
+performs authentication or authorization. Future routes must enforce them. The
+running API still contains health/echo only. Partner outcomes and ledger mutations
+are internal operations rather than merchant-facing endpoints.
 
-This package does not load configuration, access the filesystem/database/network,
-start a server, or implement business behavior. The idempotency header validates
-format only; replay and locking remain API implementation TODOs.
+Read [the contract guide](../../docs/api-contracts.md) for the full endpoint inventory,
+wire conventions, auth decisions, security/service requirements and persistence gaps.
 
 ```sh
-pnpm --filter @software/contract... build
-pnpm --filter @software/contract typecheck
-pnpm --filter @software/contract test
 pnpm --filter @software/api... build
-pnpm --filter @software/api openapi:export
+pnpm --filter @software/contract --filter @software/api typecheck
+pnpm --filter @software/contract --filter @software/api test
+pnpm --filter @software/api openapi:contracts
 ```
 
-OpenAPI is generated from registered Fastify routes with the same Zod schemas.
-The exporter uses synthetic configuration, opens no HTTP listener and executes no
-SQL. Its default destination is `apps/api/openapi.json`.
+The preview writes `apps/api/openapi.contracts.json`. The existing `openapi:export`
+command describes only implemented routes. Neither exporter needs a live database.

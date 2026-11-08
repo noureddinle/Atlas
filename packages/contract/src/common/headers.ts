@@ -11,3 +11,22 @@ export const IdempotencyHeadersSchema = z.looseObject({
   [IDEMPOTENCY_KEY_HEADER]: IdempotencyKeySchema.optional(),
 });
 export type IdempotencyHeaders = z.infer<typeof IdempotencyHeadersSchema>;
+
+export const AuthorizationHeadersSchema = z.looseObject({
+  authorization: z
+    .string()
+    .min(8)
+    .max(4096)
+    .regex(/^Bearer [A-Za-z0-9._~-]+$/),
+});
+export type AuthorizationHeaders = z.infer<typeof AuthorizationHeadersSchema>;
+
+export const AuthenticatedMutationHeadersSchema = AuthorizationHeadersSchema.extend({
+  [IDEMPOTENCY_KEY_HEADER]: IdempotencyKeySchema,
+});
+export type AuthenticatedMutationHeaders = z.infer<typeof AuthenticatedMutationHeadersSchema>;
+
+export const PublicMutationHeadersSchema = z.looseObject({
+  [IDEMPOTENCY_KEY_HEADER]: IdempotencyKeySchema,
+});
+export type PublicMutationHeaders = z.infer<typeof PublicMutationHeadersSchema>;

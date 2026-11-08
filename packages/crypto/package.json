@@ -1,8 +1,8 @@
 {
-  "name": "@repo/crypto",
+  "name": "@software/crypto",
   "version": "0.1.0",
   "private": true,
-  "description": "Security primitives for the payments platform: field encryption (envelope + KMS), blind indexes, webhook signatures, API keys, passwords, tokens. A thin wrapper over vetted libraries — no homemade cryptography.",
+  "description": "Server cryptography: encryption, key providers, passwords, tokens and signatures.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -11,9 +11,66 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./api-keys": {
+      "types": "./dist/api-keys.d.ts",
+      "import": "./dist/api-keys.js"
+    },
+    "./blind-index": {
+      "types": "./dist/blind-index.d.ts",
+      "import": "./dist/blind-index.js"
+    },
+    "./compare": {
+      "types": "./dist/compare.d.ts",
+      "import": "./dist/compare.js"
+    },
+    "./errors": {
+      "types": "./dist/errors.d.ts",
+      "import": "./dist/errors.js"
+    },
+    "./field-encryption": {
+      "types": "./dist/field-encryption.d.ts",
+      "import": "./dist/field-encryption.js"
+    },
     "./gcp-kms": {
       "types": "./dist/keys/gcp-kms.d.ts",
       "import": "./dist/keys/gcp-kms.js"
+    },
+    "./hmac": {
+      "types": "./dist/hmac.d.ts",
+      "import": "./dist/hmac.js"
+    },
+    "./keys": {
+      "types": "./dist/keys/index.d.ts",
+      "import": "./dist/keys/index.js"
+    },
+    "./keys/gcp-kms": {
+      "types": "./dist/keys/gcp-kms.d.ts",
+      "import": "./dist/keys/gcp-kms.js"
+    },
+    "./keys/local": {
+      "types": "./dist/keys/local.d.ts",
+      "import": "./dist/keys/local.js"
+    },
+    "./mask": {
+      "types": "./dist/mask.d.ts",
+      "import": "./dist/mask.js"
+    },
+    "./package.json": "./package.json",
+    "./passwords": {
+      "types": "./dist/passwords.d.ts",
+      "import": "./dist/passwords.js"
+    },
+    "./random": {
+      "types": "./dist/random.d.ts",
+      "import": "./dist/random.js"
+    },
+    "./tokens": {
+      "types": "./dist/tokens.d.ts",
+      "import": "./dist/tokens.js"
+    },
+    "./webhooks": {
+      "types": "./dist/webhooks.d.ts",
+      "import": "./dist/webhooks.js"
     }
   },
   "files": [
@@ -21,11 +78,13 @@
   ],
   "sideEffects": false,
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12.0 <23"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
   },

@@ -1,8 +1,130 @@
 {
   "name": "@software/contract",
-  "private": true,
   "version": "0.0.0",
+  "private": true,
+  "description": "Browser-safe Zod API schemas, inferred types and endpoint definitions.",
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./api-keys": {
+      "types": "./dist/api-keys/index.d.ts",
+      "import": "./dist/api-keys/index.js"
+    },
+    "./assistant": {
+      "types": "./dist/assistant/index.d.ts",
+      "import": "./dist/assistant/index.js"
+    },
+    "./audit-logs": {
+      "types": "./dist/audit-logs/index.d.ts",
+      "import": "./dist/audit-logs/index.js"
+    },
+    "./auth": {
+      "types": "./dist/auth/index.d.ts",
+      "import": "./dist/auth/index.js"
+    },
+    "./bank-accounts": {
+      "types": "./dist/bank-accounts/index.d.ts",
+      "import": "./dist/bank-accounts/index.js"
+    },
+    "./bank-verifications": {
+      "types": "./dist/bank-verifications/index.d.ts",
+      "import": "./dist/bank-verifications/index.js"
+    },
+    "./catalogue": {
+      "types": "./dist/catalogue/index.d.ts",
+      "import": "./dist/catalogue/index.js"
+    },
+    "./checkout": {
+      "types": "./dist/checkout/index.d.ts",
+      "import": "./dist/checkout/index.js"
+    },
+    "./common": {
+      "types": "./dist/common/index.d.ts",
+      "import": "./dist/common/index.js"
+    },
+    "./echo": {
+      "types": "./dist/echo/index.d.ts",
+      "import": "./dist/echo/index.js"
+    },
+    "./events": {
+      "types": "./dist/events/index.d.ts",
+      "import": "./dist/events/index.js"
+    },
+    "./health": {
+      "types": "./dist/health/index.d.ts",
+      "import": "./dist/health/index.js"
+    },
+    "./invitations": {
+      "types": "./dist/invitations/index.d.ts",
+      "import": "./dist/invitations/index.js"
+    },
+    "./ledger": {
+      "types": "./dist/ledger/index.d.ts",
+      "import": "./dist/ledger/index.js"
+    },
+    "./memberships": {
+      "types": "./dist/memberships/index.d.ts",
+      "import": "./dist/memberships/index.js"
+    },
+    "./merchants": {
+      "types": "./dist/merchants/index.d.ts",
+      "import": "./dist/merchants/index.js"
+    },
+    "./payment-links": {
+      "types": "./dist/payment-links/index.d.ts",
+      "import": "./dist/payment-links/index.js"
+    },
+    "./payments": {
+      "types": "./dist/payments/index.d.ts",
+      "import": "./dist/payments/index.js"
+    },
+    "./payouts": {
+      "types": "./dist/payouts/index.d.ts",
+      "import": "./dist/payouts/index.js"
+    },
+    "./refunds": {
+      "types": "./dist/refunds/index.d.ts",
+      "import": "./dist/refunds/index.js"
+    },
+    "./sessions": {
+      "types": "./dist/sessions/index.d.ts",
+      "import": "./dist/sessions/index.js"
+    },
+    "./settlements": {
+      "types": "./dist/settlements/index.d.ts",
+      "import": "./dist/settlements/index.js"
+    },
+    "./users": {
+      "types": "./dist/users/index.d.ts",
+      "import": "./dist/users/index.js"
+    },
+    "./verifications": {
+      "types": "./dist/verifications/index.d.ts",
+      "import": "./dist/verifications/index.js"
+    },
+    "./voice": {
+      "types": "./dist/voice/index.d.ts",
+      "import": "./dist/voice/index.js"
+    },
+    "./wallets": {
+      "types": "./dist/wallets/index.d.ts",
+      "import": "./dist/wallets/index.js"
+    },
+    "./webhooks": {
+      "types": "./dist/webhooks/index.d.ts",
+      "import": "./dist/webhooks/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
   "engines": {
     "node": ">=22.12.0 <23"
   },
@@ -16,30 +138,5 @@
   "dependencies": {
     "@software/shared": "workspace:*",
     "zod": "4.6.7"
-  },
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    },
-    "./common": {
-      "types": "./dist/common/index.d.ts",
-      "import": "./dist/common/index.js"
-    },
-    "./health": {
-      "types": "./dist/health/index.d.ts",
-      "import": "./dist/health/index.js"
-    },
-    "./echo": {
-      "types": "./dist/echo/index.d.ts",
-      "import": "./dist/echo/index.js"
-    },
-    "./payments": {
-      "types": "./dist/payments/index.d.ts",
-      "import": "./dist/payments/index.js"
-    }
-  },
-  "files": [
-    "dist"
-  ]
+  }
 }

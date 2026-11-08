@@ -1,0 +1,51 @@
+import { z } from "zod";
+import { UuidSchema } from "../common/identifiers.js";
+import { CurrencySchema, MinorAmountSchema, PositiveMinorAmountSchema } from "../common/money.js";
+import { MerchantModeParamsSchema } from "../common/params.js";
+import {
+  DisplayNameSchema,
+  EmailSchema,
+  HttpsUrlSchema,
+  HttpUrlSchema,
+  LocaleSchema,
+  PhoneSchema,
+} from "../common/text.js";
+import { CheckoutTokenSchema } from "./schemas.js";
+
+export const CheckoutSessionParamsSchema = MerchantModeParamsSchema.extend({
+  checkoutSessionId: UuidSchema,
+});
+export type CheckoutSessionParams = z.infer<typeof CheckoutSessionParamsSchema>;
+
+export const PublicCheckoutParamsSchema = z.strictObject({ checkoutToken: CheckoutTokenSchema });
+export type PublicCheckoutParams = z.infer<typeof PublicCheckoutParamsSchema>;
+
+export const CreateCheckoutSessionBodySchema = z.strictObject({
+  walletId: UuidSchema,
+  amountMinor: PositiveMinorAmountSchema,
+  currency: CurrencySchema,
+  locale: LocaleSchema.optional(),
+  successUrl: HttpUrlSchema,
+  cancelUrl: HttpUrlSchema,
+  expiresInSeconds: z.number().int().min(300).max(86_400).optional(),
+  lineItems: z
+    .array(
+      z.strictObject({
+        name: DisplayNameSchema,
+        quantity: z.number().int().min(1).max(10_000),
+        unitAmountMinor: MinorAmountSchema,
+        imageUrl: HttpsUrlSchema.optional(),
+      }),
+    )
+    .min(1)
+    .max(100)
+    .optional(),
+});
+export type CreateCheckoutSessionBody = z.infer<typeof CreateCheckoutSessionBodySchema>;
+
+export const PayCheckoutBodySchema = z.strictObject({
+  customerName: DisplayNameSchema.optional(),
+  customerEmail: EmailSchema.optional(),
+  customerPhone: PhoneSchema.optional(),
+});
+export type PayCheckoutBody = z.infer<typeof PayCheckoutBodySchema>;

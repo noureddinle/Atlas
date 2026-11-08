@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "start": "node --env-file-if-exists=../../.env dist/server.js",
-    "openapi:export": "node dist/cli/write-openapi.js"
+    "openapi:export": "node dist/cli/write-openapi.js",
+    "openapi:contracts": "node dist/cli/write-contract-openapi.js"
   },
   "dependencies": {
     "@software/config": "workspace:*",

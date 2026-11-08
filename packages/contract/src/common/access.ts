@@ -1,0 +1,21 @@
+import { z } from "zod";
+
+export const MemberRoleSchema = z.enum(["owner", "admin", "developer", "viewer"]);
+export type MemberRole = z.infer<typeof MemberRoleSchema>;
+
+export const ApiKeyPermissionSchema = z.enum([
+  "payments:read",
+  "payments:write",
+  "payment_links:read",
+  "payment_links:write",
+  "checkout:read",
+  "checkout:write",
+  "refunds:read",
+  "refunds:write",
+  "wallets:read",
+  "payouts:read",
+  "payouts:write",
+  "webhooks:read",
+  "webhooks:write",
+]);
+export type ApiKeyPermission = z.infer<typeof ApiKeyPermissionSchema>;

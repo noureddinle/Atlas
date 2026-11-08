@@ -1,0 +1,68 @@
+import { z } from "zod";
+import { TimestampSchema } from "../common/dates.js";
+import { EnvironmentModeSchema } from "../common/environment.js";
+import { UuidSchema } from "../common/identifiers.js";
+import { CurrencySchema, MinorAmountSchema, PositiveMinorAmountSchema } from "../common/money.js";
+import { DisplayNameSchema, HttpsUrlSchema, LocaleSchema } from "../common/text.js";
+
+export const CheckoutStatusSchema = z.enum([
+  "open",
+  "redirected",
+  "complete",
+  "expired",
+  "canceled",
+]);
+export type CheckoutStatus = z.infer<typeof CheckoutStatusSchema>;
+
+export const CheckoutTokenSchema = z
+  .string()
+  .min(32)
+  .max(256)
+  .regex(/^[A-Za-z0-9_-]+$/);
+export type CheckoutToken = z.infer<typeof CheckoutTokenSchema>;
+
+export const CheckoutLineItemSchema = z.strictObject({
+  name: DisplayNameSchema,
+  quantity: z.number().int().min(1).max(10_000),
+  unitAmountMinor: MinorAmountSchema,
+  imageUrl: HttpsUrlSchema.nullable(),
+});
+export type CheckoutLineItem = z.infer<typeof CheckoutLineItemSchema>;
+
+export const CheckoutSessionSchema = z.strictObject({
+  id: UuidSchema,
+  merchantId: UuidSchema,
+  mode: EnvironmentModeSchema,
+  status: CheckoutStatusSchema,
+  paymentId: UuidSchema.nullable(),
+  paymentLinkId: UuidSchema.nullable(),
+  amountMinor: PositiveMinorAmountSchema,
+  currency: CurrencySchema,
+  locale: LocaleSchema,
+  expiresAt: TimestampSchema,
+  completedAt: TimestampSchema.nullable(),
+  createdAt: TimestampSchema,
+});
+export type CheckoutSession = z.infer<typeof CheckoutSessionSchema>;
+
+export const PublicCheckoutSessionSchema = z.strictObject({
+  status: CheckoutStatusSchema,
+  merchantDisplayName: DisplayNameSchema,
+  amountMinor: PositiveMinorAmountSchema,
+  currency: CurrencySchema,
+  locale: LocaleSchema,
+  lineItems: z.array(CheckoutLineItemSchema).max(100),
+  expiresAt: TimestampSchema,
+  completedAt: TimestampSchema.nullable(),
+});
+export type PublicCheckoutSession = z.infer<typeof PublicCheckoutSessionSchema>;
+
+export const HostedPaymentRedirectSchema = z.discriminatedUnion("method", [
+  z.strictObject({ method: z.literal("GET"), url: HttpsUrlSchema }),
+  z.strictObject({
+    method: z.literal("POST"),
+    url: HttpsUrlSchema,
+    fields: z.record(z.string().min(1).max(128), z.string().max(4096)),
+  }),
+]);
+export type HostedPaymentRedirect = z.infer<typeof HostedPaymentRedirectSchema>;

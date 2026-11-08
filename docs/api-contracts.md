@@ -1,0 +1,201 @@
+# API contracts
+
+`packages/contract` declares the v1 HTTP boundary and the current voice JSON protocol.
+These definitions are design contracts, not implemented endpoints. The running API
+still registers health and echo only. Every feature has a package subpath export.
+
+| Feature | HTTP operations |
+| --- | --- |
+| `api-keys` | 6 |
+| `assistant` | 1 |
+| `audit-logs` | 1 |
+| `auth` | 18 |
+| `bank-accounts` | 5 |
+| `bank-verifications` | 3 |
+| `checkout` | 6 |
+| `echo` | 1 |
+| `events` | 2 |
+| `health` | 2 |
+| `invitations` | 6 |
+| `ledger` | 3 |
+| `memberships` | 5 |
+| `merchants` | 5 |
+| `payment-links` | 6 |
+| `payments` | 4 |
+| `payouts` | 4 |
+| `refunds` | 4 |
+| `sessions` | 2 |
+| `settlements` | 3 |
+| `users` | 2 |
+| `verifications` | 3 |
+| `voice` | 1 |
+| `wallets` | 4 |
+| `webhooks` | 9 |
+
+## File ownership
+
+Each feature has `schemas.ts` for reusable public objects/enums, `requests.ts` for
+body/params/query schemas, `responses.ts` for safe response projections, `routes.ts`
+for HTTP definitions and access requirements, and `index.ts` for exports. Only
+create files a feature needs. Types are inferred beside Zod schemas. `catalogue/`
+collects routes for inspection and specification generation. Handlers use named
+imports from `@software/contract`; the root barrel preserves each contract's concrete
+Zod types and precise request/reply inference. Feature subpaths are optional.
+
+`common/` owns identifiers, dates, strings, modes, pagination, authorization and
+idempotency headers, access vocabulary, and error envelopes. Shared domain error
+codes remain in `@software/shared/errors`. Provider payloads and signature checks
+belong to `gateways`; database rows and credentials never become API DTOs directly.
+
+## Authentication and authorization
+
+The chosen transport is an opaque `Authorization: Bearer <session token>` session,
+matching the hashed-session repository. It does not introduce refresh JWTs or
+cookie authentication. Login returns either a complete session or an MFA challenge.
+Only a completed MFA challenge can create a session when MFA is enabled. Registration,
+reset requests and verification resends use generic acknowledgments to avoid
+account enumeration. Passwords are never trimmed or normalized.
+
+The MFA surface covers TOTP enrollment/confirmation, login challenges, status,
+disabling, and recovery-code regeneration. Enrollment secrets/URIs and recovery
+codes are one-time responses. Email change requires current-password proof before
+an email token can be issued. Password reset/change and confirmed email change
+must revoke all old sessions, including the caller's session. Clients then log in
+again. Session revocation is always scoped to the authenticated user.
+
+Invitation acceptance requires a verified login matching the invited email.
+Invitations cannot grant `owner`; existing owner membership changes are explicit,
+owner-only operations. Services preserve the last-owner invariant transactionally.
+
+`config.access` is declarative metadata. Fastify and OpenAPI do not enforce it.
+Before mounting a route, its handler/plugin must authenticate and authorize the
+principal, verify current membership/role, reject disabled or revoked identities,
+and apply email verification/MFA/reauthentication policy. Path merchant ids select
+a resource; they never establish authority. API keys are accepted only on routes
+with `apiKeyPermission`, must match the path merchant/mode, and need that exact
+permission. Write permissions do not imply read permissions. Keys cannot manage
+other keys, invite members, access identity/bank secrets, or call the assistant.
+
+## Wire conventions
+
+- JSON fields use camelCase. Existing Python voice messages retain `turn_id`.
+- Money is decimal integer centime strings; JSON numbers/floats are rejected.
+  Amount range, arithmetic, balance limits, fee computation, and account eligibility
+  remain transactional service/ledger rules. Never use `Number` for money.
+- UUIDs remain UUID strings; BIGSERIAL identifiers remain decimal strings.
+- Timestamps are ISO strings with timezone; settlement dates are `YYYY-MM-DD`.
+- Query `limit` is a string from `1` through `100`, defaulted to `50` by services.
+  Cursors are opaque, bounded strings. Responses are `{ items, nextCursor }`.
+  Services translate cursors to the scoped repository key and validate ownership.
+- Query booleans are the literal strings `true` and `false`; no truthiness coercion.
+- Bodies/responses reject unknown fields. HTTP header objects allow transport fields.
+  POST action endpoints with `EmptyBodySchema` require a JSON `{}` body.
+- Validation errors never echo input, Zod issues, credentials or database errors.
+  Conflict responses allow the stable `conflict` and `idempotency_conflict` codes.
+
+## Money and partner boundaries
+
+Money mutations require `Idempotency-Key`, scoped by authenticated merchant, mode,
+method and route, with canonical-body fingerprints and transactional replay/storage.
+Public checkout keys must instead be scoped to that checkout capability; public
+payment-link keys must be scoped to that link and request intent. Never reuse the
+merchant-only idempotency repository directly for anonymous requests. Fresh secret
+issuance and credential actions are deliberately not generic idempotent mutations;
+services must never persist raw secrets in ordinary replay records. API-key and
+webhook-secret creation/rotation need a separate short-lived encrypted one-time
+response mechanism or a documented conflict on a lost response.
+
+Payout fees, actors, partner references, statuses and ledger ids are derived by
+services. Merchants create payment requests and request/cancel eligible refunds or payouts; they do
+not mark outcomes successful. No public endpoint posts/reverses journal entries,
+changes wallet tiers/balances, approves verification, or records settlement.
+Verification accepts only the partner flow choice; the partner supplies results.
+No ID cards, selfies, RIB scans, company-document fields or upload endpoints exist.
+A typed RIB is accepted only when adding a bank destination, encrypted by the
+service and returned solely as its last four digits.
+
+Public checkout projections exclude merchant credentials, customer data and internal
+payment/wallet identifiers. Product image URLs are product display assets. Card
+entry remains on the partner's hosted page, reached by a validated GET or POST
+redirect. Provider form fields must be allowlisted by the gateway. Services must
+validate configured partner destinations and merchant redirect origins. URL syntax
+schemas do not prevent SSRF: webhook delivery needs DNS/IP validation, redirect
+controls, timeouts and network egress restrictions before it can run.
+
+Webhook payloads use typed resource projections, not raw outbox/callback JSON.
+Receivers must verify signatures against the original bytes and deduplicate event
+ids. Ordinary API-key/webhook reads exclude secrets. Responses containing tokens,
+key secrets, MFA setup URIs, recovery codes or signing secrets require `Cache-Control:
+no-store` and must never be logged. Checkout capability URLs also require log and
+referrer redaction before their routes are exposed.
+
+Platform-wide reconciliation, safeguarding/receivable provisioning, raw callback
+inbox, outbox publishing, monitoring-alert review and operator approvals remain
+internal. They need a distinct operator authority; merchant `admin` is not platform
+staff. Adding HTTP endpoints for those tables would incorrectly expose authority.
+
+## Assistant and voice
+
+Chat requests contain message text and optional untrusted user/assistant history.
+They accept no merchant id, system role, tool calls or write authority. The service
+resolves the authenticated path scope and supplies only read tools. Citations are
+public HTTPS links. Action cards are proposals requiring user confirmation; only
+normal authenticated money endpoints may execute a confirmed request.
+
+The voice token endpoint is a declared browser-session endpoint. Browser sockets
+connect to `/voice/stream`, authenticate in the first JSON frame, and send mono
+16 kHz signed little-endian 16-bit PCM in binary frames. JSON control/event schemas
+match `apps/llm/src/voice/contracts.py`; limits match `voice/audio.py`. Tokens last
+60 seconds. Use WSS in deployed environments. Tokens never go into socket URLs.
+
+## Remaining implementation dependencies
+
+Contracts intentionally precede services. Existing repositories support the basic
+users/sessions/reset-verification tokens, merchants/memberships, partner verification,
+banks, wallets/journal, API keys, payments, refunds/payouts and settlements. HTTP
+handlers, authentication/authorization middleware, DTO mappers and atomic business
+orchestration still need implementation. The API CORS configuration must also allow
+PATCH/DELETE when those routes are mounted.
+
+Additional persistence/services are required for MFA secrets/challenges/recovery
+codes, email-change tokens, invitations, payment links/checkout line items,
+merchant event delivery, webhook management/retries and full HTTP idempotency.
+MFA and invitation tokens cannot be placed into the current two-purpose auth token
+table without a schema change. TOTP secrets must be encrypted, recovery codes and
+opaque tokens hashed, challenge attempts/rates bounded, and replay prevented.
+Transactional email/outbox delivery and abuse controls are also prerequisites.
+
+Two existing integration mismatches need resolution before services use them:
+
+- `ApiKeyHasher.generate()` currently returns a fixed 12-character display prefix;
+  the repository/contract require eight suffix characters after the mode prefix.
+  Derive the correct display prefix at the service boundary or fix the crypto
+  helper in its own change. The full secret key format is 32 base62 suffix chars.
+- Python voice tokens currently bind only `sub`. Before enabling merchant tools
+  through voice, bind merchant/mode server-side and validate that context in Python.
+  Do not put model/browser-supplied merchant ids into an authorization decision.
+
+Gateway/provider protocols, settlement/refund workers, webhook signing/dispatch,
+reconciliation scheduling, and assistant read tools still need integration. These
+contracts do not establish provider connectivity or deployed API functionality.
+
+## Specification and checks
+
+```sh
+pnpm --filter @software/api... build
+pnpm --filter @software/contract --filter @software/api typecheck
+pnpm --filter @software/contract --filter @software/api test
+pnpm --filter @software/api openapi:contracts
+pnpm --filter @software/api openapi:export
+```
+
+`openapi:contracts` writes `apps/api/openapi.contracts.json`, previewing the complete
+declared HTTP surface in an isolated Fastify instance without a listener or DB.
+`openapi:export` continues to write `apps/api/openapi.json` from implemented routes
+only. Both commands accept an alternate destination path. Voice JSON schemas are
+available through `@software/contract/voice`; WebSocket framing is not OpenAPI HTTP.
+
+Zod JSON Schema conversion supports the wire schemas used here. Custom refinements
+such as unique permissions and nonempty PATCH bodies are also runtime checks;
+OpenAPI tooling cannot fully express every cross-field/business invariant. See
+[Zod JSON Schema documentation](https://zod.dev/json-schema).

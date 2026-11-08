@@ -11,7 +11,7 @@ export {
 } from "./field-encryption.js";
 export type { KeyProvider, WrappedKey } from "./keys/types.js";
 export { LocalKeyProvider, type LocalKeyProviderOptions } from "./keys/local.js";
-// GcpKmsKeyProvider is exported from "@repo/crypto/gcp-kms" so the KMS SDK stays optional.
+// GcpKmsKeyProvider is exported from "@software/crypto/gcp-kms" so the KMS SDK stays optional.
 
 // Blind indexes
 export { BlindIndexer, normalizers, type BlindIndexerOptions, type Normalizer } from "./blind-index.js";
