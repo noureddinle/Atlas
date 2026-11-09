@@ -1,4 +1,5 @@
 const messages = {
+  customer_conflict: "Customer details differ from the payment already in progress",
   merchant_not_found: "Checkout merchant does not exist",
   merchant_not_eligible: "Merchant cannot create checkout sessions in this mode",
   payment_link_not_eligible:
@@ -13,7 +14,7 @@ const messages = {
     "Payment does not match the checkout session's merchant, wallet, mode, amount or link",
   payment_not_succeeded: "Checkout session payment has not succeeded",
   wallet_not_eligible: "Wallet cannot accept a new checkout session",
-  wallet_binding_missing: "Checkout session has no pinned destination wallet",  
+  wallet_binding_missing: "Checkout session has no pinned destination wallet",
 } as const;
 
 export class CheckoutSessionError extends Error {

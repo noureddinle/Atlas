@@ -1,6 +1,7 @@
 import type { Selectable } from "kysely";
 import type { Database } from "../../client/types.js";
 import type { AuditActor } from "../audit-logs/types.js";
+import type { PaymentClaimResult } from "../payments/types.js";
 import type {
   checkoutContactColumns,
   checkoutLineItemColumns,
@@ -119,3 +120,24 @@ export interface CheckoutSessionPage {
   items: CheckoutSession[];
   next_cursor: string | null;
 }
+
+export interface CheckoutTokenTarget extends CheckoutSessionTarget {
+  public_token_hash: string;
+}
+
+export interface PrepareCheckoutPaymentInput extends CheckoutTokenTarget, Audited {
+  idempotency_key: string;
+  customer?: { email?: string; phone?: string; name?: string };
+}
+
+export interface CheckoutPaymentDispatch extends PaymentClaimResult {
+  session: CheckoutSession;
+  redirect_encrypted: string | null;
+}
+
+export interface RecordCheckoutRedirectInput extends CheckoutSessionTarget {
+  payment_id: string;
+  redirect_encrypted: string;
+}
+
+export interface ExpireCheckoutSessionInput extends CheckoutSessionTarget, Audited {}

@@ -4,6 +4,7 @@ import { getPaymentGateway } from "../../registry/index.js";
 it("requires explicit stub configuration and never authenticates a forged success callback", async () => {
   const gateway = getPaymentGateway("cmi_test");
   const input = {
+    idempotencyKey: "synthetic-payment-key",
     orderRef: "synthetic-order",
     amountMinor: 29950n,
     currency: "MAD" as const,

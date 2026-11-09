@@ -1,0 +1,34 @@
+import type { MerchantModeParams } from "@software/contract";
+import type { DatabaseClient, DatabaseTransaction, Payment } from "@software/db";
+import type { PaymentGateway } from "@software/gateways";
+import type { IdempotencyResponseEncryption } from "../../idempotency/index.js";
+import { createCheckoutMerchantService } from "./merchant.js";
+import { createCheckoutPaymentsService } from "./payments.js";
+import { createCheckoutPublicService } from "./public.js";
+
+export interface CheckoutGatewayResolution {
+  gateway: PaymentGateway;
+  callbackUrl: string;
+  allowedHostedOrigins: readonly string[];
+}
+
+export interface CheckoutServiceOptions {
+  db: DatabaseClient;
+  responseEncryption: IdempotencyResponseEncryption;
+  publicCheckoutBaseUrl: string;
+  getAllowedRedirectOrigins(
+    trx: DatabaseTransaction,
+    scope: MerchantModeParams,
+  ): Promise<readonly string[]>;
+  resolveGateway(payment: Payment): Promise<CheckoutGatewayResolution>;
+}
+
+export function createCheckoutService(options: CheckoutServiceOptions) {
+  return {
+    ...createCheckoutMerchantService(options),
+    ...createCheckoutPublicService(options),
+    ...createCheckoutPaymentsService(options),
+  };
+}
+
+export type CheckoutService = ReturnType<typeof createCheckoutService>;

@@ -1,30 +1,37 @@
 import { AppError, assertPositiveMinor } from "@software/shared";
-import type { PaymentGateway } from "../../payments/types.js";
+import type {
+  CreatePaymentInput,
+  CreatePaymentResult,
+  PaymentGateway,
+} from "../../payments/types.js";
 import { verifyHash } from "./signature.js";
 import type { CmiTestOptions } from "./types.js";
 
 export function createCmiTestGateway(options: CmiTestOptions = {}): PaymentGateway {
+  async function buildHostedForm(input: CreatePaymentInput): Promise<CreatePaymentResult> {
+    assertPositiveMinor(input.amountMinor);
+    if (!options.hostedPageUrl)
+      throw new AppError(
+        "gateway_error",
+        "CMI test stub requires an explicitly configured hosted page URL",
+      );
+    return {
+      redirectUrl: options.hostedPageUrl,
+      orderRef: input.orderRef,
+      formFields: {
+        oid: input.orderRef,
+        amount: `${input.amountMinor / 100n}.${(input.amountMinor % 100n).toString().padStart(2, "0")}`,
+        currency: "504",
+        okUrl: input.successUrl,
+        failUrl: input.cancelUrl,
+        callbackUrl: input.callbackUrl,
+      },
+    };
+  }
   return {
-    async createPayment(input) {
-      assertPositiveMinor(input.amountMinor);
-      if (!options.hostedPageUrl)
-        throw new AppError(
-          "gateway_error",
-          "CMI test stub requires an explicitly configured hosted page URL",
-        );
-      return {
-        redirectUrl: options.hostedPageUrl,
-        orderRef: input.orderRef,
-        formFields: {
-          oid: input.orderRef,
-          amount: `${input.amountMinor / 100n}.${(input.amountMinor % 100n).toString().padStart(2, "0")}`,
-          currency: "504",
-          okUrl: input.successUrl,
-          failUrl: input.cancelUrl,
-          callbackUrl: input.callbackUrl,
-        },
-      };
-    },
+    createPayment: buildHostedForm,
+    // This synthetic adapter only constructs a form locally; it never submits a charge.
+    recoverPayment: buildHostedForm,
     async verifyCallback(rawBody, headers) {
       const fields = new URLSearchParams(rawBody);
       const signature = headers["x-cmi-signature"];

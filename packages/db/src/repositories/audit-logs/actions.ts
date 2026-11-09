@@ -68,4 +68,5 @@ export const auditActions = [
   "auth.login_failed",
   "user.profile_updated",
   "payment_link.expiry_changed",
+  "checkout_session.expired",
 ] as const;

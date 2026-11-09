@@ -9,6 +9,7 @@ import {
 } from "../ledger/validation.js";
 import { lockMerchantById } from "../merchants/queries.js";
 import { batchLimit, merchantMayOperate } from "../shared/validation.js";
+import { lockWalletById } from "../wallets/queries.js";
 import { checkoutSessionColumns } from "./columns.js";
 import { CheckoutSessionError } from "./errors.js";
 import { findCheckoutSessionById } from "./queries.js";
@@ -20,10 +21,10 @@ import type {
   CheckoutSessionTarget,
   CheckoutTransitionResult,
   CreateCheckoutSessionInput,
+  ExpireCheckoutSessionInput,
   ExpireCheckoutSessionsInput,
 } from "./types.js";
 import { assertCreateCheckoutInput, MAX_CHECKOUT_LIFETIME_SECONDS } from "./validation.js";
-import { lockWalletById } from "../wallets/queries.js";
 
 const now = sql<Date>`statement_timestamp()`;
 /** A payment in these states can never complete the session. */
@@ -48,10 +49,7 @@ function lockSession(trx: Transaction<Database>, where: ReturnType<typeof target
     .executeTakeFirst();
 }
 
-function paymentStatus(
-  trx: Transaction<Database>,
-  paymentId: string,
-) {
+function paymentStatus(trx: Transaction<Database>, paymentId: string) {
   return trx
     .selectFrom("payments")
     .select([
@@ -93,11 +91,7 @@ export async function createCheckoutSession(
     currency: input.currency,
   });
 
-  if (
-    !wallet ||
-    wallet.status !== "active" ||
-    wallet.payment_provider_id === null
-  ) {
+  if (wallet?.status !== "active" || wallet.payment_provider_id === null) {
     throw new CheckoutSessionError("wallet_not_eligible");
   }
 
@@ -232,7 +226,7 @@ export async function attachCheckoutPayment(
   try {
     const updated = await trx
       .updateTable("checkout_sessions")
-      .set({ status: "redirected", payment_id: paymentId })
+      .set({ status: "redirected", payment_id: paymentId, payment_redirect_encrypted: null })
       .where("id", "=", session.id)
       .returning(checkoutSessionColumns)
       .executeTakeFirstOrThrow();
@@ -312,6 +306,73 @@ export async function cancelCheckoutSession(
     target: { kind: "checkout_session", id: updated.id },
     metadata: { mode: where.mode, ...(requestId === undefined ? {} : { request_id: requestId }) },
   });
+  return { session: updated, changed: true };
+}
+
+export async function expireCheckoutSession(
+  trx: Transaction<Database>,
+  input: ExpireCheckoutSessionInput,
+): Promise<CheckoutTransitionResult> {
+  const where = target(input);
+  const actor = normalizeLedgerActor(input.actor);
+
+  const requestId =
+    input.request_id === undefined ? undefined : normalizeLedgerUuid(input.request_id);
+
+  if (!(await lockMerchantById(trx, where.merchant_id))) {
+    throw new CheckoutSessionError("session_not_found");
+  }
+
+  const locked = await lockSession(trx, where);
+
+  if (!locked) {
+    throw new CheckoutSessionError("session_not_found");
+  }
+
+  const { is_expired: _expired, ...session } = locked;
+
+  if (session.status === "expired") {
+    return { session, changed: false };
+  }
+
+  if (session.status !== "open" && session.status !== "redirected") {
+    throw new CheckoutSessionError("session_not_open");
+  }
+
+  if (session.payment_id !== null) {
+    const payment = await paymentStatus(trx, session.payment_id);
+
+    if (!payment || !deadPaymentStatuses.some((status) => status === payment.status)) {
+      throw new CheckoutSessionError("payment_in_progress");
+    }
+  }
+
+  const updated = await trx
+    .updateTable("checkout_sessions")
+    .set({
+      status: "expired",
+      expires_at: sql<Date>`
+        LEAST(expires_at, statement_timestamp())
+      `,
+    })
+    .where("id", "=", session.id)
+    .returning(checkoutSessionColumns)
+    .executeTakeFirstOrThrow();
+
+  await appendAuditLog(trx, {
+    merchant_id: where.merchant_id,
+    actor,
+    action: "checkout_session.expired",
+    target: {
+      kind: "checkout_session",
+      id: updated.id,
+    },
+    metadata: {
+      mode: where.mode,
+      ...(requestId === undefined ? {} : { request_id: requestId }),
+    },
+  });
+
   return { session: updated, changed: true };
 }
 

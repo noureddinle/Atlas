@@ -9,11 +9,9 @@ import type {
 } from "@software/db";
 import type { z } from "zod";
 
-export type IdempotencyPayload =
-  CompleteIdempotentRequestInput["response_body"];
+export type IdempotencyPayload = CompleteIdempotentRequestInput["response_body"];
 
-export type IdempotencyResponseEncryption =
-  Pick<FieldEncryptor, "encrypt" | "decrypt">;
+export type IdempotencyResponseEncryption = Pick<FieldEncryptor, "encrypt" | "decrypt">;
 
 export type IdempotencyResponseBinding = IdempotentRequest & {
   request_method: IdempotentMethod;
@@ -31,8 +29,7 @@ export interface IdempotencyRequest {
   query?: IdempotencyPayload;
 }
 
-export interface IdempotencyOptions<T extends IdempotencyPayload>
-  extends IdempotencyRequest {
+export interface IdempotencyOptions<T extends IdempotencyPayload> extends IdempotencyRequest {
   db: DatabaseClient;
 
   /** Selected by the server after authentication. */
@@ -50,4 +47,11 @@ export interface IdempotencyOptions<T extends IdempotencyPayload>
 
   /** Database operations using this transaction. */
   execute: (trx: DatabaseTransaction) => Promise<T>;
+}
+
+export interface ExternalIdempotencyOptions<T extends IdempotencyPayload, Prepared>
+  extends Omit<IdempotencyOptions<T>, "execute"> {
+  prepare: (trx: DatabaseTransaction) => Promise<Prepared>;
+  /** Runs outside the transaction. Never blindly repeat an uncertain external instruction. */
+  execute: (prepared: Prepared) => Promise<T>;
 }

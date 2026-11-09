@@ -192,6 +192,10 @@ export interface CheckoutSessions {
   mode: EnvMode;
   payment_id: string | null;
   payment_link_id: string | null;
+  /**
+   * Encrypted hosted-payment redirect, authenticated to merchant, mode, checkout and payment. Never expose in default projections.
+   */
+  payment_redirect_encrypted: string | null;
   public_token: string;
   status: Generated<CheckoutStatus>;
   success_url: string | null;

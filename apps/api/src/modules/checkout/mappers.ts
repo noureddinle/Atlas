@@ -6,15 +6,9 @@ import {
   type PublicCheckoutSession as PublicCheckoutSessionDto,
   PublicCheckoutSessionSchema,
 } from "@software/contract";
-import type {
-  CheckoutLineItem,
-  CheckoutSession,
-  PublicCheckoutSession,
-} from "@software/db";
+import type { CheckoutLineItem, CheckoutSession, PublicCheckoutSession } from "@software/db";
 
-export function toCheckoutSessionDto(
-  session: CheckoutSession,
-): CheckoutSessionDto {
+export function toCheckoutSessionDto(session: CheckoutSession): CheckoutSessionDto {
   return CheckoutSessionSchema.parse({
     id: session.id,
     merchantId: session.merchant_id,
@@ -32,10 +26,7 @@ export function toCheckoutSessionDto(
 }
 
 function toCheckoutLineItemDto(
-  item: Pick<
-    CheckoutLineItem,
-    "name" | "quantity" | "unit_amount_minor" | "image_url"
-  >,
+  item: Pick<CheckoutLineItem, "name" | "quantity" | "unit_amount_minor" | "image_url">,
 ): CheckoutLineItemDto {
   return CheckoutLineItemSchema.parse({
     name: item.name,

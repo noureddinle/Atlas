@@ -78,23 +78,7 @@ export function assertCreateCheckoutInput(input: CreateCheckoutSessionInput): vo
   if (input.success_url !== undefined) assertHttpUrl(input.success_url, "Checkout success URL");
   if (input.cancel_url !== undefined) assertHttpUrl(input.cancel_url, "Checkout cancel URL");
 
-  const customer = input.customer ?? {};
-  if (customer.email !== undefined) {
-    if (
-      typeof customer.email !== "string" ||
-      customer.email.length > 254 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)
-    ) {
-      throw new RangeError("Customer email is invalid");
-    }
-  }
-  if (
-    customer.phone !== undefined &&
-    (typeof customer.phone !== "string" || !/^\+[1-9]\d{6,14}$/.test(customer.phone))
-  ) {
-    throw new RangeError("Customer phone must be in E.164 format");
-  }
-  if (customer.name !== undefined) assertText(customer.name, "Customer name", 200);
+  assertCheckoutCustomer(input.customer ?? {});
 
   const branding = input.branding ?? {};
   if (typeof branding !== "object" || branding === null || Array.isArray(branding)) {
@@ -113,19 +97,16 @@ export function assertCreateCheckoutInput(input: CreateCheckoutSessionInput): vo
   if (branding.logo_url !== undefined) assertHttpsUrl(branding.logo_url, "Checkout logo URL");
 
   const metadata = input.metadata ?? {};
-  if (typeof metadata !== "object" || metadata === null || Array.isArray(metadata)) {
+  if (typeof metadata !== "object" || metadata === null || Array.isArray(metadata))
     throw new RangeError("Checkout metadata must be an object of string values");
-  }
-  const entries = Object.entries(metadata);
-  if (entries.length > 20) throw new RangeError("Checkout metadata accepts at most 20 keys");
-  for (const [key, value] of entries) {
+  if (Object.keys(metadata).length > 20)
+    throw new RangeError("Checkout metadata accepts at most 20 keys");
+  for (const [key, value] of Object.entries(metadata)) {
     if (!/^[A-Za-z0-9_]{1,40}$/.test(key))
       throw new RangeError("Checkout metadata keys must be 1-40 word characters");
-    if (typeof value !== "string" || value.length > 500) {
+    if (typeof value !== "string" || value.length > 500)
       throw new RangeError("Checkout metadata values must be strings of at most 500 characters");
-    }
   }
-
   const lifetime = input.expires_in_seconds ?? MAX_CHECKOUT_LIFETIME_SECONDS;
   if (
     !Number.isInteger(lifetime) ||
@@ -134,4 +115,25 @@ export function assertCreateCheckoutInput(input: CreateCheckoutSessionInput): vo
   ) {
     throw new RangeError("Checkout lifetime must be between 5 minutes and 24 hours");
   }
+}
+
+export function assertCheckoutCustomer(
+  customer: NonNullable<CreateCheckoutSessionInput["customer"]>,
+): void {
+  if (customer.email !== undefined) {
+    if (
+      typeof customer.email !== "string" ||
+      customer.email.length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)
+    ) {
+      throw new RangeError("Customer email is invalid");
+    }
+  }
+  if (
+    customer.phone !== undefined &&
+    (typeof customer.phone !== "string" || !/^\+[1-9]\d{6,14}$/.test(customer.phone))
+  ) {
+    throw new RangeError("Customer phone must be in E.164 format");
+  }
+  if (customer.name !== undefined) assertText(customer.name, "Customer name", 200);
 }

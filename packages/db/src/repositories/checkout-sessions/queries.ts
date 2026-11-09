@@ -59,6 +59,24 @@ export async function findCheckoutSessionByPaymentId(
     .executeTakeFirst();
 }
 
+/** Internal token routing only. Includes the pinned wallet; excludes contact data and secrets. */
+export function findCheckoutSessionByTokenHash(
+  db: Kysely<Database>,
+  publicTokenHash: string,
+): Promise<CheckoutSession | undefined> {
+  assertSha256Hex(publicTokenHash, "Checkout token digest");
+  return db
+    .selectFrom("checkout_sessions")
+    .innerJoin("merchants", "merchants.id", "checkout_sessions.merchant_id")
+    .select(checkoutSessionColumns.map((column) => `checkout_sessions.${column}` as const))
+    .where("checkout_sessions.public_token", "=", publicTokenHash)
+    .where("merchants.status", "not in", ["suspended", "rejected"])
+    .where((eb) =>
+      eb.or([eb("checkout_sessions.mode", "=", "test"), eb("merchants.status", "=", "approved")]),
+    )
+    .executeTakeFirst();
+}
+
 export async function findPublicCheckoutSessionByTokenHash(
   db: Kysely<Database>,
   publicTokenHash: string,

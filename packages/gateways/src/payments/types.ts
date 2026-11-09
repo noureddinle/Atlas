@@ -1,6 +1,8 @@
 import type { Minor, PaymentStatus } from "@software/shared";
 
 export interface CreatePaymentInput {
+  /** Stable for this payment instruction across creation and recovery. */
+  idempotencyKey: string;
   orderRef: string;
   amountMinor: Minor;
   currency: "MAD";
@@ -30,6 +32,8 @@ export interface RefundResult {
 }
 export interface PaymentGateway {
   createPayment(input: CreatePaymentInput): Promise<CreatePaymentResult>;
+  /** Lookup/reconstruct the SAME instruction. Must never submit another charge. */
+  recoverPayment?(input: CreatePaymentInput): Promise<CreatePaymentResult | null>;
   verifyCallback(
     rawBody: string,
     headers: Record<string, string | string[] | undefined>,

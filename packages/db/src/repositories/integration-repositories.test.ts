@@ -24,8 +24,13 @@ import {
   cancelCheckoutSession,
   completeCheckoutSession,
   createCheckoutSession,
+  expireCheckoutSession,
   expireCheckoutSessions,
+  findCheckoutSessionByTokenHash,
   findPublicCheckoutSessionByTokenHash,
+  lockCheckoutSessionForPayment,
+  prepareCheckoutPayment,
+  recordCheckoutPaymentRedirect,
 } from "./checkout-sessions/index.js";
 import {
   beginIdempotentRequest,
@@ -51,6 +56,8 @@ import {
   findPublicPaymentLinkBySlug,
   reactivatePaymentLink,
 } from "./payment-links/index.js";
+import { provisionPaymentProviderReceivableAccount } from "./receivable-accounts/index.js";
+import { provisionWallet } from "./wallets/index.js";
 import {
   claimDueWebhookDeliveries,
   createWebhookEndpoint,
@@ -958,6 +965,198 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
   });
 
   describe("checkout sessions", () => {
+    async function payableSession(trx: Transaction<Database>) {
+      const s = await seed(trx);
+      await trx
+        .insertInto("merchant_verifications")
+        .values({
+          merchant_id: s.merchant,
+          payment_provider_id: s.paymentProviderId,
+          mode: "test",
+          method: "provider_kyc",
+          provider_reference: `synthetic-${randomUUID()}`,
+          status: "verified",
+          level: "level_1",
+        })
+        .execute();
+      await provisionWallet(trx, {
+        merchant_id: s.merchant,
+        payment_provider_id: s.paymentProviderId,
+        mode: "test",
+        currency: "MAD",
+      });
+      await provisionPaymentProviderReceivableAccount(trx, {
+        payment_provider_id: s.paymentProviderId,
+        mode: "test",
+        currency: "MAD",
+        actor: API,
+      });
+      const tokenHash = await digest(trx, randomUUID());
+      const created = await session(trx, s, {
+        amount_minor: 1000n,
+        public_token_hash: tokenHash,
+        line_items: [{ name: "Synthetic item", quantity: 1, unit_amount_minor: 1000n }],
+      });
+      return {
+        ...s,
+        created,
+        input: {
+          ...s.scope,
+          checkout_session_id: created.id,
+          public_token_hash: tokenHash,
+          actor: API,
+          idempotency_key: `checkout:${created.id}`,
+        },
+      };
+    }
+
+    it("prepares one pinned payment and preserves the first encrypted redirect across retries", () =>
+      inRollback(async (trx) => {
+        const s = await payableSession(trx);
+        const first = await prepareCheckoutPayment(trx, {
+          ...s.input,
+          customer: { email: "synthetic@example.invalid" },
+        });
+        expect(first).toMatchObject({
+          claimed: true,
+          payment: { wallet_id: s.wallet, status: "pending", amount_minor: 1000n },
+          redirect_encrypted: null,
+        });
+        await sql`SET CONSTRAINTS ALL IMMEDIATE`.execute(trx);
+        expect(
+          await recordCheckoutPaymentRedirect(trx, {
+            ...s.input,
+            payment_id: first.payment.id,
+            redirect_encrypted: "synthetic-encrypted-redirect",
+          }),
+        ).toBe("synthetic-encrypted-redirect");
+        expect(
+          await recordCheckoutPaymentRedirect(trx, {
+            ...s.input,
+            payment_id: first.payment.id,
+            redirect_encrypted: "another-encrypted-value",
+          }),
+        ).toBe("synthetic-encrypted-redirect");
+        const retry = await prepareCheckoutPayment(trx, {
+          ...s.input,
+          idempotency_key: "another-key",
+        });
+        expect(retry).toMatchObject({
+          claimed: false,
+          payment: { id: first.payment.id },
+          redirect_encrypted: "synthetic-encrypted-redirect",
+        });
+        const routed = await findCheckoutSessionByTokenHash(trx, s.input.public_token_hash);
+        expect(routed).toMatchObject({ wallet_id: s.wallet, payment_id: first.payment.id });
+        expect(routed).not.toHaveProperty("payment_redirect_encrypted");
+        expect(routed).not.toHaveProperty("customer_email");
+        const payments = await trx
+          .selectFrom("payments")
+          .select("id")
+          .where("merchant_id", "=", s.merchant)
+          .execute();
+        expect(payments).toHaveLength(1);
+        await expect(
+          prepareCheckoutPayment(trx, {
+            ...s.input,
+            customer: { email: "different@example.invalid" },
+          }),
+        ).rejects.toMatchObject({ code: "customer_conflict" });
+        await expect(expireCheckoutSession(trx, s.input)).rejects.toMatchObject({
+          code: "payment_in_progress",
+        });
+      }));
+
+    it("enforces scoped token access, expiry and legacy wallet binding", () =>
+      inRollback(async (trx) => {
+        const s = await payableSession(trx);
+        await expect(
+          lockCheckoutSessionForPayment(trx, { ...s.input, merchant_id: s.other }),
+        ).rejects.toMatchObject({ code: "session_not_found" });
+        await expect(
+          lockCheckoutSessionForPayment(trx, { ...s.input, mode: "live" }),
+        ).rejects.toMatchObject({ code: "session_not_found" });
+        await expect(
+          lockCheckoutSessionForPayment(trx, { ...s.input, public_token_hash: "f".repeat(64) }),
+        ).rejects.toMatchObject({ code: "session_not_found" });
+        await trx
+          .updateTable("checkout_sessions")
+          .set({ expires_at: new Date("2000-01-01") })
+          .where("id", "=", s.created.id)
+          .execute();
+        await expect(lockCheckoutSessionForPayment(trx, s.input)).rejects.toMatchObject({
+          code: "session_expired",
+        });
+        const legacy = await trx
+          .insertInto("checkout_sessions")
+          .values({
+            merchant_id: s.merchant,
+            mode: "test",
+            amount_minor: 1000n,
+            public_token: "e".repeat(64),
+          })
+          .returning("id")
+          .executeTakeFirstOrThrow();
+        await expect(
+          lockCheckoutSessionForPayment(trx, {
+            ...s.input,
+            checkout_session_id: legacy.id,
+            public_token_hash: "e".repeat(64),
+          }),
+        ).rejects.toMatchObject({ code: "wallet_binding_missing" });
+      }));
+
+    it("expires once, records one audit and rejects further payment preparation", () =>
+      inRollback(async (trx) => {
+        const s = await payableSession(trx);
+        expect(await expireCheckoutSession(trx, s.input)).toMatchObject({
+          changed: true,
+          session: { status: "expired" },
+        });
+        expect(await expireCheckoutSession(trx, s.input)).toMatchObject({
+          changed: false,
+          session: { status: "expired" },
+        });
+        const logs = await trx
+          .selectFrom("audit_logs")
+          .select("id")
+          .where("merchant_id", "=", s.merchant)
+          .where("action", "=", "checkout_session.expired")
+          .execute();
+        expect(logs).toHaveLength(1);
+        await expect(prepareCheckoutPayment(trx, s.input)).rejects.toMatchObject({
+          code: "session_not_open",
+        });
+      }));
+
+    it("enforces redirect immutability in PostgreSQL and still records a real response after suspension", () =>
+      inRollback(async (trx) => {
+        const s = await payableSession(trx);
+        const first = await prepareCheckoutPayment(trx, s.input);
+        await trx
+          .updateTable("merchants")
+          .set({ status: "suspended" })
+          .where("id", "=", s.merchant)
+          .execute();
+        await recordCheckoutPaymentRedirect(trx, {
+          ...s.input,
+          payment_id: first.payment.id,
+          redirect_encrypted: "synthetic-ciphertext",
+        });
+        await sql`SAVEPOINT redirect_guard`.execute(trx);
+        await expect(
+          trx
+            .updateTable("checkout_sessions")
+            .set({ payment_redirect_encrypted: "tampered" })
+            .where("id", "=", s.created.id)
+            .execute(),
+        ).rejects.toMatchObject({ code: "23514" });
+        await sql`ROLLBACK TO SAVEPOINT redirect_guard`.execute(trx);
+        expect(
+          await findCheckoutSessionByTokenHash(trx, s.input.public_token_hash),
+        ).toBeUndefined();
+      }));
+
     async function session(
       trx: Transaction<Database>,
       s: Awaited<ReturnType<typeof seed>>,

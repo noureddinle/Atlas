@@ -11,21 +11,14 @@ const CONTEXT = "idempotency_response";
 
 const EncryptedResponseSchema = z.strictObject({
   format: z.literal("encrypted-v1"),
-  ciphertext: z
-    .string()
-    .min(1)
-    .max(MAX_IDEMPOTENT_RESPONSE_BYTES),
+  ciphertext: z.string().min(1).max(MAX_IDEMPOTENT_RESPONSE_BYTES),
 });
 
 function encryptionOptions(binding: IdempotencyResponseBinding) {
   const owner =
     binding.user_id !== undefined
       ? ["user", binding.user_id.toLowerCase()]
-      : [
-          "merchant",
-          binding.merchant_id.toLowerCase(),
-          binding.mode,
-        ];
+      : ["merchant", binding.merchant_id.toLowerCase(), binding.mode];
 
   const digest = sha256(
     JSON.stringify([
@@ -54,24 +47,17 @@ export async function encryptIdempotencyResponse(
   const serialized = JSON.stringify(body);
 
   if (serialized === undefined) {
-    throw new Error(
-      "Idempotent response is not JSON-serializable",
-    );
+    throw new Error("Idempotent response is not JSON-serializable");
   }
 
   const plaintext = Buffer.from(serialized, "utf8");
 
   try {
     if (plaintext.length > MAX_IDEMPOTENT_RESPONSE_BYTES) {
-      throw new RangeError(
-        "Idempotent response exceeds the storage limit",
-      );
+      throw new RangeError("Idempotent response exceeds the storage limit");
     }
 
-    const ciphertext = await encryptor.encrypt(
-      plaintext,
-      encryptionOptions(binding),
-    );
+    const ciphertext = await encryptor.encrypt(plaintext, encryptionOptions(binding));
 
     return {
       format: "encrypted-v1",
@@ -90,28 +76,19 @@ export async function decryptIdempotencyResponse(
   const parsed = EncryptedResponseSchema.safeParse(stored);
 
   if (!parsed.success) {
-    throw new Error(
-      "An encrypted idempotent response was expected",
-    );
+    throw new Error("An encrypted idempotent response was expected");
   }
 
   let plaintext: Buffer | undefined;
 
   try {
-    plaintext = await encryptor.decrypt(
-      parsed.data.ciphertext,
-      encryptionOptions(binding),
-    );
+    plaintext = await encryptor.decrypt(parsed.data.ciphertext, encryptionOptions(binding));
 
-    const body: unknown = JSON.parse(
-      plaintext.toString("utf8"),
-    );
+    const body: unknown = JSON.parse(plaintext.toString("utf8"));
 
     return body;
   } catch {
-    throw new Error(
-      "Encrypted idempotent response could not be decoded",
-    );
+    throw new Error("Encrypted idempotent response could not be decoded");
   } finally {
     plaintext?.fill(0);
   }

@@ -1,3 +1,4 @@
+import { errorResponseSchema } from "../common/errors.js";
 import {
   AuthenticatedMutationHeadersSchema,
   AuthorizationHeadersSchema,
@@ -133,7 +134,11 @@ export const checkoutContract = {
       summary: "Public get",
       security: [],
       params: PublicCheckoutParamsSchema,
-      response: { ...requestErrorResponses, 200: PublicCheckoutSessionResponseSchema },
+      response: {
+        ...requestErrorResponses,
+        401: errorResponseSchema("unauthorized"),
+        200: PublicCheckoutSessionResponseSchema,
+      },
     },
   },
   pay: {
@@ -149,7 +154,7 @@ export const checkoutContract = {
       params: PublicCheckoutParamsSchema,
       body: PayCheckoutBodySchema,
       response: {
-        ...requestErrorResponses,
+        ...authenticatedErrorResponses,
         ...conflictErrorResponses,
         ...gatewayErrorResponses,
         200: PayCheckoutResponseSchema,
