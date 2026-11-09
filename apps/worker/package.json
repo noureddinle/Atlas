@@ -14,7 +14,10 @@
     "start": "node --env-file-if-exists=../../.env dist/index.js"
   },
   "dependencies": {
+    "@google-cloud/kms": "6.3.0",
     "@software/config": "workspace:*",
+    "@software/crypto": "workspace:*",
+    "@software/infra": "workspace:*",
     "pg-boss": "12.38.1",
     "pino": "10.4.0"
   },

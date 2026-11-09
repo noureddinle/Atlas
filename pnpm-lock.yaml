@@ -26,6 +26,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@software/infra':
+        specifier: workspace:*
+        version: link:../../packages/infra
       '@fastify/cors':
         specifier: 11.4.1
         version: 11.4.1
@@ -65,6 +68,12 @@ importers:
       fastify:
         specifier: 5.12.8
         version: 5.12.8
+      ioredis:
+        specifier: 6.0.0
+        version: 6.0.0
+      ipaddr.js:
+        specifier: 2.5.0
+        version: 2.5.0
       kysely:
         specifier: 0.29.8
         version: 0.29.8
@@ -102,6 +111,15 @@ importers:
 
   apps/worker:
     dependencies:
+      '@google-cloud/kms':
+        specifier: 6.3.0
+        version: 6.3.0
+      '@software/infra':
+        specifier: workspace:*
+        version: link:../../packages/infra
+      '@software/crypto':
+        specifier: workspace:*
+        version: link:../../packages/crypto
       '@software/config':
         specifier: workspace:*
         version: link:../../packages/config

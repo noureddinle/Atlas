@@ -1,19 +1,9 @@
-import {
-  EnvironmentModeSchema,
-  UuidSchema,
-} from "@software/contract";
-import {
-  type DatabaseClient,
-  touchApiKey,
-  withTransaction,
-} from "@software/db";
+import { EnvironmentModeSchema, UuidSchema } from "@software/contract";
+import { type DatabaseClient, touchApiKey, withTransaction } from "@software/db";
 import { AppError } from "@software/shared";
 import { z } from "zod";
 import { requireMerchantAccess } from "../modules/merchants/access.js";
-import type {
-  AuthorizeRequest,
-  MerchantScope,
-} from "./types.js";
+import type { AuthorizeRequest, MerchantScope } from "./types.js";
 
 const merchantScopeSchema = z.object({
   merchantId: UuidSchema,
@@ -24,9 +14,7 @@ function authenticationFailed(): AppError {
   return new AppError("unauthorized", "Authentication failed.");
 }
 
-export function createAuthorization(
-  db: DatabaseClient,
-): AuthorizeRequest {
+export function createAuthorization(db: DatabaseClient): AuthorizeRequest {
   return async (principal, policy, params) => {
     if (policy.kind === "public") {
       return null;
@@ -49,14 +37,8 @@ export function createAuthorization(
         throw authenticationFailed();
       }
 
-      if (
-        policy.verifiedEmail &&
-        principal.user.email_verified_at === null
-      ) {
-        throw new AppError(
-          "forbidden",
-          "Verify your email before continuing.",
-        );
+      if (policy.verifiedEmail && principal.user.email_verified_at === null) {
+        throw new AppError("forbidden", "Verify your email before continuing.");
       }
 
       return { principal };
@@ -69,17 +51,12 @@ export function createAuthorization(
     const parsed = merchantScopeSchema.safeParse(params);
 
     if (!parsed.success) {
-      throw new AppError(
-        "validation_error",
-        "Invalid merchant or mode.",
-      );
+      throw new AppError("validation_error", "Invalid merchant or mode.");
     }
 
     const scope: MerchantScope = {
       merchantId: parsed.data.merchantId.toLowerCase(),
-      ...(parsed.data.mode === undefined
-        ? {}
-        : { mode: parsed.data.mode }),
+      ...(parsed.data.mode === undefined ? {} : { mode: parsed.data.mode }),
     };
 
     if (principal.kind === "session") {
@@ -104,9 +81,7 @@ export function createAuthorization(
       policy.apiKeyPermission === undefined ||
       principal.apiKey.merchant_id !== scope.merchantId ||
       principal.apiKey.mode !== scope.mode ||
-      !principal.apiKey.permissions.includes(
-        policy.apiKeyPermission,
-      )
+      !principal.apiKey.permissions.includes(policy.apiKeyPermission)
     ) {
       throw authenticationFailed();
     }
@@ -119,7 +94,12 @@ export function createAuthorization(
       }),
     );
 
-    if (!apiKey) {
+    if (
+      !apiKey ||
+      apiKey.merchant_id !== scope.merchantId ||
+      apiKey.mode !== scope.mode ||
+      !apiKey.permissions.includes(policy.apiKeyPermission)
+    ) {
       throw authenticationFailed();
     }
 

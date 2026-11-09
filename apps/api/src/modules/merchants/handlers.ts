@@ -9,20 +9,11 @@ import {
   type UpdateMerchantDraftBody,
   type UpdateMerchantProfileBody,
 } from "@software/contract";
-import type {
-  FastifyReply,
-  FastifyRequest,
-} from "fastify";
-import {
-  authenticateSession,
-  type SessionAuthenticator,
-} from "../auth/authentication.js";
+import type { FastifyReply, FastifyRequest } from "fastify";
+import { requireSessionPrincipal } from "../../middleware/index.js";
 import type { MerchantsService } from "./service.js";
 
-export function createMerchantsHandlers(
-  service: MerchantsService,
-  auth: SessionAuthenticator,
-) {
+export function createMerchantsHandlers(service: MerchantsService) {
   async function create(
     request: FastifyRequest<{
       Body: CreateMerchantBody;
@@ -30,11 +21,7 @@ export function createMerchantsHandlers(
     }>,
     reply: FastifyReply,
   ): Promise<MerchantResponse> {
-    const identity = await authenticateSession(
-      auth,
-      request,
-      reply,
-    );
+    const identity = requireSessionPrincipal(request.auth);
 
     const response = await service.create(
       identity.user.id,
@@ -50,31 +37,18 @@ export function createMerchantsHandlers(
     request: FastifyRequest<{
       Querystring: PaginationQuery;
     }>,
-    reply: FastifyReply,
   ): Promise<MerchantListResponse> {
-    const identity = await authenticateSession(
-      auth,
-      request,
-      reply,
-    );
+    const identity = requireSessionPrincipal(request.auth);
 
     return service.list(identity.user.id, request.query);
   }
 
   async function get(
     request: FastifyRequest<{ Params: MerchantParams }>,
-    reply: FastifyReply,
   ): Promise<MerchantResponse> {
-    const identity = await authenticateSession(
-      auth,
-      request,
-      reply,
-    );
+    const identity = requireSessionPrincipal(request.auth);
 
-    return service.get(
-      identity.user.id,
-      request.params.merchantId,
-    );
+    return service.get(identity.user.id, request.params.merchantId);
   }
 
   async function updateProfile(
@@ -83,13 +57,8 @@ export function createMerchantsHandlers(
       Body: UpdateMerchantProfileBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
-    reply: FastifyReply,
   ): Promise<MerchantResponse> {
-    const identity = await authenticateSession(
-      auth,
-      request,
-      reply,
-    );
+    const identity = requireSessionPrincipal(request.auth);
 
     return service.updateProfile(
       identity.user.id,
@@ -105,13 +74,8 @@ export function createMerchantsHandlers(
       Body: UpdateMerchantDraftBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
-    reply: FastifyReply,
   ): Promise<MerchantResponse> {
-    const identity = await authenticateSession(
-      auth,
-      request,
-      reply,
-    );
+    const identity = requireSessionPrincipal(request.auth);
 
     return service.updateDraft(
       identity.user.id,
@@ -124,5 +88,4 @@ export function createMerchantsHandlers(
   return { create, list, get, updateProfile, updateDraft };
 }
 
-export type MerchantsHandlers =
-  ReturnType<typeof createMerchantsHandlers>;
+export type MerchantsHandlers = ReturnType<typeof createMerchantsHandlers>;

@@ -7,6 +7,7 @@ export {
 } from "./commands.js";
 export {
   findUserCredentialsByEmail,
+  findUserCredentialsById,
   lockUserCredentialsById,
   replaceUserPassword,
 } from "./credentials.js";

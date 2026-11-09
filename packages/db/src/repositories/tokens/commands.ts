@@ -19,6 +19,9 @@ export async function issueAuthToken(
 ): Promise<AuthToken | undefined> {
   assertTokenHash(input.token_hash);
   assertPositiveSeconds(input.ttl_seconds);
+  const interval = input.min_issue_interval_seconds ?? 0;
+  if (!Number.isSafeInteger(interval) || interval < 0 || interval > 3600)
+    throw new RangeError("Auth token cooldown must be between 0 and 3600 seconds");
 
   const user = await trx
     .selectFrom("users")
@@ -34,6 +37,23 @@ export async function issueAuthToken(
     (input.purpose === "email_verification" && user.email_verified_at !== null)
   ) {
     return undefined;
+  }
+
+  // Serialize this check with issuance by holding the user lock above.
+  if (interval > 0) {
+    const recent = await trx
+      .selectFrom("auth_tokens")
+      .select("id")
+      .where("user_id", "=", user.id)
+      .where("purpose", "=", input.purpose)
+      .where(
+        "created_at",
+        ">",
+        sql<Date>`statement_timestamp() - ${interval} * interval '1 second'`,
+      )
+      .limit(1)
+      .executeTakeFirst();
+    if (recent) return undefined;
   }
 
   // Reissuing replaces only the same purpose. Roll back the entire transaction

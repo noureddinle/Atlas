@@ -7,9 +7,14 @@ export const healthRoutes: FastifyPluginAsyncZod<{ db: Kysely<Database> }> = asy
   app,
   { db },
 ) => {
-  app.route({ ...healthContract.liveness, handler: async () => ({ status: "ok" as const }) });
+  app.route({
+    ...healthContract.liveness,
+    config: { access: { kind: "public" } },
+    handler: async () => ({ status: "ok" as const }),
+  });
   app.route({
     ...healthContract.database,
+    config: { access: { kind: "public" } },
     handler: async (_request, reply) => {
       try {
         await sql`select 1`.execute(db);

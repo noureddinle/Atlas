@@ -12,16 +12,10 @@ import {
   type RenameApiKeyBody,
 } from "@software/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import {
-  authenticateSession,
-  type SessionAuthenticator,
-} from "../auth/authentication.js";
+import { requireSessionPrincipal } from "../../middleware/index.js";
 import type { ApiKeysService } from "./service.js";
 
-export function createApiKeysHandlers(
-  service: ApiKeysService,
-  auth: SessionAuthenticator,
-) {
+export function createApiKeysHandlers(service: ApiKeysService) {
   async function create(
     request: FastifyRequest<{
       Params: MerchantModeParams;
@@ -30,7 +24,7 @@ export function createApiKeysHandlers(
     }>,
     reply: FastifyReply,
   ): Promise<CreateApiKeyResponse> {
-    const identity = await authenticateSession(auth, request, reply);
+    const identity = requireSessionPrincipal(request.auth);
     const response = await service.create(
       identity.user.id,
       request.params,
@@ -47,22 +41,14 @@ export function createApiKeysHandlers(
       Params: MerchantModeParams;
       Querystring: PaginationQuery;
     }>,
-    reply: FastifyReply,
   ): Promise<ApiKeyListResponse> {
-    const identity = await authenticateSession(auth, request, reply);
+    const identity = requireSessionPrincipal(request.auth);
 
-    return service.list(
-      identity.user.id,
-      request.params,
-      request.query,
-    );
+    return service.list(identity.user.id, request.params, request.query);
   }
 
-  async function get(
-    request: FastifyRequest<{ Params: ApiKeyParams }>,
-    reply: FastifyReply,
-  ): Promise<ApiKeyResponse> {
-    const identity = await authenticateSession(auth, request, reply);
+  async function get(request: FastifyRequest<{ Params: ApiKeyParams }>): Promise<ApiKeyResponse> {
+    const identity = requireSessionPrincipal(request.auth);
 
     return service.get(identity.user.id, request.params);
   }
@@ -73,9 +59,8 @@ export function createApiKeysHandlers(
       Body: RenameApiKeyBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
-    reply: FastifyReply,
   ): Promise<ApiKeyResponse> {
-    const identity = await authenticateSession(auth, request, reply);
+    const identity = requireSessionPrincipal(request.auth);
 
     return service.rename(
       identity.user.id,
@@ -91,9 +76,8 @@ export function createApiKeysHandlers(
       Body: EmptyBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
-    reply: FastifyReply,
   ): Promise<ApiKeyResponse> {
-    const identity = await authenticateSession(auth, request, reply);
+    const identity = requireSessionPrincipal(request.auth);
 
     return service.revoke(
       identity.user.id,
@@ -110,7 +94,7 @@ export function createApiKeysHandlers(
     }>,
     reply: FastifyReply,
   ): Promise<CreateApiKeyResponse> {
-    const identity = await authenticateSession(auth, request, reply);
+    const identity = requireSessionPrincipal(request.auth);
     const response = await service.rotate(
       identity.user.id,
       request.params,

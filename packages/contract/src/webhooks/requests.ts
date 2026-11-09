@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { SequenceIdSchema, UuidSchema } from "../common/identifiers.js";
+import { PaginationQuerySchema } from "../common/pagination.js";
 import { MerchantModeParamsSchema } from "../common/params.js";
 import { HttpsUrlSchema } from "../common/text.js";
 import { WebhookSubscriptionSchema } from "./schemas.js";
@@ -28,3 +29,8 @@ export const UpdateWebhookEndpointBodySchema = z
   })
   .refine((value) => Object.keys(value).length > 0, "Provide at least one webhook endpoint field");
 export type UpdateWebhookEndpointBody = z.infer<typeof UpdateWebhookEndpointBodySchema>;
+
+export const ListWebhookEndpointsQuerySchema = PaginationQuerySchema.extend({
+  includeInactive: z.enum(["true", "false"]).optional(),
+});
+export type ListWebhookEndpointsQuery = z.infer<typeof ListWebhookEndpointsQuerySchema>;

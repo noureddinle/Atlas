@@ -53,3 +53,14 @@ export function replaceUserPassword(
     .returning(userColumns)
     .executeTakeFirst();
 }
+
+export function findUserCredentialsById(
+  db: Kysely<Database>,
+  userId: string,
+): Promise<UserCredentials | undefined> {
+  return db
+    .selectFrom("users")
+    .select(credentialColumns)
+    .where("id", "=", userId)
+    .executeTakeFirst();
+}

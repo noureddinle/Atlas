@@ -1,8 +1,9 @@
 import { createHmac } from "node:crypto";
-import { assertInput } from "./errors.js";
 import { safeEqual } from "./compare.js";
-import { randomToken } from "./random.js";
 import { toBuffer } from "./encoding.js";
+import { assertInput } from "./errors.js";
+import type { EncryptOptions } from "./field-encryption.js";
+import { randomToken } from "./random.js";
 
 /**
  * Signatures for webhooks WE send to merchants.
@@ -42,7 +43,10 @@ export interface SignedWebhook {
 export function signWebhook(input: SignWebhookInput): SignedWebhook {
   const secrets = normalizeSecrets(input.secrets);
   const timestamp = input.timestamp ?? Math.floor(Date.now() / 1000);
-  assertInput(Number.isSafeInteger(timestamp) && timestamp > 0, "timestamp must be a positive integer (seconds)");
+  assertInput(
+    Number.isSafeInteger(timestamp) && timestamp > 0,
+    "timestamp must be a positive integer (seconds)",
+  );
   const signatures = secrets.map((s) => computeSignature(s, timestamp, input.payload));
   const header = [`t=${timestamp}`, ...signatures.map((sig) => `v1=${sig}`)].join(",");
   return { header, timestamp, signatures };
@@ -50,7 +54,10 @@ export function signWebhook(input: SignWebhookInput): SignedWebhook {
 
 export type WebhookVerification =
   | { valid: true; timestamp: number }
-  | { valid: false; reason: "MALFORMED_HEADER" | "TIMESTAMP_OUT_OF_RANGE" | "NO_MATCHING_SIGNATURE" };
+  | {
+      valid: false;
+      reason: "MALFORMED_HEADER" | "TIMESTAMP_OUT_OF_RANGE" | "NO_MATCHING_SIGNATURE";
+    };
 
 export interface VerifyWebhookInput {
   payload: string | Uint8Array;
@@ -66,12 +73,16 @@ export function verifyWebhook(input: VerifyWebhookInput): WebhookVerification {
   const tolerance = input.toleranceSeconds ?? DEFAULT_TOLERANCE_SECONDS;
   const now = input.now ?? Math.floor(Date.now() / 1000);
   // NaN / Infinity / negative values would silently disable replay protection.
-  assertInput(Number.isSafeInteger(tolerance) && tolerance > 0 && tolerance <= 3600, "toleranceSeconds must be an integer between 1 and 3600");
+  assertInput(
+    Number.isSafeInteger(tolerance) && tolerance > 0 && tolerance <= 3600,
+    "toleranceSeconds must be an integer between 1 and 3600",
+  );
   assertInput(Number.isSafeInteger(now) && now > 0, "now must be a positive integer (seconds)");
 
   const parsed = parseHeader(input.header);
   if (!parsed) return { valid: false, reason: "MALFORMED_HEADER" };
-  if (Math.abs(now - parsed.timestamp) > tolerance) return { valid: false, reason: "TIMESTAMP_OUT_OF_RANGE" };
+  if (Math.abs(now - parsed.timestamp) > tolerance)
+    return { valid: false, reason: "TIMESTAMP_OUT_OF_RANGE" };
 
   // Compare every candidate (no early exit on the first secret) to keep timing uniform.
   let match = false;
@@ -81,7 +92,9 @@ export function verifyWebhook(input: VerifyWebhookInput): WebhookVerification {
       if (safeEqual(expected, sig)) match = true;
     }
   }
-  return match ? { valid: true, timestamp: parsed.timestamp } : { valid: false, reason: "NO_MATCHING_SIGNATURE" };
+  return match
+    ? { valid: true, timestamp: parsed.timestamp }
+    : { valid: false, reason: "NO_MATCHING_SIGNATURE" };
 }
 
 function computeSignature(secret: string, timestamp: number, payload: string | Uint8Array): string {
@@ -91,7 +104,9 @@ function computeSignature(secret: string, timestamp: number, payload: string | U
     .digest("hex");
 }
 
-function parseHeader(header: string | undefined | null): { timestamp: number; signatures: string[] } | null {
+function parseHeader(
+  header: string | undefined | null,
+): { timestamp: number; signatures: string[] } | null {
   if (typeof header !== "string" || header.length === 0 || header.length > 4096) return null;
   let timestamp: number | undefined;
   const signatures: string[] = [];
@@ -116,6 +131,24 @@ function parseHeader(header: string | undefined | null): { timestamp: number; si
 function normalizeSecrets(secrets: string | string[]): string[] {
   const list = Array.isArray(secrets) ? secrets : [secrets];
   assertInput(list.length > 0 && list.length <= 5, "provide 1 to 5 secrets");
-  for (const s of list) assertInput(typeof s === "string" && s.length >= 16, "each secret must be at least 16 chars");
+  for (const s of list)
+    assertInput(typeof s === "string" && s.length >= 16, "each secret must be at least 16 chars");
   return list;
+}
+
+/** Shared with the delivery worker; encrypt/decrypt secrets using the stored endpoint identity. */
+export function webhookSecretEncryptionOptions(input: {
+  merchantId: string;
+  mode: "test" | "live";
+  endpointId: string;
+}): EncryptOptions {
+  const merchant = input.merchantId.toLowerCase();
+  const endpoint = input.endpointId.toLowerCase();
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  assertInput(uuid.test(merchant) && uuid.test(endpoint), "invalid webhook encryption identity");
+  assertInput(input.mode === "test" || input.mode === "live", "invalid webhook encryption mode");
+  return {
+    context: "webhook_secret",
+    aad: `webhook_endpoint:v1:${merchant}:${input.mode}:${endpoint}`,
+  };
 }

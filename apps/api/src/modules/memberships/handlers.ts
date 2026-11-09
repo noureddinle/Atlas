@@ -4,54 +4,35 @@ import {
   type ChangeMemberRoleBody,
   type DeletedResponse,
   IDEMPOTENCY_KEY_HEADER,
-  type MerchantParams,
   type MembershipListResponse,
   type MembershipParams,
   type MembershipResponse,
+  type MerchantParams,
   type PaginationQuery,
   type RemoveMemberBody,
 } from "@software/contract";
-import type {
-  FastifyReply,
-  FastifyRequest,
-} from "fastify";
-import {
-  authenticateSession,
-  type SessionAuthenticator,
-} from "../auth/authentication.js";
+import type { FastifyReply, FastifyRequest } from "fastify";
+import { requireSessionPrincipal } from "../../middleware/index.js";
 import type { MembershipsService } from "./service.js";
 
-export function createMembershipsHandlers(
-  service: MembershipsService,
-  auth: SessionAuthenticator,
-) {
+export function createMembershipsHandlers(service: MembershipsService) {
   async function list(
     request: FastifyRequest<{
       Params: MerchantParams;
       Querystring: PaginationQuery;
     }>,
-    reply: FastifyReply,
   ): Promise<MembershipListResponse> {
-    const identity = await authenticateSession(auth, request, reply);
+    const identity = requireSessionPrincipal(request.auth);
 
-    return service.list(
-      identity.user.id,
-      request.params.merchantId,
-      request.query,
-    );
+    return service.list(identity.user.id, request.params.merchantId, request.query);
   }
 
   async function get(
     request: FastifyRequest<{ Params: MembershipParams }>,
-    reply: FastifyReply,
   ): Promise<MembershipResponse> {
-    const identity = await authenticateSession(auth, request, reply);
+    const identity = requireSessionPrincipal(request.auth);
 
-    return service.get(
-      identity.user.id,
-      request.params.merchantId,
-      request.params.userId,
-    );
+    return service.get(identity.user.id, request.params.merchantId, request.params.userId);
   }
 
   async function add(
@@ -62,7 +43,7 @@ export function createMembershipsHandlers(
     }>,
     reply: FastifyReply,
   ): Promise<MembershipResponse> {
-    const identity = await authenticateSession(auth, request, reply);
+    const identity = requireSessionPrincipal(request.auth);
 
     const response = await service.add(
       identity.user.id,
@@ -81,9 +62,8 @@ export function createMembershipsHandlers(
       Body: ChangeMemberRoleBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
-    reply: FastifyReply,
   ): Promise<MembershipResponse> {
-    const identity = await authenticateSession(auth, request, reply);
+    const identity = requireSessionPrincipal(request.auth);
 
     return service.changeRole(
       identity.user.id,
@@ -100,9 +80,8 @@ export function createMembershipsHandlers(
       Body: RemoveMemberBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
-    reply: FastifyReply,
   ): Promise<DeletedResponse> {
-    const identity = await authenticateSession(auth, request, reply);
+    const identity = requireSessionPrincipal(request.auth);
 
     return service.remove(
       identity.user.id,
@@ -116,5 +95,4 @@ export function createMembershipsHandlers(
   return { list, get, add, changeRole, remove };
 }
 
-export type MembershipsHandlers =
-  ReturnType<typeof createMembershipsHandlers>;
+export type MembershipsHandlers = ReturnType<typeof createMembershipsHandlers>;

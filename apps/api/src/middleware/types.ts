@@ -1,18 +1,13 @@
-import type {
-  AccessPolicy,
-  EnvironmentMode,
-  MemberRole,
-} from "@software/contract";
+import type { AccessPolicy, EnvironmentMode, MemberRole } from "@software/contract";
 import type { ApiKeyHasher } from "@software/crypto";
-import type { ApiKey, DatabaseClient } from "@software/db";
-import type {
-  AuthenticatedSession,
-  AuthService,
-} from "../modules/auth/service.js";
+import type { ApiKey, DatabaseClient, Session, User } from "@software/db";
+import type { RateLimitMiddleware } from "./rate-limit.js";
 
-export type SessionPrincipal = AuthenticatedSession & {
+export interface SessionPrincipal {
   kind: "session";
-};
+  user: User;
+  session: Session;
+}
 
 export interface ApiKeyPrincipal {
   kind: "api_key";
@@ -26,10 +21,7 @@ export interface CheckoutPrincipal {
   mode: EnvironmentMode;
 }
 
-export type Principal =
-  | SessionPrincipal
-  | ApiKeyPrincipal
-  | CheckoutPrincipal;
+export type Principal = SessionPrincipal | ApiKeyPrincipal | CheckoutPrincipal;
 
 export interface MerchantScope {
   merchantId: string;
@@ -49,7 +41,8 @@ export interface AuthenticationInput {
 
 export interface MiddlewareOptions {
   db: DatabaseClient;
-  sessions: Pick<AuthService, "authenticate">;
+  sessions: { authenticate(token: string): Promise<{ user: User; session: Session }> };
+  rateLimit?: RateLimitMiddleware;
   apiKeyHasher: Pick<ApiKeyHasher, "hash">;
   checkout?: {
     authenticate(token: string): Promise<CheckoutPrincipal>;

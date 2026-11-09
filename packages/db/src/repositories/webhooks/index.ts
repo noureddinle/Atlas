@@ -1,3 +1,4 @@
+export { findWebhookEndpointCredentials } from "./credentials.js";
 export {
   claimDueWebhookDeliveries,
   enqueueWebhookDeliveries,
@@ -39,6 +40,7 @@ export type {
   WebhookDeliveryPage,
   WebhookDeliveryStatus,
   WebhookEndpoint,
+  WebhookEndpointCredentials,
   WebhookEndpointPage,
   WebhookEndpointTarget,
   WebhookEventSubscription,

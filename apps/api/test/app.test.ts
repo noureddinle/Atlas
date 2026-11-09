@@ -9,6 +9,8 @@ const config = getConfig({
   AI_SERVICE_URL: "http://localhost:8000",
   AI_SERVICE_SECRET: "synthetic-test-internal-secret",
   ENCRYPTION_KEY: "a".repeat(64),
+  CRYPTO_KEY_PROVIDER: "local",
+  API_KEY_PEPPER: "b".repeat(64),
   WEB_ORIGIN: "http://localhost:5173",
   NODE_ENV: "test",
   LOG_LEVEL: "silent",
@@ -57,6 +59,19 @@ it("restricts CORS to the configured origin", async () => {
     headers: { origin: "https://untrusted.invalid" },
   });
   expect(denied.headers["access-control-allow-origin"]).not.toBe("https://untrusted.invalid");
+});
+it("keeps HEAD health checks and CORS preflight public with access middleware installed", async () => {
+  expect((await app.inject({ method: "HEAD", url: "/health" })).statusCode).toBe(200);
+  const preflight = await app.inject({
+    method: "OPTIONS",
+    url: "/v1/auth/login",
+    headers: {
+      origin: config.WEB_ORIGIN,
+      "access-control-request-method": "POST",
+    },
+  });
+  expect(preflight.statusCode).toBe(204);
+  expect(preflight.headers["access-control-allow-origin"]).toBe(config.WEB_ORIGIN);
 });
 it("returns a safe error envelope for an unavailable database", async () => {
   const unavailable = createDatabase({

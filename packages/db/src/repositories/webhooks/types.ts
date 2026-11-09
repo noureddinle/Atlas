@@ -9,6 +9,9 @@ type EndpointRow = Selectable<Database["webhook_endpoints"]>;
 type DeliveryRow = Selectable<Database["webhook_deliveries"]>;
 
 export type WebhookEndpoint = Pick<EndpointRow, (typeof webhookEndpointColumns)[number]>;
+/** Trusted configuration/rotation code only. Never expose this projection in a DTO. */
+export type WebhookEndpointCredentials = WebhookEndpoint & Pick<EndpointRow, "secret_encrypted">;
+
 export type WebhookDelivery = Pick<DeliveryRow, (typeof webhookDeliveryColumns)[number]>;
 export type WebhookDeliveryStatus = DeliveryRow["status"];
 
@@ -30,6 +33,8 @@ interface Audited {
 }
 
 export interface CreateWebhookEndpointInput extends WebhookScope, Audited {
+  /** Optional server-generated UUID for binding the encrypted secret before insertion. */
+  endpoint_id?: string;
   url: string;
   event_types: WebhookEventSubscription;
   /** Signing secret, encrypted by the service (packages/crypto FieldEncryptor). */

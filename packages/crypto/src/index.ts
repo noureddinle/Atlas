@@ -30,6 +30,7 @@ export {
 } from "./field-encryption.js";
 // Hashing / HMAC / key derivation
 export { type DigestEncoding, deriveKey, hmacSha256, hmacSha256Raw, sha256 } from "./hmac.js";
+export { createConfiguredKeyProvider, type KeyProviderConfiguration } from "./keys/configure.js";
 // The optional KMS SDK is loaded lazily when the provider performs an operation.
 export {
   GcpKmsKeyProvider,
@@ -47,7 +48,6 @@ export {
   type PasswordHasherOptions,
   type PasswordPolicy,
 } from "./passwords.js";
-
 // Randomness & IDs
 export {
   generateId,
@@ -75,4 +75,5 @@ export {
   verifyWebhook,
   WEBHOOK_SIGNATURE_HEADER,
   type WebhookVerification,
+  webhookSecretEncryptionOptions,
 } from "./webhooks.js";

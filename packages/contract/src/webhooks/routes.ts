@@ -14,6 +14,7 @@ import {
 } from "../common/responses.js";
 import {
   CreateWebhookEndpointBodySchema,
+  ListWebhookEndpointsQuerySchema,
   UpdateWebhookEndpointBodySchema,
   WebhookDeliveryParamsSchema,
   WebhookEndpointParamsSchema,
@@ -72,7 +73,7 @@ export const webhooksContract = {
       security: [{ sessionBearer: [] }, { merchantApiKey: [] }],
       headers: AuthorizationHeadersSchema,
       params: MerchantModeParamsSchema,
-      querystring: PaginationQuerySchema,
+      querystring: ListWebhookEndpointsQuerySchema,
       response: { ...authenticatedErrorResponses, 200: WebhookEndpointListResponseSchema },
     },
   },

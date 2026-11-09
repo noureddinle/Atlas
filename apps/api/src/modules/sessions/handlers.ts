@@ -7,31 +7,17 @@ import {
   type SessionListResponse,
   type SessionParams,
 } from "@software/contract";
-import type {
-  FastifyReply,
-  FastifyRequest,
-} from "fastify";
-import {
-  authenticateSession,
-  type SessionAuthenticator,
-} from "../auth/authentication.js";
+import type { FastifyReply, FastifyRequest } from "fastify";
+import { requireSessionPrincipal } from "../../middleware/index.js";
 import type { SessionsService } from "./service.js";
 
-export function createSessionsHandlers(
-  service: SessionsService,
-  auth: SessionAuthenticator,
-) {
+export function createSessionsHandlers(service: SessionsService) {
   async function list(
     request: FastifyRequest<{
       Querystring: PaginationQuery;
     }>,
-    reply: FastifyReply,
   ): Promise<SessionListResponse> {
-    const identity = await authenticateSession(
-      auth,
-      request,
-      reply,
-    );
+    const identity = requireSessionPrincipal(request.auth);
 
     return service.list(identity.user.id, request.query);
   }
@@ -44,11 +30,7 @@ export function createSessionsHandlers(
     }>,
     reply: FastifyReply,
   ): Promise<AcknowledgedResponse> {
-    const identity = await authenticateSession(
-      auth,
-      request,
-      reply,
-    );
+    const identity = requireSessionPrincipal(request.auth);
 
     const response = await service.revoke(
       identity.user.id,
@@ -63,5 +45,4 @@ export function createSessionsHandlers(
   return { list, revoke };
 }
 
-export type SessionsHandlers =
-  ReturnType<typeof createSessionsHandlers>;
+export type SessionsHandlers = ReturnType<typeof createSessionsHandlers>;

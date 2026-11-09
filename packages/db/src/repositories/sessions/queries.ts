@@ -61,3 +61,14 @@ export async function listActiveUserSessions(
     next_cursor: rows.length > limit ? (items[items.length - 1]?.id ?? null) : null,
   };
 }
+
+export function findActiveUserSessionById(
+  db: Kysely<Database>,
+  userId: string,
+  sessionId: string,
+): Promise<Session | undefined> {
+  return activeSessions(db)
+    .where("auth_sessions.user_id", "=", userId)
+    .where("auth_sessions.id", "=", sessionId)
+    .executeTakeFirst();
+}

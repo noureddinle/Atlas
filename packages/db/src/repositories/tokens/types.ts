@@ -14,6 +14,8 @@ export interface IssueAuthTokenInput {
   purpose: AuthTokenPurpose;
   token_hash: Buffer;
   ttl_seconds: number;
+  /** Under the user lock; throttles reissue across API instances. */
+  min_issue_interval_seconds?: number;
 }
 
 export interface FindAuthTokenInput {

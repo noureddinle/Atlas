@@ -1,0 +1,74 @@
+import {
+  type AuthenticatedMutationHeaders,
+  type EmptyBody,
+  IDEMPOTENCY_KEY_HEADER,
+  type MerchantModeParams,
+  type PaginationQuery,
+  type PayoutListResponse,
+  type PayoutParams,
+  type PayoutQuoteQuery,
+  type PayoutQuoteResponse,
+  type PayoutResponse,
+  type RequestPayoutBody,
+} from "@software/contract";
+import type { FastifyReply, FastifyRequest } from "fastify";
+import type { PayoutsService } from "./service.js";
+
+export function createPayoutsHandlers(service: PayoutsService) {
+  async function quote(
+    request: FastifyRequest<{ Params: MerchantModeParams; Querystring: PayoutQuoteQuery }>,
+    reply: FastifyReply,
+  ): Promise<PayoutQuoteResponse> {
+    reply.header("Cache-Control", "no-store");
+    return service.quote(request.auth ?? null, request.query);
+  }
+  async function request(
+    request: FastifyRequest<{
+      Params: MerchantModeParams;
+      Body: RequestPayoutBody;
+      Headers: AuthenticatedMutationHeaders;
+    }>,
+    reply: FastifyReply,
+  ): Promise<PayoutResponse> {
+    reply.header("Cache-Control", "no-store");
+    const response = await service.request(
+      request.auth ?? null,
+      request.body,
+      request.headers[IDEMPOTENCY_KEY_HEADER],
+    );
+    reply.code(201);
+    return response;
+  }
+  async function list(
+    request: FastifyRequest<{ Params: MerchantModeParams; Querystring: PaginationQuery }>,
+    reply: FastifyReply,
+  ): Promise<PayoutListResponse> {
+    reply.header("Cache-Control", "no-store");
+    return service.list(request.auth ?? null, request.query);
+  }
+  async function get(
+    request: FastifyRequest<{ Params: PayoutParams }>,
+    reply: FastifyReply,
+  ): Promise<PayoutResponse> {
+    reply.header("Cache-Control", "no-store");
+    return service.get(request.auth ?? null, request.params.payoutId);
+  }
+  async function cancel(
+    request: FastifyRequest<{
+      Params: PayoutParams;
+      Body: EmptyBody;
+      Headers: AuthenticatedMutationHeaders;
+    }>,
+    reply: FastifyReply,
+  ): Promise<PayoutResponse> {
+    reply.header("Cache-Control", "no-store");
+    return service.cancel(
+      request.auth ?? null,
+      request.params.payoutId,
+      request.headers[IDEMPOTENCY_KEY_HEADER],
+    );
+  }
+  return { quote, request, list, get, cancel };
+}
+
+export type PayoutsHandlers = ReturnType<typeof createPayoutsHandlers>;

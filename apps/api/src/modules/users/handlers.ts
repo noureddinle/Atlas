@@ -4,29 +4,13 @@ import {
   type UpdateUserProfileBody,
   type UserResponse,
 } from "@software/contract";
-import type {
-  FastifyReply,
-  FastifyRequest,
-} from "fastify";
-import {
-  authenticateSession,
-  type SessionAuthenticator,
-} from "../auth/authentication.js";
+import type { FastifyRequest } from "fastify";
+import { requireSessionPrincipal } from "../../middleware/index.js";
 import type { UsersService } from "./service.js";
 
-export function createUsersHandlers(
-  service: UsersService,
-  auth: SessionAuthenticator,
-) {
-  async function current(
-    request: FastifyRequest,
-    reply: FastifyReply,
-  ): Promise<UserResponse> {
-    const identity = await authenticateSession(
-      auth,
-      request,
-      reply,
-    );
+export function createUsersHandlers(service: UsersService) {
+  async function current(request: FastifyRequest): Promise<UserResponse> {
+    const identity = requireSessionPrincipal(request.auth);
 
     return service.current(identity.user.id);
   }
@@ -36,13 +20,8 @@ export function createUsersHandlers(
       Body: UpdateUserProfileBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
-    reply: FastifyReply,
   ): Promise<UserResponse> {
-    const identity = await authenticateSession(
-      auth,
-      request,
-      reply,
-    );
+    const identity = requireSessionPrincipal(request.auth);
 
     return service.updateProfile(
       identity.user.id,
@@ -54,5 +33,4 @@ export function createUsersHandlers(
   return { current, updateProfile };
 }
 
-export type UsersHandlers =
-  ReturnType<typeof createUsersHandlers>;
+export type UsersHandlers = ReturnType<typeof createUsersHandlers>;

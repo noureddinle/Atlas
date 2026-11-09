@@ -1,25 +1,24 @@
 import type {
   AcknowledgedResponse,
   AuthenticationResponse,
+  ChangePasswordBody,
   CurrentSessionResponse,
   LoginBody,
+  RegisterBody,
+  RequestPasswordResetBody,
+  ResetPasswordBody,
+  VerifyEmailBody,
 } from "@software/contract";
-import type {
-  FastifyReply,
-  FastifyRequest,
-} from "fastify";
+import type { FastifyReply, FastifyRequest } from "fastify";
+import { requireSessionPrincipal } from "../../middleware/index.js";
 import { toUserDto } from "../users/mappers.js";
-import { authenticateSession } from "./authentication.js";
 import { toSessionDto } from "./mappers.js";
 import type { AuthService } from "./service.js";
 
 export function createAuthHandlers(service: AuthService) {
   async function login(
     request: FastifyRequest<{ Body: LoginBody }>,
-    reply: FastifyReply,
   ): Promise<AuthenticationResponse> {
-    reply.header("Cache-Control", "no-store");
-
     const result = await service.login(request.body);
 
     return {
@@ -30,15 +29,8 @@ export function createAuthHandlers(service: AuthService) {
     };
   }
 
-  async function current(
-    request: FastifyRequest,
-    reply: FastifyReply,
-  ): Promise<CurrentSessionResponse> {
-    const identity = await authenticateSession(
-      service,
-      request,
-      reply,
-    );
+  async function current(request: FastifyRequest): Promise<CurrentSessionResponse> {
+    const identity = requireSessionPrincipal(request.auth);
 
     return {
       user: toUserDto(identity.user),
@@ -50,11 +42,7 @@ export function createAuthHandlers(service: AuthService) {
     request: FastifyRequest,
     reply: FastifyReply,
   ): Promise<AcknowledgedResponse> {
-    const identity = await authenticateSession(
-      service,
-      request,
-      reply,
-    );
+    const identity = requireSessionPrincipal(request.auth);
 
     await service.logout(identity);
 
@@ -66,11 +54,7 @@ export function createAuthHandlers(service: AuthService) {
     request: FastifyRequest,
     reply: FastifyReply,
   ): Promise<AcknowledgedResponse> {
-    const identity = await authenticateSession(
-      service,
-      request,
-      reply,
-    );
+    const identity = requireSessionPrincipal(request.auth);
 
     await service.logoutAll(identity);
 
@@ -78,8 +62,68 @@ export function createAuthHandlers(service: AuthService) {
     return { accepted: true };
   }
 
-  return { login, current, logout, logoutAll };
+  async function register(
+    request: FastifyRequest<{ Body: RegisterBody }>,
+    reply: FastifyReply,
+  ): Promise<AcknowledgedResponse> {
+    await service.register(request.body);
+    reply.code(202);
+    return { accepted: true };
+  }
+  async function requestPasswordReset(
+    request: FastifyRequest<{ Body: RequestPasswordResetBody }>,
+    reply: FastifyReply,
+  ): Promise<AcknowledgedResponse> {
+    await service.requestPasswordReset(request.body);
+    reply.code(202);
+    return { accepted: true };
+  }
+  async function resetPassword(
+    request: FastifyRequest<{ Body: ResetPasswordBody }>,
+    reply: FastifyReply,
+  ): Promise<AcknowledgedResponse> {
+    await service.resetPassword(request.body);
+    reply.code(202);
+    return { accepted: true };
+  }
+  async function changePassword(
+    request: FastifyRequest<{ Body: ChangePasswordBody }>,
+    reply: FastifyReply,
+  ): Promise<AcknowledgedResponse> {
+    const identity = requireSessionPrincipal(request.auth);
+    await service.changePassword(identity, request.body);
+    reply.code(202);
+    return { accepted: true };
+  }
+  async function requestEmailVerification(
+    request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<AcknowledgedResponse> {
+    const identity = requireSessionPrincipal(request.auth);
+    await service.requestEmailVerification(identity);
+    reply.code(202);
+    return { accepted: true };
+  }
+  async function verifyEmail(
+    request: FastifyRequest<{ Body: VerifyEmailBody }>,
+    reply: FastifyReply,
+  ): Promise<AcknowledgedResponse> {
+    await service.verifyEmail(request.body);
+    reply.code(202);
+    return { accepted: true };
+  }
+  return {
+    login,
+    current,
+    logout,
+    logoutAll,
+    register,
+    requestPasswordReset,
+    resetPassword,
+    changePassword,
+    requestEmailVerification,
+    verifyEmail,
+  };
 }
 
-export type AuthHandlers =
-  ReturnType<typeof createAuthHandlers>;
+export type AuthHandlers = ReturnType<typeof createAuthHandlers>;

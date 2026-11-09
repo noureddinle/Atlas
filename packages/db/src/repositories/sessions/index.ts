@@ -4,7 +4,11 @@ export {
   revokeUserSessions,
   touchSession,
 } from "./commands.js";
-export { findActiveSessionByTokenHash, listActiveUserSessions } from "./queries.js";
+export {
+  findActiveSessionByTokenHash,
+  findActiveUserSessionById,
+  listActiveUserSessions,
+} from "./queries.js";
 export type {
   CreateSessionInput,
   ListUserSessionsInput,

@@ -88,6 +88,7 @@ export async function createWebhookEndpoint(
   const endpoint = await trx
     .insertInto("webhook_endpoints")
     .values({
+      ...(input.endpoint_id === undefined ? {} : { id: normalizeLedgerUuid(input.endpoint_id) }),
       merchant_id: scope.merchant_id,
       mode: scope.mode,
       url: input.url,
