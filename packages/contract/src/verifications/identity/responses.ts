@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { TimestampSchema } from "../common/dates.js";
-import { pageSchema } from "../common/pagination.js";
-import { HttpsUrlSchema } from "../common/text.js";
+import { TimestampSchema } from "../../common/dates.js";
+import { pageSchema } from "../../common/pagination.js";
+import { HttpsUrlSchema } from "../../common/text.js";
 import { VerificationSchema } from "./schemas.js";
 
 export const VerificationResponseSchema = z.strictObject({ verification: VerificationSchema });

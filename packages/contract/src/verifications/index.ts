@@ -1,4 +1,3 @@
-export * from "./requests.js";
-export * from "./responses.js";
-export * from "./routes.js";
+export * from "./bank-accounts/index.js";
+export * from "./identity/index.js";
 export * from "./schemas.js";

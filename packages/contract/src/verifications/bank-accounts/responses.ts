@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { pageSchema } from "../common/pagination.js";
+import { pageSchema } from "../../common/pagination.js";
 import { BankVerificationSchema } from "./schemas.js";
 
 export const BankVerificationResponseSchema = z.strictObject({

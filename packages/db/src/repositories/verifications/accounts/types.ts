@@ -1,5 +1,5 @@
 import type { Selectable } from "kysely";
-import type { Database } from "../../client/types.js";
+import type { Database } from "../../../client/types.js";
 
 export type BankVerification = Selectable<Database["bank_account_verifications"]>;
 
@@ -49,5 +49,34 @@ export interface ListBankVerificationsInput extends BankVerificationScope {
 
 export interface BankVerificationPage {
   items: BankVerification[];
+  next_cursor: string | null;
+}
+
+export interface RecordBankVerificationSubmissionInput extends BankVerificationTarget {
+  provider_reference: string;
+}
+
+export interface BankVerificationSubmissionResult {
+  verification: BankVerification;
+  replayed: boolean;
+}
+
+export type MerchantBankVerificationScope = Omit<BankVerificationScope, "payment_provider_id">;
+
+export interface MerchantBankVerificationTarget extends MerchantBankVerificationScope {
+  verification_id: string;
+}
+
+export type MerchantBankVerification = BankVerification & {
+  payment_provider_code: string;
+};
+
+export interface ListMerchantBankVerificationsInput extends MerchantBankVerificationScope {
+  limit?: number;
+  after_verification_id?: string;
+}
+
+export interface MerchantBankVerificationPage {
+  items: MerchantBankVerification[];
   next_cursor: string | null;
 }

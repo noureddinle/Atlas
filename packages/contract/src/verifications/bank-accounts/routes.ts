@@ -1,14 +1,14 @@
 import {
   AuthenticatedMutationHeadersSchema,
   AuthorizationHeadersSchema,
-} from "../common/headers.js";
-import type { ContractGroup } from "../common/http.js";
-import { PaginationQuerySchema } from "../common/pagination.js";
+} from "../../common/headers.js";
+import type { ContractGroup } from "../../common/http.js";
+import { PaginationQuerySchema } from "../../common/pagination.js";
 import {
   authenticatedErrorResponses,
   conflictErrorResponses,
   gatewayErrorResponses,
-} from "../common/responses.js";
+} from "../../common/responses.js";
 import {
   BankVerificationCollectionParamsSchema,
   BankVerificationParamsSchema,

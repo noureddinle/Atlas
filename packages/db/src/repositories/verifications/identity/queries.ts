@@ -1,6 +1,6 @@
 import { type Kysely, sql, type Transaction } from "kysely";
-import type { Database } from "../../client/types.js";
-import { lockMerchantById } from "../merchants/queries.js";
+import type { Database } from "../../../client/types.js";
+import { lockMerchantById } from "../../merchants/queries.js";
 import { verificationColumns } from "./columns.js";
 import type {
   ListMerchantVerificationsInput,

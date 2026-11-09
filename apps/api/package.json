@@ -25,6 +25,7 @@
     "@software/contract": "workspace:*",
     "@software/crypto": "workspace:*",
     "@software/db": "workspace:*",
+    "@software/gateways": "workspace:*",
     "@software/shared": "workspace:*",
     "fastify": "5.12.8",
     "kysely": "0.29.8",

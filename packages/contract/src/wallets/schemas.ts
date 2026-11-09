@@ -3,7 +3,7 @@ import { TimestampSchema } from "../common/dates.js";
 import { EnvironmentModeSchema } from "../common/environment.js";
 import { UuidSchema } from "../common/identifiers.js";
 import { CurrencySchema, MinorAmountSchema } from "../common/money.js";
-import { VerificationLevelSchema } from "../verifications/schemas.js";
+import { VerificationLevelSchema } from "../verifications/identity/schemas.js";
 
 export const WalletStatusSchema = z.enum(["active", "frozen", "closed"]);
 export type WalletStatus = z.infer<typeof WalletStatusSchema>;

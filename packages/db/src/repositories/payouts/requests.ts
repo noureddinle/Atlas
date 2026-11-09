@@ -6,7 +6,7 @@ import { postLedgerTransaction } from "../ledger/posting.js";
 import { listWalletLedgerAccounts } from "../ledger-accounts/queries.js";
 import { lockActiveMerchantPaymentProviderAccount } from "../merchant-payment-provider-accounts/queries.js";
 import { lockMerchantById } from "../merchants/queries.js";
-import { findLatestMerchantVerification } from "../verifications/queries.js";
+import { findLatestMerchantVerification } from "../verifications/identity/queries.js";
 import { findWalletTierLimits } from "../wallets/limits.js";
 import { lockWalletById } from "../wallets/queries.js";
 import { payoutColumns } from "./columns.js";

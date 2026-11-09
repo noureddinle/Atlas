@@ -1,7 +1,7 @@
 import { sql, type Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
 import { lockActiveMerchantPaymentProviderAccount } from "../merchant-payment-provider-accounts/queries.js";
-import { findLatestMerchantVerification } from "../verifications/queries.js";
+import { findLatestMerchantVerification } from "../verifications/identity/queries.js";
 import { findWalletTierLimits } from "../wallets/limits.js";
 import { lockWalletById } from "../wallets/queries.js";
 import { PaymentError } from "./errors.js";

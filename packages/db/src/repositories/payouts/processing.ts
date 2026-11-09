@@ -4,7 +4,7 @@ import { lockEligibleBankAccountForPayout } from "../accounts/eligibility.js";
 import { appendAuditLog } from "../audit-logs/commands.js";
 import { lockActiveMerchantPaymentProviderAccount } from "../merchant-payment-provider-accounts/queries.js";
 import { findPaymentProviderSafeguardBalance } from "../safeguarding-accounts/queries.js";
-import { findLatestMerchantVerification } from "../verifications/queries.js";
+import { findLatestMerchantVerification } from "../verifications/identity/queries.js";
 import { findWalletTierLimits } from "../wallets/limits.js";
 import { lockWalletById } from "../wallets/queries.js";
 import { payoutColumns } from "./columns.js";

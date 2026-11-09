@@ -56,6 +56,9 @@ importers:
       '@software/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@software/gateways':
+        specifier: workspace:*
+        version: link:../../packages/gateways
       '@software/shared':
         specifier: workspace:*
         version: link:../../packages/shared

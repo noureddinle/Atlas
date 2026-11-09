@@ -42,6 +42,13 @@ collects routes for inspection and specification generation. Handlers use named
 imports from `@software/contract`; the root barrel preserves each contract's concrete
 Zod types and precise request/reply inference. Feature subpaths are optional.
 
+Verification code is grouped under `verifications/` in both `packages/contract/src`
+and `packages/db/src/repositories`. The `bank-accounts/` subfolder owns bank-account
+checks, and `identity/` owns merchant identity checks. Each verification root barrel
+exports both flows through the package root, so consumers continue to import from
+`@software/contract` and `@software/db`. Public bank and identity symbols stay distinct;
+the catalogue retains separate groups for their HTTP operations.
+
 `common/` owns identifiers, dates, strings, modes, pagination, authorization and
 idempotency headers, access vocabulary, and error envelopes. Shared domain error
 codes remain in `@software/shared/errors`. Provider payloads and signature checks

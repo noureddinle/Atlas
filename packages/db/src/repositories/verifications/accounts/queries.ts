@@ -1,6 +1,6 @@
 import { type Kysely, sql, type Transaction } from "kysely";
-import type { Database } from "../../client/types.js";
-import { lockBankAccountById } from "../accounts/queries.js";
+import type { Database } from "../../../client/types.js";
+import { lockBankAccountById } from "../../accounts/queries.js";
 import { bankVerificationColumns } from "./columns.js";
 import type {
   BankVerification,

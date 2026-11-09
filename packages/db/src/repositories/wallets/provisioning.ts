@@ -3,7 +3,7 @@ import type { Database } from "../../client/types.js";
 import { findEligibleDefaultBankAccountForPayout } from "../accounts/eligibility.js";
 import { ensureWalletLedgerAccounts } from "../ledger-accounts/provisioning.js";
 import { lockActiveMerchantPaymentProviderAccount } from "../merchant-payment-provider-accounts/queries.js";
-import { findLatestMerchantVerification } from "../verifications/queries.js";
+import { findLatestMerchantVerification } from "../verifications/identity/queries.js";
 import { walletColumns } from "./columns.js";
 import { WalletLimitConfigurationError, WalletPaymentProviderConflictError } from "./errors.js";
 import { findWalletTierLimits } from "./limits.js";

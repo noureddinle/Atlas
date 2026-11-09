@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { VerificationSchema } from "../verifications/schemas.js";
+import { VerificationSchema } from "../identity/schemas.js";
 import { BankVerificationSchema } from "./schemas.js";
 
 const id = "10101010-1010-4010-8010-101010101010";

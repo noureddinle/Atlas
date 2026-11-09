@@ -1,5 +1,5 @@
 import type { Selectable } from "kysely";
-import type { Database } from "../../client/types.js";
+import type { Database } from "../../../client/types.js";
 import type { verificationColumns } from "./columns.js";
 
 type VerificationRow = Selectable<Database["merchant_verifications"]>;

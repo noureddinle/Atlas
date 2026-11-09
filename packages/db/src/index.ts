@@ -2,7 +2,6 @@ export * from "./client/index.js";
 export * from "./repositories/accounts/index.js";
 export * from "./repositories/api-keys/index.js";
 export * from "./repositories/audit-logs/index.js";
-export * from "./repositories/bank-verifications/index.js";
 export * from "./repositories/callbacks/index.js";
 export * from "./repositories/checkout-sessions/index.js";
 export * from "./repositories/idempotency/index.js";

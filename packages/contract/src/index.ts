@@ -3,7 +3,6 @@ export * from "./assistant/index.js";
 export * from "./audit-logs/index.js";
 export * from "./auth/index.js";
 export * from "./bank-accounts/index.js";
-export * from "./bank-verifications/index.js";
 export * from "./catalogue/index.js";
 export * from "./checkout/index.js";
 export * from "./common/index.js";

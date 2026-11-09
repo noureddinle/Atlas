@@ -1,6 +1,6 @@
 import { sql, type Transaction } from "kysely";
-import type { Database } from "../../client/types.js";
-import { lockBankAccountById } from "../accounts/queries.js";
+import type { Database } from "../../../client/types.js";
+import { lockBankAccountById } from "../../accounts/queries.js";
 import { bankVerificationColumns } from "./columns.js";
 import { BankVerificationConflictError } from "./errors.js";
 import { findBankVerificationByProviderReference, lockBankVerificationById } from "./queries.js";

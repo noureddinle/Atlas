@@ -1,15 +1,15 @@
 import {
   AuthenticatedMutationHeadersSchema,
   AuthorizationHeadersSchema,
-} from "../common/headers.js";
-import type { ContractGroup } from "../common/http.js";
-import { PaginationQuerySchema } from "../common/pagination.js";
-import { MerchantModeParamsSchema } from "../common/params.js";
+} from "../../common/headers.js";
+import type { ContractGroup } from "../../common/http.js";
+import { PaginationQuerySchema } from "../../common/pagination.js";
+import { MerchantModeParamsSchema } from "../../common/params.js";
 import {
   authenticatedErrorResponses,
   conflictErrorResponses,
   gatewayErrorResponses,
-} from "../common/responses.js";
+} from "../../common/responses.js";
 import { StartVerificationBodySchema, VerificationParamsSchema } from "./requests.js";
 import {
   StartVerificationResponseSchema,

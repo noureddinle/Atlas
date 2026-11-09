@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { TimestampSchema } from "../common/dates.js";
-import { EnvironmentModeSchema } from "../common/environment.js";
-import { UuidSchema } from "../common/identifiers.js";
-import { VerificationStatusSchema } from "../verifications/schemas.js";
+import { TimestampSchema } from "../../common/dates.js";
+import { EnvironmentModeSchema } from "../../common/environment.js";
+import { UuidSchema } from "../../common/identifiers.js";
+import { VerificationStatusSchema } from "../schemas.js";
 
 export const BankVerificationMethodSchema = z.enum(["name_check", "test_transfer"]);
 export type BankVerificationMethod = z.infer<typeof BankVerificationMethodSchema>;

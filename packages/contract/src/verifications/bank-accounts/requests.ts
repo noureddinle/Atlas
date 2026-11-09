@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { UuidSchema } from "../common/identifiers.js";
-import { MerchantModeParamsSchema } from "../common/params.js";
+import { UuidSchema } from "../../common/identifiers.js";
+import { MerchantModeParamsSchema } from "../../common/params.js";
 import { BankVerificationMethodSchema } from "./schemas.js";
 
 export const BankVerificationCollectionParamsSchema = MerchantModeParamsSchema.extend({

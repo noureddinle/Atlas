@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { bankAccount, verification } from "../../test/fixtures.js";
-import { StartVerificationBodySchema } from "../verifications/requests.js";
-import { VerificationSchema } from "../verifications/schemas.js";
+import { StartVerificationBodySchema } from "../verifications/identity/requests.js";
+import { VerificationSchema } from "../verifications/identity/schemas.js";
 import { CreateBankAccountBodySchema, ListBankAccountsQuerySchema } from "./requests.js";
 import { BankAccountSchema } from "./schemas.js";
 

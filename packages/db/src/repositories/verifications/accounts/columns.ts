@@ -1,4 +1,4 @@
-import type { Database } from "../../client/types.js";
+import type { Database } from "../../../client/types.js";
 
 export const bankVerificationColumns = [
   "id",
