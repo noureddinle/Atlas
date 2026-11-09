@@ -1,13 +1,13 @@
-import { assertAcquirerId } from "../acquirers/validation.js";
 import {
   MAX_LEDGER_AMOUNT,
   normalizeLedgerActor,
   normalizeLedgerScope,
   normalizeLedgerUuid,
 } from "../ledger/validation.js";
+import { assertPaymentProviderId } from "../payment-providers/validation.js";
 import { PayoutError, PayoutOutcomeConflictError } from "./errors.js";
 import type {
-  PartnerPayoutResultInput,
+  PaymentProviderPayoutResultInput,
   Payout,
   PayoutProcessingInput,
   RecordPayoutSubmissionInput,
@@ -18,7 +18,7 @@ export const payoutFailureCodes = [
   "invalid_destination",
   "account_closed",
   "compliance_rejected",
-  "insufficient_partner_funds",
+  "insufficient_payment_provider_funds",
   "transfer_failed",
 ] as const;
 
@@ -35,59 +35,72 @@ export function preparePayoutProcessing(input: PayoutProcessingInput) {
 
 export function preparePayoutSubmission(input: RecordPayoutSubmissionInput) {
   const command = preparePayoutProcessing(input);
-  assertAcquirerId(input.acquirer_id);
-  if (typeof input.partner_ref !== "string" || !/^[!-~]{1,255}$/.test(input.partner_ref))
+  assertPaymentProviderId(input.payment_provider_id);
+  if (
+    typeof input.provider_transfer_reference !== "string" ||
+    !/^[!-~]{1,255}$/.test(input.provider_transfer_reference)
+  )
     throw new RangeError(
-      "Partner transfer reference must be 1-255 printable non-space ASCII characters",
+      "Payment provider transfer reference must be 1-255 printable non-space ASCII characters",
     );
-  return { ...command, acquirer_id: input.acquirer_id, partner_ref: input.partner_ref };
+  return {
+    ...command,
+    payment_provider_id: input.payment_provider_id,
+    provider_transfer_reference: input.provider_transfer_reference,
+  };
 }
 
-export function preparePartnerPayoutResult(input: PartnerPayoutResultInput) {
+export function preparePaymentProviderPayoutResult(input: PaymentProviderPayoutResultInput) {
   const command = preparePayoutSubmission(input);
   if (
     typeof input.amount_minor !== "bigint" ||
     input.amount_minor <= 0n ||
     input.amount_minor > MAX_LEDGER_AMOUNT
   )
-    throw new RangeError("Partner payout amount must be positive BIGINT centimes");
+    throw new RangeError("Payment provider payout amount must be positive BIGINT centimes");
   if (typeof input.currency !== "string" || !/^[A-Z]{3}$/.test(input.currency))
-    throw new RangeError("Partner payout currency must contain three uppercase letters");
+    throw new RangeError("Payment provider payout currency must contain three uppercase letters");
   return { ...command, amount_minor: input.amount_minor, currency: input.currency };
 }
 
 type ManagedPayout = Payout & {
-  acquirer_id: number;
+  payment_provider_id: number;
   reservation_transaction_id: string;
-  merchant_acquirer_account_id: string;
+  merchant_payment_provider_account_id: string;
   bank_verification_id: string;
 };
 export function assertManagedPayout(payout: Payout): asserts payout is ManagedPayout {
   if (
-    payout.acquirer_id === null ||
+    payout.payment_provider_id === null ||
     payout.reservation_transaction_id === null ||
-    payout.merchant_acquirer_account_id === null ||
+    payout.merchant_payment_provider_account_id === null ||
     payout.bank_verification_id === null
   )
     throw new PayoutError("legacy_metadata_missing");
 }
 
-export function assertPayoutPartner(
+export function assertPayoutPaymentProvider(
   payout: Payout,
-  input: { acquirer_id: number; partner_ref: string },
+  input: { payment_provider_id: number; provider_transfer_reference: string },
 ): void {
   if (
-    payout.acquirer_id !== input.acquirer_id ||
-    (payout.partner_ref !== null && payout.partner_ref !== input.partner_ref)
+    payout.payment_provider_id !== input.payment_provider_id ||
+    (payout.provider_transfer_reference !== null &&
+      payout.provider_transfer_reference !== input.provider_transfer_reference)
   )
     throw new PayoutOutcomeConflictError();
 }
 
 export function assertPayoutResult(
   payout: Payout,
-  input: { acquirer_id: number; partner_ref: string; amount_minor: bigint; currency: string },
+  input: {
+    payment_provider_id: number;
+    provider_transfer_reference: string;
+    amount_minor: bigint;
+    currency: string;
+  },
 ): void {
-  assertPayoutPartner(payout, input);
+  assertPayoutPaymentProvider(payout, input);
   if (payout.amount_minor !== input.amount_minor || payout.currency !== input.currency)
     throw new PayoutOutcomeConflictError();
 }

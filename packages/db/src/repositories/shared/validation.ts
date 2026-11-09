@@ -64,7 +64,7 @@ export function assertHttpsUrl(value: string, label: string): void {
 }
 
 // Browser redirect URLs also support HTTP for local integrations. Never use
-// this for webhook destinations or hosted acquirer pages.
+// this for webhook destinations or hosted paymentProvider pages.
 export function assertHttpUrl(value: string, label: string): void {
   assertUrl(value, label, ["http:", "https:"], "HTTP(S)");
 }
@@ -123,7 +123,7 @@ export function assertJsonValue(value: JsonValue, label: string, maxBytes: numbe
   }
 }
 
-// Same admission rule as API keys and partner accounts: suspended/rejected
+// Same admission rule as API keys and paymentProvider accounts: suspended/rejected
 // merchants cannot configure anything; live mode requires an approved merchant.
 export function merchantMayOperate(merchant: Merchant | undefined, mode: "test" | "live"): boolean {
   return (

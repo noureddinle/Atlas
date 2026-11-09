@@ -1,9 +1,9 @@
 import { AppError, assertPositiveMinor } from "@software/shared";
-import type { AcquirerGateway } from "../../acquirer/types.js";
+import type { PaymentGateway } from "../../payments/types.js";
 import { verifyHash } from "./signature.js";
 import type { CmiTestOptions } from "./types.js";
 
-export function createCmiTestGateway(options: CmiTestOptions = {}): AcquirerGateway {
+export function createCmiTestGateway(options: CmiTestOptions = {}): PaymentGateway {
   return {
     async createPayment(input) {
       assertPositiveMinor(input.amountMinor);
@@ -33,14 +33,14 @@ export function createCmiTestGateway(options: CmiTestOptions = {}): AcquirerGate
         orderRef: fields.get("oid") ?? "",
         // Unverified fields never report payment success. Do not trust them or persist transitions.
         status: "pending",
-        acquirerTxnId: fields.get("TransId"),
+        providerTransactionReference: fields.get("TransId"),
         raw: rawBody,
       };
     },
     async refund(input) {
       assertPositiveMinor(input.amountMinor);
-      // TODO: integrate the acquirer's refund API; this is a synthetic acknowledgement only.
-      return { status: "pending", acquirerRef: `mock-refund:${input.orderRef}` };
+      // TODO: integrate the paymentProvider's refund API; this is a synthetic acknowledgement only.
+      return { status: "pending", providerRefundReference: `mock-refund:${input.orderRef}` };
     },
   };
 }

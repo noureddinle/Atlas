@@ -3,7 +3,7 @@ import type { Database } from "../../client/types.js";
 import { appendAuditLog } from "../audit-logs/commands.js";
 import { postLedgerTransaction } from "../ledger/posting.js";
 import { listWalletLedgerAccounts } from "../ledger-accounts/queries.js";
-import { findPartnerReceivableAccount } from "../receivable-accounts/queries.js";
+import { findPaymentProviderReceivableAccount } from "../receivable-accounts/queries.js";
 import { lockWalletById } from "../wallets/queries.js";
 import { paymentColumns } from "./columns.js";
 import { PaymentError, PaymentOutcomeConflictError } from "./errors.js";
@@ -29,10 +29,10 @@ export async function confirmPaymentSucceeded(
   input: ConfirmPaymentSucceededInput,
 ): Promise<PaymentCommandResult> {
   const command = preparePaymentOutcome(input);
-  if (command.acquirer_txn_id === null)
-    throw new RangeError("Successful payment requires a partner transaction reference");
+  if (command.provider_transaction_reference === null)
+    throw new RangeError("Successful payment requires a payment provider transaction reference");
   if (!(input.succeeded_at instanceof Date) || !Number.isFinite(input.succeeded_at.getTime()))
-    throw new RangeError("Partner success timestamp must be a valid Date");
+    throw new RangeError("Payment provider success timestamp must be a valid Date");
   const succeededAt = new Date(input.succeeded_at.getTime());
   const payment = await lockPaymentById(trx, command);
   if (!payment) throw new PaymentError("payment_not_found");
@@ -50,7 +50,7 @@ export async function confirmPaymentSucceeded(
   if (!(await lockWalletById(trx, scope))) throw new PaymentError("account_configuration");
   const accounts = await listWalletLedgerAccounts(trx, scope);
   const pending = accounts.find((account) => account.type === "merchant_pending");
-  const receivable = await findPartnerReceivableAccount(trx, scope);
+  const receivable = await findPaymentProviderReceivableAccount(trx, scope);
   if (!pending || !receivable) throw new PaymentError("account_configuration");
   const capture = await postLedgerTransaction(trx, {
     ...command,
@@ -76,7 +76,7 @@ export async function confirmPaymentSucceeded(
     .updateTable("payments")
     .set({
       status: "succeeded",
-      acquirer_txn_id: command.acquirer_txn_id,
+      provider_transaction_reference: command.provider_transaction_reference,
       succeeded_at: succeededAt,
       capture_transaction_id: capture.transaction.id,
       outcome_source: command.source,
@@ -111,12 +111,15 @@ async function confirmNotCaptured(
   const allowed: readonly string[] =
     status === "failed" ? paymentFailureCodes : paymentCancellationCodes;
   if (!allowed.includes(failureCode))
-    throw new RangeError("Unknown definitive partner failure/cancellation code");
+    throw new RangeError("Unknown definitive paymentProvider failure/cancellation code");
   const payment = await lockPaymentById(trx, command);
   if (!payment) throw new PaymentError("payment_not_found");
   assertPaymentOutcome(payment, command);
   if (payment.status === status) {
-    if (payment.failure_code !== failureCode || payment.acquirer_txn_id !== command.acquirer_txn_id)
+    if (
+      payment.failure_code !== failureCode ||
+      payment.provider_transaction_reference !== command.provider_transaction_reference
+    )
       throw new PaymentOutcomeConflictError();
     return { payment, replayed: true };
   }
@@ -129,7 +132,7 @@ async function confirmNotCaptured(
     .set({
       status,
       failure_code: failureCode,
-      acquirer_txn_id: command.acquirer_txn_id,
+      provider_transaction_reference: command.provider_transaction_reference,
       outcome_source: command.source,
     })
     .where("id", "=", payment.id)

@@ -1,6 +1,6 @@
 import { sql, type Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
-import { lockActiveMerchantAcquirerAccount } from "../merchant-acquirer-accounts/queries.js";
+import { lockActiveMerchantPaymentProviderAccount } from "../merchant-payment-provider-accounts/queries.js";
 import { findLatestMerchantVerification } from "../verifications/queries.js";
 import { findWalletTierLimits } from "../wallets/limits.js";
 import { lockWalletById } from "../wallets/queries.js";
@@ -13,11 +13,11 @@ export async function lockPaymentAcceptanceContext(
   input: PaymentScope & { wallet_id: string; currency: string; amount_minor: bigint },
 ) {
   const wallet = await lockWalletById(trx, input);
-  if (!wallet || wallet.status !== "active" || wallet.held_by === null)
+  if (!wallet || wallet.status !== "active" || wallet.payment_provider_id === null)
     throw new PaymentError("wallet_not_eligible");
-  const scope = { ...input, acquirer_id: wallet.held_by };
-  const partner = await lockActiveMerchantAcquirerAccount(trx, scope);
-  if (!partner) throw new PaymentError("partner_not_eligible");
+  const scope = { ...input, payment_provider_id: wallet.payment_provider_id };
+  const merchantProviderAccount = await lockActiveMerchantPaymentProviderAccount(trx, scope);
+  if (!merchantProviderAccount) throw new PaymentError("payment_provider_not_eligible");
   const identity = await findLatestMerchantVerification(trx, scope);
   if (
     !identity ||
@@ -30,7 +30,7 @@ export async function lockPaymentAcceptanceContext(
   if (!limits || limits.max_single_txn_minor <= 0n) throw new PaymentError("limits_invalid");
   if (input.amount_minor > limits.max_single_txn_minor)
     throw new PaymentError("single_transaction_limit");
-  return { wallet, partner };
+  return { wallet, merchantProviderAccount };
 }
 export async function lockPaymentLink(
   trx: Transaction<Database>,

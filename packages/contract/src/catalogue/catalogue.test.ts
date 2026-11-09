@@ -64,7 +64,7 @@ it("declares authentication and required idempotency on money mutations", () => 
   }
 });
 
-it("keeps ledger writes, wallet controls and partner confirmations outside the public surface", () => {
+it("keeps ledger writes, wallet controls and paymentProvider confirmations outside the public surface", () => {
   for (const feature of ["ledger", "wallets", "settlements"]) {
     expect(
       Object.values(featureContracts[feature] ?? {}).every((route) => route.method === "GET"),

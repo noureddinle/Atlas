@@ -1,10 +1,10 @@
 import type { Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
+import { lockEligibleBankAccountForPayout } from "../accounts/eligibility.js";
 import { appendAuditLog } from "../audit-logs/commands.js";
-import { lockEligibleBankAccountForPayout } from "../bank-accounts/eligibility.js";
 import { postLedgerTransaction } from "../ledger/posting.js";
 import { listWalletLedgerAccounts } from "../ledger-accounts/queries.js";
-import { lockActiveMerchantAcquirerAccount } from "../merchant-acquirer-accounts/queries.js";
+import { lockActiveMerchantPaymentProviderAccount } from "../merchant-payment-provider-accounts/queries.js";
 import { lockMerchantById } from "../merchants/queries.js";
 import { findLatestMerchantVerification } from "../verifications/queries.js";
 import { findWalletTierLimits } from "../wallets/limits.js";
@@ -50,12 +50,15 @@ export async function requestPayout(
   }
 
   const wallet = await lockWalletById(trx, { ...intent, wallet_id: intent.wallet_id });
-  if (!wallet || wallet.status !== "active" || wallet.held_by === null)
+  if (!wallet || wallet.status !== "active" || wallet.payment_provider_id === null)
     throw new PayoutError("wallet_not_eligible");
-  const partnerScope = { ...intent, acquirer_id: wallet.held_by };
-  const partnerAccount = await lockActiveMerchantAcquirerAccount(trx, partnerScope);
-  if (!partnerAccount) throw new PayoutError("partner_not_eligible");
-  const identity = await findLatestMerchantVerification(trx, partnerScope);
+  const paymentProviderScope = { ...intent, payment_provider_id: wallet.payment_provider_id };
+  const merchantProviderAccount = await lockActiveMerchantPaymentProviderAccount(
+    trx,
+    paymentProviderScope,
+  );
+  if (!merchantProviderAccount) throw new PayoutError("payment_provider_not_eligible");
+  const identity = await findLatestMerchantVerification(trx, paymentProviderScope);
   if (
     !identity ||
     identity.status !== "verified" ||
@@ -68,7 +71,7 @@ export async function requestPayout(
   if (!limits || limits.max_single_txn_minor <= 0n) throw new PayoutError("limits_invalid");
   const total = intent.amount_minor + intent.fee_minor;
   if (total > limits.max_single_txn_minor) throw new PayoutError("single_transaction_limit");
-  const bank = await lockEligibleBankAccountForPayout(trx, partnerScope);
+  const bank = await lockEligibleBankAccountForPayout(trx, paymentProviderScope);
   if (!bank) throw new PayoutError("bank_not_eligible");
   const accounts = await listWalletLedgerAccounts(trx, { ...intent, wallet_id: wallet.id });
   const available = accounts.find((account) => account.type === "merchant_available");
@@ -87,8 +90,8 @@ export async function requestPayout(
       fee_minor: intent.fee_minor,
       idempotency_key: intent.idempotency_key,
       request_hash: intent.request_hash,
-      acquirer_id: wallet.held_by,
-      merchant_acquirer_account_id: partnerAccount.id,
+      payment_provider_id: wallet.payment_provider_id,
+      merchant_payment_provider_account_id: merchantProviderAccount.id,
       bank_verification_id: bank.bank_verification_id,
       status: "requested",
     })

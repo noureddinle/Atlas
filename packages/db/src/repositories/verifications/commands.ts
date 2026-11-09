@@ -5,13 +5,13 @@ import { verificationColumns } from "./columns.js";
 import { VerificationConflictError } from "./errors.js";
 import { findVerificationByProviderReference, lockMerchantVerificationById } from "./queries.js";
 import type {
-  ApplyPartnerVerificationResultInput,
+  ApplyIdentityVerificationResultInput,
   CreateMerchantVerificationInput,
   MerchantVerification,
 } from "./types.js";
-import { assertPartnerVerificationResult, assertProviderReference } from "./validation.js";
+import { assertPaymentProviderVerificationResult, assertProviderReference } from "./validation.js";
 
-// Register the opaque reference returned by the partner's hosted flow.
+// Register the opaque reference returned by the payment provider's hosted flow.
 // The pending attempt carries no verified level or raw provider payload.
 export async function createMerchantVerification(
   trx: Transaction<Database>,
@@ -24,7 +24,7 @@ export async function createMerchantVerification(
     .insertInto("merchant_verifications")
     .values({
       merchant_id: input.merchant_id,
-      acquirer_id: input.acquirer_id,
+      payment_provider_id: input.payment_provider_id,
       mode: input.mode,
       method: input.method,
       provider_reference: input.provider_reference,
@@ -34,7 +34,7 @@ export async function createMerchantVerification(
       updated_at: sql<Date>`statement_timestamp()`,
     })
     .onConflict((conflict) =>
-      conflict.columns(["acquirer_id", "mode", "provider_reference"]).doNothing(),
+      conflict.columns(["payment_provider_id", "mode", "provider_reference"]).doNothing(),
     )
     .returning(verificationColumns)
     .executeTakeFirst();
@@ -52,12 +52,12 @@ export async function createMerchantVerification(
 // Call only with a result authenticated and normalized through gateways.
 // The service owns this transaction and any permitted follow-up business writes.
 // This repository never approves merchants, changes wallet tiers or posts money.
-export async function applyPartnerVerificationResult(
+export async function applyIdentityVerificationResult(
   trx: Transaction<Database>,
-  input: ApplyPartnerVerificationResultInput,
+  input: ApplyIdentityVerificationResultInput,
 ): Promise<MerchantVerification | undefined> {
   assertProviderReference(input.provider_reference);
-  assertPartnerVerificationResult(input);
+  assertPaymentProviderVerificationResult(input);
 
   const existing = await lockMerchantVerificationById(trx, input);
   if (!existing || existing.provider_reference !== input.provider_reference) return undefined;
@@ -67,7 +67,7 @@ export async function applyPartnerVerificationResult(
   if (existing.status !== input.expected_status) return undefined;
 
   // Attempts resolve once. A verified result may subsequently expire; a new
-  // level or a retry requires a new partner attempt rather than rewriting one.
+  // level or a retry requires a new payment provider attempt rather than rewriting one.
   if (
     existing.status !== "pending" &&
     !(existing.status === "verified" && input.status === "expired")
@@ -84,7 +84,7 @@ export async function applyPartnerVerificationResult(
     })
     .where("id", "=", input.verification_id)
     .where("merchant_id", "=", input.merchant_id)
-    .where("acquirer_id", "=", input.acquirer_id)
+    .where("payment_provider_id", "=", input.payment_provider_id)
     .where("mode", "=", input.mode)
     .where("provider_reference", "=", input.provider_reference)
     .where("status", "=", input.expected_status)

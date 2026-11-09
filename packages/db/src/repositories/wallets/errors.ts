@@ -1,7 +1,7 @@
-export class WalletPartnerConflictError extends Error {
+export class WalletPaymentProviderConflictError extends Error {
   constructor() {
-    super("The wallet is already assigned to a different safeguarding partner");
-    this.name = "WalletPartnerConflictError";
+    super("The wallet is already assigned to a different safeguarding payment provider");
+    this.name = "WalletPaymentProviderConflictError";
   }
 }
 

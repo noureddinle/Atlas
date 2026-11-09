@@ -1,10 +1,10 @@
-# Partner reconciliation snapshots
+# Payment provider reconciliation snapshots
 
 Internal platform worker operations from `@software/db`.
-Never expose partner-wide totals or these commands to a merchant assistant.
+Never expose payment provider-wide totals or these commands to a merchant assistant.
 
-Fetch and authenticate the partner's normalized safeguarding statement through
-`packages/gateways` first. Bind its partner, currency, environment, reference and
+Fetch and authenticate the payment provider's normalized safeguarding statement through
+`packages/gateways` first. Bind its payment provider, currency, environment, reference and
 exact balance/cutoff before calling `recordReconciliationRun` in a fresh, short
 READ COMMITTED transaction dedicated to reconciliation. No network calls, other
 business mutations or long-running work belong in that transaction. Configure
@@ -27,7 +27,7 @@ investigation; this snapshot never backdates or invents entries to make a match.
 
 The result keeps distinct findings:
 
-- `status` / `difference_minor`: partner statement balance versus the scoped
+- `status` / `difference_minor`: payment provider statement balance versus the scoped
   safeguarding journal balance only, retained for compatibility.
 - `overall_status`: `integrity_error` for missing/damaged caches, invalid/missing
   account definitions or unallocated legacy funds; otherwise `mismatch` for a
@@ -40,13 +40,13 @@ The result keeps distinct findings:
 Balances are derived from entries, never trusted from caches. Cache checks compare
 current caches to all committed journal history, separately from the historical
 statement-cutoff comparison. Legacy pooled assets and liabilities with unknown
-partners are not attributed by guesswork; a nonzero unallocated balance blocks
+payment providers are not attributed by guesswork; a nonzero unallocated balance blocks
 an overall `ok` for affected mode/currency runs until separately reconciled.
-Missing configured partner accounts are an integrity finding even at zero balance.
+Missing configured payment provider accounts are an integrity finding even at zero balance.
 Totals remain bigint minor units; out-of-range/negative protected journal totals
 fail rather than truncating. Projection excludes hashes/run keys/raw report JSON.
 
-Run keys are partner/mode/currency scoped. Same key plus identical statement facts
+Run keys are payment provider/mode/currency scoped. Same key plus identical statement facts
 replays the original snapshot and audit once. Changed statement facts conflict.
 A new run key records a new immutable run, including reruns/revisions on the same
 UTC day. Do not overwrite old findings. Historical runs retain unknown currency
@@ -54,7 +54,7 @@ and are excluded from the new currency-scoped queries; migration rollback refuse
 to discard newly recorded snapshots.
 
 The command records findings and an audit only. It never fixes balances, freezes
-wallets, issues refunds, contacts a partner or moves money. `ok` is this balance
-comparison's result, not proof that every partner transaction was matched. Report
+wallets, issues refunds, contacts a payment provider or moves money. `ok` is this balance
+comparison's result, not proof that every payment provider transaction was matched. Report
 retrieval, transaction-level matching, scheduling, durable recovery, alerts and
 human review/remediation still require separate integrations.

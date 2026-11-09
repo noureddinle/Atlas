@@ -39,7 +39,7 @@ export const verification = {
   merchantId: id,
   mode: "test",
   method: "mon_eid",
-  partner: "synthetic",
+  paymentProviderCode: "synthetic",
   status: "verified",
   level: "level_1",
   createdAt: timestamp,

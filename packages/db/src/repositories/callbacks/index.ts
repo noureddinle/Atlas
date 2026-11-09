@@ -1,30 +1,30 @@
 export {
-  claimPendingAcquirerCallbacks,
-  markAcquirerCallbackProcessed,
-  recordAcquirerCallback,
-  recordAcquirerCallbackFailure,
-  rejectAcquirerCallback,
-  requeueAcquirerCallback,
+  claimPendingPaymentProviderCallbacks,
+  markPaymentProviderCallbackProcessed,
+  recordPaymentProviderCallback,
+  recordPaymentProviderCallbackFailure,
+  rejectPaymentProviderCallback,
+  requeuePaymentProviderCallback,
 } from "./commands.js";
-export { AcquirerCallbackError } from "./errors.js";
+export { PaymentProviderCallbackError } from "./errors.js";
 export {
-  findAcquirerCallbackById,
-  getAcquirerCallbackBacklog,
-  listAcquirerCallbacks,
+  findPaymentProviderCallbackById,
+  getPaymentProviderCallbackBacklog,
+  listPaymentProviderCallbacks,
 } from "./queries.js";
 export type {
-  AcquirerCallback,
-  AcquirerCallbackPage,
-  AcquirerCallbackPayload,
   CallbackBacklog,
   CallbackHeaders,
   CallbackTarget,
-  ClaimAcquirerCallbacksInput,
-  ListAcquirerCallbacksInput,
+  ClaimPaymentProviderCallbacksInput,
+  ListPaymentProviderCallbacksInput,
   MarkCallbackProcessedInput,
-  RecordAcquirerCallbackInput,
-  RecordAcquirerCallbackResult,
+  PaymentProviderCallback,
+  PaymentProviderCallbackPage,
+  PaymentProviderCallbackPayload,
   RecordCallbackFailureInput,
+  RecordPaymentProviderCallbackInput,
+  RecordPaymentProviderCallbackResult,
   RejectCallbackInput,
   RequeueCallbackInput,
 } from "./types.js";

@@ -2,9 +2,9 @@ import type { Database } from "../../client/types.js";
 
 // Default projection: no raw body or headers. Payloads are only returned to the
 // trusted callback worker through the claim command.
-export const acquirerCallbackColumns = [
+export const paymentProviderCallbackColumns = [
   "id",
-  "acquirer_id",
+  "payment_provider_id",
   "dedupe_key",
   "payment_id",
   "signature_valid",
@@ -13,10 +13,10 @@ export const acquirerCallbackColumns = [
   "process_error",
   "attempts",
   "next_attempt_at",
-] as const satisfies readonly (keyof Database["acquirer_callbacks"])[];
+] as const satisfies readonly (keyof Database["payment_provider_callbacks"])[];
 
-export const acquirerCallbackPayloadColumns = [
-  ...acquirerCallbackColumns,
+export const paymentProviderCallbackPayloadColumns = [
+  ...paymentProviderCallbackColumns,
   "raw_body",
   "headers",
-] as const satisfies readonly (keyof Database["acquirer_callbacks"])[];
+] as const satisfies readonly (keyof Database["payment_provider_callbacks"])[];

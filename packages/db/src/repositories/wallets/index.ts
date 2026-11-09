@@ -1,5 +1,5 @@
 export { findWalletBalance } from "./balances.js";
-export { WalletLimitConfigurationError, WalletPartnerConflictError } from "./errors.js";
+export { WalletLimitConfigurationError, WalletPaymentProviderConflictError } from "./errors.js";
 export { findWalletTierLimits } from "./limits.js";
 export { provisionWallet } from "./provisioning.js";
 export {

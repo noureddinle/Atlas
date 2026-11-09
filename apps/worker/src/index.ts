@@ -24,7 +24,14 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
 }
 try {
   await boss.start();
-  for (const name of ["process-acquirer-callback", "deliver-webhook", "publish-outbox"]) {
+  // Drain the historical callback queue as well as the current queue name.
+  const queues = [
+    "process-payment-provider-callback",
+    "process-acquirer-callback",
+    "deliver-webhook",
+    "publish-outbox",
+  ];
+  for (const name of queues) {
     if (stopping) break;
     await boss.createQueue(name);
     if (stopping) break;

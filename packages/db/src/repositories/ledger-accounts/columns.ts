@@ -6,7 +6,7 @@ export const ledgerAccountColumns = [
   "type",
   "normal_balance",
   "wallet_id",
-  "acquirer_id",
+  "payment_provider_id",
   "mode",
   "currency",
   "allow_negative",

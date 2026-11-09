@@ -7,9 +7,9 @@ PostgreSQL's deferred balance and reversal checks execute at that boundary.
 
 The repository records accounting events. Business services authenticate the
 source event, derive merchant/mode and account IDs from trusted state, enforce
-permissions and wallet limits, and arrange partner operations through gateways.
+permissions and wallet limits, and arrange payment provider operations through gateways.
 Do not expose these functions as model tools or accept arbitrary browser entry
-batches. Recording a journal does not itself move funds at the partner.
+batches. Recording a journal does not itself move funds at the payment provider.
 
 Each posting accepts 2-200 positive bigint entries, balanced separately per
 currency. Header business references and account ownership/mode/currency must

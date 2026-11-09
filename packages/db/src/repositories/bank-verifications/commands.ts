@@ -1,11 +1,11 @@
 import { sql, type Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
-import { lockBankAccountById } from "../bank-accounts/queries.js";
+import { lockBankAccountById } from "../accounts/queries.js";
 import { bankVerificationColumns } from "./columns.js";
 import { BankVerificationConflictError } from "./errors.js";
 import { findBankVerificationByProviderReference, lockBankVerificationById } from "./queries.js";
 import type {
-  ApplyPartnerBankVerificationResultInput,
+  ApplyBankVerificationResultInput,
   BankVerification,
   CreateBankVerificationInput,
 } from "./types.js";
@@ -23,7 +23,7 @@ export async function createBankVerification(
     .values({
       merchant_id: input.merchant_id,
       bank_account_id: input.bank_account_id,
-      acquirer_id: input.acquirer_id,
+      payment_provider_id: input.payment_provider_id,
       mode: input.mode,
       method: input.method,
       provider_reference: input.provider_reference,
@@ -32,7 +32,7 @@ export async function createBankVerification(
       updated_at: sql<Date>`statement_timestamp()`,
     })
     .onConflict((conflict) =>
-      conflict.columns(["acquirer_id", "mode", "provider_reference"]).doNothing(),
+      conflict.columns(["payment_provider_id", "mode", "provider_reference"]).doNothing(),
     )
     .returning(bankVerificationColumns)
     .executeTakeFirst();
@@ -50,15 +50,15 @@ export async function createBankVerification(
   return existing;
 }
 
-// Authenticated, normalized partner results only. Disabled-account callbacks
+// Authenticated, normalized payment provider results only. Disabled-account callbacks
 // may complete history, but eligibility always requires an active account.
-export async function applyPartnerBankVerificationResult(
+export async function applyBankVerificationResult(
   trx: Transaction<Database>,
-  input: ApplyPartnerBankVerificationResultInput,
+  input: ApplyBankVerificationResultInput,
 ): Promise<BankVerification | undefined> {
   assertBankVerificationReference(input.provider_reference);
   if (input.status !== "verified" && input.status !== "rejected" && input.status !== "expired") {
-    throw new RangeError("Partner bank result must be verified, rejected or expired");
+    throw new RangeError("Payment provider bank result must be verified, rejected or expired");
   }
   const existing = await lockBankVerificationById(trx, input);
   if (!existing || existing.provider_reference !== input.provider_reference) return undefined;
@@ -76,7 +76,7 @@ export async function applyPartnerBankVerificationResult(
     .where("id", "=", input.verification_id)
     .where("merchant_id", "=", input.merchant_id)
     .where("bank_account_id", "=", input.bank_account_id)
-    .where("acquirer_id", "=", input.acquirer_id)
+    .where("payment_provider_id", "=", input.payment_provider_id)
     .where("mode", "=", input.mode)
     .where("provider_reference", "=", input.provider_reference)
     .where("status", "=", input.expected_status)

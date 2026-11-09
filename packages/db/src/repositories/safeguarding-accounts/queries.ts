@@ -2,38 +2,38 @@ import type { Kysely } from "kysely";
 import type { Database } from "../../client/types.js";
 import { ledgerAccountColumns } from "../ledger-accounts/columns.js";
 import type { LedgerAccount } from "../ledger-accounts/types.js";
-import { PartnerSafeguardError } from "./errors.js";
-import type { PartnerSafeguardBalance, PartnerSafeguardScope } from "./types.js";
-import { normalizePartnerSafeguardScope } from "./validation.js";
+import { PaymentProviderSafeguardError } from "./errors.js";
+import type { PaymentProviderSafeguardBalance, PaymentProviderSafeguardScope } from "./types.js";
+import { normalizePaymentProviderSafeguardScope } from "./validation.js";
 
 // Internal platform/worker reads, never an unscoped merchant assistant tool.
-// Include inactive partners: deactivation does not erase financial history.
-export function findPartnerSafeguardAccount(
+// Include inactive payment providers: deactivation does not erase financial history.
+export function findPaymentProviderSafeguardAccount(
   db: Kysely<Database>,
-  input: PartnerSafeguardScope,
+  input: PaymentProviderSafeguardScope,
 ): Promise<LedgerAccount | undefined> {
-  const scope = normalizePartnerSafeguardScope(input);
+  const scope = normalizePaymentProviderSafeguardScope(input);
   return db
     .selectFrom("ledger_accounts")
     .select(ledgerAccountColumns)
-    .where("acquirer_id", "=", scope.acquirer_id)
+    .where("payment_provider_id", "=", scope.payment_provider_id)
     .where("mode", "=", scope.mode)
     .where("currency", "=", scope.currency)
-    .where("type", "=", "partner_safeguard")
+    .where("type", "=", "safeguarding_asset")
     .executeTakeFirst();
 }
 
-export async function findPartnerSafeguardBalance(
+export async function findPaymentProviderSafeguardBalance(
   db: Kysely<Database>,
-  input: PartnerSafeguardScope,
-): Promise<PartnerSafeguardBalance | undefined> {
-  const account = await findPartnerSafeguardAccount(db, input);
+  input: PaymentProviderSafeguardScope,
+): Promise<PaymentProviderSafeguardBalance | undefined> {
+  const account = await findPaymentProviderSafeguardAccount(db, input);
   if (!account) return undefined;
   const balance = await db
     .selectFrom("account_balances")
     .select("balance_minor")
     .where("account_id", "=", account.id)
     .executeTakeFirst();
-  if (!balance) throw new PartnerSafeguardError("balance_cache_missing");
+  if (!balance) throw new PaymentProviderSafeguardError("balance_cache_missing");
   return { account, balance_minor: balance.balance_minor };
 }

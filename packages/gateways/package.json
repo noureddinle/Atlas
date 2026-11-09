@@ -2,7 +2,7 @@
   "name": "@software/gateways",
   "version": "0.0.0",
   "private": true,
-  "description": "Partner payment interfaces, adapter registry and provider integrations.",
+  "description": "PaymentProvider payment interfaces, adapter registry and provider integrations.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

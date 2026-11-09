@@ -1,8 +1,8 @@
 import { expect, it } from "vitest";
-import { getGateway } from "../../registry/index.js";
+import { getPaymentGateway } from "../../registry/index.js";
 
 it("requires explicit stub configuration and never authenticates a forged success callback", async () => {
-  const gateway = getGateway("cmi_test");
+  const gateway = getPaymentGateway("cmi_test");
   const input = {
     orderRef: "synthetic-order",
     amountMinor: 29950n,
@@ -18,10 +18,12 @@ it("requires explicit stub configuration and never authenticates a forged succes
   expect(await gateway.refund({ orderRef: input.orderRef, amountMinor: 1n })).toMatchObject({
     status: "pending",
   });
-  const configured = getGateway("cmi-test", { hostedPageUrl: "https://example.invalid/hosted" });
+  const configured = getPaymentGateway("cmi-test", {
+    hostedPageUrl: "https://example.invalid/hosted",
+  });
   expect(await configured.createPayment(input)).toMatchObject({
     redirectUrl: "https://example.invalid/hosted",
     formFields: { amount: "299.50", currency: "504" },
   });
-  expect(() => getGateway("unknown")).toThrow("Unsupported acquirer");
+  expect(() => getPaymentGateway("unknown")).toThrow("Unsupported payment provider");
 });

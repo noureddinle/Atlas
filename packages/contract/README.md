@@ -32,7 +32,7 @@ belong in this package. Runtime handlers and OpenAPI export tooling live in `app
 
 `config.access` and OpenAPI security declarations document requirements; neither
 performs authentication or authorization. Future routes must enforce them. The
-running API still contains health/echo only. Partner outcomes and ledger mutations
+running API still contains health/echo only. Payment provider outcomes and ledger mutations
 are internal operations rather than merchant-facing endpoints.
 
 Read [the contract guide](../../docs/api-contracts.md) for the full endpoint inventory,

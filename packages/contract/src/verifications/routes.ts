@@ -8,7 +8,7 @@ import { MerchantModeParamsSchema } from "../common/params.js";
 import {
   authenticatedErrorResponses,
   conflictErrorResponses,
-  partnerErrorResponses,
+  gatewayErrorResponses,
 } from "../common/responses.js";
 import { StartVerificationBodySchema, VerificationParamsSchema } from "./requests.js";
 import {
@@ -33,7 +33,7 @@ export const verificationsContract = {
       response: {
         ...authenticatedErrorResponses,
         ...conflictErrorResponses,
-        ...partnerErrorResponses,
+        ...gatewayErrorResponses,
         201: StartVerificationResponseSchema,
       },
     },

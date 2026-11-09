@@ -7,7 +7,7 @@ export type ReconciliationRun = Pick<
   (typeof reconciliationColumns)[number]
 > & { run_date: string };
 export interface ReconciliationScope {
-  partner_id: number;
+  payment_provider_id: number;
   mode: "test" | "live";
   currency: string;
 }
@@ -15,7 +15,7 @@ export interface RecordReconciliationInput extends ReconciliationScope {
   run_key: string;
   statement_reference: string;
   statement_as_of: Date;
-  partner_reported_minor: bigint;
+  provider_reported_minor: bigint;
   actor: AuditActor;
   request_id?: string;
 }

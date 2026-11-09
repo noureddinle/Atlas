@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
-import { assertAcquirerId } from "../acquirers/validation.js";
 import {
   MAX_LEDGER_AMOUNT,
   normalizeLedgerActor,
   normalizeLedgerScope,
   normalizeLedgerUuid,
 } from "../ledger/validation.js";
+import { assertPaymentProviderId } from "../payment-providers/validation.js";
 import type { RecordConfirmedSettlementInput, SettlementProviderReference } from "./types.js";
 
 function reference(value: string): string {
@@ -27,10 +27,10 @@ function dateOnly(value: string): string {
   return value;
 }
 export function prepareSettlementReference(input: SettlementProviderReference) {
-  assertAcquirerId(input.acquirer_id);
+  assertPaymentProviderId(input.payment_provider_id);
   return {
     ...normalizeLedgerScope(input),
-    acquirer_id: input.acquirer_id,
+    payment_provider_id: input.payment_provider_id,
     provider_reference: reference(input.provider_reference),
   };
 }
@@ -39,12 +39,12 @@ export function prepareConfirmedSettlement(input: RecordConfirmedSettlementInput
   if (input.currency !== "MAD")
     throw new RangeError("Confirmed settlements currently support MAD only");
   if (!(input.settled_at instanceof Date) || !Number.isFinite(input.settled_at.getTime()))
-    throw new RangeError("Settlement confirmation must include a valid partner timestamp");
+    throw new RangeError("Settlement confirmation must include a valid paymentProvider timestamp");
   if (
-    input.confirmation_source !== "partner_report" &&
+    input.confirmation_source !== "provider_report" &&
     input.confirmation_source !== "reconciliation"
   )
-    throw new RangeError("Settlement must come from a normalized confirmed partner source");
+    throw new RangeError("Settlement must come from a normalized confirmed paymentProvider source");
   const start = dateOnly(input.period_start);
   const end = dateOnly(input.period_end);
   if (start > end) throw new RangeError("Settlement period end precedes its start");
@@ -65,7 +65,7 @@ export function prepareConfirmedSettlement(input: RecordConfirmedSettlementInput
         );
       return {
         payment_id: normalizeLedgerUuid(line.payment_id),
-        acquirer_txn_id: reference(line.acquirer_txn_id),
+        provider_transaction_reference: reference(line.provider_transaction_reference),
         amount_minor: line.amount_minor,
         fee_minor: line.fee_minor,
       };
@@ -85,7 +85,7 @@ export function prepareConfirmedSettlement(input: RecordConfirmedSettlementInput
     input.net_minor !== gross - fees
   )
     throw new RangeError(
-      "Partner settlement totals must exactly match its full payment lines within BIGINT",
+      "PaymentProvider settlement totals must exactly match its full payment lines within BIGINT",
     );
   const requestId =
     input.request_id === undefined ? undefined : normalizeLedgerUuid(input.request_id);
@@ -107,7 +107,11 @@ export function prepareConfirmedSettlement(input: RecordConfirmedSettlementInput
     .update(
       JSON.stringify({
         version: 1,
-        ...scope,
+        // Version 1 fingerprints keep their original field names and order.
+        merchant_id: scope.merchant_id,
+        mode: scope.mode,
+        acquirer_id: scope.payment_provider_id,
+        provider_reference: scope.provider_reference,
         period_start: start,
         period_end: end,
         settled_at: intent.settled_at.toISOString(),
@@ -117,7 +121,7 @@ export function prepareConfirmedSettlement(input: RecordConfirmedSettlementInput
         net_minor: intent.net_minor.toString(),
         lines: lines.map((line) => [
           line.payment_id,
-          line.acquirer_txn_id,
+          line.provider_transaction_reference,
           line.amount_minor.toString(),
           line.fee_minor.toString(),
         ]),

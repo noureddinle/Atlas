@@ -15,7 +15,7 @@ export async function readReconciliationSnapshot(
   );
   const result = await sql<LedgerReconciliationSnapshot>`
     WITH accounts AS (
-      SELECT a.*, w.held_by, b.balance_minor AS cached_minor
+      SELECT a.*, w.payment_provider_id, b.balance_minor AS cached_minor
       FROM public.ledger_accounts a
       LEFT JOIN public.wallets w ON w.id = a.wallet_id
       LEFT JOIN public.account_balances b ON b.account_id = a.id
@@ -35,28 +35,28 @@ export async function readReconciliationSnapshot(
       FROM accounts a LEFT JOIN history h ON h.account_id = a.id
     ), scoped AS (
       SELECT * FROM facts WHERE
-        (type IN ('merchant_pending', 'merchant_available', 'merchant_reserved') AND held_by = ${scope.partner_id})
-        OR (type IN ('partner_safeguard', 'acquirer_receivable') AND acquirer_id = ${scope.partner_id})
+        (type IN ('merchant_pending', 'merchant_available', 'merchant_reserved') AND payment_provider_id = ${scope.payment_provider_id})
+        OR (type IN ('safeguarding_asset', 'payment_provider_receivable') AND payment_provider_id = ${scope.payment_provider_id})
     ), wallet_configuration AS (
       SELECT w.id FROM public.wallets w LEFT JOIN public.ledger_accounts a ON a.wallet_id = w.id
-      WHERE w.held_by = ${scope.partner_id} AND w.mode = ${scope.mode}::public.env_mode AND w.currency = ${scope.currency}
+      WHERE w.payment_provider_id = ${scope.payment_provider_id} AND w.mode = ${scope.mode}::public.env_mode AND w.currency = ${scope.currency}
       GROUP BY w.id HAVING COUNT(a.id) <> 3 OR COUNT(a.id) FILTER(
         WHERE a.type IN ('merchant_pending', 'merchant_available', 'merchant_reserved')
-          AND a.normal_balance = 'credit' AND NOT a.allow_negative AND a.acquirer_id IS NULL
+          AND a.normal_balance = 'credit' AND NOT a.allow_negative AND a.payment_provider_id IS NULL
           AND a.mode = ${scope.mode}::public.env_mode AND a.currency = ${scope.currency}) <> 3
     )
     SELECT clock_timestamp() AS snapshot_at,
       COALESCE(SUM(cutoff_minor) FILTER(WHERE wallet_id IS NOT NULL), 0)::text AS liabilities_minor,
-      COALESCE(SUM(cutoff_minor) FILTER(WHERE type = 'partner_safeguard'), 0)::text AS safeguard_minor,
-      COALESCE(SUM(cutoff_minor) FILTER(WHERE type = 'acquirer_receivable'), 0)::text AS receivable_minor,
+      COALESCE(SUM(cutoff_minor) FILTER(WHERE type = 'safeguarding_asset'), 0)::text AS safeguard_minor,
+      COALESCE(SUM(cutoff_minor) FILTER(WHERE type = 'payment_provider_receivable'), 0)::text AS receivable_minor,
       COUNT(*) FILTER(WHERE cached_minor IS NULL OR cached_minor::numeric <> current_minor OR current_minor < 0 OR cutoff_minor < 0)::text AS cache_issue_count,
       ((SELECT COUNT(*) FROM wallet_configuration)
-        + ABS(COUNT(*) FILTER(WHERE type = 'partner_safeguard' AND wallet_id IS NULL AND normal_balance = 'debit' AND NOT allow_negative) - 1)
-        + ABS(COUNT(*) FILTER(WHERE type = 'acquirer_receivable' AND wallet_id IS NULL AND normal_balance = 'debit' AND NOT allow_negative) - 1))::text AS configuration_issue_count,
+        + ABS(COUNT(*) FILTER(WHERE type = 'safeguarding_asset' AND wallet_id IS NULL AND normal_balance = 'debit' AND NOT allow_negative) - 1)
+        + ABS(COUNT(*) FILTER(WHERE type = 'payment_provider_receivable' AND wallet_id IS NULL AND normal_balance = 'debit' AND NOT allow_negative) - 1))::text AS configuration_issue_count,
       (SELECT COALESCE(SUM(ABS(cutoff_minor)), 0)::text FROM facts
-        WHERE type IN ('partner_safeguard', 'acquirer_receivable') AND acquirer_id IS NULL) AS unallocated_asset_minor,
+        WHERE type IN ('safeguarding_asset', 'payment_provider_receivable') AND payment_provider_id IS NULL) AS unallocated_asset_minor,
       (SELECT COALESCE(SUM(ABS(cutoff_minor)), 0)::text FROM facts
-        WHERE type IN ('merchant_pending', 'merchant_available', 'merchant_reserved') AND held_by IS NULL) AS unallocated_liabilities_minor,
+        WHERE type IN ('merchant_pending', 'merchant_available', 'merchant_reserved') AND payment_provider_id IS NULL) AS unallocated_liabilities_minor,
       COALESCE(SUM(entry_count), 0)::text AS journal_entry_count,
       COALESCE(MAX(high_water), 0)::text AS high_water_entry_id
     FROM scoped

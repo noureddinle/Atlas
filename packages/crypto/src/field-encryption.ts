@@ -1,10 +1,10 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
-import { CryptoError, assertInput } from "./errors.js";
 import { fromBase64Url, toBase64Url, toBuffer } from "./encoding.js";
+import { assertInput, CryptoError } from "./errors.js";
 import { KEY_ID_RE, type KeyProvider } from "./keys/types.js";
 
 /**
- * Envelope encryption for sensitive fields (RIBs, acquirer credentials,
+ * Envelope encryption for sensitive fields (RIBs, payment provider credentials,
  * webhook secrets…).
  *
  *   plaintext ──AES-256-GCM(DEK)──▶ ciphertext
@@ -28,8 +28,11 @@ const CONTEXT_RE = /^[a-z][a-z0-9_:-]{0,63}$/;
 const MAX_USES_CAP = 2 ** 31;
 const MAX_TTL_MS = 24 * 60 * 60 * 1000;
 
+// Preserve the authenticated context of existing encrypted provider credentials.
+export const paymentProviderCredentialsContext = "acquirer_credentials";
+
 export interface EncryptOptions {
-  /** What the value is: "rib", "acquirer_credentials", "webhook_secret"… */
+  /** Field purpose, such as "rib", paymentProviderCredentialsContext or "webhook_secret". */
   context: string;
   /**
    * Binding to the record, e.g. `bank_account:<id>`. The same value must be
@@ -96,15 +99,23 @@ export class FieldEncryptor {
   constructor(options: FieldEncryptorOptions) {
     this.#provider = options.keyProvider;
     this.#requireAad = options.requireAad ?? true;
-    const cache = options.dataKeyCache === false ? undefined : options.dataKeyCache ?? {};
+    const cache = options.dataKeyCache === false ? undefined : (options.dataKeyCache ?? {});
     this.#cacheEnabled = cache !== undefined;
     this.#ttlMs = cache?.ttlMs ?? 5 * 60_000;
     this.#maxUses = cache?.maxUses ?? 100_000;
     this.#maxDecryptEntries = cache?.maxDecryptEntries ?? 1_000;
-    assertInput(Number.isSafeInteger(this.#ttlMs) && this.#ttlMs > 0 && this.#ttlMs <= MAX_TTL_MS, "ttlMs must be an integer between 1 and 86,400,000");
-    assertInput(Number.isSafeInteger(this.#maxUses) && this.#maxUses > 0 && this.#maxUses <= MAX_USES_CAP, "maxUses must be an integer between 1 and 2^31");
     assertInput(
-      Number.isSafeInteger(this.#maxDecryptEntries) && this.#maxDecryptEntries > 0 && this.#maxDecryptEntries <= 100_000,
+      Number.isSafeInteger(this.#ttlMs) && this.#ttlMs > 0 && this.#ttlMs <= MAX_TTL_MS,
+      "ttlMs must be an integer between 1 and 86,400,000",
+    );
+    assertInput(
+      Number.isSafeInteger(this.#maxUses) && this.#maxUses > 0 && this.#maxUses <= MAX_USES_CAP,
+      "maxUses must be an integer between 1 and 2^31",
+    );
+    assertInput(
+      Number.isSafeInteger(this.#maxDecryptEntries) &&
+        this.#maxDecryptEntries > 0 &&
+        this.#maxDecryptEntries <= 100_000,
       "maxDecryptEntries must be an integer between 1 and 100,000",
     );
   }
@@ -252,7 +263,13 @@ export class FieldEncryptor {
   /** Returns a private copy of the unwrapped DEK; the caller zeroes it. */
   async #unwrap(keyId: string, wrapped: Buffer, context: string): Promise<Buffer> {
     const cacheKey = this.#cacheEnabled
-      ? createHash("sha256").update(keyId).update("\0").update(context).update("\0").update(wrapped).digest("hex")
+      ? createHash("sha256")
+          .update(keyId)
+          .update("\0")
+          .update(context)
+          .update("\0")
+          .update(wrapped)
+          .digest("hex")
       : undefined;
 
     if (cacheKey) {
@@ -266,7 +283,8 @@ export class FieldEncryptor {
 
     const generation = this.#generation;
     const dek = await this.#provider.unwrapDataKey(keyId, wrapped, context);
-    if (dek.length !== DEK_BYTES) throw new CryptoError("DECRYPTION_FAILED", "unwrapped data key has the wrong size");
+    if (dek.length !== DEK_BYTES)
+      throw new CryptoError("DECRYPTION_FAILED", "unwrapped data key has the wrong size");
 
     if (cacheKey && generation === this.#generation) {
       // Cached entries are never handed out directly, so eviction never
@@ -282,11 +300,17 @@ export class FieldEncryptor {
 
   #validateOptions(options: EncryptOptions): void {
     assertInput(
-      options !== null && typeof options === "object" && typeof options.context === "string" && CONTEXT_RE.test(options.context),
+      options !== null &&
+        typeof options === "object" &&
+        typeof options.context === "string" &&
+        CONTEXT_RE.test(options.context),
       "context must be a string matching /^[a-z][a-z0-9_:-]{0,63}$/",
     );
     if (options.aad !== undefined) {
-      assertInput(typeof options.aad === "string" && options.aad.length <= 256, "aad must be a string of at most 256 chars");
+      assertInput(
+        typeof options.aad === "string" && options.aad.length <= 256,
+        "aad must be a string of at most 256 chars",
+      );
     }
     if (this.#requireAad) {
       assertInput(
@@ -306,7 +330,10 @@ interface Parsed {
 }
 
 function parse(ciphertext: string): Parsed {
-  assertInput(typeof ciphertext === "string" && ciphertext.length > 0, "ciphertext must be a non-empty string");
+  assertInput(
+    typeof ciphertext === "string" && ciphertext.length > 0,
+    "ciphertext must be a non-empty string",
+  );
   const parts = ciphertext.split(".");
   if (parts[0] !== VERSION) {
     throw new CryptoError(
@@ -315,10 +342,18 @@ function parse(ciphertext: string): Parsed {
     );
   }
   if (parts.length !== 6) throw new CryptoError("INVALID_FORMAT", "malformed ciphertext");
-  const [, keyIdB64, wrappedB64, ivB64, ctB64, tagB64] = parts as [string, string, string, string, string, string];
+  const [, keyIdB64, wrappedB64, ivB64, ctB64, tagB64] = parts as [
+    string,
+    string,
+    string,
+    string,
+    string,
+    string,
+  ];
 
   const keyId = fromBase64Url(keyIdB64, "keyId").toString("utf8");
-  if (!KEY_ID_RE.test(keyId)) throw new CryptoError("INVALID_FORMAT", "invalid key id in ciphertext");
+  if (!KEY_ID_RE.test(keyId))
+    throw new CryptoError("INVALID_FORMAT", "invalid key id in ciphertext");
   const wrapped = fromBase64Url(wrappedB64, "wrapped key");
   const iv = fromBase64Url(ivB64, "iv");
   const ct = fromBase64Url(ctB64, "ciphertext");

@@ -6,8 +6,8 @@ import { listWalletLedgerAccounts } from "../ledger-accounts/queries.js";
 import { lockMerchantById } from "../merchants/queries.js";
 import { lockPaymentById } from "../payments/queries.js";
 import type { Payment } from "../payments/types.js";
-import { findPartnerReceivableAccount } from "../receivable-accounts/queries.js";
-import { findPartnerSafeguardAccount } from "../safeguarding-accounts/queries.js";
+import { findPaymentProviderReceivableAccount } from "../receivable-accounts/queries.js";
+import { findPaymentProviderSafeguardAccount } from "../safeguarding-accounts/queries.js";
 import { lockWalletById } from "../wallets/queries.js";
 import { settlementColumns } from "./columns.js";
 import { SettlementConflictError, SettlementError } from "./errors.js";
@@ -15,7 +15,7 @@ import { findSettlementById, listSettlementLines } from "./queries.js";
 import type { RecordConfirmedSettlementInput, SettlementCommandResult } from "./types.js";
 import { prepareConfirmedSettlement } from "./validation.js";
 
-// Authenticated normalized partner reports only. No gateway calls or raw report
+// Authenticated normalized payment provider reports only. No gateway calls or raw report
 // storage. Propagate failures so header, lines, journals and audits roll back.
 export async function recordConfirmedSettlement(
   trx: Transaction<Database>,
@@ -28,7 +28,7 @@ export async function recordConfirmedSettlement(
     .selectFrom("settlements")
     .select(["id", "request_hash"])
     .where("merchant_id", "=", intent.merchant_id)
-    .where("acquirer_id", "=", intent.acquirer_id)
+    .where("payment_provider_id", "=", intent.payment_provider_id)
     .where("mode", "=", intent.mode)
     .where("provider_reference", "=", intent.provider_reference)
     .executeTakeFirst();
@@ -47,11 +47,11 @@ export async function recordConfirmedSettlement(
       payment.status !== "succeeded" ||
       payment.capture_transaction_id === null ||
       payment.wallet_id === null ||
-      payment.merchant_acquirer_account_id === null ||
+      payment.merchant_payment_provider_account_id === null ||
       payment.amount_refunded_minor !== 0n ||
-      payment.acquirer_id !== intent.acquirer_id ||
+      payment.payment_provider_id !== intent.payment_provider_id ||
       payment.currency !== intent.currency ||
-      payment.acquirer_txn_id !== line.acquirer_txn_id ||
+      payment.provider_transaction_reference !== line.provider_transaction_reference ||
       payment.amount_minor !== line.amount_minor
     )
       throw new SettlementError("payment_not_eligible");
@@ -69,33 +69,33 @@ export async function recordConfirmedSettlement(
   if (
     !first ||
     first.wallet_id === null ||
-    first.merchant_acquirer_account_id === null ||
+    first.merchant_payment_provider_account_id === null ||
     payments.some(
       (payment) =>
         payment.wallet_id !== first.wallet_id ||
-        payment.merchant_acquirer_account_id !== first.merchant_acquirer_account_id,
+        payment.merchant_payment_provider_account_id !== first.merchant_payment_provider_account_id,
     )
   )
     throw new SettlementError("payment_not_eligible");
   const scope = { ...intent, wallet_id: first.wallet_id };
   const wallet = await lockWalletById(trx, scope);
-  if (!wallet || wallet.held_by !== intent.acquirer_id)
+  if (!wallet || wallet.payment_provider_id !== intent.payment_provider_id)
     throw new SettlementError("account_configuration");
   const accounts = await listWalletLedgerAccounts(trx, scope);
   const pending = accounts.find((account) => account.type === "merchant_pending");
   const available = accounts.find((account) => account.type === "merchant_available");
-  const receivable = await findPartnerReceivableAccount(trx, scope);
-  const safeguard = await findPartnerSafeguardAccount(trx, scope);
+  const receivable = await findPaymentProviderReceivableAccount(trx, scope);
+  const safeguard = await findPaymentProviderSafeguardAccount(trx, scope);
   if (!pending || !available || !receivable || !safeguard)
     throw new SettlementError("account_configuration");
   const settlement = await trx
     .insertInto("settlements")
     .values({
       merchant_id: intent.merchant_id,
-      acquirer_id: intent.acquirer_id,
+      payment_provider_id: intent.payment_provider_id,
       mode: intent.mode,
       wallet_id: wallet.id,
-      merchant_acquirer_account_id: first.merchant_acquirer_account_id,
+      merchant_payment_provider_account_id: first.merchant_payment_provider_account_id,
       provider_reference: intent.provider_reference,
       confirmation_source: intent.confirmation_source,
       request_hash: intent.request_hash,
@@ -149,7 +149,7 @@ export async function recordConfirmedSettlement(
       .values({
         settlement_id: settlement.id,
         payment_id: line.payment_id,
-        acquirer_txn_id: line.acquirer_txn_id,
+        provider_transaction_reference: line.provider_transaction_reference,
         amount_minor: line.amount_minor,
         fee_minor: line.fee_minor,
         matched: true,

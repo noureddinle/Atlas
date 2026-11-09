@@ -45,7 +45,7 @@ export type JsonPrimitive = boolean | number | string | null;
 
 export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
-export type LedgerAccountType = "acquirer_receivable" | "adjustments" | "fees_revenue" | "merchant_available" | "merchant_pending" | "merchant_reserved" | "partner_safeguard" | "payout_clearing" | "refund_clearing";
+export type LedgerAccountType = "adjustments" | "fees_revenue" | "merchant_available" | "merchant_pending" | "merchant_reserved" | "payment_provider_receivable" | "payout_clearing" | "refund_clearing" | "safeguarding_asset";
 
 export type LedgerTxnType = "adjustment" | "fee" | "hold" | "payment_captured" | "payment_settled" | "payout_failed" | "payout_paid" | "payout_requested" | "refund" | "release";
 
@@ -65,7 +65,7 @@ export type RefundStatus = "canceled" | "failed" | "pending" | "processing" | "r
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
-export type VerificationMethod = "mon_eid" | "partner_kyc";
+export type VerificationMethod = "mon_eid" | "provider_kyc";
 
 export type VerificationStatus = "expired" | "pending" | "rejected" | "verified";
 
@@ -77,28 +77,6 @@ export interface AccountBalances {
   account_id: string;
   balance_minor: Generated<bigint>;
   updated_at: Generated<Timestamp>;
-}
-
-export interface AcquirerCallbacks {
-  acquirer_id: number;
-  attempts: Generated<number>;
-  dedupe_key: string;
-  headers: Generated<Json>;
-  id: Generated<bigint>;
-  next_attempt_at: Timestamp | null;
-  payment_id: string | null;
-  process_error: string | null;
-  processed_at: Timestamp | null;
-  raw_body: string;
-  received_at: Generated<Timestamp>;
-  signature_valid: boolean;
-}
-
-export interface Acquirers {
-  active: Generated<boolean>;
-  code: string;
-  id: Generated<number>;
-  name: string;
 }
 
 export interface ApiKeys {
@@ -167,20 +145,22 @@ export interface BankAccounts {
   rib_last4: string;
   updated_at: Generated<Timestamp>;
   /**
-   * @deprecated Legacy flag only. Payout eligibility requires a matching partner/mode bank_account_verifications result and an active account.
+   * @deprecated Legacy flag only. Payout eligibility requires a matching payment provider/mode bank_account_verifications result and an active account.
    */
   verified: Generated<boolean>;
 }
 
 export interface BankAccountVerifications {
-  acquirer_id: number;
   bank_account_id: string;
   created_at: Generated<Timestamp>;
+  dispatch_started_at: Timestamp | null;
   id: Generated<string>;
   merchant_id: string;
+  merchant_payment_provider_account_id: string | null;
   method: BankVerificationMethod;
   mode: EnvMode;
-  provider_reference: string;
+  payment_provider_id: number;
+  provider_reference: string | null;
   status: Generated<VerificationStatus>;
   updated_at: Generated<Timestamp>;
 }
@@ -243,7 +223,6 @@ export interface IdempotencyKeys {
 }
 
 export interface LedgerAccounts {
-  acquirer_id: number | null;
   allow_negative: Generated<boolean>;
   code: string;
   created_at: Generated<Timestamp>;
@@ -251,6 +230,7 @@ export interface LedgerAccounts {
   id: Generated<string>;
   mode: EnvMode;
   normal_balance: NormalSide;
+  payment_provider_id: number | null;
   type: LedgerAccountType;
   wallet_id: string | null;
 }
@@ -282,8 +262,14 @@ export interface LedgerTransactions {
   type: LedgerTxnType;
 }
 
-export interface MerchantAcquirerAccounts {
-  acquirer_id: number;
+export interface MerchantMembers {
+  created_at: Generated<Timestamp>;
+  merchant_id: string;
+  role: Generated<MemberRole>;
+  user_id: string;
+}
+
+export interface MerchantPaymentProviderAccounts {
   active: Generated<boolean>;
   created_at: Generated<Timestamp>;
   credentials_encrypted: Buffer | null;
@@ -291,13 +277,7 @@ export interface MerchantAcquirerAccounts {
   id: Generated<string>;
   merchant_id: string;
   mode: EnvMode;
-}
-
-export interface MerchantMembers {
-  created_at: Generated<Timestamp>;
-  merchant_id: string;
-  role: Generated<MemberRole>;
-  user_id: string;
+  payment_provider_id: number;
 }
 
 export interface Merchants {
@@ -318,13 +298,13 @@ export interface Merchants {
 }
 
 export interface MerchantVerifications {
-  acquirer_id: number;
   created_at: Generated<Timestamp>;
   id: Generated<string>;
   level: WalletTier | null;
   merchant_id: string;
   method: VerificationMethod;
   mode: EnvMode;
+  payment_provider_id: number;
   provider_reference: string;
   status: Generated<VerificationStatus>;
   updated_at: Generated<Timestamp>;
@@ -379,10 +359,29 @@ export interface PaymentLinks {
   title: string;
 }
 
+export interface PaymentProviderCallbacks {
+  attempts: Generated<number>;
+  dedupe_key: string;
+  headers: Generated<Json>;
+  id: Generated<bigint>;
+  next_attempt_at: Timestamp | null;
+  payment_id: string | null;
+  payment_provider_id: number;
+  process_error: string | null;
+  processed_at: Timestamp | null;
+  raw_body: string;
+  received_at: Generated<Timestamp>;
+  signature_valid: boolean;
+}
+
+export interface PaymentProviders {
+  active: Generated<boolean>;
+  code: string;
+  id: Generated<number>;
+  name: string;
+}
+
 export interface Payments {
-  acquirer_auth_code: string | null;
-  acquirer_id: number;
-  acquirer_txn_id: string | null;
   amount_minor: bigint;
   amount_refunded_minor: Generated<bigint>;
   capture_transaction_id: string | null;
@@ -396,14 +395,17 @@ export interface Payments {
   failure_message: string | null;
   id: Generated<string>;
   idempotency_key: string | null;
-  merchant_acquirer_account_id: string | null;
   merchant_id: string;
+  merchant_payment_provider_account_id: string | null;
   metadata: Generated<Json>;
   mode: EnvMode;
   order_ref: string;
   outcome_source: string | null;
   payment_link_id: string | null;
+  payment_provider_id: number;
   pending_at: Timestamp | null;
+  provider_authorization_code: string | null;
+  provider_transaction_reference: string | null;
   request_hash: string | null;
   status: Generated<PaymentStatus>;
   succeeded_at: Timestamp | null;
@@ -413,7 +415,6 @@ export interface Payments {
 }
 
 export interface Payouts {
-  acquirer_id: number | null;
   amount_minor: bigint;
   bank_account_id: string;
   bank_verification_id: string | null;
@@ -423,12 +424,13 @@ export interface Payouts {
   fee_minor: Generated<bigint>;
   id: Generated<string>;
   idempotency_key: string;
-  merchant_acquirer_account_id: string | null;
   merchant_id: string;
+  merchant_payment_provider_account_id: string | null;
   mode: EnvMode;
   paid_at: Timestamp | null;
-  partner_ref: string | null;
+  payment_provider_id: number | null;
   processing_started_at: Timestamp | null;
+  provider_transfer_reference: string | null;
   request_hash: string | null;
   requested_at: Generated<Timestamp>;
   reservation_transaction_id: string | null;
@@ -451,8 +453,8 @@ export interface ReconciliationRuns {
   ledger_safeguard_minor: bigint;
   mode: EnvMode;
   overall_status: Generated<string | null>;
-  partner_id: number;
-  partner_reported_minor: bigint;
+  payment_provider_id: number;
+  provider_reported_minor: bigint;
   report: Generated<Json>;
   request_hash: string | null;
   run_date: Timestamp;
@@ -466,18 +468,18 @@ export interface ReconciliationRuns {
 }
 
 export interface Refunds {
-  acquirer_id: number | null;
-  acquirer_ref: string | null;
   amount_minor: bigint;
   completion_transaction_id: string | null;
   created_at: Generated<Timestamp>;
   currency: string | null;
   id: Generated<string>;
   idempotency_key: string | null;
-  merchant_acquirer_account_id: string | null;
   merchant_id: string | null;
+  merchant_payment_provider_account_id: string | null;
   mode: EnvMode | null;
   payment_id: string;
+  payment_provider_id: number | null;
+  provider_refund_reference: string | null;
   reason: string | null;
   request_hash: string | null;
   reservation_transaction_id: string | null;
@@ -487,28 +489,28 @@ export interface Refunds {
 }
 
 export interface SettlementLines {
-  acquirer_txn_id: string;
   amount_minor: bigint;
   fee_minor: Generated<bigint>;
   id: Generated<bigint>;
   matched: Generated<boolean>;
   payment_id: string | null;
   posting_transaction_id: string | null;
+  provider_transaction_reference: string;
   settlement_id: string;
 }
 
 export interface Settlements {
-  acquirer_id: number;
   confirmation_source: string | null;
   created_at: Generated<Timestamp>;
   currency: Generated<string>;
   fees_minor: bigint;
   gross_minor: bigint;
   id: Generated<string>;
-  merchant_acquirer_account_id: string | null;
   merchant_id: string;
+  merchant_payment_provider_account_id: string | null;
   mode: EnvMode | null;
   net_minor: bigint;
+  payment_provider_id: number;
   period_end: Timestamp;
   period_start: Timestamp;
   provider_reference: string | null;
@@ -548,10 +550,10 @@ export interface Wallets {
   created_at: Generated<Timestamp>;
   currency: Generated<string>;
   frozen_reason: string | null;
-  held_by: number | null;
   id: Generated<string>;
   merchant_id: string;
   mode: EnvMode;
+  payment_provider_id: number | null;
   status: Generated<WalletStatus>;
   tier: Generated<WalletTier>;
   updated_at: Generated<Timestamp>;
@@ -593,8 +595,6 @@ export interface WebhookEndpoints {
 
 export interface DB {
   account_balances: AccountBalances;
-  acquirer_callbacks: AcquirerCallbacks;
-  acquirers: Acquirers;
   api_keys: ApiKeys;
   audit_logs: AuditLogs;
   auth_sessions: AuthSessions;
@@ -608,14 +608,16 @@ export interface DB {
   ledger_accounts: LedgerAccounts;
   ledger_entries: LedgerEntries;
   ledger_transactions: LedgerTransactions;
-  merchant_acquirer_accounts: MerchantAcquirerAccounts;
   merchant_members: MerchantMembers;
+  merchant_payment_provider_accounts: MerchantPaymentProviderAccounts;
   merchant_verifications: MerchantVerifications;
   merchants: Merchants;
   monitoring_alerts: MonitoringAlerts;
   onboarding_decisions: OnboardingDecisions;
   payment_events: PaymentEvents;
   payment_links: PaymentLinks;
+  payment_provider_callbacks: PaymentProviderCallbacks;
+  payment_providers: PaymentProviders;
   payments: Payments;
   payouts: Payouts;
   reconciliation_runs: ReconciliationRuns;

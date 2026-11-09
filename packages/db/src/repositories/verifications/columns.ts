@@ -3,7 +3,7 @@ import type { Database } from "../../client/types.js";
 export const verificationColumns = [
   "id",
   "merchant_id",
-  "acquirer_id",
+  "payment_provider_id",
   "mode",
   "method",
   "provider_reference",

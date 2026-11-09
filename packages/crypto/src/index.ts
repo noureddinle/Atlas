@@ -26,6 +26,7 @@ export {
   type EncryptOptions,
   FieldEncryptor,
   type FieldEncryptorOptions,
+  paymentProviderCredentialsContext,
 } from "./field-encryption.js";
 // Hashing / HMAC / key derivation
 export { type DigestEncoding, deriveKey, hmacSha256, hmacSha256Raw, sha256 } from "./hmac.js";

@@ -1,8 +1,8 @@
 import { type Kysely, sql, type Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
-import { assertAcquirerId } from "../acquirers/validation.js";
 import { normalizeLedgerScope, normalizeLedgerUuid } from "../ledger/validation.js";
 import { lockMerchantById } from "../merchants/queries.js";
+import { assertPaymentProviderId } from "../payment-providers/validation.js";
 import { paymentColumns, paymentEventColumns } from "./columns.js";
 import { paymentIdempotencyKey } from "./intent.js";
 import type {
@@ -47,11 +47,11 @@ export function findPaymentByOrderReference(
   db: Kysely<Database>,
   input: PaymentOrderReference,
 ): Promise<Payment | undefined> {
-  assertAcquirerId(input.acquirer_id);
+  assertPaymentProviderId(input.payment_provider_id);
   if (typeof input.order_ref !== "string" || !/^[!-~]{1,255}$/.test(input.order_ref))
     throw new RangeError("Invalid payment order reference");
   return scopedPayments(db, input)
-    .where("acquirer_id", "=", input.acquirer_id)
+    .where("payment_provider_id", "=", input.payment_provider_id)
     .where("order_ref", "=", input.order_ref)
     .executeTakeFirst();
 }

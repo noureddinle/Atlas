@@ -5,14 +5,14 @@ import { postLedgerTransaction } from "../ledger/posting.js";
 import { reverseLedgerTransaction } from "../ledger/reversals.js";
 import type { LedgerEntryInput } from "../ledger/types.js";
 import { findPlatformLedgerAccount, listWalletLedgerAccounts } from "../ledger-accounts/queries.js";
-import { findPartnerSafeguardAccount } from "../safeguarding-accounts/queries.js";
+import { findPaymentProviderSafeguardAccount } from "../safeguarding-accounts/queries.js";
 import { payoutColumns } from "./columns.js";
 import { PayoutError, PayoutOutcomeConflictError } from "./errors.js";
 import {
   assertManagedPayout,
   assertPayoutResult,
   payoutFailureCodes,
-  preparePartnerPayoutResult,
+  preparePaymentProviderPayoutResult,
 } from "./lifecycle.js";
 import { lockPayoutById } from "./queries.js";
 import type {
@@ -22,14 +22,14 @@ import type {
 } from "./types.js";
 
 // Authenticated, normalized gateway results only. Eligibility can change after
-// dispatch: record the actual outcome even for frozen wallets/inactive partners.
+// dispatch: record the actual outcome even for frozen wallets/inactive payment providers.
 export async function confirmPayoutPaid(
   trx: Transaction<Database>,
   input: ConfirmPayoutPaidInput,
 ): Promise<PayoutCommandResult> {
-  const command = preparePartnerPayoutResult(input);
+  const command = preparePaymentProviderPayoutResult(input);
   if (!(input.paid_at instanceof Date) || !Number.isFinite(input.paid_at.getTime()))
-    throw new RangeError("Partner paid timestamp must be a valid Date");
+    throw new RangeError("Payment provider paid timestamp must be a valid Date");
   const paidAt = new Date(input.paid_at.getTime());
   const payout = await lockPayoutById(trx, command);
   if (!payout) throw new PayoutError("payout_not_found");
@@ -45,13 +45,13 @@ export async function confirmPayoutPaid(
     throw new PayoutError("not_processable");
   const scope = {
     ...command,
-    acquirer_id: payout.acquirer_id,
+    payment_provider_id: payout.payment_provider_id,
     wallet_id: payout.wallet_id,
     currency: payout.currency,
   };
   const accounts = await listWalletLedgerAccounts(trx, scope);
   const reserved = accounts.find((account) => account.type === "merchant_reserved");
-  const safeguard = await findPartnerSafeguardAccount(trx, scope);
+  const safeguard = await findPaymentProviderSafeguardAccount(trx, scope);
   if (!reserved || !safeguard) throw new PayoutError("account_configuration");
   const entries: LedgerEntryInput[] = [
     {
@@ -74,7 +74,7 @@ export async function confirmPayoutPaid(
       fees.normal_balance !== "credit" ||
       fees.allow_negative ||
       fees.wallet_id !== null ||
-      fees.acquirer_id !== null
+      fees.payment_provider_id !== null
     )
       throw new PayoutError("account_configuration");
     entries.push({
@@ -97,7 +97,7 @@ export async function confirmPayoutPaid(
     .updateTable("payouts")
     .set({
       status: "paid",
-      partner_ref: command.partner_ref,
+      provider_transfer_reference: command.provider_transfer_reference,
       paid_at: paidAt,
       completion_transaction_id: completion.transaction.id,
     })
@@ -124,7 +124,7 @@ export async function confirmPayoutFailed(
   trx: Transaction<Database>,
   input: ConfirmPayoutFailedInput,
 ): Promise<PayoutCommandResult> {
-  const command = preparePartnerPayoutResult(input);
+  const command = preparePaymentProviderPayoutResult(input);
   const failureCode = input.failure_code;
   if (!payoutFailureCodes.some((code) => code === failureCode))
     throw new RangeError("Unknown definitive payout failure code");
@@ -151,7 +151,7 @@ export async function confirmPayoutFailed(
     .updateTable("payouts")
     .set({
       status: "failed",
-      partner_ref: command.partner_ref,
+      provider_transfer_reference: command.provider_transfer_reference,
       failure_reason: failureCode,
       completion_transaction_id: release.transaction.id,
     })

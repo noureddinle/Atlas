@@ -27,27 +27,34 @@ export function serializeAuditActor(actor: AuditActor): string {
   if (
     actor.kind === "worker" &&
     [
-      "process-acquirer-callback",
+      "process-payment-provider-callback",
       "deliver-webhook",
       "publish-outbox",
-      "reconcile-partner",
+      "reconcile-payment-provider",
     ].includes(actor.name)
   ) {
-    return `worker:${actor.name}`;
+    // Stable worker identities preserve existing journal request hashes.
+    const storedName =
+      actor.name === "process-payment-provider-callback"
+        ? "process-acquirer-callback"
+        : actor.name === "reconcile-payment-provider"
+          ? "reconcile-partner"
+          : actor.name;
+    return `worker:${storedName}`;
   }
   throw new RangeError("Unknown audit actor");
 }
 
 export function serializeAuditTarget(target: AuditTarget): string {
-  if (target.kind === "acquirer") {
+  if (target.kind === "payment_provider") {
     if (!Number.isInteger(target.id) || target.id < 1 || target.id > 32767) {
-      throw new RangeError("Audit acquirer target must be a positive SMALLINT");
+      throw new RangeError("Audit paymentProvider target must be a positive SMALLINT");
     }
-    return `acquirer:${target.id}`;
+    return `payment_provider:${target.id}`;
   }
   if (
     ![
-      "merchant_acquirer_account",
+      "merchant_payment_provider_account",
       "bank_account",
       "bank_verification",
       "api_key",

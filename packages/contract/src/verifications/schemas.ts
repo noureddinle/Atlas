@@ -3,7 +3,7 @@ import { TimestampSchema } from "../common/dates.js";
 import { EnvironmentModeSchema } from "../common/environment.js";
 import { UuidSchema } from "../common/identifiers.js";
 
-export const VerificationMethodSchema = z.enum(["mon_eid", "partner_kyc"]);
+export const VerificationMethodSchema = z.enum(["mon_eid", "provider_kyc"]);
 export type VerificationMethod = z.infer<typeof VerificationMethodSchema>;
 
 export const VerificationStatusSchema = z.enum(["pending", "verified", "rejected", "expired"]);
@@ -17,7 +17,7 @@ const verificationFields = {
   merchantId: UuidSchema,
   mode: EnvironmentModeSchema,
   method: VerificationMethodSchema,
-  partner: z.string().min(1).max(64),
+  paymentProviderCode: z.string().min(1).max(64),
   createdAt: TimestampSchema,
   updatedAt: TimestampSchema,
 };

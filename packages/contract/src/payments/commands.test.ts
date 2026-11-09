@@ -22,7 +22,7 @@ it("lets the service derive actor, merchant, mode, fees and settlement state", (
     { mode: "live" },
     { feeMinor: "0" },
     { status: "paid" },
-    { partnerRef: "invented" },
+    { paymentProviderRef: "invented" },
   ]) {
     expect(RequestPayoutBodySchema.safeParse({ ...payout, ...extra }).success).toBe(false);
   }

@@ -14,7 +14,7 @@ export interface WalletTarget extends WalletScope {
 
 export interface ProvisionWalletInput {
   merchant_id: string;
-  acquirer_id: number;
+  payment_provider_id: number;
   mode: Wallet["mode"];
   currency: "MAD";
 }

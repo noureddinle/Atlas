@@ -39,7 +39,7 @@ export interface PaymentClaimResult {
   provider_idempotency_key: string;
 }
 export interface PaymentOrderReference extends PaymentScope {
-  acquirer_id: number;
+  payment_provider_id: number;
   order_ref: string;
 }
 export interface ListMerchantPaymentsInput extends PaymentScope {
@@ -59,16 +59,16 @@ export interface PaymentEventPage {
   next_cursor: bigint | null;
 }
 
-export type PaymentOutcomeSource = "acquirer_callback" | "reconciliation";
-export interface PartnerPaymentOutcomeInput extends ClaimPaymentInput {
-  acquirer_id: number;
+export type PaymentOutcomeSource = "payment_provider_callback" | "reconciliation";
+export interface ProviderPaymentOutcomeInput extends ClaimPaymentInput {
+  payment_provider_id: number;
   order_ref: string;
-  acquirer_txn_id: string | null;
+  provider_transaction_reference: string | null;
   amount_minor: bigint;
   currency: string;
   source: PaymentOutcomeSource;
 }
-export interface ConfirmPaymentSucceededInput extends PartnerPaymentOutcomeInput {
+export interface ConfirmPaymentSucceededInput extends ProviderPaymentOutcomeInput {
   succeeded_at: Date;
 }
 export type PaymentFailureCode =
@@ -78,9 +78,9 @@ export type PaymentFailureCode =
   | "expired"
   | "provider_rejected";
 export type PaymentCancellationCode = "customer_canceled" | "provider_canceled";
-export interface ConfirmPaymentFailedInput extends PartnerPaymentOutcomeInput {
+export interface ConfirmPaymentFailedInput extends ProviderPaymentOutcomeInput {
   failure_code: PaymentFailureCode;
 }
-export interface ConfirmPaymentCanceledInput extends PartnerPaymentOutcomeInput {
+export interface ConfirmPaymentCanceledInput extends ProviderPaymentOutcomeInput {
   failure_code: PaymentCancellationCode;
 }

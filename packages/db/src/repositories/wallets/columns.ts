@@ -7,7 +7,7 @@ export const walletColumns = [
   "currency",
   "tier",
   "status",
-  "held_by",
+  "payment_provider_id",
   "frozen_reason",
   "created_at",
   "updated_at",

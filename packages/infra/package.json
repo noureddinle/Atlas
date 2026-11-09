@@ -1,11 +1,48 @@
 {
   "name": "@software/infra",
-  "version": "0.0.0",
   "private": true,
-  "description": "Infrastructure workspace placeholder; no JavaScript library is implemented.",
+  "version": "0.1.0",
+  "description": "Runtime infrastructure shared by the API and workers: health checks, PostgreSQL queues, polling, caching and rate limiting.",
   "type": "module",
-  "exports": {},
   "engines": {
     "node": ">=22.12.0 <23"
-  }
+  },
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "pg-boss": "12.38.1"
+  },
+  "peerDependencies": {
+    "ioredis": "^6.0.0"
+  },
+  "peerDependenciesMeta": {
+    "ioredis": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "ioredis": "6.0.0",
+    "kysely": "0.29.8",
+    "pg": "8.23.1",
+    "@types/pg": "8.23.1"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts"
 }

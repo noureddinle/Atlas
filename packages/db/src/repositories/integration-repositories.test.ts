@@ -10,14 +10,14 @@ import { createDatabase } from "../client/index.js";
 import type { Database } from "../client/types.js";
 import { listMerchantAuditLogs } from "./audit-logs/queries.js";
 import {
-  claimPendingAcquirerCallbacks,
-  getAcquirerCallbackBacklog,
+  claimPendingPaymentProviderCallbacks,
+  getPaymentProviderCallbackBacklog,
   MAX_CALLBACK_ATTEMPTS,
-  markAcquirerCallbackProcessed,
-  recordAcquirerCallback,
-  recordAcquirerCallbackFailure,
-  rejectAcquirerCallback,
-  requeueAcquirerCallback,
+  markPaymentProviderCallbackProcessed,
+  recordPaymentProviderCallback,
+  recordPaymentProviderCallbackFailure,
+  rejectPaymentProviderCallback,
+  requeuePaymentProviderCallback,
 } from "./callbacks/index.js";
 import {
   attachCheckoutPayment,
@@ -109,23 +109,23 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
         })
         .execute();
     }
-    const acquirers = [];
+    const paymentProviders = [];
     for (const code of ["a", "b"]) {
-      acquirers.push(
+      paymentProviders.push(
         await trx
-          .insertInto("acquirers")
+          .insertInto("payment_providers")
           .values({
             code: `test_${code}_${randomBytes(4).toString("hex")}`,
-            name: "Test acquirer",
+            name: "Test paymentProvider",
             active: true,
           })
           .returning("id")
           .executeTakeFirstOrThrow(),
       );
     }
-    const acquirerId = acquirers[0]?.id ?? 0;
+    const paymentProviderId = paymentProviders[0]?.id ?? 0;
     const wallet = randomUUID();
-    const partner = randomUUID();
+    const paymentProvider = randomUUID();
     await trx
       .insertInto("wallets")
       .values({
@@ -133,22 +133,22 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
         merchant_id: merchant,
         mode: "test",
         tier: "level_1",
-        held_by: acquirerId,
+        payment_provider_id: paymentProviderId,
       })
       .execute();
     await trx
-      .insertInto("merchant_acquirer_accounts")
+      .insertInto("merchant_payment_provider_accounts")
       .values({
-        id: partner,
+        id: paymentProvider,
         merchant_id: merchant,
-        acquirer_id: acquirerId,
+        payment_provider_id: paymentProviderId,
         mode: "test",
         external_merchant_id: "EXT-1",
         active: true,
       })
       .execute();
     const liveWallet = randomUUID();
-    const livePartner = randomUUID();
+    const livePaymentProvider = randomUUID();
     if (status === "approved") {
       await trx
         .insertInto("wallets")
@@ -157,15 +157,15 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
           merchant_id: merchant,
           mode: "live",
           tier: "level_1",
-          held_by: acquirerId,
+          payment_provider_id: paymentProviderId,
         })
         .execute();
       await trx
-        .insertInto("merchant_acquirer_accounts")
+        .insertInto("merchant_payment_provider_accounts")
         .values({
-          id: livePartner,
+          id: livePaymentProvider,
           merchant_id: merchant,
-          acquirer_id: acquirerId,
+          payment_provider_id: paymentProviderId,
           mode: "live",
           external_merchant_id: "EXT-LIVE",
           active: true,
@@ -183,12 +183,13 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
         .values({
           id,
           merchant_id: merchant,
-          acquirer_id: acquirerId,
+          payment_provider_id: paymentProviderId,
           mode,
           amount_minor: amount,
           order_ref: `ORD-${id.slice(0, 8)}`,
           wallet_id: mode === "live" ? liveWallet : wallet,
-          merchant_acquirer_account_id: mode === "live" ? livePartner : partner,
+          merchant_payment_provider_account_id:
+            mode === "live" ? livePaymentProvider : paymentProvider,
           payment_link_id: linkId,
           idempotency_key: `payment:${id}`,
           request_hash: "a".repeat(64),
@@ -199,8 +200,8 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
     return {
       merchant,
       other,
-      acquirerId,
-      otherAcquirerId: acquirers[1]?.id ?? 0,
+      paymentProviderId,
+      otherPaymentProviderId: paymentProviders[1]?.id ?? 0,
       wallet,
       liveWallet,
       payment,
@@ -226,22 +227,22 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
   }
 
   describe("callback inbox", () => {
-    it("deduplicates partner retries and reports payload drift", () =>
+    it("deduplicates paymentProvider retries and reports payload drift", () =>
       inRollback(async (trx) => {
         const s = await seed(trx);
         const input = {
-          acquirer_id: s.acquirerId,
+          payment_provider_id: s.paymentProviderId,
           dedupe_key: "ORD-1:00:TX1",
           raw_body: "oid=ORD-1&ProcReturnCode=00",
           headers: { "content-type": "application/x-www-form-urlencoded" },
           signature_valid: true,
         };
-        const first = await recordAcquirerCallback(trx, input);
+        const first = await recordPaymentProviderCallback(trx, input);
         expect(first.duplicate).toBe(false);
-        const retry = await recordAcquirerCallback(trx, input);
+        const retry = await recordPaymentProviderCallback(trx, input);
         expect(retry).toMatchObject({ duplicate: true, payload_matches: true });
         expect(retry.callback.id).toBe(first.callback.id);
-        const drift = await recordAcquirerCallback(trx, {
+        const drift = await recordPaymentProviderCallback(trx, {
           ...input,
           raw_body: "oid=ORD-1&ProcReturnCode=05",
         });
@@ -251,8 +252,8 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
     it("keeps invalid signatures terminal and unable to occupy a dedupe key", () =>
       inRollback(async (trx) => {
         const s = await seed(trx);
-        const forged = await recordAcquirerCallback(trx, {
-          acquirer_id: s.acquirerId,
+        const forged = await recordPaymentProviderCallback(trx, {
+          payment_provider_id: s.paymentProviderId,
           dedupe_key: "ORD-1:00:TX1",
           raw_body: "forged",
           headers: {},
@@ -260,15 +261,17 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
         });
         expect(forged.callback.process_error).toBe("invalid_signature");
         expect(forged.callback.processed_at).not.toBeNull();
-        const genuine = await recordAcquirerCallback(trx, {
-          acquirer_id: s.acquirerId,
+        const genuine = await recordPaymentProviderCallback(trx, {
+          payment_provider_id: s.paymentProviderId,
           dedupe_key: "ORD-1:00:TX1",
           raw_body: "genuine",
           headers: {},
           signature_valid: true,
         });
         expect(genuine.duplicate).toBe(false);
-        const claimed = await claimPendingAcquirerCallbacks(trx, { acquirer_id: s.acquirerId });
+        const claimed = await claimPendingPaymentProviderCallbacks(trx, {
+          payment_provider_id: s.paymentProviderId,
+        });
         expect(claimed.map((c) => c.raw_body)).toEqual(["genuine"]);
       }));
 
@@ -276,8 +279,8 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
       inRollback(async (trx) => {
         const s = await seed(trx);
         await expect(
-          recordAcquirerCallback(trx, {
-            acquirer_id: s.acquirerId,
+          recordPaymentProviderCallback(trx, {
+            payment_provider_id: s.paymentProviderId,
             dedupe_key: "k",
             raw_body: "",
             headers: { authorization: "Bearer x" },
@@ -290,44 +293,55 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
       inRollback(async (trx) => {
         const s = await seed(trx);
         const paymentId = await s.payment();
-        const record = (key: string, acquirer = s.acquirerId) =>
-          recordAcquirerCallback(trx, {
-            acquirer_id: acquirer,
+        const record = (key: string, paymentProvider = s.paymentProviderId) =>
+          recordPaymentProviderCallback(trx, {
+            payment_provider_id: paymentProvider,
             dedupe_key: key,
             raw_body: key,
             headers: {},
             signature_valid: true,
           });
         const a = await record("a");
-        const b = await record("b", s.otherAcquirerId);
-        const processed = await markAcquirerCallbackProcessed(trx, {
+        const b = await record("b", s.otherPaymentProviderId);
+        const processed = await markPaymentProviderCallbackProcessed(trx, {
           callback_id: a.callback.id,
           payment_id: paymentId,
         });
         expect(processed.payment_id).toBe(paymentId);
         await expect(
-          markAcquirerCallbackProcessed(trx, { callback_id: a.callback.id }),
+          markPaymentProviderCallbackProcessed(trx, { callback_id: a.callback.id }),
         ).rejects.toMatchObject({ code: "callback_not_found" });
         await expect(
-          markAcquirerCallbackProcessed(trx, { callback_id: b.callback.id, payment_id: paymentId }),
+          markPaymentProviderCallbackProcessed(trx, {
+            callback_id: b.callback.id,
+            payment_id: paymentId,
+          }),
         ).rejects.toMatchObject({ code: "payment_mismatch" });
 
-        const rejected = await rejectAcquirerCallback(trx, {
+        const rejected = await rejectPaymentProviderCallback(trx, {
           callback_id: b.callback.id,
           error_code: "unknown_order_ref",
         });
         expect(rejected.process_error).toBe("unknown_order_ref");
         expect(
-          (await getAcquirerCallbackBacklog(trx, { acquirer_id: s.otherAcquirerId })).pending,
+          (
+            await getPaymentProviderCallbackBacklog(trx, {
+              payment_provider_id: s.otherPaymentProviderId,
+            })
+          ).pending,
         ).toBe(0n);
-        await requeueAcquirerCallback(trx, { callback_id: b.callback.id, actor: STAFF });
+        await requeuePaymentProviderCallback(trx, { callback_id: b.callback.id, actor: STAFF });
         expect(
-          (await getAcquirerCallbackBacklog(trx, { acquirer_id: s.otherAcquirerId })).pending,
+          (
+            await getPaymentProviderCallbackBacklog(trx, {
+              payment_provider_id: s.otherPaymentProviderId,
+            })
+          ).pending,
         ).toBe(1n);
         const audit = await trx
           .selectFrom("audit_logs")
           .select(["action", "data"])
-          .where("action", "=", "acquirer_callback.requeued")
+          .where("action", "=", "payment_provider_callback.requeued")
           .orderBy("id", "desc")
           .executeTakeFirstOrThrow();
         expect(audit.data).toMatchObject({ callback_id: b.callback.id.toString() });
@@ -335,14 +349,14 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
     it("backs off failing callbacks and dead-letters them after the last attempt", () =>
       inRollback(async (trx) => {
         const s = await seed(trx);
-        const { callback } = await recordAcquirerCallback(trx, {
-          acquirer_id: s.acquirerId,
+        const { callback } = await recordPaymentProviderCallback(trx, {
+          payment_provider_id: s.paymentProviderId,
           dedupe_key: "poison",
           raw_body: "poison",
           headers: {},
           signature_valid: true,
         });
-        const failed = await recordAcquirerCallbackFailure(trx, {
+        const failed = await recordPaymentProviderCallbackFailure(trx, {
           callback_id: callback.id,
           error_code: "payment_not_found",
         });
@@ -353,28 +367,32 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
         });
         expect(failed.next_attempt_at).not.toBeNull();
         expect(
-          (await claimPendingAcquirerCallbacks(trx, { acquirer_id: s.acquirerId })).map(
-            (c) => c.id,
-          ),
+          (
+            await claimPendingPaymentProviderCallbacks(trx, {
+              payment_provider_id: s.paymentProviderId,
+            })
+          ).map((c) => c.id),
         ).toEqual([]);
 
         await trx
-          .updateTable("acquirer_callbacks")
+          .updateTable("payment_provider_callbacks")
           .set({ attempts: MAX_CALLBACK_ATTEMPTS - 1, next_attempt_at: new Date(0) })
           .where("id", "=", callback.id)
           .execute();
         expect(
-          (await claimPendingAcquirerCallbacks(trx, { acquirer_id: s.acquirerId })).map(
-            (c) => c.id,
-          ),
+          (
+            await claimPendingPaymentProviderCallbacks(trx, {
+              payment_provider_id: s.paymentProviderId,
+            })
+          ).map((c) => c.id),
         ).toEqual([callback.id]);
-        const dead = await recordAcquirerCallbackFailure(trx, {
+        const dead = await recordPaymentProviderCallbackFailure(trx, {
           callback_id: callback.id,
           error_code: "payment_not_found",
         });
         expect(dead.processed_at).not.toBeNull();
         expect(dead.attempts).toBe(MAX_CALLBACK_ATTEMPTS);
-        const requeued = await requeueAcquirerCallback(trx, {
+        const requeued = await requeuePaymentProviderCallback(trx, {
           callback_id: callback.id,
           actor: STAFF,
         });
@@ -389,15 +407,15 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
           identity_image: "SYNTHETIC_ID_MARKER",
           text: "é".repeat(100_000),
         });
-        const { callback } = await recordAcquirerCallback(trx, {
-          acquirer_id: s.acquirerId,
+        const { callback } = await recordPaymentProviderCallback(trx, {
+          payment_provider_id: s.paymentProviderId,
           dedupe_key: "x",
           raw_body: body,
           headers: { "x-untrusted": "SYNTHETIC_HEADER_MARKER" },
           signature_valid: false,
         });
         const stored = await trx
-          .selectFrom("acquirer_callbacks")
+          .selectFrom("payment_provider_callbacks")
           .select(["raw_body", "headers"])
           .where("id", "=", callback.id)
           .executeTakeFirstOrThrow();
@@ -1218,7 +1236,7 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
   });
 
   describe("monitoring alerts", () => {
-    const worker = { kind: "worker", name: "reconcile-partner" } as const;
+    const worker = { kind: "worker", name: "reconcile-payment-provider" } as const;
 
     it("deduplicates per rule and subject and checks ownership and mode", () =>
       inRollback(async (trx) => {

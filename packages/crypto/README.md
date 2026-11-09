@@ -8,7 +8,7 @@ and gives the rest of the codebase a small, hard-to-misuse API.
 
 | Module | Use it for | Built on |
 |---|---|---|
-| `FieldEncryptor` | Encrypting RIBs, acquirer credentials, webhook secrets in the DB | AES-256-GCM + envelope encryption (KMS) |
+| `FieldEncryptor` | Encrypting RIBs, payment provider credentials, webhook secrets in the DB | AES-256-GCM + envelope encryption (KMS) |
 | `LocalKeyProvider` / `GcpKmsKeyProvider` | Protecting the data keys | AES-256-GCM / Cloud KMS |
 | `BlindIndexer` | Looking up encrypted values ("is this RIB already used?") | HMAC-SHA256 + HKDF |
 | `signWebhook` / `verifyWebhook` | Signing webhooks sent to merchants | HMAC-SHA256 + timestamp |
@@ -49,7 +49,7 @@ const ribEncrypted = await fields.encrypt(rib, { context: "rib", aad: `bank_acco
 const rib = await fields.decryptString(ribEncrypted, { context: "rib", aad: `bank_account:${id}` });
 ```
 
-- `context` = what the value is (`rib`, `acquirer_credentials`, `webhook_secret`).
+- `context` = what the value is (`rib`, `paymentProviderCredentialsContext`, `webhook_secret`).
 - `aad` = which record it belongs to. **Required by default**: without it,
   someone with database write access could copy one merchant's encrypted RIB
   onto another merchant's row and it would still decrypt. With it, a
@@ -227,7 +227,7 @@ Use a **different** value for each. Never reuse one secret for two purposes.
 2. Compare secrets with `safeEqual`, never `===`. It returns `false` (never
    throws) when a value is missing, so "no such record" and "wrong secret"
    look the same to an attacker.
-3. Acquirer-specific signature schemes (CMI hashes) belong in
+3. Payment provider-specific signature schemes (CMI hashes) belong in
    `packages/gateways`. They may use helpers from here.
 4. Get this package reviewed by a security engineer before real money or real
    personal data goes through it.

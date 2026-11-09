@@ -10,7 +10,7 @@ import type { ReconciliationResult, RecordReconciliationInput } from "./types.js
 import { prepareReconciliation } from "./validation.js";
 
 // Trusted platform worker operation. Call in a short READ COMMITTED transaction
-// dedicated to reconciliation; fetch/verify partner statements before beginning.
+// dedicated to reconciliation; fetch/verify payment provider statements before beginning.
 export async function recordReconciliationRun(
   trx: Transaction<Database>,
   input: RecordReconciliationInput,
@@ -21,20 +21,22 @@ export async function recordReconciliationRun(
   }>`SELECT current_setting('transaction_isolation') AS level`.execute(trx);
   if (isolation.rows[0]?.level !== "read committed")
     throw new RangeError("Reconciliation requires a fresh READ COMMITTED transaction");
-  // One run at a time for this partner. SHARE keeps identity valid while the
-  // advisory lock serializes idempotency without an acquirer-row lock upgrade.
-  await sql`SELECT pg_advisory_xact_lock(7315, ${intent.partner_id}::integer)`.execute(trx);
-  const partner = await trx
-    .selectFrom("acquirers")
+  // One run at a time for this payment provider. SHARE keeps identity valid while the
+  // advisory lock serializes idempotency without an payment provider-row lock upgrade.
+  await sql`SELECT pg_advisory_xact_lock(7315, ${intent.payment_provider_id}::integer)`.execute(
+    trx,
+  );
+  const paymentProvider = await trx
+    .selectFrom("payment_providers")
     .select("id")
-    .where("id", "=", intent.partner_id)
+    .where("id", "=", intent.payment_provider_id)
     .forShare()
     .executeTakeFirst();
-  if (!partner) throw new ReconciliationError("partner_not_found");
+  if (!paymentProvider) throw new ReconciliationError("payment_provider_not_found");
   const previous = await trx
     .selectFrom("reconciliation_runs")
     .select(["id", "request_hash"])
-    .where("partner_id", "=", intent.partner_id)
+    .where("payment_provider_id", "=", intent.payment_provider_id)
     .where("mode", "=", intent.mode)
     .where("currency", "=", intent.currency)
     .where("run_key", "=", intent.run_key)
@@ -57,7 +59,7 @@ export async function recordReconciliationRun(
   const run = await trx
     .insertInto("reconciliation_runs")
     .values({
-      partner_id: intent.partner_id,
+      payment_provider_id: intent.payment_provider_id,
       mode: intent.mode,
       currency: intent.currency,
       run_date: intent.statement_as_of.toISOString().slice(0, 10),
@@ -66,7 +68,7 @@ export async function recordReconciliationRun(
       statement_reference: intent.statement_reference,
       statement_as_of: intent.statement_as_of,
       snapshot_at: snapshot.snapshot_at,
-      partner_reported_minor: intent.partner_reported_minor,
+      provider_reported_minor: intent.provider_reported_minor,
       ledger_liabilities_minor: amount(snapshot.liabilities_minor),
       ledger_safeguard_minor: amount(snapshot.safeguard_minor),
       ledger_receivable_minor: amount(snapshot.receivable_minor),

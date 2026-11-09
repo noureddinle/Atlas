@@ -3,12 +3,13 @@ const messages = {
   account_configuration: "Payment wallet ledger accounts or balances are inconsistent",
   wallet_balance_limit: "Incoming payment admission exceeds wallet balance capacity",
   monthly_incoming_limit: "Incoming payment admission exceeds monthly gross incoming capacity",
-  receivable_not_ready: "Partner receivable account is not provisioned or its balance is invalid",
+  receivable_not_ready:
+    "Payment provider receivable account is not provisioned or its balance is invalid",
   merchant_not_found: "Payment merchant does not exist",
   payment_not_found: "Payment does not exist in this context",
   wallet_not_eligible: "Wallet cannot accept a new payment",
-  partner_not_eligible: "Wallet partner account is not available",
-  verification_required: "Current partner verification does not support the wallet tier",
+  payment_provider_not_eligible: "Wallet payment provider account is not available",
+  verification_required: "Current payment provider verification does not support the wallet tier",
   limits_invalid: "Payment limits are missing or invalid",
   single_transaction_limit: "Payment exceeds the configured single-transaction limit",
   payment_link_not_eligible: "Payment link is inactive, expired or mismatched",
@@ -30,7 +31,7 @@ export class PaymentIdempotencyConflictError extends Error {
 
 export class PaymentOutcomeConflictError extends Error {
   constructor() {
-    super("Partner result conflicts with payment intent or its recorded outcome");
+    super("Payment provider result conflicts with payment intent or its recorded outcome");
     this.name = "PaymentOutcomeConflictError";
   }
 }

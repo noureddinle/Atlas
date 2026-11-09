@@ -4,18 +4,18 @@ Import from `@software/db`. Run mutations in
 `withTransaction` and propagate failures: payment, versioned event, journal and
 audits must commit or roll back together. Authentication supplies merchant/mode;
 services authorize actors and server-trusted prices. The assistant has no access
-to these commands. Gateways alone contact/verify the licensed partner.
+to these commands. Gateways alone contact/verify the licensed payment provider.
 
 ## Create and claim
 
-`createPayment` pins immutable amount/currency, wallet, partner account and
+`createPayment` pins immutable amount/currency, wallet, payment provider account and
 optional same-owner/mode/currency payment link. It creates one stable order
 reference and one initial event/audit without moving money. Same-key financial
 intent replays the existing state, including after later eligibility changes;
 changed intent conflicts. Actor and trace IDs are excluded from the fingerprint.
 
-`claimPaymentForProcessing` rechecks wallet/partner/verification, payment link and
-single-transaction eligibility. Provision a scoped partner receivable through
+`claimPaymentForProcessing` rechecks wallet/payments/verification, payment link and
+single-transaction eligibility. Provision a scoped payment provider receivable through
 `@software/db` before claiming submissions.
 Claim admission includes current pending+available+reserved wallet liabilities,
 all unresolved pending payment admissions and the new principal. Monthly capacity
@@ -27,7 +27,7 @@ until an authenticated definitive result. A timeout releases nothing.
 The gross incoming policy uses the UTC calendar month when confirmation is
 recorded (`confirmed_at`, server time), not provider timestamps. It counts gross
 captures without decrementing future refunds. These are application accounting
-rules; align the configuration/policy with the partner before production use.
+rules; align the configuration/policy with the payment provider before production use.
 
 Only one concurrent claim returns `claimed: true`. Pending retries preserve the
 order reference, database pending timestamp and provider idempotency key. Commit
@@ -35,7 +35,7 @@ before gateway I/O. The gateway must implement documented idempotency/reference
 lookup; after an unknown response/crash, recover the same instruction rather
 than blindly submitting another charge or inventing a failed result.
 
-## Confirm authenticated partner outcomes
+## Confirm authenticated payment provider outcomes
 
 Only trusted adapters/workers may provide normalized outcomes. The adapter must
 verify authenticity and bind recipient/merchant, order, amount and currency to
@@ -44,9 +44,9 @@ The current gateway callback interface still needs amount/currency/source and
 recovery integration; these repository commands do not add that integration.
 Never pass raw callback bodies, authorization codes or provider error messages.
 
-`confirmPaymentSucceeded` checks scoped payment ID, partner, original order,
+`confirmPaymentSucceeded` checks scoped payment ID, payment provider, original order,
 transaction reference, exact principal/currency and valid success timestamp. In
-the same transaction it debits that partner's receivable, credits the wallet's
+the same transaction it debits that payment provider's receivable, credits the wallet's
 pending liability, records immutable capture linkage, advances status/version,
 and appends the outcome event/audit. It does not credit available funds, move
 safeguarding assets, or recognize fees; confirmed settlement handles those later.
@@ -62,27 +62,27 @@ reset a cache with history or discard real funds to force a limit check to pass.
 
 `confirmPaymentFailed`/`confirmPaymentCanceled` accept only definitive normalized
 codes and produce no financial posting. They release incoming admission capacity
-by moving the payment out of pending. The partner must guarantee the payment
+by moving the payment out of pending. The payment provider must guarantee the payment
 will not subsequently capture; timeout/unknown and unsigned customer redirects
 are not definitive outcomes. Failed outcomes may have no provider transaction ID.
 
 Matching terminal retries return the recorded result without another credit,
 event or audit; another authenticated source may replay the same facts. Changed
 amount/order/reference/currency, timestamp, failure code or contradictory outcome
-conflicts. Transfer IDs are unique per partner/mode among managed payments.
+conflicts. Transfer IDs are unique per payment provider/mode among managed payments.
 
 ## Database invariants and history
 
 Intent/routing, terminal outcomes and confirmation/capture links are immutable.
 Versioned event history is append-only and must exactly match the payment state.
 Deferred SQL requires exactly two capture entries for the full principal and the
-correct wallet/partner. Detached/duplicate captures and standalone capture
+correct wallet/payment provider. Detached/duplicate captures and standalone capture
 reversals cannot commit; refunds/returns need their own reviewed workflow.
 Legacy rows/accounts remain readable without fabricated routing or journal links.
 New postings cannot use pooled legacy receivable/safeguarding accounts. Migration
 0013 refuses rollback after new outcome or scoped receivable metadata exists.
 
-Queries require merchant/mode; order lookup also requires the acquirer. Cursor
+Queries require merchant/mode; order lookup also requires the payment provider. Cursor
 pages are bounded/scoped. Projections omit private hashes/keys, raw event JSON,
 customer contact fields, authorization codes and provider messages. DTOs encode
 bigint centimes and IDs as decimal strings.

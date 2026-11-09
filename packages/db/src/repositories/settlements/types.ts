@@ -18,12 +18,12 @@ export interface SettlementTarget extends SettlementScope {
   settlement_id: string;
 }
 export interface SettlementProviderReference extends SettlementScope {
-  acquirer_id: number;
+  payment_provider_id: number;
   provider_reference: string;
 }
 export interface ConfirmedSettlementLineInput {
   payment_id: string;
-  acquirer_txn_id: string;
+  provider_transaction_reference: string;
   amount_minor: bigint;
   fee_minor: bigint;
 }
@@ -31,7 +31,7 @@ export interface RecordConfirmedSettlementInput extends SettlementProviderRefere
   period_start: string;
   period_end: string;
   settled_at: Date;
-  confirmation_source: "partner_report" | "reconciliation";
+  confirmation_source: "provider_report" | "reconciliation";
   currency: "MAD";
   gross_minor: bigint;
   fees_minor: bigint;

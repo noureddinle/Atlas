@@ -1,9 +1,12 @@
-export { provisionPartnerSafeguardAccount } from "./commands.js";
-export { PartnerSafeguardError } from "./errors.js";
-export { findPartnerSafeguardAccount, findPartnerSafeguardBalance } from "./queries.js";
+export { provisionPaymentProviderSafeguardAccount } from "./commands.js";
+export { PaymentProviderSafeguardError } from "./errors.js";
+export {
+  findPaymentProviderSafeguardAccount,
+  findPaymentProviderSafeguardBalance,
+} from "./queries.js";
 export type {
-  PartnerSafeguardBalance,
-  PartnerSafeguardProvisionResult,
-  PartnerSafeguardScope,
-  ProvisionPartnerSafeguardInput,
+  PaymentProviderSafeguardBalance,
+  PaymentProviderSafeguardProvisionResult,
+  PaymentProviderSafeguardScope,
+  ProvisionPaymentProviderSafeguardInput,
 } from "./types.js";

@@ -18,7 +18,7 @@ export type {
   ConfirmPayoutFailedInput,
   ConfirmPayoutPaidInput,
   ListMerchantPayoutsInput,
-  PartnerPayoutResultInput,
+  PaymentProviderPayoutResultInput,
   Payout,
   PayoutCommandResult,
   PayoutFailureCode,

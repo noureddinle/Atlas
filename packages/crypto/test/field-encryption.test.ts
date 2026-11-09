@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { CryptoError, FieldEncryptor, LocalKeyProvider, type FieldEncryptorOptions } from "../src/index.js";
+import {
+  CryptoError,
+  FieldEncryptor,
+  type FieldEncryptorOptions,
+  LocalKeyProvider,
+  paymentProviderCredentialsContext,
+} from "../src/index.js";
 import { CountingProvider, KEY_A, KEY_B, localProvider, tamperSegment } from "./helpers.js";
 
 const RIB = "007780000123456789012345";
@@ -17,8 +23,10 @@ describe("FieldEncryptor", () => {
     expect(await enc.decryptString(c, ROW)).toBe(RIB);
 
     const bytes = new Uint8Array([0, 1, 2, 255]);
-    const c2 = await enc.encrypt(bytes, { context: "acquirer_credentials" });
-    expect([...(await enc.decrypt(c2, { context: "acquirer_credentials" }))]).toEqual([0, 1, 2, 255]);
+    const c2 = await enc.encrypt(bytes, { context: paymentProviderCredentialsContext });
+    expect([...(await enc.decrypt(c2, { context: paymentProviderCredentialsContext }))]).toEqual([
+      0, 1, 2, 255,
+    ]);
   });
 
   it("round-trips empty and unicode values", async () => {
@@ -56,8 +64,12 @@ describe("FieldEncryptor", () => {
   describe("record binding (aad)", () => {
     it("is required by default", async () => {
       const enc = new FieldEncryptor({ keyProvider: localProvider() });
-      await expect(enc.encrypt(RIB, { context: "rib" })).rejects.toMatchObject({ code: "INVALID_INPUT" });
-      await expect(enc.encrypt(RIB, { context: "rib", aad: "" })).rejects.toMatchObject({ code: "INVALID_INPUT" });
+      await expect(enc.encrypt(RIB, { context: "rib" })).rejects.toMatchObject({
+        code: "INVALID_INPUT",
+      });
+      await expect(enc.encrypt(RIB, { context: "rib", aad: "" })).rejects.toMatchObject({
+        code: "INVALID_INPUT",
+      });
       const c = await enc.encrypt(RIB, ROW);
       expect(await enc.decryptString(c, ROW)).toBe(RIB);
     });
@@ -68,7 +80,9 @@ describe("FieldEncryptor", () => {
       await expect(enc.decrypt(c, { ...ROW, aad: "bank_account:2" })).rejects.toMatchObject({
         code: "DECRYPTION_FAILED",
       });
-      await expect(enc.decrypt(c, { context: "rib" })).rejects.toMatchObject({ code: "DECRYPTION_FAILED" });
+      await expect(enc.decrypt(c, { context: "rib" })).rejects.toMatchObject({
+        code: "DECRYPTION_FAILED",
+      });
     });
 
     it("treats 'no aad' and empty aad as different bindings", async () => {
@@ -78,7 +92,9 @@ describe("FieldEncryptor", () => {
         code: "DECRYPTION_FAILED",
       });
       const empty = await enc.encrypt(RIB, { context: "rib", aad: "" });
-      await expect(enc.decrypt(empty, { context: "rib" })).rejects.toMatchObject({ code: "DECRYPTION_FAILED" });
+      await expect(enc.decrypt(empty, { context: "rib" })).rejects.toMatchObject({
+        code: "DECRYPTION_FAILED",
+      });
     });
   });
 
@@ -102,7 +118,9 @@ describe("FieldEncryptor", () => {
     const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
     const i = alphabet.indexOf(last);
     parts[5] = tag.slice(0, -1) + alphabet[(i & ~0b1111) | ((i + 1) & 0b1111)];
-    await expect(enc.decrypt(parts.join("."), ROW)).rejects.toMatchObject({ code: "INVALID_FORMAT" });
+    await expect(enc.decrypt(parts.join("."), ROW)).rejects.toMatchObject({
+      code: "INVALID_FORMAT",
+    });
   });
 
   it("rejects a swapped key id", async () => {
@@ -110,33 +128,49 @@ describe("FieldEncryptor", () => {
     const c = await enc.encrypt(RIB, ROW);
     const parts = c.split(".");
     parts[1] = Buffer.from("b").toString("base64url");
-    await expect(enc.decrypt(parts.join("."), ROW)).rejects.toMatchObject({ code: "DECRYPTION_FAILED" });
+    await expect(enc.decrypt(parts.join("."), ROW)).rejects.toMatchObject({
+      code: "DECRYPTION_FAILED",
+    });
   });
 
   it("rejects malformed input and unknown versions", async () => {
     const enc = fe();
     await expect(enc.decrypt("hello", ROW)).rejects.toMatchObject({ code: "INVALID_FORMAT" });
-    await expect(enc.decrypt("v2.a.b.c.d.e", ROW)).rejects.toMatchObject({ code: "UNSUPPORTED_VERSION" });
-    await expect(enc.decrypt("v1.YQ.!!.c.d.e", ROW)).rejects.toMatchObject({ code: "INVALID_FORMAT" });
+    await expect(enc.decrypt("v2.a.b.c.d.e", ROW)).rejects.toMatchObject({
+      code: "UNSUPPORTED_VERSION",
+    });
+    await expect(enc.decrypt("v1.YQ.!!.c.d.e", ROW)).rejects.toMatchObject({
+      code: "INVALID_FORMAT",
+    });
   });
 
   it("rejects unknown keys", async () => {
-    const other = fe({ keyProvider: new LocalKeyProvider({ keys: { z: KEY_A }, currentKeyId: "z" }) });
+    const other = fe({
+      keyProvider: new LocalKeyProvider({ keys: { z: KEY_A }, currentKeyId: "z" }),
+    });
     const c = await other.encrypt(RIB, ROW);
     await expect(fe().decrypt(c, ROW)).rejects.toMatchObject({ code: "UNKNOWN_KEY" });
   });
 
   it("validates context (including missing values) and size", async () => {
     const enc = fe();
-    await expect(enc.encrypt("x", { context: "Bad Context" })).rejects.toMatchObject({ code: "INVALID_INPUT" });
-    await expect(enc.encrypt("x", { context: "a|b" })).rejects.toMatchObject({ code: "INVALID_INPUT" });
-    await expect(enc.encrypt("x", { context: undefined as unknown as string })).rejects.toMatchObject({
+    await expect(enc.encrypt("x", { context: "Bad Context" })).rejects.toMatchObject({
+      code: "INVALID_INPUT",
+    });
+    await expect(enc.encrypt("x", { context: "a|b" })).rejects.toMatchObject({
+      code: "INVALID_INPUT",
+    });
+    await expect(
+      enc.encrypt("x", { context: undefined as unknown as string }),
+    ).rejects.toMatchObject({
       code: "INVALID_INPUT",
     });
     await expect(enc.encrypt("x", { context: null as unknown as string })).rejects.toMatchObject({
       code: "INVALID_INPUT",
     });
-    await expect(enc.encrypt(Buffer.alloc(1024 * 1024 + 1), { context: "rib" })).rejects.toMatchObject({
+    await expect(
+      enc.encrypt(Buffer.alloc(1024 * 1024 + 1), { context: "rib" }),
+    ).rejects.toMatchObject({
       code: "INVALID_INPUT",
     });
   });
@@ -212,7 +246,8 @@ describe("FieldEncryptor", () => {
       enc.clearCache();
       const cs = await Promise.all(pending);
       const fresh = fe({ keyProvider: provider, dataKeyCache: false });
-      for (const [i, c] of cs.entries()) expect(await fresh.decryptString(c, ROW)).toBe(`SECRET-${i}`);
+      for (const [i, c] of cs.entries())
+        expect(await fresh.decryptString(c, ROW)).toBe(`SECRET-${i}`);
     });
 
     it("clearCache() during a first wrap does not repopulate the cache", async () => {
@@ -228,7 +263,9 @@ describe("FieldEncryptor", () => {
     it("LRU eviction under concurrency never breaks decryption", async () => {
       const provider = localProvider();
       const writer = fe({ keyProvider: provider, dataKeyCache: false });
-      const cs = await Promise.all(Array.from({ length: 12 }, (_, i) => writer.encrypt(`v${i}`, ROW)));
+      const cs = await Promise.all(
+        Array.from({ length: 12 }, (_, i) => writer.encrypt(`v${i}`, ROW)),
+      );
       const reader = fe({ keyProvider: provider, dataKeyCache: { maxDecryptEntries: 1 } });
       const out = await Promise.all(cs.map((c) => reader.decryptString(c, ROW)));
       expect(out).toEqual(cs.map((_, i) => `v${i}`));
@@ -246,8 +283,12 @@ describe("LocalKeyProvider", () => {
   });
 
   it("rejects bad configuration", () => {
-    expect(() => new LocalKeyProvider({ keys: { a: "c2hvcnQ=" }, currentKeyId: "a" })).toThrow(CryptoError);
-    expect(() => new LocalKeyProvider({ keys: { a: KEY_A }, currentKeyId: "missing" })).toThrow(CryptoError);
+    expect(() => new LocalKeyProvider({ keys: { a: "c2hvcnQ=" }, currentKeyId: "a" })).toThrow(
+      CryptoError,
+    );
+    expect(() => new LocalKeyProvider({ keys: { a: KEY_A }, currentKeyId: "missing" })).toThrow(
+      CryptoError,
+    );
     expect(() => LocalKeyProvider.fromEnv({})).toThrow(CryptoError);
   });
 
@@ -259,9 +300,14 @@ describe("LocalKeyProvider", () => {
         if (env === undefined) delete process.env.NODE_ENV;
         else process.env.NODE_ENV = env;
         delete process.env.CRYPTO_ALLOW_LOCAL_KEYS;
-        expect(() => new LocalKeyProvider({ keys: { a: KEY_A }, currentKeyId: "a" })).toThrow(/development\/test/);
+        expect(() => new LocalKeyProvider({ keys: { a: KEY_A }, currentKeyId: "a" })).toThrow(
+          /development\/test/,
+        );
       }
-      expect(() => new LocalKeyProvider({ keys: { a: KEY_A }, currentKeyId: "a", allowOutsideDev: true })).not.toThrow();
+      expect(
+        () =>
+          new LocalKeyProvider({ keys: { a: KEY_A }, currentKeyId: "a", allowOutsideDev: true }),
+      ).not.toThrow();
       process.env.CRYPTO_ALLOW_LOCAL_KEYS = "1";
       expect(() => new LocalKeyProvider({ keys: { a: KEY_A }, currentKeyId: "a" })).not.toThrow();
     } finally {

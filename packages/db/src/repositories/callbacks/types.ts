@@ -1,23 +1,29 @@
 import type { Selectable } from "kysely";
 import type { Database } from "../../client/types.js";
 import type { AuditActor } from "../audit-logs/types.js";
-import type { acquirerCallbackColumns, acquirerCallbackPayloadColumns } from "./columns.js";
+import type {
+  paymentProviderCallbackColumns,
+  paymentProviderCallbackPayloadColumns,
+} from "./columns.js";
 
-type CallbackRow = Selectable<Database["acquirer_callbacks"]>;
+type CallbackRow = Selectable<Database["payment_provider_callbacks"]>;
 
-export type AcquirerCallback = Pick<CallbackRow, (typeof acquirerCallbackColumns)[number]>;
-export type AcquirerCallbackPayload = Pick<
+export type PaymentProviderCallback = Pick<
   CallbackRow,
-  (typeof acquirerCallbackPayloadColumns)[number]
+  (typeof paymentProviderCallbackColumns)[number]
+>;
+export type PaymentProviderCallbackPayload = Pick<
+  CallbackRow,
+  (typeof paymentProviderCallbackPayloadColumns)[number]
 >;
 
 /** Lowercase header name → value. Only the headers the adapter needs to verify. */
 export type CallbackHeaders = Readonly<Record<string, string>>;
 
-export interface RecordAcquirerCallbackInput {
-  acquirer_id: number;
+export interface RecordPaymentProviderCallbackInput {
+  payment_provider_id: number;
   /**
-   * Stable partner identity of the notification (e.g. order ref + status + txn id),
+   * Stable payment provider identity of the notification (e.g. order ref + status + txn id),
    * computed by the gateway adapter AFTER verifying the signature.
    */
   dedupe_key: string;
@@ -27,16 +33,16 @@ export interface RecordAcquirerCallbackInput {
   signature_valid: boolean;
 }
 
-export interface RecordAcquirerCallbackResult {
-  callback: AcquirerCallback;
-  /** True when this notification was already in the inbox (partner retry). */
+export interface RecordPaymentProviderCallbackResult {
+  callback: PaymentProviderCallback;
+  /** True when this notification was already in the inbox (payment provider retry). */
   duplicate: boolean;
   /** For duplicates: whether the stored body is byte-identical to this one. */
   payload_matches: boolean;
 }
 
-export interface ClaimAcquirerCallbacksInput {
-  acquirer_id?: number;
+export interface ClaimPaymentProviderCallbacksInput {
+  payment_provider_id?: number;
   limit?: number;
 }
 
@@ -45,7 +51,7 @@ export interface CallbackTarget {
 }
 
 export interface MarkCallbackProcessedInput extends CallbackTarget {
-  /** The payment this notification resolved to, if any. Must belong to the same acquirer. */
+  /** The payment this notification resolved to, if any. Must belong to the same payment provider. */
   payment_id?: string | null;
 }
 
@@ -64,15 +70,15 @@ export interface RequeueCallbackInput extends CallbackTarget {
   request_id?: string;
 }
 
-export interface ListAcquirerCallbacksInput {
-  acquirer_id?: number;
+export interface ListPaymentProviderCallbacksInput {
+  payment_provider_id?: number;
   state: "pending" | "rejected" | "processed";
   limit?: number;
   after_callback_id?: bigint;
 }
 
-export interface AcquirerCallbackPage {
-  items: AcquirerCallback[];
+export interface PaymentProviderCallbackPage {
+  items: PaymentProviderCallback[];
   next_cursor: bigint | null;
 }
 

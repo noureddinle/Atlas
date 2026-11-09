@@ -58,16 +58,16 @@ export interface PayoutProcessingResult {
 }
 
 export interface RecordPayoutSubmissionInput extends PayoutProcessingInput {
-  acquirer_id: number;
-  partner_ref: string;
+  payment_provider_id: number;
+  provider_transfer_reference: string;
 }
 
-export interface PartnerPayoutResultInput extends RecordPayoutSubmissionInput {
+export interface PaymentProviderPayoutResultInput extends RecordPayoutSubmissionInput {
   amount_minor: bigint;
   currency: string;
 }
 
-export interface ConfirmPayoutPaidInput extends PartnerPayoutResultInput {
+export interface ConfirmPayoutPaidInput extends PaymentProviderPayoutResultInput {
   paid_at: Date;
 }
 
@@ -76,9 +76,9 @@ export type PayoutFailureCode =
   | "invalid_destination"
   | "account_closed"
   | "compliance_rejected"
-  | "insufficient_partner_funds"
+  | "insufficient_payment_provider_funds"
   | "transfer_failed";
 
-export interface ConfirmPayoutFailedInput extends PartnerPayoutResultInput {
+export interface ConfirmPayoutFailedInput extends PaymentProviderPayoutResultInput {
   failure_code: PayoutFailureCode;
 }

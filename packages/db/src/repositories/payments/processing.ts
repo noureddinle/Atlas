@@ -22,7 +22,7 @@ export async function claimPaymentForProcessing(
   const command = preparePaymentClaim(input);
   const existing = await lockPaymentById(trx, command);
   if (!existing) throw new PaymentError("payment_not_found");
-  if (existing.wallet_id === null || existing.merchant_acquirer_account_id === null)
+  if (existing.wallet_id === null || existing.merchant_payment_provider_account_id === null)
     throw new PaymentError("legacy_metadata_missing");
   if (existing.status === "pending" && existing.pending_at !== null)
     return { payment: existing, claimed: false, provider_idempotency_key: dispatchKey(existing) };
@@ -36,10 +36,10 @@ export async function claimPaymentForProcessing(
   };
   const context = await lockPaymentAcceptanceContext(trx, scope);
   if (
-    context.partner.id !== existing.merchant_acquirer_account_id ||
-    context.partner.acquirer_id !== existing.acquirer_id
+    context.merchantProviderAccount.id !== existing.merchant_payment_provider_account_id ||
+    context.merchantProviderAccount.payment_provider_id !== existing.payment_provider_id
   )
-    throw new PaymentError("partner_not_eligible");
+    throw new PaymentError("payment_provider_not_eligible");
   await lockPaymentLink(trx, scope);
   const payment = await trx
     .updateTable("payments")

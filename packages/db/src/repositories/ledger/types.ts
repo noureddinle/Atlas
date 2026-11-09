@@ -1,6 +1,7 @@
 import type { Selectable } from "kysely";
 import type { Database } from "../../client/types.js";
 import type { AuditActor } from "../audit-logs/types.js";
+import type { WalletTarget } from "../wallets/types.js";
 import type { ledgerTransactionColumns } from "./columns.js";
 
 type TransactionRow = Selectable<Database["ledger_transactions"]>;
@@ -58,4 +59,36 @@ export interface ListMerchantLedgerTransactionsInput extends LedgerScope {
 export interface LedgerTransactionPage {
   items: LedgerTransaction[];
   next_cursor: string | null;
+}
+
+export type WalletLedgerBucket =
+  | "pending"
+  | "available"
+  | "reserved";
+
+export type WalletLedgerEntry = Pick<
+  LedgerEntry,
+  | "id"
+  | "transaction_id"
+  | "direction"
+  | "amount_minor"
+  | "currency"
+  | "created_at"
+> & {
+  wallet_id: string;
+  bucket: WalletLedgerBucket;
+};
+
+export interface WalletLedgerEntryTarget extends WalletTarget {
+  entry_id: bigint;
+}
+
+export interface ListWalletLedgerEntriesInput extends WalletTarget {
+  limit?: number;
+  after_entry_id?: bigint;
+}
+
+export interface WalletLedgerEntryPage {
+  items: WalletLedgerEntry[];
+  next_cursor: bigint | null;
 }

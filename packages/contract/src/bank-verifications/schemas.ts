@@ -12,7 +12,7 @@ export const BankVerificationSchema = z.strictObject({
   bankAccountId: UuidSchema,
   merchantId: UuidSchema,
   mode: EnvironmentModeSchema,
-  partner: z.string().min(1).max(64),
+  paymentProviderCode: z.string().min(1).max(64),
   method: BankVerificationMethodSchema,
   status: VerificationStatusSchema,
   createdAt: TimestampSchema,

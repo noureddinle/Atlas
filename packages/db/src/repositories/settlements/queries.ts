@@ -35,7 +35,7 @@ export function findSettlementByProviderReference(
 ): Promise<Settlement | undefined> {
   const scope = prepareSettlementReference(input);
   return scopedSettlements(db, scope)
-    .where("acquirer_id", "=", scope.acquirer_id)
+    .where("payment_provider_id", "=", scope.payment_provider_id)
     .where("provider_reference", "=", scope.provider_reference)
     .executeTakeFirst();
 }

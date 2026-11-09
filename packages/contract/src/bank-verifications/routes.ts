@@ -7,7 +7,7 @@ import { PaginationQuerySchema } from "../common/pagination.js";
 import {
   authenticatedErrorResponses,
   conflictErrorResponses,
-  partnerErrorResponses,
+  gatewayErrorResponses,
 } from "../common/responses.js";
 import {
   BankVerificationCollectionParamsSchema,
@@ -32,7 +32,7 @@ export const bankVerificationsContract = {
       response: {
         ...authenticatedErrorResponses,
         ...conflictErrorResponses,
-        ...partnerErrorResponses,
+        ...gatewayErrorResponses,
         201: BankVerificationResponseSchema,
       },
     },

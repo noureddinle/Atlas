@@ -1,40 +1,40 @@
 import type { Kysely } from "kysely";
 import type { Database } from "../../client/types.js";
-import { assertAcquirerId } from "../acquirers/validation.js";
+import { assertPaymentProviderId } from "../payment-providers/validation.js";
 import { assertBigintId, pageLimit } from "../shared/validation.js";
-import { acquirerCallbackColumns } from "./columns.js";
+import { paymentProviderCallbackColumns } from "./columns.js";
 import type {
-  AcquirerCallback,
-  AcquirerCallbackPage,
   CallbackBacklog,
   CallbackTarget,
-  ListAcquirerCallbacksInput,
+  ListPaymentProviderCallbacksInput,
+  PaymentProviderCallback,
+  PaymentProviderCallbackPage,
 } from "./types.js";
 
 // Operations views. Callbacks are not merchant-scoped: never expose them to
 // merchant APIs or assistant tools.
-export async function findAcquirerCallbackById(
+export async function findPaymentProviderCallbackById(
   db: Kysely<Database>,
   input: CallbackTarget,
-): Promise<AcquirerCallback | undefined> {
+): Promise<PaymentProviderCallback | undefined> {
   assertBigintId(input.callback_id, "Callback ID");
   return db
-    .selectFrom("acquirer_callbacks")
-    .select(acquirerCallbackColumns)
+    .selectFrom("payment_provider_callbacks")
+    .select(paymentProviderCallbackColumns)
     .where("id", "=", input.callback_id)
     .executeTakeFirst();
 }
 
 // pending: oldest first. rejected/processed: newest first.
-export async function listAcquirerCallbacks(
+export async function listPaymentProviderCallbacks(
   db: Kysely<Database>,
-  input: ListAcquirerCallbacksInput,
-): Promise<AcquirerCallbackPage> {
+  input: ListPaymentProviderCallbacksInput,
+): Promise<PaymentProviderCallbackPage> {
   const limit = pageLimit(input.limit, "Callback");
   const pending = input.state === "pending";
   let query = db
-    .selectFrom("acquirer_callbacks")
-    .select(acquirerCallbackColumns)
+    .selectFrom("payment_provider_callbacks")
+    .select(paymentProviderCallbackColumns)
     .orderBy("id", pending ? "asc" : "desc")
     .limit(limit + 1);
   if (input.state === "pending") {
@@ -46,9 +46,9 @@ export async function listAcquirerCallbacks(
   } else {
     throw new RangeError("Unknown callback state");
   }
-  if (input.acquirer_id !== undefined) {
-    assertAcquirerId(input.acquirer_id);
-    query = query.where("acquirer_id", "=", input.acquirer_id);
+  if (input.payment_provider_id !== undefined) {
+    assertPaymentProviderId(input.payment_provider_id);
+    query = query.where("payment_provider_id", "=", input.payment_provider_id);
   }
   if (input.after_callback_id !== undefined) {
     assertBigintId(input.after_callback_id, "Callback cursor");
@@ -60,21 +60,21 @@ export async function listAcquirerCallbacks(
 }
 
 // For alerting: a growing backlog means the worker is down or stuck.
-export async function getAcquirerCallbackBacklog(
+export async function getPaymentProviderCallbackBacklog(
   db: Kysely<Database>,
-  input: { acquirer_id?: number } = {},
+  input: { payment_provider_id?: number } = {},
 ): Promise<CallbackBacklog> {
   let query = db
-    .selectFrom("acquirer_callbacks")
+    .selectFrom("payment_provider_callbacks")
     .select((eb) => [
       eb.fn.countAll<bigint>().as("pending"),
       eb.fn.min("received_at").as("oldest_pending_received_at"),
     ])
     .where("processed_at", "is", null)
     .where("signature_valid", "=", true);
-  if (input.acquirer_id !== undefined) {
-    assertAcquirerId(input.acquirer_id);
-    query = query.where("acquirer_id", "=", input.acquirer_id);
+  if (input.payment_provider_id !== undefined) {
+    assertPaymentProviderId(input.payment_provider_id);
+    query = query.where("payment_provider_id", "=", input.payment_provider_id);
   }
   const row = await query.executeTakeFirstOrThrow();
   return {

@@ -1,9 +1,12 @@
-export { provisionPartnerReceivableAccount } from "./commands.js";
-export { PartnerReceivableError } from "./errors.js";
-export { findPartnerReceivableAccount, findPartnerReceivableBalance } from "./queries.js";
+export { provisionPaymentProviderReceivableAccount } from "./commands.js";
+export { PaymentProviderReceivableError } from "./errors.js";
+export {
+  findPaymentProviderReceivableAccount,
+  findPaymentProviderReceivableBalance,
+} from "./queries.js";
 export type {
-  PartnerReceivableBalance,
-  PartnerReceivableProvisionResult,
-  PartnerReceivableScope,
-  ProvisionPartnerReceivableInput,
+  PaymentProviderReceivableBalance,
+  PaymentProviderReceivableProvisionResult,
+  PaymentProviderReceivableScope,
+  ProvisionPaymentProviderReceivableInput,
 } from "./types.js";

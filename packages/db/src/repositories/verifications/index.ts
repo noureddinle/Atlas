@@ -1,4 +1,4 @@
-export { applyPartnerVerificationResult, createMerchantVerification } from "./commands.js";
+export { applyIdentityVerificationResult, createMerchantVerification } from "./commands.js";
 export { VerificationConflictError } from "./errors.js";
 export {
   findLatestMerchantVerification,
@@ -8,13 +8,13 @@ export {
   lockMerchantVerificationById,
 } from "./queries.js";
 export type {
-  ApplyPartnerVerificationResultInput,
+  ApplyIdentityVerificationResultInput,
   CreateMerchantVerificationInput,
   ListMerchantVerificationsInput,
   MerchantVerification,
   MerchantVerificationScope,
   MerchantVerificationTarget,
-  PartnerVerificationResult,
+  PaymentProviderVerificationResult,
   VerificationLevel,
   VerificationPage,
   VerificationProviderReference,

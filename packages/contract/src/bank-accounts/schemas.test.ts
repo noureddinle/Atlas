@@ -25,7 +25,7 @@ it("accepts a typed RIB input and exposes only a masked suffix", () => {
   );
 });
 
-it("accepts only partner flow selection and a consistent response verification level", () => {
+it("accepts only payment provider flow selection and a consistent response verification level", () => {
   expect(StartVerificationBodySchema.safeParse({ method: "mon_eid" }).success).toBe(true);
   for (const extra of [
     { status: "verified" },

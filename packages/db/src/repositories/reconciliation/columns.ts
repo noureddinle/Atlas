@@ -2,7 +2,7 @@ import { sql } from "kysely";
 import type { Database } from "../../client/types.js";
 export const reconciliationColumns = [
   "id",
-  "partner_id",
+  "payment_provider_id",
   "mode",
   "currency",
   "statement_reference",
@@ -11,7 +11,7 @@ export const reconciliationColumns = [
   "ledger_liabilities_minor",
   "ledger_safeguard_minor",
   "ledger_receivable_minor",
-  "partner_reported_minor",
+  "provider_reported_minor",
   "difference_minor",
   "status",
   "overall_status",

@@ -13,7 +13,7 @@ import { lockPayoutById } from "./queries.js";
 import type { CancelPayoutInput, PayoutCommandResult } from "./types.js";
 
 // Unsent requests only. Releasing a submitted transfer requires an authenticated
-// definitive partner failure; transport timeouts must never release the hold.
+// definitive payment provider failure; transport timeouts must never release the hold.
 export async function cancelPayoutRequest(
   trx: Transaction<Database>,
   input: CancelPayoutInput,
@@ -27,7 +27,7 @@ export async function cancelPayoutRequest(
   if (!existing) throw new PayoutError("payout_not_found");
   if (
     existing.reservation_transaction_id === null ||
-    existing.acquirer_id === null ||
+    existing.payment_provider_id === null ||
     existing.bank_verification_id === null
   ) {
     throw new PayoutError("legacy_metadata_missing");

@@ -1,19 +1,20 @@
-export class PartnerSafeguardError extends Error {
+export class PaymentProviderSafeguardError extends Error {
   constructor(
     readonly code:
-      | "partner_not_found"
-      | "partner_inactive"
+      | "payment_provider_not_found"
+      | "payment_provider_inactive"
       | "account_configuration"
       | "balance_cache_missing",
   ) {
     super(
       {
-        partner_not_found: "Safeguarding partner does not exist",
-        partner_inactive: "Cannot provision a new account for an inactive partner",
+        payment_provider_not_found: "Safeguarding payment provider does not exist",
+        payment_provider_inactive:
+          "Cannot provision a new account for an inactive payment provider",
         account_configuration: "Safeguarding account configuration is inconsistent",
         balance_cache_missing: "Safeguarding account balance cache is missing",
       }[code],
     );
-    this.name = "PartnerSafeguardError";
+    this.name = "PaymentProviderSafeguardError";
   }
 }

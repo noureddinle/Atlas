@@ -19,7 +19,7 @@ export async function cancelRefundRequest(
     existing.merchant_id === null ||
     existing.mode === null ||
     existing.wallet_id === null ||
-    existing.acquirer_id === null
+    existing.payment_provider_id === null
   )
     throw new RefundError("legacy_metadata_missing");
   if (existing.status === "canceled" && existing.completion_transaction_id !== null)

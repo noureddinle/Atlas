@@ -1,6 +1,6 @@
-import { assertAcquirerId } from "../acquirers/validation.js";
+import { assertPaymentProviderId } from "../payment-providers/validation.js";
 import { assertPrintableKey } from "../shared/validation.js";
-import type { CallbackHeaders, RecordAcquirerCallbackInput } from "./types.js";
+import type { CallbackHeaders, RecordPaymentProviderCallbackInput } from "./types.js";
 
 export const MAX_CALLBACK_BODY_BYTES = 256 * 1024;
 
@@ -47,8 +47,8 @@ export function assertCallbackHeaders(headers: CallbackHeaders): void {
   }
 }
 
-export function assertRecordCallbackInput(input: RecordAcquirerCallbackInput): void {
-  assertAcquirerId(input.acquirer_id);
+export function assertRecordCallbackInput(input: RecordPaymentProviderCallbackInput): void {
+  assertPaymentProviderId(input.payment_provider_id);
   if (typeof input.signature_valid !== "boolean") {
     throw new RangeError("Callback signature result must be boolean");
   }

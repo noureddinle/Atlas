@@ -1,6 +1,6 @@
 # Software
 
-A payments foundation for Moroccan merchants: a developer layer over licensed acquirers such as CMI and Attijari Payment. This repository contains working infrastructure and explicit stubs. Payment processing, authentication, KYC decisions, encryption operations, webhook delivery, and idempotency persistence are not implemented yet.
+A payments and wallet platform foundation for Moroccan sellers. Licensed payment providers process payments and hold funds; the platform records wallet balances in its append-only ledger. The repository contains database repositories, Zod contracts, API modules, cryptography and shared runtime infrastructure. Provider adapters and business job handlers remain under development.
 
 ## Prerequisites
 
@@ -16,7 +16,7 @@ Run from the repository root:
 ```sh
 cp .env.example .env
 pnpm install
-docker compose -f infra/docker-compose.yml up -d
+docker compose up -d --wait postgres
 pnpm db:migrate
 pnpm db:codegen
 pnpm build
@@ -49,7 +49,7 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log
 Or run the optional Compose profile, explicitly loading the root environment:
 
 ```sh
-docker compose --env-file .env -f infra/docker-compose.yml --profile ai up -d --build
+docker compose --env-file .env --profile ai up -d --build
 ```
 
 Compose gives AI only its internal secret and environment name. The Python application has no payments database client or credentials. It validates document types and HTTP(S) URLs but never downloads files. Its only result is a mock; confidence `0.0` is a model score, not money. The caller supplies `X-Internal-Secret`. Keep this service internal when deployed.
@@ -94,14 +94,15 @@ apps/worker/       Independent pg-boss process; four logging-only placeholder ha
 apps/web/          Vite, React, React Router, Tailwind CSS; two empty pages
 services/ai/       Python 3.12 FastAPI mock, uv lockfile, pytest
 packages/db/       Kysely client, transaction helper, migrations, generated types
-packages/gateways/ Acquirer interface, registry, cmi-test stub
+packages/gateways/ PaymentGateway interface, registry, cmi-test stub
 packages/shared/   bigint money helpers, stable errors, status transitions
 packages/config/   Zod environment validation and shared log redaction
 packages/contract/ Zod HTTP schemas, DTO types, endpoint definitions
-infra/             PostgreSQL 16 Compose stack and optional AI profile
+packages/infra/    Runtime health checks, job queues, polling, caching and rate limiting
+compose.yaml       Local PostgreSQL 16 service
 ```
 
-Each package groups code by the feature or responsibility that owns it. Tests live beside their implementation as `*.test.ts` and are excluded from production builds. `index.ts` files only export the public API. Use the package's declared subpath exports when importing a specific module; package root exports remain available.
+Each package groups code by the feature or responsibility that owns it. Tests live beside their implementation as `*.test.ts` and are excluded from production builds. `index.ts` files only export the public API. Import public APIs from each `@software/*` package root; internal folder paths are not public APIs.
 
 | Package    | Source modules                                 | Responsibility                                                                                                                 |
 | ---------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -109,11 +110,11 @@ Each package groups code by the feature or responsibility that owns it. Tests li
 | `config`   | `env/`, `logging/`                             | Environment schema and loading, separately from log redaction.                                                                 |
 | `shared`   | `money/`, `errors/`, `payments/`               | Domain helpers, stable error definitions, payment transitions.                                                                 |
 | `db`       | `client/`, `migrations/`, `generated/`, `cli/` | Connection/transaction helpers, migrations, generated types, command entry points.                                             |
-| `gateways` | `acquirer/`, `registry/`, `adapters/cmi-test/` | Acquirer interface, adapter selection, provider implementation.                                                                |
+| `gateways` | `payments/`, `registry/`, `adapters/cmi-test/` | Payment gateway interface, adapter selection, provider implementation.                                                                |
 
 Fastify handlers live in `apps/api/src/routes/`, with plugins in `src/plugins/`; `app.ts` composes them. They import endpoint definitions from `@software/contract`. Frontend callers can import DTO types from the same package without depending on Fastify or Node. Contract code declares data shapes; request execution, database access, and domain state changes belong to their owning apps or packages. `packages/infra/` is currently an empty placeholder; local Compose configuration lives in root `infra/`.
 
-`getGateway("cmi-test")` and `getGateway("cmi_test")` resolve the same stub; the latter matches the SQL seed. A caller must supply `hostedPageUrl` explicitly to get a synthetic redirect/form shape. No real endpoints or credentials are included. Callback verification always returns `valid: false` and an untrusted pending status until the acquirer's actual signing specification is implemented. Refunds return only a synthetic pending reference. Never send real jobs to the placeholder worker handlers: they currently log metadata and acknowledge work.
+`getPaymentGateway("cmi-test")` and `getPaymentGateway("cmi_test")` resolve the same stub; the latter matches the SQL seed. A caller must supply `hostedPageUrl` explicitly to get a synthetic redirect/form shape. No real endpoints or credentials are included. Callback verification always returns `valid: false` and an untrusted pending status until the payment provider's actual signing specification is implemented. Refunds return only a synthetic pending reference. Never send real jobs to the placeholder worker handlers: they currently log metadata and acknowledge work.
 
 Money helpers accept `bigint` centimes. `toMinor("299.50")` returns `29950n`; commas, negative decimal input, exponent notation, and more than two fractional digits are rejected. Addition and MAD formatting do not convert money to floating point. When adding a JSON API for money, serialize integer centimes as decimal strings because JSON does not support `bigint`.
 
@@ -147,16 +148,16 @@ Images use multiple stages, production-only dependencies, and unprivileged runti
 ## Rules
 
 1. Money is always integer centimes. Never floats.
-2. We never store or log card numbers. Card entry happens on the acquirer's hosted page.
+2. We never store or log card numbers. Card entry happens on the payment provider's hosted page.
 3. RIBs, gateway credentials and secrets are encrypted at the application level and never logged.
 4. Payment status only changes through `canTransition` + a `payment_events` row, inside a transaction.
 5. The AI service never writes to the payments database. Workers save its results.
-6. Business code talks to acquirers only through `packages/gateways`.
+6. Business code talks to payment providers only through `packages/gateways`.
 7. No real credentials or personal data in the repo. Synthetic test data only.
 
 ## Next steps
 
-Implement merchant authentication and application-level encryption, then transactional payment/event persistence and complete idempotency protection. Obtain the acquirer's test specification before replacing the CMI stub. Implement and test queue handlers and outbox publication before sending real work. Add real document checks only after storage URL access, timeouts, and worker-owned persistence are defined.
+Implement merchant authentication and application-level encryption, then transactional payment/event persistence and complete idempotency protection. Obtain the payment provider's test specification before replacing the CMI stub. Implement and test queue handlers and outbox publication before sending real work. Add real document checks only after storage URL access, timeouts, and worker-owned persistence are defined.
 
 # checkout
 

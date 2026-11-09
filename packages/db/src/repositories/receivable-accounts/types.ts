@@ -1,23 +1,23 @@
 import type { AuditActor } from "../audit-logs/types.js";
 import type { LedgerAccount } from "../ledger-accounts/types.js";
 
-export interface PartnerReceivableScope {
-  acquirer_id: number;
+export interface PaymentProviderReceivableScope {
+  payment_provider_id: number;
   mode: LedgerAccount["mode"];
   currency: string;
 }
 
-export interface ProvisionPartnerReceivableInput extends PartnerReceivableScope {
+export interface ProvisionPaymentProviderReceivableInput extends PaymentProviderReceivableScope {
   actor: AuditActor;
   request_id?: string;
 }
 
-export interface PartnerReceivableProvisionResult {
+export interface PaymentProviderReceivableProvisionResult {
   account: LedgerAccount;
   created: boolean;
 }
 
-export interface PartnerReceivableBalance {
+export interface PaymentProviderReceivableBalance {
   account: LedgerAccount;
   balance_minor: bigint;
 }

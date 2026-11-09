@@ -1,9 +1,7 @@
 export * from "./client/index.js";
-
-export * from "./repositories/acquirers/index.js";
+export * from "./repositories/accounts/index.js";
 export * from "./repositories/api-keys/index.js";
 export * from "./repositories/audit-logs/index.js";
-export * from "./repositories/bank-accounts/index.js";
 export * from "./repositories/bank-verifications/index.js";
 export * from "./repositories/callbacks/index.js";
 export * from "./repositories/checkout-sessions/index.js";
@@ -11,11 +9,12 @@ export * from "./repositories/idempotency/index.js";
 export * from "./repositories/ledger/index.js";
 export * from "./repositories/ledger-accounts/index.js";
 export * from "./repositories/memberships/index.js";
-export * from "./repositories/merchant-acquirer-accounts/index.js";
+export * from "./repositories/merchant-payment-provider-accounts/index.js";
 export * from "./repositories/merchants/index.js";
 export * from "./repositories/monitoring-alerts/index.js";
 export * from "./repositories/outbox/index.js";
 export * from "./repositories/payment-links/index.js";
+export * from "./repositories/payment-providers/index.js";
 export * from "./repositories/payments/index.js";
 export * from "./repositories/payouts/index.js";
 export * from "./repositories/receivable-accounts/index.js";

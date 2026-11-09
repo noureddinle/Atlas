@@ -27,4 +27,4 @@ export const authenticatedErrorResponses = {
 export const conflictErrorResponses = {
   409: z.union([errorResponseSchema("conflict"), errorResponseSchema("idempotency_conflict")]),
 };
-export const partnerErrorResponses = { 502: errorResponseSchema("gateway_error") };
+export const gatewayErrorResponses = { 502: errorResponseSchema("gateway_error") };

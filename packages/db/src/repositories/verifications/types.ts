@@ -12,12 +12,12 @@ export type VerificationLevel = NonNullable<VerificationRow["level"]>;
 
 export type MerchantVerificationScope = Pick<
   VerificationRow,
-  "merchant_id" | "acquirer_id" | "mode"
+  "merchant_id" | "payment_provider_id" | "mode"
 >;
 
 export type VerificationProviderReference = Pick<
   VerificationRow,
-  "acquirer_id" | "mode" | "provider_reference"
+  "payment_provider_id" | "mode" | "provider_reference"
 >;
 
 export interface MerchantVerificationTarget extends MerchantVerificationScope {
@@ -27,14 +27,14 @@ export interface MerchantVerificationTarget extends MerchantVerificationScope {
 export type CreateMerchantVerificationInput = MerchantVerificationScope &
   Pick<VerificationRow, "method" | "provider_reference">;
 
-export type PartnerVerificationResult =
+export type PaymentProviderVerificationResult =
   | { status: "verified"; level: VerificationLevel }
   | { status: "rejected" | "expired"; level: null };
 
-export type ApplyPartnerVerificationResultInput = MerchantVerificationTarget &
+export type ApplyIdentityVerificationResultInput = MerchantVerificationTarget &
   Pick<VerificationRow, "provider_reference"> & {
     expected_status: VerificationStatus;
-  } & PartnerVerificationResult;
+  } & PaymentProviderVerificationResult;
 
 export interface ListMerchantVerificationsInput extends MerchantVerificationScope {
   limit?: number;

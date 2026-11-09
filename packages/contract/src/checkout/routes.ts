@@ -10,7 +10,7 @@ import {
   authenticatedErrorResponses,
   conflictErrorResponses,
   EmptyBodySchema,
-  partnerErrorResponses,
+  gatewayErrorResponses,
   requestErrorResponses,
 } from "../common/responses.js";
 import {
@@ -151,7 +151,7 @@ export const checkoutContract = {
       response: {
         ...requestErrorResponses,
         ...conflictErrorResponses,
-        ...partnerErrorResponses,
+        ...gatewayErrorResponses,
         200: PayCheckoutResponseSchema,
       },
     },

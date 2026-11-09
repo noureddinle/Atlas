@@ -13,17 +13,17 @@ export type AuditActor =
   | {
       kind: "worker";
       name:
-        | "process-acquirer-callback"
+        | "process-payment-provider-callback"
         | "deliver-webhook"
         | "publish-outbox"
-        | "reconcile-partner";
+        | "reconcile-payment-provider";
     };
 
 export type AuditTarget =
-  | { kind: "acquirer"; id: number }
+  | { kind: "payment_provider"; id: number }
   | {
       kind:
-        | "merchant_acquirer_account"
+        | "merchant_payment_provider_account"
         | "bank_account"
         | "bank_verification"
         | "api_key"

@@ -5,7 +5,7 @@ export type BankVerification = Selectable<Database["bank_account_verifications"]
 
 export type BankVerificationScope = Pick<
   BankVerification,
-  "bank_account_id" | "merchant_id" | "acquirer_id" | "mode"
+  "bank_account_id" | "merchant_id" | "payment_provider_id" | "mode"
 >;
 
 export interface BankVerificationTarget extends BankVerificationScope {
@@ -14,17 +14,33 @@ export interface BankVerificationTarget extends BankVerificationScope {
 
 export type BankVerificationProviderReference = Pick<
   BankVerification,
-  "acquirer_id" | "mode" | "provider_reference"
->;
+  "payment_provider_id" | "mode"
+> & {
+  provider_reference: string;
+};
 
 export type CreateBankVerificationInput = BankVerificationScope &
-  Pick<BankVerification, "method" | "provider_reference">;
+  Pick<BankVerification, "method"> & { provider_reference: string };
 
-export type ApplyPartnerBankVerificationResultInput = BankVerificationTarget &
-  Pick<BankVerification, "provider_reference"> & {
-    expected_status: BankVerification["status"];
-    status: Exclude<BankVerification["status"], "pending">;
-  };
+export type CreateBankVerificationRequestInput = BankVerificationScope &
+  Pick<BankVerification, "method">;
+
+export type BankVerificationDispatchResult =
+  | {
+      kind: "claimed" | "recovery_required";
+      verification: BankVerification;
+      provider_idempotency_key: string;
+    }
+  | {
+      kind: "already_recorded";
+      verification: BankVerification;
+    };
+
+export type ApplyBankVerificationResultInput = BankVerificationTarget & {
+  provider_reference: string;
+  expected_status: BankVerification["status"];
+  status: Exclude<BankVerification["status"], "pending">;
+};
 
 export interface ListBankVerificationsInput extends BankVerificationScope {
   limit?: number;

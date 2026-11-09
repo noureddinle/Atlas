@@ -1,11 +1,11 @@
 import { sql, type Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
-import { findEligibleDefaultBankAccountForPayout } from "../bank-accounts/eligibility.js";
+import { findEligibleDefaultBankAccountForPayout } from "../accounts/eligibility.js";
 import { ensureWalletLedgerAccounts } from "../ledger-accounts/provisioning.js";
-import { lockActiveMerchantAcquirerAccount } from "../merchant-acquirer-accounts/queries.js";
+import { lockActiveMerchantPaymentProviderAccount } from "../merchant-payment-provider-accounts/queries.js";
 import { findLatestMerchantVerification } from "../verifications/queries.js";
 import { walletColumns } from "./columns.js";
-import { WalletLimitConfigurationError, WalletPartnerConflictError } from "./errors.js";
+import { WalletLimitConfigurationError, WalletPaymentProviderConflictError } from "./errors.js";
 import { findWalletTierLimits } from "./limits.js";
 import { findWalletByScope } from "./queries.js";
 import type { ProvisionedWallet, ProvisionWalletInput } from "./types.js";
@@ -18,11 +18,12 @@ export async function provisionWallet(
 ): Promise<ProvisionedWallet | undefined> {
   if (input.currency !== "MAD")
     throw new RangeError("Wallet provisioning currently supports MAD only");
-  if (!(await lockActiveMerchantAcquirerAccount(trx, input))) return undefined;
+  if (!(await lockActiveMerchantPaymentProviderAccount(trx, input))) return undefined;
 
   const existing = await findWalletByScope(trx, input);
   if (existing) {
-    if (existing.held_by !== input.acquirer_id) throw new WalletPartnerConflictError();
+    if (existing.payment_provider_id !== input.payment_provider_id)
+      throw new WalletPaymentProviderConflictError();
     return {
       wallet: existing,
       accounts: await ensureWalletLedgerAccounts(trx, existing),
@@ -51,7 +52,7 @@ export async function provisionWallet(
       merchant_id: input.merchant_id,
       mode: input.mode,
       currency: input.currency,
-      held_by: input.acquirer_id,
+      payment_provider_id: input.payment_provider_id,
       tier: verification.level,
       status: "active",
       frozen_reason: null,

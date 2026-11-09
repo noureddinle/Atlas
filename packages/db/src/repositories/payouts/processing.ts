@@ -1,9 +1,9 @@
 import type { Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
+import { lockEligibleBankAccountForPayout } from "../accounts/eligibility.js";
 import { appendAuditLog } from "../audit-logs/commands.js";
-import { lockEligibleBankAccountForPayout } from "../bank-accounts/eligibility.js";
-import { lockActiveMerchantAcquirerAccount } from "../merchant-acquirer-accounts/queries.js";
-import { findPartnerSafeguardBalance } from "../safeguarding-accounts/queries.js";
+import { lockActiveMerchantPaymentProviderAccount } from "../merchant-payment-provider-accounts/queries.js";
+import { findPaymentProviderSafeguardBalance } from "../safeguarding-accounts/queries.js";
 import { findLatestMerchantVerification } from "../verifications/queries.js";
 import { findWalletTierLimits } from "../wallets/limits.js";
 import { lockWalletById } from "../wallets/queries.js";
@@ -11,7 +11,7 @@ import { payoutColumns } from "./columns.js";
 import { PayoutError } from "./errors.js";
 import {
   assertManagedPayout,
-  assertPayoutPartner,
+  assertPayoutPaymentProvider,
   payoutProviderIdempotencyKey,
   preparePayoutProcessing,
   preparePayoutSubmission,
@@ -45,17 +45,24 @@ export async function claimPayoutForProcessing(
   if (payout.status !== "requested") throw new PayoutError("not_processable");
   const scope = {
     ...command,
-    acquirer_id: payout.acquirer_id,
+    payment_provider_id: payout.payment_provider_id,
     wallet_id: payout.wallet_id,
     bank_account_id: payout.bank_account_id,
     currency: payout.currency,
   };
   const wallet = await lockWalletById(trx, scope);
-  if (!wallet || wallet.status !== "active" || wallet.held_by !== payout.acquirer_id)
+  if (
+    !wallet ||
+    wallet.status !== "active" ||
+    wallet.payment_provider_id !== payout.payment_provider_id
+  )
     throw new PayoutError("wallet_not_eligible");
-  const partner = await lockActiveMerchantAcquirerAccount(trx, scope);
-  if (!partner || partner.id !== payout.merchant_acquirer_account_id)
-    throw new PayoutError("partner_not_eligible");
+  const merchantProviderAccount = await lockActiveMerchantPaymentProviderAccount(trx, scope);
+  if (
+    !merchantProviderAccount ||
+    merchantProviderAccount.id !== payout.merchant_payment_provider_account_id
+  )
+    throw new PayoutError("payment_provider_not_eligible");
   const identity = await findLatestMerchantVerification(trx, scope);
   if (
     !identity ||
@@ -71,7 +78,7 @@ export async function claimPayoutForProcessing(
   if (!limits || limits.max_single_txn_minor <= 0n) throw new PayoutError("limits_invalid");
   if (payout.amount_minor + payout.fee_minor > limits.max_single_txn_minor)
     throw new PayoutError("single_transaction_limit");
-  const safeguard = await findPartnerSafeguardBalance(trx, scope);
+  const safeguard = await findPaymentProviderSafeguardBalance(trx, scope);
   if (!safeguard || safeguard.balance_minor < payout.amount_minor)
     throw new PayoutError("safeguard_not_ready");
   const claimed = await trx
@@ -109,9 +116,9 @@ export async function recordPayoutSubmission(
   const payout = await lockPayoutById(trx, command);
   if (!payout) throw new PayoutError("payout_not_found");
   assertManagedPayout(payout);
-  assertPayoutPartner(payout, command);
+  assertPayoutPaymentProvider(payout, command);
   if (
-    payout.partner_ref === command.partner_ref &&
+    payout.provider_transfer_reference === command.provider_transfer_reference &&
     ["processing", "paid", "failed"].includes(payout.status)
   )
     return { payout, replayed: true };
@@ -119,7 +126,7 @@ export async function recordPayoutSubmission(
     throw new PayoutError("not_processable");
   const updated = await trx
     .updateTable("payouts")
-    .set({ partner_ref: command.partner_ref })
+    .set({ provider_transfer_reference: command.provider_transfer_reference })
     .where("id", "=", payout.id)
     .where("merchant_id", "=", command.merchant_id)
     .where("mode", "=", command.mode)

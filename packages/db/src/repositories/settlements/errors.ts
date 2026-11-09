@@ -12,7 +12,9 @@ export class SettlementError extends Error {
 }
 export class SettlementConflictError extends Error {
   constructor() {
-    super("Partner settlement reference was already recorded with different financial facts");
+    super(
+      "Payment provider settlement reference was already recorded with different financial facts",
+    );
     this.name = "SettlementConflictError";
   }
 }

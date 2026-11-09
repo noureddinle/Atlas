@@ -26,7 +26,6 @@ export type {
   CreatePaymentInput,
   ListMerchantPaymentsInput,
   ListPaymentEventsInput,
-  PartnerPaymentOutcomeInput,
   Payment,
   PaymentCancellationCode,
   PaymentClaimResult,
@@ -39,4 +38,5 @@ export type {
   PaymentPage,
   PaymentScope,
   PaymentTarget,
+  ProviderPaymentOutcomeInput,
 } from "./types.js";
