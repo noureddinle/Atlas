@@ -23,6 +23,7 @@ import type {
   ExpireCheckoutSessionsInput,
 } from "./types.js";
 import { assertCreateCheckoutInput, MAX_CHECKOUT_LIFETIME_SECONDS } from "./validation.js";
+import { lockWalletById } from "../wallets/queries.js";
 
 const now = sql<Date>`statement_timestamp()`;
 /** A payment in these states can never complete the session. */
@@ -47,23 +48,33 @@ function lockSession(trx: Transaction<Database>, where: ReturnType<typeof target
     .executeTakeFirst();
 }
 
-function paymentStatus(trx: Transaction<Database>, paymentId: string) {
+function paymentStatus(
+  trx: Transaction<Database>,
+  paymentId: string,
+) {
   return trx
     .selectFrom("payments")
-    .select(["id", "merchant_id", "mode", "amount_minor", "currency", "payment_link_id", "status"])
+    .select([
+      "id",
+      "merchant_id",
+      "wallet_id",
+      "mode",
+      "amount_minor",
+      "currency",
+      "payment_link_id",
+      "status",
+    ])
     .where("id", "=", paymentId)
     .forShare()
     .executeTakeFirst();
 }
 
-// Prices are server-trusted: the service computes amount and line items from
-// its own catalogue, never from the browser. Contact fields are optional
-// prefill for the hosted page.
 export async function createCheckoutSession(
   trx: Transaction<Database>,
   input: CreateCheckoutSessionInput,
 ): Promise<CheckoutSessionDetail> {
   const scope = normalizeLedgerScope(input);
+  const walletId = normalizeLedgerUuid(input.wallet_id);
   assertCreateCheckoutInput(input);
   const actor = normalizeLedgerActor(input.actor);
   const requestId =
@@ -75,6 +86,20 @@ export async function createCheckoutSession(
   if (!merchant) throw new CheckoutSessionError("merchant_not_found");
   if (!merchantMayOperate(merchant, scope.mode))
     throw new CheckoutSessionError("merchant_not_eligible");
+
+  const wallet = await lockWalletById(trx, {
+    ...scope,
+    wallet_id: walletId,
+    currency: input.currency,
+  });
+
+  if (
+    !wallet ||
+    wallet.status !== "active" ||
+    wallet.payment_provider_id === null
+  ) {
+    throw new CheckoutSessionError("wallet_not_eligible");
+  }
 
   if (paymentLinkId !== null) {
     const link = await trx
@@ -102,6 +127,7 @@ export async function createCheckoutSession(
     .insertInto("checkout_sessions")
     .values({
       merchant_id: scope.merchant_id,
+      wallet_id: wallet.id,
       mode: scope.mode,
       status: "open",
       payment_link_id: paymentLinkId,
@@ -151,11 +177,6 @@ export async function createCheckoutSession(
   return detail;
 }
 
-// Called when the customer clicks "Pay", after `createPayment` for the same
-// merchant, mode, amount, currency and link. A customer may retry with a new
-// payment only after the previous one definitively failed or was canceled.
-// Lock order everywhere in this module: merchant → session → payment, the
-// same merchant-first order as payment confirmation.
 export async function attachCheckoutPayment(
   trx: Transaction<Database>,
   input: AttachCheckoutPaymentInput,
@@ -167,6 +188,10 @@ export async function attachCheckoutPayment(
   const locked = await lockSession(trx, where);
   if (!locked) throw new CheckoutSessionError("session_not_found");
   const { is_expired, ...session } = locked;
+
+  if (session.wallet_id === null) {
+    throw new CheckoutSessionError("wallet_binding_missing");
+  }
 
   if (session.status === "redirected" && session.payment_id === paymentId) {
     return { session, changed: false };
@@ -186,6 +211,7 @@ export async function attachCheckoutPayment(
   if (
     !payment ||
     payment.merchant_id !== session.merchant_id ||
+    payment.wallet_id !== session.wallet_id ||
     payment.mode !== session.mode ||
     payment.amount_minor !== session.amount_minor ||
     payment.currency !== session.currency ||
@@ -195,8 +221,6 @@ export async function attachCheckoutPayment(
     throw new CheckoutSessionError("payment_mismatch");
   }
 
-  // One payment completes at most one session (also enforced by the
-  // checkout_sessions_payment_key unique index against concurrent attaches).
   const elsewhere = await trx
     .selectFrom("checkout_sessions")
     .select("id")
@@ -221,9 +245,6 @@ export async function attachCheckoutPayment(
   }
 }
 
-// Worker step after an authenticated `payment.succeeded`, in the same
-// transaction as the payment confirmation or right after it. Append the
-// `checkout.completed` outbox event only when `changed` is true.
 export async function completeCheckoutSession(
   trx: Transaction<Database>,
   input: CheckoutSessionTarget,
@@ -294,10 +315,6 @@ export async function cancelCheckoutSession(
   return { session: updated, changed: true };
 }
 
-// Scheduler batch. Expires open sessions past their deadline, and redirected
-// ones whose payment is missing or definitively failed. Sessions with a
-// payment that may still succeed are left alone. Returns the expired sessions
-// so the caller can append `checkout.expired` outbox events.
 export async function expireCheckoutSessions(
   trx: Transaction<Database>,
   input: ExpireCheckoutSessionsInput = {},

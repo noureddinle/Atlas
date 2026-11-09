@@ -22,6 +22,7 @@ import * as publicCheckoutEventNames from "./0019_public_checkout_event_names.js
 import * as idempotencyScopes from "./0020_idempotency_scopes.js";
 import * as bankVerificationDispatch from "./0021_bank_verification_dispatch.js";
 import * as paymentProviderNaming from "./0022_payment_provider_naming.js";
+import * as checkoutWalletBinding from "./0023_checkout_wallet_binding.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -48,6 +49,7 @@ export const migrationProvider: MigrationProvider = {
       "0020_idempotency_scopes": idempotencyScopes,
       "0021_bank_verification_dispatch": bankVerificationDispatch,
       "0022_payment_provider_naming": paymentProviderNaming,
+      "0023_checkout_wallet_binding": checkoutWalletBinding,
     };
   },
 };

@@ -58,6 +58,7 @@ it.each([1, 50, 100])(
     expect(() =>
       assertCreateCheckoutInput({
         merchant_id: id,
+        wallet_id: body.walletId,
         mode: "test",
         actor: { kind: "system", name: "api" },
         public_token_hash: "a".repeat(64),

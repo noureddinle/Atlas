@@ -4,6 +4,7 @@ import type { Database } from "../../client/types.js";
 export const checkoutSessionColumns = [
   "id",
   "merchant_id",
+  "wallet_id",
   "mode",
   "status",
   "payment_link_id",

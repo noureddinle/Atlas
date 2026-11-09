@@ -24,6 +24,7 @@ import {
   PaymentLinkResponseSchema,
   PublicPaymentLinkResponseSchema,
 } from "./responses.js";
+import { errorResponseSchema } from "../common/errors.js";
 
 export const paymentLinksContract = {
   create: {
@@ -92,7 +93,10 @@ export const paymentLinksContract = {
       security: [{ sessionBearer: [] }, { merchantApiKey: [] }],
       headers: AuthorizationHeadersSchema,
       params: PaymentLinkParamsSchema,
-      response: { ...authenticatedErrorResponses, 200: PaymentLinkResponseSchema },
+      response: {
+        ...authenticatedErrorResponses,
+        200: PaymentLinkResponseSchema,
+      },
     },
   },
   update: {
@@ -131,7 +135,11 @@ export const paymentLinksContract = {
       summary: "Public get",
       security: [],
       params: PublicPaymentLinkParamsSchema,
-      response: { ...requestErrorResponses, 200: PublicPaymentLinkResponseSchema },
+      response: {
+        ...requestErrorResponses,
+        404: errorResponseSchema("not_found"),
+        200: PublicPaymentLinkResponseSchema,
+      },
     },
   },
   openCheckout: {
@@ -149,6 +157,7 @@ export const paymentLinksContract = {
       response: {
         ...requestErrorResponses,
         ...conflictErrorResponses,
+        404: errorResponseSchema("not_found"),
         201: OpenPaymentLinkResponseSchema,
       },
     },

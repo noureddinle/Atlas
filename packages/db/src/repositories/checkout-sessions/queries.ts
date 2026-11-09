@@ -59,11 +59,6 @@ export async function findCheckoutSessionByPaymentId(
     .executeTakeFirst();
 }
 
-// Hosted checkout page. The caller hashes the token from the URL; the raw
-// token is never compared or stored. Metadata and internal IDs are omitted.
-// Customer contact prefill is only returned while the session is still
-// payable; afterwards the page shows the outcome without personal data.
-// Nothing is returned when the merchant may no longer operate in that mode.
 export async function findPublicCheckoutSessionByTokenHash(
   db: Kysely<Database>,
   publicTokenHash: string,
@@ -82,6 +77,7 @@ export async function findPublicCheckoutSessionByTokenHash(
       "checkout_sessions.success_url",
       "checkout_sessions.cancel_url",
       "checkout_sessions.branding",
+      "checkout_sessions.completed_at",
       "checkout_sessions.expires_at",
       "checkout_sessions.customer_email",
       "checkout_sessions.customer_phone",

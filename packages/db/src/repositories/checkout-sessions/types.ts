@@ -33,6 +33,7 @@ export interface PublicCheckoutSession {
   success_url: string | null;
   cancel_url: string | null;
   branding: SessionRow["branding"];
+  completed_at: Date | null;
   expires_at: Date;
   customer_email: string | null;
   customer_phone: string | null;
@@ -80,6 +81,7 @@ export interface CreateCheckoutSessionInput extends CheckoutScope, Audited {
   currency: "MAD";
   locale?: CheckoutLocale;
   payment_link_id?: string;
+  wallet_id: string;
   line_items?: readonly CheckoutLineItemInput[];
   customer?: { email?: string; phone?: string; name?: string };
   success_url?: string;

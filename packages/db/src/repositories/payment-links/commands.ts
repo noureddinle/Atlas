@@ -8,10 +8,14 @@ import {
   normalizeLedgerUuid,
 } from "../ledger/validation.js";
 import { lockMerchantById } from "../merchants/queries.js";
-import { merchantMayOperate } from "../shared/validation.js";
+import {
+  assertValidDate,
+  merchantMayOperate,
+} from "../shared/validation.js";
 import { paymentLinkColumns } from "./columns.js";
 import { PaymentLinkError } from "./errors.js";
 import type {
+  ChangePaymentLinkExpiryInput,
   ChangePaymentLinkStatusInput,
   CreatePaymentLinkInput,
   PaymentLink,
@@ -187,5 +191,62 @@ export async function reactivatePaymentLink(
     .executeTakeFirst();
   if (!link) throw new PaymentLinkError("link_expired");
   await audit(trx, link, "payment_link.reactivated", info);
+  return link;
+}
+
+export async function changePaymentLinkExpiry(
+  trx: Transaction<Database>,
+  input: ChangePaymentLinkExpiryInput,
+): Promise<PaymentLink> {
+  const where = target(input);
+  const info = audited(input);
+  const expiresAt = input.expires_at;
+
+  if (expiresAt !== null) {
+    assertValidDate(expiresAt, "Payment link expiry");
+  }
+
+  const merchant = await lockMerchantById(trx, where.merchant_id);
+
+  if (!merchant) {
+    throw new PaymentLinkError("merchant_not_found");
+  }
+
+  if (!merchantMayOperate(merchant, where.mode)) {
+    throw new PaymentLinkError("merchant_not_eligible");
+  }
+
+  const current = await existingLink(trx, where);
+
+  if (
+    (current.expires_at?.getTime() ?? null) ===
+    (expiresAt?.getTime() ?? null)
+  ) {
+    return current;
+  }
+
+  if (expiresAt !== null) {
+    const result = await sql<{ valid: boolean }>`
+      SELECT ${expiresAt}::timestamptz > statement_timestamp()
+         AND ${expiresAt}::timestamptz <= statement_timestamp()
+             + ${MAX_PAYMENT_LINK_LIFETIME_DAYS} * interval '1 day'
+         AS valid
+    `.execute(trx);
+
+    if (result.rows[0]?.valid !== true) {
+      throw new PaymentLinkError("expiry_in_past");
+    }
+  }
+
+  const link = await trx
+    .updateTable("payment_links")
+    .set({ expires_at: expiresAt })
+    .where("id", "=", where.payment_link_id)
+    .where("merchant_id", "=", where.merchant_id)
+    .where("mode", "=", where.mode)
+    .returning(paymentLinkColumns)
+    .executeTakeFirstOrThrow();
+
+  await audit(trx, link, "payment_link.expiry_changed", info);
   return link;
 }

@@ -56,3 +56,8 @@ export interface PaymentLinkPage {
   items: PaymentLink[];
   next_cursor: string | null;
 }
+
+export interface ChangePaymentLinkExpiryInput
+  extends PaymentLinkTarget, Audited {
+  expires_at: Date | null;
+}

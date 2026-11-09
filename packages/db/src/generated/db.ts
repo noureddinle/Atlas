@@ -195,6 +195,10 @@ export interface CheckoutSessions {
   public_token: string;
   status: Generated<CheckoutStatus>;
   success_url: string | null;
+  /**
+   * Pinned destination wallet. Legacy unbound sessions must not submit payments.
+   */
+  wallet_id: string | null;
 }
 
 export interface Events {

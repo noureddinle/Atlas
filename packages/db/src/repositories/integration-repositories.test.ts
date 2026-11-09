@@ -965,6 +965,7 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
     ) {
       return createCheckoutSession(trx, {
         ...s.scope,
+        wallet_id: s.wallet,
         actor: API,
         public_token_hash: await digest(trx, randomUUID()),
         amount_minor: 25000n,
