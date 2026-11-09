@@ -129,9 +129,6 @@ importers:
       '@software/infra':
         specifier: workspace:*
         version: link:../../packages/infra
-      pg-boss:
-        specifier: 12.38.1
-        version: 12.38.1(@opentelemetry/api@1.10.0)
       pino:
         specifier: 10.4.0
         version: 10.4.0

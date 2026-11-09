@@ -1,11 +1,6 @@
 import { assertArgument, assertPositiveInteger, InfraError } from "../shared/errors.js";
 import { type Clock, systemClock } from "../shared/time.js";
 
-/**
- * Token bucket: holds up to `capacity` tokens and refills continuously at
- * `refillPerSecond`. `{ capacity: 20, refillPerSecond: 1 }` allows a burst of
- * 20 requests, then one per second.
- */
 export interface TokenBucketRule {
   readonly capacity: number;
   readonly refillPerSecond: number;
@@ -13,16 +8,12 @@ export interface TokenBucketRule {
 
 export interface RateLimitResult {
   readonly allowed: boolean;
-  /** Whole tokens left after this call. */
   readonly remaining: number;
-  /** When denied: how long until `cost` tokens are available (for `Retry-After`). 0 when allowed. */
   readonly retryAfterMs: number;
-  /** How long until the bucket is full again. */
   readonly resetAfterMs: number;
 }
 
 export interface RateLimiter {
-  /** Takes `cost` tokens (default 1) from the bucket for `key` if it has them. */
   consume(key: string, cost?: number): Promise<RateLimitResult>;
 }
 
@@ -46,11 +37,6 @@ export function assertCost(rule: TokenBucketRule, cost: number): void {
 
 const RATE_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9:_.\-@]{0,199}$/;
 
-/**
- * Rate-limit keys are often built from user input (an email, an IP). Hash
- * personal data before it becomes a key, e.g. with the crypto package's blind
- * index, so it never sits in Redis in clear text.
- */
 export function assertRateKey(key: string): void {
   assertArgument(RATE_KEY_PATTERN.test(key), "Invalid rate-limit key");
 }
@@ -81,15 +67,10 @@ export function takeTokens(
 
 export interface MemoryRateLimiterOptions {
   rule: TokenBucketRule;
-  /** Oldest buckets are dropped beyond this; a dropped bucket restarts full. @default 50000 */
   maxKeys?: number;
   clock?: Clock;
 }
 
-/**
- * Per-process limiter. Behind N instances the effective limit is N times the
- * rule, so use `RedisRateLimiter` for anything security-relevant (logins, OTP).
- */
 export class MemoryRateLimiter implements RateLimiter {
   readonly #rule: TokenBucketRule;
   readonly #buckets = new Map<string, { tokens: number; updatedAt: number }>();

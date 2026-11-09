@@ -1,61 +1,48 @@
 import { getConfig, logRedaction } from "@software/config";
-import { PgBoss } from "pg-boss";
+import { errorFields } from "@software/infra";
 import pino from "pino";
-import { createAuthEmailWorker } from "./email.js";
+import { createWorkerApp } from "./app.js";
 
 const config = getConfig();
-const logger = pino({ level: config.LOG_LEVEL, redact: logRedaction });
-const boss = new PgBoss({ connectionString: config.DATABASE_URL });
-boss.on("error", () => logger.error("Queue error"));
-const emailWorker = createAuthEmailWorker(config, logger);
-let stopping = false;
+
+const logger = pino({
+  level: config.LOG_LEVEL,
+  redact: logRedaction,
+});
+
+const app = createWorkerApp({ config, logger });
+
 let shutdownTask: Promise<void> | undefined;
+
 function shutdown(): Promise<void> {
-  if (shutdownTask) return shutdownTask;
-  stopping = true;
-  logger.info("Worker stopping");
-  shutdownTask = Promise.allSettled([
-    boss.stop({ graceful: true, timeout: 8000 }),
-    emailWorker.stop(),
-  ]).then((results) => {
-    const failed = results.find((result) => result.status === "rejected");
-    if (failed?.status === "rejected") throw failed.reason;
-  });
+  shutdownTask ??= (async () => {
+    logger.info("Worker stopping");
+
+    try {
+      await app.stop();
+      logger.info("Worker stopped");
+    } catch (error) {
+      process.exitCode = 1;
+      logger.error(errorFields(error), "Worker shutdown failed");
+    }
+  })();
+
   return shutdownTask;
 }
+
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {
-    void shutdown().catch(() => {
-      process.exitCode = 1;
-    });
+    void shutdown();
   });
 }
+
 try {
-  await boss.start();
-  if (!stopping) await emailWorker.start();
-  // Drain the historical callback queue as well as the current queue name.
-  const queues = [
-    "process-payment-provider-callback",
-    "process-acquirer-callback",
-    "deliver-webhook",
-    "publish-outbox",
-  ];
-  for (const name of queues) {
-    if (stopping) break;
-    await boss.createQueue(name);
-    if (stopping) break;
-    await boss.work(name, async (jobs) => {
-      for (const job of jobs) {
-        // TODO: implement this handler before enqueueing real work. Never log job.data.
-        logger.info({ queue: name, jobId: job.id }, "Placeholder handler");
-      }
-    });
-  }
-  if (!stopping) logger.info("Email worker ready; payment handlers remain placeholders");
-} catch {
-  if (!stopping) {
-    logger.fatal("Worker failed to start");
+  await app.start();
+} catch (error) {
+  if (!shutdownTask) {
     process.exitCode = 1;
+    logger.fatal(errorFields(error), "Worker failed to start");
   }
+
   await shutdown();
 }

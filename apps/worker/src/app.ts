@@ -1,8 +1,5 @@
 import type { Config } from "@software/config";
-import {
-  createConfiguredKeyProvider,
-  FieldEncryptor,
-} from "@software/crypto";
+import { createConfiguredKeyProvider, FieldEncryptor } from "@software/crypto";
 import { createDatabase } from "@software/db";
 import {
   createEmailJobHandler,
@@ -20,10 +17,7 @@ export interface WorkerAppOptions {
   logger: Logger;
 }
 
-export function createWorkerApp({
-  config,
-  logger,
-}: WorkerAppOptions) {
+export function createWorkerApp({ config, logger }: WorkerAppOptions) {
   if (!config.RESEND_API_KEY) {
     throw new Error("RESEND_API_KEY is required for the email worker");
   }
@@ -117,17 +111,12 @@ export function createWorkerApp({
 
     if (stopRequested) return;
 
-    logger.info(
-      { queues: [emailJob.name, publishOutboxJob.name] },
-      "Worker ready",
-    );
+    logger.info({ queues: [emailJob.name, publishOutboxJob.name] }, "Worker ready");
   }
 
   function start(): Promise<void> {
     if (stopRequested) {
-      return Promise.reject(
-        new Error("A stopped worker cannot be restarted"),
-      );
+      return Promise.reject(new Error("A stopped worker cannot be restarted"));
     }
 
     startTask ??= startWorkers().catch(async (error: unknown) => {

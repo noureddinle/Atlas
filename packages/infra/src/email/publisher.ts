@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
+import { type EmailMessage, EmailMessageSchema } from "@software/contract";
 import type { KyselyTransactionLike } from "pg-boss";
 import type { JobQueue } from "../queue/job-queue.js";
 import { emailEncryptionOptions, emailJob } from "./job.js";
-import { type EmailEncryption, type EmailMessage, parseEmailMessage } from "./message.js";
+import type { EmailEncryption } from "./types.js";
 
 export interface EmailPublisher {
   prepare(): Promise<void>;
@@ -26,7 +27,7 @@ export function createEmailPublisher(options: {
   }
   async function enqueue(transaction: KyselyTransactionLike, input: EmailMessage): Promise<void> {
     if (!starting || closing) throw new Error("Email publisher is unavailable");
-    const message = parseEmailMessage(input);
+    const message = EmailMessageSchema.parse(input);
     const id = randomUUID();
     const plaintext = Buffer.from(JSON.stringify(message));
     try {

@@ -1,20 +1,15 @@
+import { type EmailMessage, EmailMessageSchema, type EncryptedEmailJob } from "@software/contract";
 import type { JobHandler } from "../queue/types.js";
 import { PermanentJobError } from "../shared/errors.js";
-import { type EncryptedEmailJob, emailEncryptionOptions, emailJob } from "./job.js";
-import {
-  type EmailEncryption,
-  type EmailMessage,
-  type EmailTransport,
-  parseEmailMessage,
-} from "./message.js";
+import { emailEncryptionOptions } from "./job.js";
+import type { EmailEncryption, EmailTransport } from "./types.js";
 
 export function createEmailJobHandler(options: {
   encryption: EmailEncryption;
   transport: EmailTransport;
   now?: () => number;
 }): JobHandler<EncryptedEmailJob> {
-  return async (input, context) => {
-    const job = emailJob.parse(input);
+  return async (job, context) => {
     let plaintext: Buffer;
     try {
       plaintext = await options.encryption.decrypt(job.ciphertext, emailEncryptionOptions(job.id));
@@ -24,7 +19,7 @@ export function createEmailJobHandler(options: {
     try {
       let message: EmailMessage;
       try {
-        message = parseEmailMessage(JSON.parse(plaintext.toString("utf8")));
+        message = EmailMessageSchema.parse(JSON.parse(plaintext.toString("utf8")));
       } catch {
         throw new PermanentJobError("Invalid encrypted email message");
       }

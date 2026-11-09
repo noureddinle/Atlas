@@ -1,5 +1,5 @@
 import { assertArgument, PermanentJobError } from "../shared/errors.js";
-import type { EmailTransport } from "./message.js";
+import type { EmailTransport } from "./types.js";
 
 export interface ResendTransportOptions {
   apiKey: string;
