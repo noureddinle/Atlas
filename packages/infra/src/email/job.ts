@@ -1,4 +1,4 @@
-import { defineJob } from "../queue/job.js";
+import { defineJob } from "../queue/definition.js";
 import { assertArgument } from "../shared/errors.js";
 
 export interface EncryptedEmailJob {

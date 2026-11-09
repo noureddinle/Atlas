@@ -16,7 +16,9 @@
   "dependencies": {
     "@google-cloud/kms": "6.3.0",
     "@software/config": "workspace:*",
+    "@software/contract": "workspace:*",
     "@software/crypto": "workspace:*",
+    "@software/db": "workspace:*",
     "@software/infra": "workspace:*",
     "pg-boss": "12.38.1",
     "pino": "10.4.0"

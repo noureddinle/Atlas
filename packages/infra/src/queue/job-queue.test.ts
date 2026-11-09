@@ -4,7 +4,7 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PermanentJobError } from "../shared/errors.js";
 import { eventually, recordingLogger } from "../testing/helpers.js";
-import { defineJob } from "./job.js";
+import { defineJob } from "./definition.js";
 import { JobQueue } from "./job-queue.js";
 
 const DATABASE_URL = process.env.INFRA_TEST_DATABASE_URL;

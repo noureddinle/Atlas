@@ -10,6 +10,7 @@ export * from "./echo/index.js";
 export * from "./events/index.js";
 export * from "./health/index.js";
 export * from "./invitations/index.js";
+export * from "./jobs/index.js";
 export * from "./ledger/index.js";
 export * from "./memberships/index.js";
 export * from "./merchants/index.js";

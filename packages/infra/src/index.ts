@@ -10,6 +10,7 @@ export {
   type HealthStatus,
   readinessCheck,
 } from "./health/health.js";
+export * from "./jobs/index.js";
 export * from "./queue/index.js";
 export {
   MemoryRateLimiter,

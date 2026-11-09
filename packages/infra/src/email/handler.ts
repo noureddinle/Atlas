@@ -1,4 +1,4 @@
-import type { JobHandler } from "../queue/job-queue.js";
+import type { JobHandler } from "../queue/types.js";
 import { PermanentJobError } from "../shared/errors.js";
 import { type EncryptedEmailJob, emailEncryptionOptions, emailJob } from "./job.js";
 import {

@@ -26,9 +26,6 @@ importers:
 
   apps/api:
     dependencies:
-      '@software/infra':
-        specifier: workspace:*
-        version: link:../../packages/infra
       '@fastify/cors':
         specifier: 11.4.1
         version: 11.4.1
@@ -62,6 +59,9 @@ importers:
       '@software/gateways':
         specifier: workspace:*
         version: link:../../packages/gateways
+      '@software/infra':
+        specifier: workspace:*
+        version: link:../../packages/infra
       '@software/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -114,15 +114,21 @@ importers:
       '@google-cloud/kms':
         specifier: 6.3.0
         version: 6.3.0
-      '@software/infra':
-        specifier: workspace:*
-        version: link:../../packages/infra
-      '@software/crypto':
-        specifier: workspace:*
-        version: link:../../packages/crypto
       '@software/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@software/contract':
+        specifier: workspace:*
+        version: link:../../packages/contract
+      '@software/crypto':
+        specifier: workspace:*
+        version: link:../../packages/crypto
+      '@software/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@software/infra':
+        specifier: workspace:*
+        version: link:../../packages/infra
       pg-boss:
         specifier: 12.38.1
         version: 12.38.1(@opentelemetry/api@1.10.0)
@@ -201,6 +207,9 @@ importers:
 
   packages/infra:
     dependencies:
+      '@software/contract':
+        specifier: workspace:*
+        version: link:../contract
       pg-boss:
         specifier: 12.38.1
         version: 12.38.1(@opentelemetry/api@1.10.0)

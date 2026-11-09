@@ -1,115 +1,26 @@
-import {
-  type ConstructorOptions,
-  fromKysely,
-  type Job,
-  type JobResult,
-  type KyselyTransactionLike,
-  PgBoss,
-  type QueueResult,
-  type SendOptions,
-  type UpdateQueueOptions,
-} from "pg-boss";
+import { type JobResult, PgBoss, type QueueResult } from "pg-boss";
 import type { HealthCheck } from "../health/health.js";
+import { assertArgument, assertPositiveInteger, InfraError } from "../shared/errors.js";
+import { childLogger, errorFields, type Logger, noopLogger } from "../shared/logger.js";
+import { parsePayload } from "./definition.js";
+import { executeJob } from "./execution.js";
 import {
-  assertArgument,
-  assertPositiveInteger,
-  InfraError,
-  isPermanentJobError,
-} from "../shared/errors.js";
-import {
-  childLogger,
-  errorDiagnostic,
-  errorFields,
-  type Logger,
-  noopLogger,
-} from "../shared/logger.js";
-import { type JobDefinition, parsePayload } from "./job.js";
-
-// biome-ignore lint/suspicious/noExplicitAny: a registry holds definitions of every payload type.
-type AnyJob = JobDefinition<any>;
-
-export interface JobQueueOptions {
-  connectionString: string;
-  /** Every job this process sends or works. Unlisted jobs are rejected, so nothing reaches an unprovisioned queue. */
-  jobs: readonly AnyJob[];
-  /**
-   * `producer` (the API) only sends: no supervision, no cron processing.
-   * `worker` also runs maintenance, monitoring and schedules. Both install and
-   * migrate the pg-boss schema on start; pg-boss serialises that with an
-   * advisory lock, so concurrent boots are safe.
-   * @default "worker"
-   */
-  role?: "producer" | "worker";
-  /** Postgres schema that holds the job tables. @default "pgboss" */
-  schema?: string;
-  /** Shown in `pg_stat_activity` and pg-boss's instance registry. */
-  applicationName?: string;
-  /** Pool size for pg-boss's own connections. @default 5 */
-  maxConnections?: number;
-  /**
-   * Hold one connection for LISTEN/NOTIFY so workers wake as soon as a job is
-   * sent. Does not work through PgBouncer in transaction mode; polling remains
-   * the fallback either way. @default true
-   */
-  listenNotify?: boolean;
-  /** Budget handed to pg-boss for draining active jobs on stop. @default 8000 */
-  stopTimeoutMs?: number;
-  /** Any other pg-boss constructor option. Values set above take precedence. */
-  bossOptions?: Omit<ConstructorOptions, "connectionString" | "schema" | "max" | "db">;
-  logger?: Logger;
-}
-
-export interface SendJobOptions {
-  /**
-   * Insert the job inside this Kysely transaction: it exists only if the
-   * transaction commits. Use it when the job must follow a business write
-   * (refund created → job to submit it) without a separate outbox row.
-   */
-  transaction?: KyselyTransactionLike;
-  /** With `singleton`/`stately` policies, or `singletonSeconds`, a duplicate key is not inserted. */
-  singletonKey?: string;
-  singletonSeconds?: number;
-  /** A Date, an ISO string, or a delay in seconds. */
-  startAfter?: Date | string | number;
-  priority?: number;
-  id?: string;
-}
-
-export interface JobContext {
-  readonly id: string;
-  /** 0 on the first attempt, then 1, 2, … */
-  readonly attempt: number;
-  /** Aborts when the job expires or the worker stops. Pass it to fetch, queries, etc. */
-  readonly signal: AbortSignal;
-  readonly logger: Logger;
-}
-
-export type JobHandler<T extends object> = (payload: T, context: JobContext) => Promise<void>;
-
-export interface WorkJobOptions {
-  /** Parallel handlers for this queue in this process. @default 1 */
-  concurrency?: number;
-  /** Jobs fetched per poll; each runs in turn. @default 1 */
-  batchSize?: number;
-  /** Polling when NOTIFY is unavailable. @default 2 */
-  pollingIntervalSeconds?: number;
-  /**
-   * Polling while NOTIFY is active. NOTIFY only fires when a job is created,
-   * so retries and `startAfter` jobs are picked up by this poll: it bounds
-   * how late a retry starts. pg-boss defaults it to 30s; we use 5s.
-   * @default 5
-   */
-  notifyPollingIntervalSeconds?: number;
-}
-
-export interface ScheduleJobOptions {
-  /** IANA zone the cron expression is read in. @default "UTC" */
-  timezone?: string;
-  /** Distinguishes several schedules of the same job. */
-  key?: string;
-  /** Send one catch-up job for occurrences missed while no instance ran. @default false */
-  catchUpMissed?: boolean;
-}
+  toPgBossConstructorOptions,
+  toPgBossScheduleOptions,
+  toPgBossSendOptions,
+  toPgBossTransactionOptions,
+  toPgBossWorkOptions,
+} from "./options.js";
+import { provisionQueue } from "./provisioning.js";
+import type {
+  AnyJob,
+  JobDefinition,
+  JobHandler,
+  JobQueueOptions,
+  ScheduleJobOptions,
+  SendJobOptions,
+  WorkJobOptions,
+} from "./types.js";
 
 /**
  * The Postgres job queue, built on pg-boss.
@@ -135,8 +46,7 @@ export class JobQueue {
     this.#role = options.role ?? "worker";
     this.#stopTimeoutMs = options.stopTimeoutMs ?? 8_000;
     assertPositiveInteger(this.#stopTimeoutMs, "stopTimeoutMs");
-    const maxConnections = options.maxConnections ?? 5;
-    assertPositiveInteger(maxConnections, "maxConnections");
+    const bossOptions = toPgBossConstructorOptions(options);
     this.#logger = childLogger(options.logger ?? noopLogger, {
       component: "job-queue",
       role: this.#role,
@@ -150,18 +60,7 @@ export class JobQueue {
       this.#jobs.set(job.name, job);
     }
 
-    const producer = this.#role === "producer";
-    this.#boss = new PgBoss({
-      ...options.bossOptions,
-      connectionString: options.connectionString,
-      schema: options.schema ?? "pgboss",
-      max: maxConnections,
-      useListenNotify: options.listenNotify ?? true,
-      ...(options.applicationName
-        ? { application_name: options.applicationName, instanceName: options.applicationName }
-        : {}),
-      ...(producer ? { supervise: false, schedule: false } : {}),
-    });
+    this.#boss = new PgBoss(bossOptions);
     this.#boss.on("error", (error) => {
       this.#logger.error(errorFields(error), "pg-boss error");
     });
@@ -170,7 +69,6 @@ export class JobQueue {
     });
   }
 
-  /** The underlying pg-boss instance, for anything this wrapper does not cover (redrive, stats, flows). */
   get boss(): PgBoss {
     return this.#boss;
   }
@@ -179,16 +77,19 @@ export class JobQueue {
     if (this.#started) {
       throw new InfraError("invalid_state", "Job queue already started");
     }
-    await this.#boss.start({ attempts: 3 });
+
     try {
+      await this.#boss.start({ attempts: 3 });
+
       for (const job of this.#jobs.values()) {
-        await this.#provision(job);
+        await provisionQueue(this.#boss, job);
       }
     } catch (error) {
-      // The application may only stop resources that started; close our pool ourselves.
       await this.#boss.stop({ graceful: false, close: true }).catch(() => {});
+
       throw error;
     }
+
     this.#started = true;
     this.#logger.info({ queues: this.#jobs.size }, "job queue started");
   }
@@ -210,7 +111,7 @@ export class JobQueue {
     const registered = this.#registered(job);
     this.#assertStarted();
     const data = parsePayload(registered, payload);
-    return this.#boss.send(registered.name, data, toSendOptions(options));
+    return this.#boss.send(registered.name, data, toPgBossSendOptions(options));
   }
 
   /** Enqueues several payloads in one statement. Resolves to the new ids. */
@@ -228,7 +129,7 @@ export class JobQueue {
     const jobs = payloads.map((payload) => ({ data: parsePayload(registered, payload) }));
     const ids = await this.#boss.insert(registered.name, jobs, {
       returnId: true,
-      ...(options.transaction ? { db: fromKysely(options.transaction) } : {}),
+      ...toPgBossTransactionOptions(options.transaction),
     });
     return ids ?? [];
   }
@@ -251,37 +152,20 @@ export class JobQueue {
         'A producer job queue does not run workers; use role "worker"',
       );
     }
-    const concurrency = options.concurrency ?? 1;
-    const batchSize = options.batchSize ?? 1;
-    const pollingIntervalSeconds = options.pollingIntervalSeconds ?? 2;
-    const notifyPollingIntervalSeconds = options.notifyPollingIntervalSeconds ?? 5;
-    assertPositiveInteger(concurrency, "concurrency");
-    assertPositiveInteger(batchSize, "batchSize");
-    assertArgument(pollingIntervalSeconds >= 0.5, "pollingIntervalSeconds must be >= 0.5");
-    assertArgument(
-      notifyPollingIntervalSeconds >= 0.5,
-      "notifyPollingIntervalSeconds must be >= 0.5",
-    );
+    const settings = toPgBossWorkOptions(options);
     const logger = childLogger(this.#logger, { job: registered.name });
 
-    const workerId = await this.#boss.work<object>(
-      registered.name,
-      {
-        perJobResults: true,
-        batchSize,
-        localConcurrency: concurrency,
-        pollingIntervalSeconds,
-        notifyPollingIntervalSeconds,
-      },
-      async (jobs) => {
-        const results: JobResult[] = [];
-        for (const raw of jobs) {
-          results.push(await runOne(registered, handler, raw, logger));
-        }
-        return results;
-      },
+    const workerId = await this.#boss.work<object>(registered.name, settings, async (jobs) => {
+      const results: JobResult[] = [];
+      for (const raw of jobs) {
+        results.push(await executeJob(registered, handler, raw, logger));
+      }
+      return results;
+    });
+    logger.info(
+      { concurrency: settings.localConcurrency, batchSize: settings.batchSize },
+      "worker registered",
     );
-    logger.info({ concurrency, batchSize }, "worker registered");
     return workerId;
   }
 
@@ -295,11 +179,7 @@ export class JobQueue {
     const registered = this.#registered(job);
     this.#assertStarted();
     const data = parsePayload(registered, payload);
-    await this.#boss.schedule(registered.name, cron, data, {
-      tz: options.timezone ?? "UTC",
-      missed: options.catchUpMissed ? "once" : "skip",
-      ...(options.key ? { key: options.key } : {}),
-    });
+    await this.#boss.schedule(registered.name, cron, data, toPgBossScheduleOptions(options));
   }
 
   async unschedule<T extends object>(job: JobDefinition<T>, key?: string): Promise<void> {
@@ -328,41 +208,6 @@ export class JobQueue {
     };
   }
 
-  async #provision(job: AnyJob): Promise<void> {
-    const q = job.queue;
-    if (job.deadLetterName) {
-      // Dead jobs are kept longer than live ones: they are evidence for an incident review.
-      await this.#boss.createQueue(job.deadLetterName, {
-        policy: "standard",
-        retryLimit: 0,
-        deleteAfterSeconds: 30 * 24 * 3_600,
-        retentionSeconds: 30 * 24 * 3_600,
-        notify: false,
-      });
-    }
-    await this.#boss.createQueue(job.name, {
-      policy: q.policy,
-      ...mutableSettings(job),
-    });
-
-    // createQueue never changes an existing queue: push current settings, and
-    // refuse to run if the policy, which pg-boss cannot change, has drifted.
-    const update: UpdateQueueOptions = {
-      ...mutableSettings(job),
-      deadLetter: job.deadLetterName,
-      ...(q.retryBackoff ? {} : { retryDelayMax: null }),
-    };
-    await this.#boss.updateQueue(job.name, update);
-    const existing = await this.#boss.getQueue(job.name);
-    if (existing && existing.policy !== q.policy) {
-      throw new InfraError(
-        "invalid_state",
-        `Queue "${job.name}" exists with policy "${existing.policy}" but is defined as "${q.policy}". ` +
-          "pg-boss cannot change a policy: drain and delete the queue, or define a new job name.",
-      );
-    }
-  }
-
   #registered<T extends object>(job: JobDefinition<T>): JobDefinition<T> {
     const registered = this.#jobs.get(job.name);
     if (!registered) {
@@ -375,68 +220,5 @@ export class JobQueue {
     if (!this.#started) {
       throw new InfraError("invalid_state", "Job queue is not started");
     }
-  }
-}
-
-function mutableSettings(job: AnyJob) {
-  const q = job.queue;
-  return {
-    retryLimit: q.retryLimit,
-    retryDelay: q.retryDelaySeconds,
-    retryBackoff: q.retryBackoff,
-    // pg-boss only accepts a cap together with backoff.
-    ...(q.retryBackoff ? { retryDelayMax: q.retryDelayMaxSeconds } : {}),
-    expireInSeconds: q.expireInSeconds,
-    retentionSeconds: q.retentionSeconds,
-    deleteAfterSeconds: q.deleteAfterSeconds,
-    notify: q.notify,
-    ...(job.deadLetterName ? { deadLetter: job.deadLetterName } : {}),
-    ...(q.warningQueueSize !== undefined ? { warningQueueSize: q.warningQueueSize } : {}),
-  };
-}
-
-function toSendOptions(options: SendJobOptions): SendOptions {
-  const send: SendOptions = {};
-  if (options.transaction) send.db = fromKysely(options.transaction);
-  if (options.singletonKey !== undefined) send.singletonKey = options.singletonKey;
-  if (options.singletonSeconds !== undefined) send.singletonSeconds = options.singletonSeconds;
-  if (options.startAfter !== undefined) send.startAfter = options.startAfter;
-  if (options.priority !== undefined) send.priority = options.priority;
-  if (options.id !== undefined) send.id = options.id;
-  return send;
-}
-
-async function runOne<T extends object>(
-  job: JobDefinition<T>,
-  handler: JobHandler<T>,
-  raw: Job<object>,
-  parentLogger: Logger,
-): Promise<JobResult> {
-  const logger = childLogger(parentLogger, { jobId: raw.id, attempt: raw.retryCount });
-  let payload: T;
-  try {
-    payload = parsePayload(job, raw.data);
-  } catch (error) {
-    logger.error(errorFields(error), "job payload invalid, dead-lettering");
-    return { id: raw.id, status: "deadletter", output: { error: errorDiagnostic(error) } };
-  }
-  const startedAt = Date.now();
-  try {
-    await handler(payload, { id: raw.id, attempt: raw.retryCount, signal: raw.signal, logger });
-    logger.debug({ durationMs: Date.now() - startedAt }, "job completed");
-    return { id: raw.id, status: "completed" };
-  } catch (error) {
-    if (isPermanentJobError(error)) {
-      logger.warn(
-        { durationMs: Date.now() - startedAt, ...errorFields(error) },
-        "job failed permanently",
-      );
-      return { id: raw.id, status: "deadletter", output: { error: errorDiagnostic(error) } };
-    }
-    logger.error(
-      { durationMs: Date.now() - startedAt, ...errorFields(error) },
-      "job failed, will retry",
-    );
-    return { id: raw.id, status: "failed", output: { error: errorDiagnostic(error) } };
   }
 }

@@ -1,17 +1,14 @@
-export {
-  DEAD_LETTER_SUFFIX,
-  type DefineJobInput,
-  defineJob,
-  type JobDefinition,
-  type QueuePolicy,
-  type QueueSettings,
-} from "./job.js";
-export {
-  type JobContext,
-  type JobHandler,
-  JobQueue,
-  type JobQueueOptions,
-  type ScheduleJobOptions,
-  type SendJobOptions,
-  type WorkJobOptions,
-} from "./job-queue.js";
+export { DEAD_LETTER_SUFFIX, defineJob } from "./definition.js";
+export { JobQueue } from "./job-queue.js";
+export type {
+  DefineJobInput,
+  JobContext,
+  JobDefinition,
+  JobHandler,
+  JobQueueOptions,
+  QueuePolicy,
+  QueueSettings,
+  ScheduleJobOptions,
+  SendJobOptions,
+  WorkJobOptions,
+} from "./types.js";
