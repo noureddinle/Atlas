@@ -2,10 +2,12 @@ import type { z } from "zod";
 import { EncryptedEmailJobSchema } from "./email/payload.js";
 import { JOB_NAMES, type JobName } from "./names.js";
 import { PublishOutboxPayloadSchema } from "./outbox/payload.js";
+import { DeliverWebhooksPayloadSchema } from "./webhooks/payload.js";
 
 export const JobPayloadSchemas = {
   [JOB_NAMES.sendEmail]: EncryptedEmailJobSchema,
   [JOB_NAMES.publishOutbox]: PublishOutboxPayloadSchema,
+  [JOB_NAMES.deliverWebhooks]: DeliverWebhooksPayloadSchema,
 } as const satisfies Record<JobName, z.ZodType<object>>;
 
 export type JobPayloadByName = {

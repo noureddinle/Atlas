@@ -48,3 +48,4 @@ export {
   type PollingWorkerStats,
   type TickContext,
 } from "./workers/polling.js";
+export * from "./http/index.js";

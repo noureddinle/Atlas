@@ -28,6 +28,7 @@
   },
   "dependencies": {
     "@software/contract": "workspace:*",
+    "ipaddr.js": "2.5.0",
     "pg-boss": "12.38.1"
   },
   "peerDependencies": {
@@ -39,10 +40,10 @@
     }
   },
   "devDependencies": {
+    "@types/pg": "8.23.1",
     "ioredis": "6.0.0",
     "kysely": "0.29.8",
-    "pg": "8.23.1",
-    "@types/pg": "8.23.1"
+    "pg": "8.23.1"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts"

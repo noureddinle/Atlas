@@ -30,7 +30,6 @@
     "@software/shared": "workspace:*",
     "fastify": "5.12.8",
     "ioredis": "6.0.0",
-    "ipaddr.js": "2.5.0",
     "kysely": "0.29.8",
     "zod": "4.6.7"
   },
