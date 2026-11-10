@@ -1,0 +1,24 @@
+model: google/gemma-4-E4B-it
+revision: 4ecc2ba63bcac23ba4a767fc87025b1450f84c9c
+tokenizer-revision: 4ecc2ba63bcac23ba4a767fc87025b1450f84c9c
+
+served-model-name: google/gemma-4-E4B-it
+host: 0.0.0.0
+
+dtype: bfloat16
+language-model-only: true
+
+enable-auto-tool-choice: true
+tool-call-parser: gemma4
+reasoning-parser: gemma4
+
+default-chat-template-kwargs:
+  enable_thinking: false
+
+generation-config: vllm
+max-model-len: auto
+max-num-seqs: 4
+gpu-memory-utilization: 0.90
+
+enable-log-requests: false
+disable-uvicorn-access-log: true

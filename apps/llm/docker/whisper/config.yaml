@@ -1,0 +1,13 @@
+model: openai/whisper-large-v3
+revision: 06f233fe06e710322aca913c1bc4249a0d71fce1
+tokenizer-revision: 06f233fe06e710322aca913c1bc4249a0d71fce1
+
+served-model-name: large-v3
+host: 0.0.0.0
+
+dtype: float16
+max-num-seqs: 4
+gpu-memory-utilization: 0.90
+
+enable-log-requests: false
+disable-uvicorn-access-log: true
