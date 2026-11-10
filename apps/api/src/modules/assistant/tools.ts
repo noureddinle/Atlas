@@ -1,53 +1,21 @@
 import {
-  UuidSchema,
+  AssistantToolCallSchema,
   WalletBalanceResponseSchema,
   WalletListResponseSchema,
   walletsContract,
-  type WalletBalanceResponse,
-  type WalletListResponse,
+  type AssistantToolResult,
 } from "@software/contract";
 import {
   findActiveUserSessionById,
   type DatabaseClient,
 } from "@software/db";
 import { AppError } from "@software/shared";
-import { z } from "zod";
 import {
   authorizeMerchantRead,
   requireMerchantActor,
   type AuthContext,
 } from "../../middleware/index.js";
 import type { WalletsService } from "../wallets/service.js";
-
-export const AssistantToolCallSchema = z.discriminatedUnion("name", [
-  z.strictObject({
-    name: z.literal("list_wallets"),
-    arguments: z.strictObject({
-      limit: z.number().int().min(1).max(50).default(20),
-      cursor: UuidSchema.optional(),
-    }),
-  }),
-  z.strictObject({
-    name: z.literal("get_wallet_balance"),
-    arguments: z.strictObject({
-      walletId: UuidSchema,
-    }),
-  }),
-]);
-
-export type AssistantToolCall = z.infer<
-  typeof AssistantToolCallSchema
->;
-
-export type AssistantToolResult =
-  | {
-      name: "list_wallets";
-      result: WalletListResponse;
-    }
-  | {
-      name: "get_wallet_balance";
-      result: WalletBalanceResponse;
-    };
 
 export interface AssistantToolsOptions {
   /** Existing database connection for fresh authorization checks. */

@@ -1,49 +1,18 @@
 import { randomUUID } from "node:crypto";
-import { EnvironmentModeSchema, UuidSchema } from "@software/contract";
+import {
+  AssistantGrantClaimsSchema,
+  AssistantReadToolSchema,
+  type AssistantGrantChannel,
+  type AssistantGrantClaims,
+  type AssistantGrantScope,
+} from "@software/contract";
 import { hmacSha256, safeEqual } from "@software/crypto";
 import { AppError } from "@software/shared";
-import { z } from "zod";
-
-export const AssistantReadToolSchema = z.enum([
-  "list_wallets",
-  "get_wallet_balance",
-  "list_payments",
-  "get_payment",
-  "list_payouts",
-  "get_payout",
-  "list_settlements",
-  "get_settlement",
-  "list_payout_destinations",
-]);
-
-export type AssistantReadTool = z.infer<typeof AssistantReadToolSchema>;
-
-const GrantScopeSchema = z.strictObject({
-  userId: UuidSchema,
-  sessionId: UuidSchema,
-  merchantId: UuidSchema,
-  mode: EnvironmentModeSchema,
-});
-
-export type AssistantGrantScope = z.infer<typeof GrantScopeSchema>;
 
 const GRANT_TTL_SECONDS = {
   chat: 180,
   voice: 1_200,
-} as const;
-
-export type AssistantGrantChannel = keyof typeof GRANT_TTL_SECONDS;
-
-const GrantClaimsSchema = GrantScopeSchema.extend({
-  audience: z.literal("assistant-tools"),
-  channel: z.enum(["chat", "voice"]),
-  tools: z.array(AssistantReadToolSchema).min(1).max(9),
-  grantId: UuidSchema,
-  issuedAt: z.number().int().nonnegative(),
-  expiresAt: z.number().int().nonnegative(),
-});
-
-export type AssistantGrantClaims = z.infer<typeof GrantClaimsSchema>;
+} as const satisfies Record<AssistantGrantChannel, number>;
 
 const TOKEN_PREFIX = "assistant-read-v1";
 const MAX_TOKEN_LENGTH = 2_048;
@@ -78,7 +47,7 @@ export function createAssistantGrants(signingKey: Uint8Array) {
   ): string {
     const now = Math.floor(Date.now() / 1_000);
 
-    const claims = GrantClaimsSchema.parse({
+    const claims = AssistantGrantClaimsSchema.parse({
       ...scope,
       audience: "assistant-tools",
       channel,
@@ -123,7 +92,7 @@ export function createAssistantGrants(signingKey: Uint8Array) {
         throw invalidGrant();
       }
 
-      const claims = GrantClaimsSchema.parse(
+      const claims = AssistantGrantClaimsSchema.parse(
         JSON.parse(decoded.toString("utf8")),
       );
 

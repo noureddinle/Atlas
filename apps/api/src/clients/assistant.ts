@@ -3,18 +3,11 @@ import {
   AssistantChatResponseSchema,
   VoiceTokenResponseSchema,
   type AssistantChatBody,
-  type EnvironmentMode,
+  type AssistantScope,
   type Locale,
 } from "@software/contract";
 import { AppError } from "@software/shared";
 import type { z } from "zod";
-
-export interface AssistantScope {
-  userId: string;
-  merchantId: string;
-  mode: EnvironmentMode;
-  toolToken: string;
-}
 
 const MAX_RESPONSE_BYTES = 256 * 1024;
 
