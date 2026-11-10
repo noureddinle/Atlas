@@ -31,6 +31,7 @@ import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
 import { lockMerchantAccess } from "../merchants/access.js";
 import { toPaymentDto, toPaymentEventDto } from "./mappers.js";
+import { createPaymentsReadService } from "./reads.js";
 
 const MAX_INT64 = 9223372036854775807n;
 
@@ -199,6 +200,8 @@ export function createPaymentsService({
   db,
   enqueueProcessing,
 }: PaymentsServiceOptions) {
+  const reads = createPaymentsReadService({ db });
+
   async function loadPayment(
     target: PaymentTarget,
   ): Promise<Payment> {
@@ -318,62 +321,6 @@ export function createPaymentsService({
     }
   }
 
-  async function list(
-    context: AuthContext | null,
-    query: PaginationQuery,
-  ): Promise<PaymentListResponse> {
-    const { scope } = requireAccess(context, "list");
-    const input = parsePagination(query);
-
-    const cursor =
-      input.cursor === undefined
-        ? undefined
-        : parseUuid(input.cursor, "Invalid payment cursor.");
-
-    if (
-      cursor !== undefined &&
-      !(await findPaymentById(db, {
-        ...scope,
-        payment_id: cursor,
-      }))
-    ) {
-      throw new AppError(
-        "validation_error",
-        "Invalid payment cursor.",
-      );
-    }
-
-    const page = await listMerchantPayments(db, {
-      ...scope,
-      limit: Number(input.limit ?? "50"),
-      ...(cursor === undefined
-        ? {}
-        : { after_payment_id: cursor }),
-    });
-
-    return {
-      items: page.items.map(toPaymentDto),
-      nextCursor: page.next_cursor,
-    };
-  }
-
-  async function get(
-    context: AuthContext | null,
-    paymentId: string,
-  ): Promise<PaymentResponse> {
-    const { scope } = requireAccess(context, "get");
-
-    const payment = await loadPayment({
-      ...scope,
-      payment_id: parseUuid(
-        paymentId,
-        "Invalid payment identifier.",
-      ),
-    });
-
-    return { payment: toPaymentDto(payment) };
-  }
-
   async function events(
     context: AuthContext | null,
     paymentId: string,
@@ -412,7 +359,12 @@ export function createPaymentsService({
     };
   }
 
-  return { create, list, get, events };
+  return {
+    create,
+    list: reads.list,
+    get: reads.get,
+    events,
+  };
 }
 
 export type PaymentsService = ReturnType<

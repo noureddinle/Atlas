@@ -6,6 +6,9 @@ import { createAssistantGrants } from "../modules/assistant/grants.js";
 import { createAssistantService } from "../modules/assistant/service.js";
 import { createAssistantToolsService } from "../modules/assistant/tools.js";
 import { createWalletsService } from "../modules/wallets/service.js";
+import { createPaymentsReadService } from "../modules/payments/reads.js";
+import { createPayoutsReadService } from "../modules/payouts/reads.js";
+import { createSettlementsService } from "../modules/settlements/service.js";
 
 export interface AssistantBootstrapOptions {
   db: DatabaseClient;
@@ -27,6 +30,9 @@ export function createConfiguredAssistantService({
   const tools = createAssistantToolsService({
     db,
     wallets: createWalletsService({ db }),
+    payments: createPaymentsReadService({ db }),
+    payouts: createPayoutsReadService({ db }),
+    settlements: createSettlementsService({ db }),
   });
 
   return createAssistantService({ client, access, tools });

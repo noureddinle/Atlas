@@ -1,7 +1,6 @@
 import {
   AssistantToolCallSchema,
-  WalletBalanceResponseSchema,
-  WalletListResponseSchema,
+  AssistantToolResultSchema,
   walletsContract,
   type AssistantToolResult,
 } from "@software/contract";
@@ -15,16 +14,25 @@ import {
   requireMerchantActor,
   type AuthContext,
 } from "../../middleware/index.js";
+import type { PaymentsReadService } from "../payments/reads.js";
 import type { WalletsService } from "../wallets/service.js";
+import type { PayoutsReadService } from "../payouts/reads.js";
+import type { SettlementsService } from "../settlements/service.js";
 
 export interface AssistantToolsOptions {
   db: DatabaseClient;
   wallets: Pick<WalletsService, "list" | "balance">;
+  payments: Pick<PaymentsReadService, "list" | "get">;
+  payouts: Pick<PayoutsReadService, "list" | "get">;
+  settlements: Pick<SettlementsService, "list" | "get">;
 }
 
 export function createAssistantToolsService({
   db,
   wallets,
+  payments,
+  payouts,
+  settlements,
 }: AssistantToolsOptions) {
   async function execute(
     context: AuthContext | null,
@@ -40,7 +48,6 @@ export function createAssistantToolsService({
     }
 
     const { user, session } = access.principal;
-
     const activeSession = await findActiveUserSessionById(
       db,
       user.id,
@@ -48,10 +55,7 @@ export function createAssistantToolsService({
     );
 
     if (!activeSession) {
-      throw new AppError(
-        "unauthorized",
-        "Authentication failed.",
-      );
+      throw new AppError("unauthorized", "Authentication failed.");
     }
 
     const parsed = AssistantToolCallSchema.safeParse(input);
@@ -64,40 +68,98 @@ export function createAssistantToolsService({
     }
 
     const call = parsed.data;
-    const operation =
-      call.name === "list_wallets" ? "list" : "balance";
-
-    await authorizeMerchantRead(
-      db,
-      access,
-      walletsContract[operation].config.access,
-    );
 
     switch (call.name) {
       case "list_wallets": {
-        const result = await wallets.list(context, {
-          limit: String(call.arguments.limit),
-          ...(call.arguments.cursor === undefined
-            ? {}
-            : { cursor: call.arguments.cursor }),
-        });
+        await authorizeMerchantRead(
+          db,
+          access,
+          walletsContract.list.config.access,
+        );
 
-        return {
+        return AssistantToolResultSchema.parse({
           name: call.name,
-          result: WalletListResponseSchema.parse(result),
-        };
+          result: await wallets.list(context, {
+            ...call.arguments,
+            limit: String(call.arguments.limit),
+          }),
+        });
       }
 
       case "get_wallet_balance": {
-        const result = await wallets.balance(
-          context,
-          call.arguments.walletId,
+        await authorizeMerchantRead(
+          db,
+          access,
+          walletsContract.balance.config.access,
         );
 
-        return {
+        return AssistantToolResultSchema.parse({
           name: call.name,
-          result: WalletBalanceResponseSchema.parse(result),
-        };
+          result: await wallets.balance(
+            context,
+            call.arguments.walletId,
+          ),
+        });
+      }
+
+      case "list_payments": {
+        return AssistantToolResultSchema.parse({
+          name: call.name,
+          result: await payments.list(context, {
+            ...call.arguments,
+            limit: String(call.arguments.limit),
+          }),
+        });
+      }
+
+      case "get_payment": {
+        return AssistantToolResultSchema.parse({
+          name: call.name,
+          result: await payments.get(
+            context,
+            call.arguments.paymentId,
+          ),
+        });
+      }
+
+      case "list_payouts": {
+        return AssistantToolResultSchema.parse({
+          name: call.name,
+          result: await payouts.list(context, {
+            ...call.arguments,
+            limit: String(call.arguments.limit),
+          }),
+        });
+      }
+
+      case "get_payout": {
+        return AssistantToolResultSchema.parse({
+          name: call.name,
+          result: await payouts.get(
+            context,
+            call.arguments.payoutId,
+          ),
+        });
+      }
+
+      case "list_settlements": {
+        return AssistantToolResultSchema.parse({
+          name: call.name,
+          result: await settlements.list(context, {
+            ...call.arguments,
+            limit: String(call.arguments.limit),
+          }),
+        });
+      }
+
+      case "get_settlement": {
+        return AssistantToolResultSchema.parse({
+          name: call.name,
+          result: await settlements.get(
+            context,
+            call.arguments.settlementId,
+          ),
+        });
       }
     }
   }

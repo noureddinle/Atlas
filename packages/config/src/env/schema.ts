@@ -20,7 +20,6 @@ const postgresUrl = z
 export const envSchema = z
   .object({
     DATABASE_URL: postgresUrl,
-    ASSISTANT_DATABASE_URL: postgresUrl,
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     AI_SERVICE_URL: httpUrl,
     AI_SERVICE_SECRET: z

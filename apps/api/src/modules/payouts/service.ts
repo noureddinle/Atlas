@@ -1,5 +1,4 @@
 import {
-  type PaginationQuery,
   type PayoutListResponse,
   type PayoutQuoteQuery,
   type PayoutQuoteResponse,
@@ -13,10 +12,8 @@ import {
   type DatabaseClient,
   type DatabaseTransaction,
   findEligibleBankAccountForPayout,
-  findPayoutById,
   findPayoutByIdempotencyKey,
   findWalletById,
-  listMerchantPayouts,
   PayoutError,
   PayoutIdempotencyConflictError,
   type PayoutScope,
@@ -26,20 +23,19 @@ import {
 import { AppError } from "@software/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
-import { authorizePayoutRead, authorizePayoutWrite, requirePayoutActor } from "./access.js";
+import { authorizePayoutWrite, requirePayoutActor } from "./access.js";
 import { throwPayoutError } from "./errors.js";
 import { toPayoutDto } from "./mappers.js";
 import {
   assertPayoutFee,
-  parsePayoutQuery,
   parsePayoutQuote,
   parsePayoutRequest,
   parsePayoutUuid,
 } from "./validation.js";
+import { createPayoutsReadService } from "./reads.js";
 
 export interface PayoutsServiceOptions {
   db: DatabaseClient;
-  /** Read/lock the trusted fee policy in this transaction. No gateway I/O or money movement. */
   quoteFee(
     trx: DatabaseTransaction,
     input: PayoutScope & {
@@ -53,6 +49,8 @@ export interface PayoutsServiceOptions {
 
 export function createPayoutsService({ db, quoteFee }: PayoutsServiceOptions) {
   if (typeof quoteFee !== "function") throw new Error("A payout fee policy must be configured.");
+  const reads = createPayoutsReadService({ db });
+
   async function currentFee(
     trx: DatabaseTransaction,
     scope: PayoutScope,
@@ -190,36 +188,13 @@ export function createPayoutsService({ db, quoteFee }: PayoutsServiceOptions) {
     }
   }
 
-  async function get(context: AuthContext | null, payoutId: string): Promise<PayoutResponse> {
-    const scope = await authorizePayoutRead(db, context, "get");
-    const payout = await findPayoutById(db, {
-      ...scope,
-      payout_id: parsePayoutUuid(payoutId, "Invalid payout identifier."),
-    });
-    if (!payout) throw new AppError("not_found", "Payout not found.");
-    return { payout: toPayoutDto(payout) };
-  }
-
-  async function list(
-    context: AuthContext | null,
-    query: PaginationQuery,
-  ): Promise<PayoutListResponse> {
-    const scope = await authorizePayoutRead(db, context, "list");
-    const input = parsePayoutQuery(query);
-    if (
-      input.cursor !== undefined &&
-      !(await findPayoutById(db, { ...scope, payout_id: input.cursor }))
-    ) {
-      throw new AppError("validation_error", "Invalid payout cursor.");
-    }
-    const page = await listMerchantPayouts(db, {
-      ...scope,
-      limit: input.limit,
-      ...(input.cursor === undefined ? {} : { after_payout_id: input.cursor }),
-    });
-    return { items: page.items.map(toPayoutDto), nextCursor: page.next_cursor };
-  }
-  return { quote, request, list, get, cancel };
+  return {
+    quote,
+    request,
+    list: reads.list,
+    get: reads.get,
+    cancel,
+  };
 }
 
 export type PayoutsService = ReturnType<typeof createPayoutsService>;
