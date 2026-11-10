@@ -1,11 +1,11 @@
-import { getConfig } from "@software/config";
+import { getDatabaseConfig } from "@software/config";
 import { Migrator } from "kysely/migration";
 import { createDatabase } from "../client/index.js";
 import { migrationProvider } from "../migrations/provider.js";
 
 const direction = process.argv[2];
 if (direction !== "up" && direction !== "down") throw new Error("Usage: migrate.js up|down");
-const db = createDatabase(getConfig());
+const db = createDatabase(getDatabaseConfig());
 try {
   const migrator = new Migrator({
     db,

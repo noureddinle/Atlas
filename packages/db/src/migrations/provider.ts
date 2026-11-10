@@ -25,6 +25,7 @@ import * as paymentProviderNaming from "./0022_payment_provider_naming.js";
 import * as checkoutWalletBinding from "./0023_checkout_wallet_binding.js";
 import * as checkoutPaymentRedirect from "./0024_checkout_payment_redirect.js";
 import * as callbackSnapshots from "./0025_callback_snapshots.js";
+import * as customers from "./0026_customers.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -54,6 +55,7 @@ export const migrationProvider: MigrationProvider = {
       "0023_checkout_wallet_binding": checkoutWalletBinding,
       "0024_checkout_payment_redirect": checkoutPaymentRedirect,
       "0025_callback_snapshots": callbackSnapshots,
+      "0026_customers": customers,
     };
   },
 };

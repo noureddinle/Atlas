@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
-import { getConfig } from "@software/config";
+import { getDatabaseConfig } from "@software/config";
 
-getConfig();
+getDatabaseConfig();
 const child = spawn(
   "pnpm",
   [

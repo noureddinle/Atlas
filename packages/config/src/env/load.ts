@@ -1,4 +1,9 @@
-import { type Config, envSchema } from "./schema.js";
+import {
+  type Config,
+  type DatabaseConfig,
+  databaseEnvSchema,
+  envSchema,
+} from "./schema.js";
 
 export function getConfig(
   env: NodeJS.ProcessEnv = process.env,
@@ -37,4 +42,18 @@ export function getConfig(
   }
 
   return config;
+}
+
+export function getDatabaseConfig(
+  env: NodeJS.ProcessEnv = process.env,
+): DatabaseConfig {
+  const result = databaseEnvSchema.safeParse(env);
+
+  if (!result.success) {
+    throw new Error(
+      "Invalid environment:\n  DATABASE_URL must be a PostgreSQL URL.",
+    );
+  }
+
+  return result.data;
 }

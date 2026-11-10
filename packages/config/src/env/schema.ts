@@ -17,6 +17,12 @@ const postgresUrl = z
     "Must be a PostgreSQL URL",
   );
 
+export const databaseEnvSchema = z.object({
+  DATABASE_URL: postgresUrl,
+});
+
+export type DatabaseConfig = z.infer<typeof databaseEnvSchema>;
+
 export const envSchema = z
   .object({
     DATABASE_URL: postgresUrl,

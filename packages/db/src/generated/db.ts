@@ -182,6 +182,7 @@ export interface CheckoutSessions {
   created_at: Generated<Timestamp>;
   currency: Generated<string>;
   customer_email: string | null;
+  customer_id: string | null;
   customer_name: string | null;
   customer_phone: string | null;
   expires_at: Generated<Timestamp>;
@@ -203,6 +204,22 @@ export interface CheckoutSessions {
    * Pinned destination wallet. Legacy unbound sessions must not submit payments.
    */
   wallet_id: string | null;
+}
+
+export interface Customers {
+  anonymized_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  email_encrypted: string | null;
+  email_index: string | null;
+  external_reference: string | null;
+  id: Generated<string>;
+  merchant_id: string;
+  metadata: Generated<Json>;
+  mode: EnvMode;
+  name_encrypted: string | null;
+  phone_encrypted: string | null;
+  phone_index: string | null;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface Events {
@@ -412,6 +429,7 @@ export interface Payments {
   created_at: Generated<Timestamp>;
   currency: Generated<string>;
   customer_email: string | null;
+  customer_id: string | null;
   customer_phone: string | null;
   description: string | null;
   failure_code: string | null;
@@ -626,6 +644,7 @@ export interface DB {
   bank_accounts: BankAccounts;
   checkout_line_items: CheckoutLineItems;
   checkout_sessions: CheckoutSessions;
+  customers: Customers;
   events: Events;
   idempotency_keys: IdempotencyKeys;
   ledger_accounts: LedgerAccounts;

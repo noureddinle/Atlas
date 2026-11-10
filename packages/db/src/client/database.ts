@@ -1,10 +1,10 @@
-import { type Config, getConfig } from "@software/config";
+import { type DatabaseConfig, getDatabaseConfig } from "@software/config";
 import { Kysely, PostgresDialect } from "kysely";
 import { Pool, types } from "pg";
 import type { Database } from "./types.js";
 
 export function createDatabase(
-  config: Pick<Config, "DATABASE_URL"> = getConfig(),
+  config: DatabaseConfig = getDatabaseConfig(),
 ): Kysely<Database> {
   return new Kysely<Database>({
     dialect: new PostgresDialect({
