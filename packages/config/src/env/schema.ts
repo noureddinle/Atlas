@@ -20,7 +20,18 @@ export const envSchema = z
       ),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     AI_SERVICE_URL: httpUrl,
-    AI_SERVICE_SECRET: z.string().min(24),
+    AI_SERVICE_SECRET: z
+      .string()
+      .regex(
+        /^[!-~]{32,256}$/,
+        "Must contain 32–256 printable ASCII characters without spaces",
+      ),
+    ASSISTANT_TOOL_SIGNING_KEY: z
+      .string()
+      .regex(
+        /^[a-fA-F0-9]{64}$/,
+        "Must be 32 bytes encoded as 64 hex characters",
+      ),
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     LOG_LEVEL: z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
