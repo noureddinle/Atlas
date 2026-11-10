@@ -1,0 +1,16 @@
+# Exclude everything by default.
+**
+
+# Include the application build inputs.
+!pyproject.toml
+!uv.lock
+!src/
+!src/**
+
+# Exclude generated files and environment files inside source directories.
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.ruff_cache/
+**/.env
+**/.env.*
