@@ -16,7 +16,8 @@
     "GCP_KMS_KEY_NAME",
     "EMAIL_FROM",
     "RESEND_API_KEY",
-    "REDIS_URL"
+    "REDIS_URL",
+    "ASSISTANT_TOOL_SIGNING_KEY"
   ],
   "tasks": {
     "build": {

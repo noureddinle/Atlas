@@ -10,14 +10,17 @@ const httpUrl = z
     "Must be an HTTP(S) URL",
   );
 
+const postgresUrl = z
+  .url()
+  .refine(
+    (value) => ["postgres:", "postgresql:"].includes(new URL(value).protocol),
+    "Must be a PostgreSQL URL",
+  );
+
 export const envSchema = z
   .object({
-    DATABASE_URL: z
-      .url()
-      .refine(
-        (value) => ["postgres:", "postgresql:"].includes(new URL(value).protocol),
-        "Must be a PostgreSQL URL",
-      ),
+    DATABASE_URL: postgresUrl,
+    ASSISTANT_DATABASE_URL: postgresUrl,
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     AI_SERVICE_URL: httpUrl,
     AI_SERVICE_SECRET: z

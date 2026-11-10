@@ -18,10 +18,7 @@ import {
 import type { WalletsService } from "../wallets/service.js";
 
 export interface AssistantToolsOptions {
-  /** Existing database connection for fresh authorization checks. */
   db: DatabaseClient;
-
-  /** Construct using the assistant's read-only database connection. */
   wallets: Pick<WalletsService, "list" | "balance">;
 }
 

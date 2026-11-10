@@ -39,6 +39,8 @@ import { paymentCallbacksRoutes } from "./modules/callbacks/routes.js";
 import { createPaymentCallbacksService } from "./modules/callbacks/service.js";
 import { AppError } from "@software/shared";
 import { createApiJobQueue } from "./bootstrap/jobs.js";
+import { createConfiguredAssistantService } from "./bootstrap/assistant.js";
+import { assistantRoutes } from "./modules/assistant/routes.js";
 
 interface AppOptions {
   config?: Config;
@@ -160,6 +162,10 @@ export async function buildApp(options: AppOptions = {}) {
         }
       },
     });
+    const assistantService = createConfiguredAssistantService({
+      db,
+      config,
+    });
 
     await app.register(authRoutes, {
       service: authService,
@@ -188,6 +194,9 @@ export async function buildApp(options: AppOptions = {}) {
     await app.register(paymentCallbacksRoutes, {
       service: callbacksService,
       rateLimit: callbackRateLimit,
+    });
+    await app.register(assistantRoutes, {
+      service: assistantService,
     });
 
     await app.ready();
