@@ -7,7 +7,6 @@ import { PasswordHasher } from "@software/crypto";
 import { createDatabase, type DatabaseClient } from "@software/db";
 import type { RateLimiter } from "@software/infra";
 import Fastify, { type FastifyError } from "fastify";
-import { createConfiguredAuthRateLimiter } from "./bootstrap/rate-limit.js";
 import { registerDocumentation } from "./documentation/register.js";
 import { createRateLimitMiddleware, registerMiddleware } from "./middleware/index.js";
 import { apiKeysRoutes } from "./modules/api-keys/routes.js";
@@ -28,13 +27,20 @@ import { apiErrorHandler, errorResponse } from "./plugins/errors.js";
 import { configureValidation } from "./plugins/validation.js";
 import { echoRoutes } from "./routes/echo.js";
 import { healthRoutes } from "./routes/health.js";
+import { createCallbackGatewayResolver } from "./bootstrap/callbacks.js";
+import {
+  createConfiguredAuthRateLimiter,
+  createConfiguredCallbackRateLimiter,
+} from "./bootstrap/rate-limit.js";
+import { paymentCallbacksRoutes } from "./modules/callbacks/routes.js";
+import { createPaymentCallbacksService } from "./modules/callbacks/service.js";
 
 interface AppOptions {
   config?: Config;
   db?: DatabaseClient;
   logger?: boolean;
-  /** A shared limiter is required in production; e.g. RedisRateLimiter. */
   authRateLimiter?: RateLimiter;
+  callbackRateLimiter?: RateLimiter;
 }
 
 export async function buildApp(options: AppOptions = {}) {
@@ -42,8 +48,15 @@ export async function buildApp(options: AppOptions = {}) {
   const authRateLimiter = options.authRateLimiter
     ? { limiter: options.authRateLimiter, async close(): Promise<void> {} }
     : await createConfiguredAuthRateLimiter(config);
+  const callbackRateLimiter = options.callbackRateLimiter
+    ? { limiter: options.callbackRateLimiter, async close(): Promise<void> {} }
+    : await createConfiguredCallbackRateLimiter(config);
   const rateLimit = createRateLimitMiddleware({
     limiter: authRateLimiter.limiter,
+    keySecret: Buffer.from(config.API_KEY_PEPPER, "hex"),
+  });
+  const callbackRateLimit = createRateLimitMiddleware({
+    limiter: callbackRateLimiter.limiter,
     keySecret: Buffer.from(config.API_KEY_PEPPER, "hex"),
   });
   const crypto = createConfiguredApiCrypto(config);
@@ -65,10 +78,17 @@ export async function buildApp(options: AppOptions = {}) {
 
   app.addHook("onClose", async () => {
     try {
-      await Promise.all([authEmails.close(), authRateLimiter.close()]);
+      await Promise.all([
+        authEmails.close(),
+        authRateLimiter.close(),
+        callbackRateLimiter.close(),
+      ]);
     } finally {
       crypto.fieldEncryptor.clearCache();
-      if (!options.db) await db.destroy();
+
+      if (!options.db) {
+        await db.destroy();
+      }
     }
   });
 
@@ -110,6 +130,10 @@ export async function buildApp(options: AppOptions = {}) {
     const merchantsService = createMerchantsService({ db });
     const membershipsService = createMembershipsService({ db });
     const apiKeysService = createApiKeysService({ db, crypto });
+    const callbacksService = createPaymentCallbacksService({
+      db,
+      resolveGateway: createCallbackGatewayResolver({ db, config }),
+    });
 
     await app.register(authRoutes, {
       service: authService,
@@ -133,6 +157,11 @@ export async function buildApp(options: AppOptions = {}) {
 
     await app.register(apiKeysRoutes, {
       service: apiKeysService,
+    });
+
+    await app.register(paymentCallbacksRoutes, {
+      service: callbacksService,
+      rateLimit: callbackRateLimit,
     });
 
     await app.ready();
