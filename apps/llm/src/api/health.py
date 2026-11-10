@@ -3,6 +3,7 @@ import asyncio
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 from openai import AsyncOpenAI, OpenAIError
+import httpx
 
 from src.config.settings import Settings
 
@@ -23,6 +24,15 @@ async def _model_available(
 
             return any(item.id == model for item in models.data)
     except (OpenAIError, TimeoutError):
+        return False
+
+
+async def _api_available(client: httpx.AsyncClient) -> bool:
+    try:
+        async with asyncio.timeout(3.0):
+            response = await client.get("health", timeout=3.0)
+            return response.status_code == 200
+    except (httpx.HTTPError, TimeoutError):
         return False
 
 
@@ -48,6 +58,7 @@ async def ready(request: Request) -> JSONResponse:
             state.whisper_api,
             settings.whisper_model,
         ),
+        _api_available(state.merchant_http),
     )
 
     if not all(available):

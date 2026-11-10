@@ -2,9 +2,16 @@ from collections.abc import AsyncIterator, Sequence
 from contextlib import aclosing
 
 from openai import OpenAIError
-from openai.types.chat import ChatCompletionMessageParam
 
-from src.inference.gemma.client import GemmaClient
+from src.assistant.contracts import (
+    AssistantScope,
+    HistoryMessage,
+    Locale,
+    ReplyComplete,
+    ReplyDelta,
+)
+from src.assistant.engine import AssistantEngine
+from src.assistant.errors import AssistantAccessDenied, AssistantUnavailable
 from src.inference.whisper.client import WhisperClient
 from src.voice.contracts import (
     ErrorEvent,
@@ -17,30 +24,24 @@ from src.voice.contracts import (
 
 
 class VoiceService:
-    """Transcribe a completed utterance and stream its chat reply."""
+    """Transcribe speech, then use the same engine as text chat."""
 
-    def __init__(
-        self,
-        *,
-        whisper: WhisperClient,
-        gemma: GemmaClient,
-    ) -> None:
+    def __init__(self, *, whisper: WhisperClient, assistant: AssistantEngine) -> None:
         self._whisper = whisper
-        self._gemma = gemma
+        self._assistant = assistant
 
     async def stream_turn(
         self,
         *,
+        scope: AssistantScope,
+        locale: Locale,
         turn: StartEvent,
         audio_wav: bytes,
-        history: Sequence[ChatCompletionMessageParam] = (),
+        history: Sequence[HistoryMessage] = (),
     ) -> AsyncIterator[ServerEvent]:
-        messages = list(history)
-
         try:
             transcript = await self._whisper.transcribe(
-                audio_wav,
-                language=turn.language,
+                audio_wav, language=turn.language
             )
         except OpenAIError:
             yield ErrorEvent(
@@ -49,7 +50,6 @@ class VoiceService:
                 message="Speech transcription failed.",
             )
             return
-
         if not transcript:
             yield ErrorEvent(
                 turn_id=turn.turn_id,
@@ -57,38 +57,39 @@ class VoiceService:
                 message="No speech was recognized.",
             )
             return
-
-        messages.append({"role": "user", "content": transcript})
-
-        yield TranscriptEvent(
-            turn_id=turn.turn_id,
-            text=transcript,
-        )
-
-        received_text = False
-
+        if len(transcript) > 4000:
+            yield ErrorEvent(
+                turn_id=turn.turn_id,
+                code="invalid_audio",
+                message="Please use a shorter voice message.",
+            )
+            return
+        yield TranscriptEvent(turn_id=turn.turn_id, text=transcript)
         try:
-            async with aclosing(self._gemma.stream_reply(messages)) as reply:
-                async for text in reply:
-                    received_text = received_text or bool(text.strip())
-                    yield ReplyDeltaEvent(
-                        turn_id=turn.turn_id,
-                        text=text,
-                    )
-        except OpenAIError:
+            async with aclosing(
+                self._assistant.stream_turn(
+                    scope=scope,
+                    locale=locale,
+                    message=transcript,
+                    history=history,
+                )
+            ) as events:
+                async for event in events:
+                    if isinstance(event, ReplyDelta):
+                        yield ReplyDeltaEvent(turn_id=turn.turn_id, text=event.text)
+                    elif isinstance(event, ReplyComplete):
+                        yield ReplyDoneEvent(
+                            turn_id=turn.turn_id, **event.response.model_dump()
+                        )
+        except AssistantAccessDenied:
             yield ErrorEvent(
                 turn_id=turn.turn_id,
                 code="generation_failed",
-                message="The chat reply could not be generated.",
+                message="Your assistant access has expired or is no longer permitted.",
             )
-            return
-
-        if not received_text:
+        except AssistantUnavailable:
             yield ErrorEvent(
                 turn_id=turn.turn_id,
                 code="generation_failed",
-                message="The model returned an empty reply.",
+                message="The assistant is temporarily unavailable.",
             )
-            return
-
-        yield ReplyDoneEvent(turn_id=turn.turn_id)

@@ -1,0 +1,122 @@
+from dataclasses import dataclass
+from typing import cast
+
+from openai.types.chat import ChatCompletionToolParam
+from pydantic import BaseModel
+
+from src.assistant.records import (
+    Page,
+    Payment,
+    PaymentResult,
+    Payout,
+    PayoutDestinations,
+    PayoutResult,
+    Settlement,
+    SettlementResult,
+    Wallet,
+    WalletBalance,
+)
+
+from .arguments import (
+    NoArguments,
+    PageArguments,
+    PaymentArguments,
+    PayoutArguments,
+    PayoutProposalArguments,
+    RefundArguments,
+    SearchArguments,
+    SettlementArguments,
+    WalletArguments,
+)
+
+
+@dataclass(frozen=True)
+class ReadTool:
+    description: str
+    arguments: type[BaseModel]
+    result: type[BaseModel]
+
+
+READ_TOOLS: dict[str, ReadTool] = {
+    "list_wallets": ReadTool(
+        "List wallets for the authorized merchant and mode.",
+        PageArguments,
+        Page[Wallet],
+    ),
+    "get_wallet_balance": ReadTool(
+        "Read pending, available and reserved wallet balances in integer centimes.",
+        WalletArguments,
+        WalletBalance,
+    ),
+    "list_payments": ReadTool(
+        "List authorized merchant payments, newest first.", PageArguments, Page[Payment]
+    ),
+    "get_payment": ReadTool(
+        "Read a payment, including status and refundable amount inputs.",
+        PaymentArguments,
+        PaymentResult,
+    ),
+    "list_payouts": ReadTool(
+        "List authorized merchant payouts, newest first.", PageArguments, Page[Payout]
+    ),
+    "get_payout": ReadTool(
+        "Read one authorized merchant payout.", PayoutArguments, PayoutResult
+    ),
+    "list_settlements": ReadTool(
+        "List authorized merchant settlements, newest first.",
+        PageArguments,
+        Page[Settlement],
+    ),
+    "get_settlement": ReadTool(
+        "Read one authorized merchant settlement.",
+        SettlementArguments,
+        SettlementResult,
+    ),
+    "list_payout_destinations": ReadTool(
+        "List payout destination identifiers and verification status. Contains no bank details.",
+        NoArguments,
+        PayoutDestinations,
+    ),
+}
+LOCAL_TOOLS: dict[str, tuple[str, type[BaseModel]]] = {
+    "search_public_information": (
+        "Search official public information for one supported topic. Never sends merchant or conversation data to search.",
+        SearchArguments,
+    ),
+    "propose_refund": (
+        "Prepare a confirmation card only. Requires a payment read in this turn and an explicit user refund request. Executes nothing.",
+        RefundArguments,
+    ),
+    "propose_payout": (
+        "Prepare a confirmation card only. Requires a wallet balance and verified payout destination read in this turn, plus an explicit user payout request. Executes nothing.",
+        PayoutProposalArguments,
+    ),
+}
+
+
+def tool_definitions(*, search_enabled: bool) -> list[ChatCompletionToolParam]:
+    definitions: list[ChatCompletionToolParam] = []
+    entries = [
+        (name, tool.description, tool.arguments) for name, tool in READ_TOOLS.items()
+    ]
+    entries.extend(
+        (name, description, arguments)
+        for name, (description, arguments) in LOCAL_TOOLS.items()
+    )
+    for name, description, arguments in entries:
+        if name == "search_public_information" and not search_enabled:
+            continue
+        definitions.append(
+            cast(
+                ChatCompletionToolParam,
+                {
+                    "type": "function",
+                    "function": {
+                        "name": name,
+                        "description": description,
+                        "parameters": arguments.model_json_schema(),
+                    },
+                },
+            )
+        )
+    return definitions

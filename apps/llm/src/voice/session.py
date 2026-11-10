@@ -2,7 +2,7 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from contextlib import aclosing
 
-from openai.types.chat import ChatCompletionMessageParam
+from src.assistant.contracts import AssistantScope, HistoryMessage, Locale
 
 from src.voice.audio import AudioBuffer
 from src.voice.contracts import (
@@ -10,7 +10,6 @@ from src.voice.contracts import (
     CancelledEvent,
     ClientEvent,
     ErrorEvent,
-    ReplyDeltaEvent,
     ReplyDoneEvent,
     ServerEvent,
     StartEvent,
@@ -34,8 +33,12 @@ class VoiceSession:
         *,
         service: VoiceService,
         send_event: EventSender,
+        scope: AssistantScope,
+        locale: Locale,
     ) -> None:
         self._service = service
+        self._scope = scope
+        self._locale = locale
         self._send_event = send_event
         self._send_lock = asyncio.Lock()
         self._audio = AudioBuffer()
@@ -54,11 +57,13 @@ class VoiceSession:
 
         if isinstance(event, StartEvent):
             if self._turn is not None:
-                await self.send(ErrorEvent(
-                    turn_id=event.turn_id,
-                    code="invalid_state",
-                    message="Finish or cancel the active turn first.",
-                ))
+                await self.send(
+                    ErrorEvent(
+                        turn_id=event.turn_id,
+                        code="invalid_state",
+                        message="Finish or cancel the active turn first.",
+                    )
+                )
                 return
 
             if self._task is not None:
@@ -73,11 +78,13 @@ class VoiceSession:
         turn = self._turn
 
         if turn is None or event.turn_id != turn.turn_id:
-            await self.send(ErrorEvent(
-                turn_id=event.turn_id,
-                code="invalid_state",
-                message="No matching active turn.",
-            ))
+            await self.send(
+                ErrorEvent(
+                    turn_id=event.turn_id,
+                    code="invalid_state",
+                    message="No matching active turn.",
+                )
+            )
             return
 
         if isinstance(event, CancelEvent):
@@ -86,11 +93,13 @@ class VoiceSession:
             return
 
         if self._task is not None:
-            await self.send(ErrorEvent(
-                turn_id=event.turn_id,
-                code="invalid_state",
-                message="The active turn is already processing.",
-            ))
+            await self.send(
+                ErrorEvent(
+                    turn_id=event.turn_id,
+                    code="invalid_state",
+                    message="The active turn is already processing.",
+                )
+            )
             return
 
         try:
@@ -98,11 +107,13 @@ class VoiceSession:
         except ValueError:
             self._turn = None
             self._audio.clear()
-            await self.send(ErrorEvent(
-                turn_id=turn.turn_id,
-                code="invalid_audio",
-                message="The recording is empty.",
-            ))
+            await self.send(
+                ErrorEvent(
+                    turn_id=turn.turn_id,
+                    code="invalid_audio",
+                    message="The recording is empty.",
+                )
+            )
             return
 
         self._audio.clear()
@@ -118,11 +129,13 @@ class VoiceSession:
         turn = self._turn
 
         if turn is None or self._task is not None:
-            await self.send(ErrorEvent(
-                turn_id=turn.turn_id if turn is not None else None,
-                code="invalid_state",
-                message="Start a recording before sending audio.",
-            ))
+            await self.send(
+                ErrorEvent(
+                    turn_id=turn.turn_id if turn is not None else None,
+                    code="invalid_state",
+                    message="Start a recording before sending audio.",
+                )
+            )
             return
 
         try:
@@ -130,11 +143,13 @@ class VoiceSession:
         except ValueError:
             self._turn = None
             self._audio.clear()
-            await self.send(ErrorEvent(
-                turn_id=turn.turn_id,
-                code="invalid_audio",
-                message="Invalid audio chunk or recording limit exceeded.",
-            ))
+            await self.send(
+                ErrorEvent(
+                    turn_id=turn.turn_id,
+                    code="invalid_audio",
+                    message="Invalid audio chunk or recording limit exceeded.",
+                )
+            )
 
     async def close(self) -> None:
         self._closed = True
@@ -152,31 +167,32 @@ class VoiceSession:
             await asyncio.gather(task, return_exceptions=True)
 
     async def _run_turn(self, turn: StartEvent, audio_wav: bytes) -> None:
-        history: list[ChatCompletionMessageParam] = []
+        history: list[HistoryMessage] = []
 
         for user, assistant in self._history:
-            history.append({"role": "user", "content": user})
-            history.append({"role": "assistant", "content": assistant})
+            history.append(HistoryMessage(role="user", content=user))
+            history.append(HistoryMessage(role="assistant", content=assistant))
 
         transcript = ""
-        reply: list[str] = []
 
         try:
-            async with aclosing(self._service.stream_turn(
-                turn=turn,
-                audio_wav=audio_wav,
-                history=history,
-            )) as events:
+            async with aclosing(
+                self._service.stream_turn(
+                    scope=self._scope,
+                    locale=self._locale,
+                    turn=turn,
+                    audio_wav=audio_wav,
+                    history=history,
+                )
+            ) as events:
                 async for event in events:
                     if self._turn is not turn:
                         return
 
                     if isinstance(event, TranscriptEvent):
                         transcript = event.text
-                    elif isinstance(event, ReplyDeltaEvent):
-                        reply.append(event.text)
                     elif isinstance(event, ReplyDoneEvent):
-                        self._history.append((transcript, "".join(reply)))
+                        self._history.append((transcript[:4000], event.reply[:4000]))
 
                         while (
                             len(self._history) > MAX_HISTORY_TURNS
@@ -193,11 +209,13 @@ class VoiceSession:
         except Exception:
             if self._turn is turn:
                 self._turn = None
-                await self.send(ErrorEvent(
-                    turn_id=turn.turn_id,
-                    code="internal_error",
-                    message="The voice turn could not be completed.",
-                ))
+                await self.send(
+                    ErrorEvent(
+                        turn_id=turn.turn_id,
+                        code="internal_error",
+                        message="The voice turn could not be completed.",
+                    )
+                )
         finally:
             if self._turn is turn:
                 self._turn = None

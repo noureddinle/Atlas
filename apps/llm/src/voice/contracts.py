@@ -8,6 +8,8 @@ from pydantic import (
     TypeAdapter,
 )
 
+from src.assistant.contracts import Action, Citation
+
 
 TurnId = Annotated[
     str,
@@ -79,6 +81,9 @@ class ReplyDeltaEvent(_Event):
 class ReplyDoneEvent(_Event):
     type: Literal["reply_done"] = "reply_done"
     turn_id: TurnId
+    reply: str = Field(min_length=1, max_length=16_000, repr=False)
+    citations: list[Citation] = Field(default_factory=list, max_length=20)
+    actions: list[Action] = Field(default_factory=list, max_length=5)
 
 
 class CancelledEvent(_Event):

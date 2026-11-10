@@ -2,9 +2,13 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
 
+import httpx
 from fastapi import FastAPI
 from openai import AsyncOpenAI
 
+from src.assistant.client import MerchantAPIClient
+from src.assistant.engine import AssistantEngine
+from src.assistant.search import PublicSearchClient
 from src.config.settings import get_settings
 from src.config.voice import get_voice_settings
 from src.core.logging import LogEvent, configure_logging
@@ -19,63 +23,86 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     configure_logging()
-
     settings = get_settings()
     voice_settings = get_voice_settings()
-
-    async with AsyncExitStack() as stack:
-        gemma_api = await stack.enter_async_context(
-            AsyncOpenAI(
-                base_url=str(settings.vllm_base_url),
-                api_key=(
-                    settings.vllm_api_key.get_secret_value()
-                    if settings.vllm_api_key is not None
-                    else "self-hosted"
-                ),
-                timeout=settings.model_timeout_seconds,
-                max_retries=0,
+    try:
+        async with AsyncExitStack() as stack:
+            gemma_api = await stack.enter_async_context(
+                AsyncOpenAI(
+                    base_url=str(settings.vllm_base_url),
+                    api_key=settings.vllm_api_key.get_secret_value()
+                    if settings.vllm_api_key
+                    else "self-hosted",
+                    timeout=settings.model_timeout_seconds,
+                    max_retries=0,
+                    http_client=httpx.AsyncClient(
+                        follow_redirects=False, trust_env=False
+                    ),
+                )
             )
-        )
-
-        whisper_api = await stack.enter_async_context(
-            AsyncOpenAI(
-                base_url=str(settings.whisper_base_url),
-                api_key=(
-                    settings.whisper_api_key.get_secret_value()
-                    if settings.whisper_api_key is not None
-                    else "self-hosted"
-                ),
-                timeout=settings.whisper_timeout_seconds,
-                max_retries=0,
+            whisper_api = await stack.enter_async_context(
+                AsyncOpenAI(
+                    base_url=str(settings.whisper_base_url),
+                    api_key=settings.whisper_api_key.get_secret_value()
+                    if settings.whisper_api_key
+                    else "self-hosted",
+                    timeout=settings.whisper_timeout_seconds,
+                    max_retries=0,
+                    http_client=httpx.AsyncClient(
+                        follow_redirects=False, trust_env=False
+                    ),
+                )
             )
-        )
-
-        gemma = GemmaClient(
-            client=gemma_api,
-            model=settings.vllm_model,
-            max_output_tokens=settings.model_max_output_tokens,
-        )
-        whisper = WhisperClient(
-            client=whisper_api,
-            model=settings.whisper_model,
-        )
-
-        app.state.settings = settings
-        app.state.voice_settings = voice_settings
-        app.state.gemma_api = gemma_api
-        app.state.whisper_api = whisper_api
-        app.state.gemma = gemma
-        app.state.whisper = whisper
-        app.state.voice_service = VoiceService(
-            whisper=whisper,
-            gemma=gemma,
-        )
-
-        logger.info(LogEvent.SERVICE_STARTED)
-
-        try:
+            merchant_http = await stack.enter_async_context(
+                httpx.AsyncClient(
+                    base_url=str(settings.api_base_url).rstrip("/") + "/",
+                    timeout=httpx.Timeout(settings.api_timeout_seconds, connect=3.0),
+                    limits=httpx.Limits(
+                        max_connections=30, max_keepalive_connections=10
+                    ),
+                    follow_redirects=False,
+                    trust_env=False,
+                )
+            )
+            search = None
+            if settings.search_base_url is not None:
+                search_http = await stack.enter_async_context(
+                    httpx.AsyncClient(
+                        base_url=str(settings.search_base_url).rstrip("/") + "/",
+                        timeout=httpx.Timeout(
+                            settings.search_timeout_seconds, connect=3.0
+                        ),
+                        follow_redirects=False,
+                        trust_env=False,
+                    )
+                )
+                search = PublicSearchClient(client=search_http)
+            gemma = GemmaClient(
+                client=gemma_api,
+                model=settings.vllm_model,
+                max_output_tokens=settings.model_max_output_tokens,
+            )
+            whisper = WhisperClient(client=whisper_api, model=settings.whisper_model)
+            assistant = AssistantEngine(
+                gemma=gemma,
+                api=MerchantAPIClient(client=merchant_http),
+                search=search,
+                max_tool_rounds=settings.max_tool_rounds,
+                max_tool_calls=settings.max_tool_calls,
+                turn_timeout_seconds=settings.turn_timeout_seconds,
+            )
+            app.state.settings = settings
+            app.state.voice_settings = voice_settings
+            app.state.gemma_api = gemma_api
+            app.state.whisper_api = whisper_api
+            app.state.merchant_http = merchant_http
+            app.state.gemma = gemma
+            app.state.whisper = whisper
+            app.state.assistant = assistant
+            app.state.voice_service = VoiceService(whisper=whisper, assistant=assistant)
+            logger.info(LogEvent.SERVICE_STARTED)
             yield
-        finally:
-            app.state.voice_service = None
-
-    logger.info(LogEvent.SERVICE_STOPPED)
+    finally:
+        app.state.voice_service = None
+        app.state.assistant = None
+        logger.info(LogEvent.SERVICE_STOPPED)

@@ -45,6 +45,8 @@ async def voice_stream(
         return
 
     websocket.state.user_id = principal.sub
+    websocket.state.merchant_id = principal.merchant_id
+    websocket.state.mode = principal.mode
     loop = asyncio.get_running_loop()
     last_activity = loop.time()
     send_failed = asyncio.Event()
@@ -64,7 +66,12 @@ async def voice_stream(
 
         last_activity = loop.time()
 
-    session = VoiceSession(service=service, send_event=send_event)
+    session = VoiceSession(
+        service=service,
+        send_event=send_event,
+        scope=principal.scope,
+        locale=principal.locale,
+    )
     receive_task = asyncio.create_task(websocket.receive())
     failure_task = asyncio.create_task(send_failed.wait())
     disconnected = False
@@ -115,10 +122,12 @@ async def voice_stream(
                 text = message.get("text")
 
                 if text is None:
-                    await session.send(ErrorEvent(
-                        code="invalid_event",
-                        message="Send a JSON control message or binary audio.",
-                    ))
+                    await session.send(
+                        ErrorEvent(
+                            code="invalid_event",
+                            message="Send a JSON control message or binary audio.",
+                        )
+                    )
                     continue
 
                 if len(text.encode("utf-8")) > _MAX_CONTROL_MESSAGE_BYTES:
@@ -128,10 +137,12 @@ async def voice_stream(
                 try:
                     event = parse_client_event(text)
                 except ValidationError:
-                    await session.send(ErrorEvent(
-                        code="invalid_event",
-                        message="Invalid control message.",
-                    ))
+                    await session.send(
+                        ErrorEvent(
+                            code="invalid_event",
+                            message="Invalid control message.",
+                        )
+                    )
                     continue
 
                 await session.handle(event)
@@ -152,10 +163,7 @@ async def voice_stream(
             return_exceptions=True,
         )
 
-        if (
-            not disconnected
-            and websocket.application_state == WebSocketState.CONNECTED
-        ):
+        if not disconnected and websocket.application_state == WebSocketState.CONNECTED:
             with suppress(TimeoutError, WebSocketDisconnect):
                 async with asyncio.timeout(settings.send_timeout_seconds):
                     await websocket.close(code=close_code)

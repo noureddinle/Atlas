@@ -34,6 +34,7 @@ class Settings(BaseSettings):
         ),
         env_file_encoding="utf-8",
         extra="ignore",
+        env_ignore_empty=True,
         case_sensitive=False,
         populate_by_name=True,
         frozen=True,
@@ -49,9 +50,37 @@ class Settings(BaseSettings):
         repr=False,
     )
 
-    model_mode: Literal["mock", "real"] = Field(
-        default="mock",
-        validation_alias="AI_MODEL_MODE",
+    api_base_url: AnyHttpUrl = Field(validation_alias="API_SERVICE_URL")
+    api_timeout_seconds: float = Field(
+        default=10.0,
+        gt=0,
+        le=30,
+        allow_inf_nan=False,
+        validation_alias="AI_API_TIMEOUT_SECONDS",
+    )
+    search_base_url: AnyHttpUrl | None = Field(
+        default=None,
+        validation_alias="PUBLIC_SEARCH_BASE_URL",
+    )
+    search_timeout_seconds: float = Field(
+        default=10.0,
+        gt=0,
+        le=30,
+        allow_inf_nan=False,
+        validation_alias="PUBLIC_SEARCH_TIMEOUT_SECONDS",
+    )
+    max_tool_rounds: int = Field(
+        default=6, ge=1, le=12, validation_alias="AI_MAX_TOOL_ROUNDS"
+    )
+    max_tool_calls: int = Field(
+        default=8, ge=1, le=16, validation_alias="AI_MAX_TOOL_CALLS"
+    )
+    turn_timeout_seconds: float = Field(
+        default=120.0,
+        gt=0,
+        le=300,
+        allow_inf_nan=False,
+        validation_alias="AI_TURN_TIMEOUT_SECONDS",
     )
     vllm_base_url: AnyHttpUrl = Field(
         validation_alias="VLLM_BASE_URL",
@@ -105,9 +134,7 @@ class Settings(BaseSettings):
         secret = value.get_secret_value()
 
         if not 32 <= len(secret) <= 256:
-            raise ValueError(
-                "AI_SERVICE_SECRET must contain 32–256 characters."
-            )
+            raise ValueError("AI_SERVICE_SECRET must contain 32–256 characters.")
 
         if not all(33 <= ord(character) <= 126 for character in secret):
             raise ValueError(
@@ -122,9 +149,13 @@ class Settings(BaseSettings):
         endpoints = (
             ("VLLM_BASE_URL", self.vllm_base_url),
             ("WHISPER_BASE_URL", self.whisper_base_url),
+            ("API_SERVICE_URL", self.api_base_url),
+            ("PUBLIC_SEARCH_BASE_URL", self.search_base_url),
         )
 
         for name, url in endpoints:
+            if url is None:
+                continue
             if any(
                 component is not None
                 for component in (
@@ -135,24 +166,17 @@ class Settings(BaseSettings):
                 )
             ):
                 raise ValueError(
-                    f"{name} must not contain credentials, "
-                    "a query, or a fragment."
+                    f"{name} must not contain credentials, a query, or a fragment."
                 )
 
             if self.environment == "production" and url.scheme != "https":
-                raise ValueError(
-                    f"{name} must use HTTPS in production."
-                )
+                raise ValueError(f"{name} must use HTTPS in production.")
 
         if (
             self.environment == "production"
-            and self.service_secret.get_secret_value().startswith(
-                "local-only-"
-            )
+            and self.service_secret.get_secret_value().startswith("local-only-")
         ):
-            raise ValueError(
-                "Replace the development AI_SERVICE_SECRET in production."
-            )
+            raise ValueError("Replace the development AI_SERVICE_SECRET in production.")
 
         return self
 
