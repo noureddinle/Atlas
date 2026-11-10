@@ -14,7 +14,6 @@ import { sendWebhookDelivery } from "./delivery.js";
 
 const LEASE_SECONDS = 120;
 
-// Stop network work before the database lease expires.
 const ATTEMPT_BUDGET_MS = (LEASE_SECONDS - 30) * 1_000;
 
 export function createWebhookDeliveryService({
@@ -62,7 +61,6 @@ export function createWebhookDeliveryService({
 
     const { response } = outcome;
 
-    // Database errors propagate so an unrecorded attempt remains recoverable.
     const recorded = await withTransaction(db, (trx) => {
       const target = {
         delivery_id: delivery.delivery_id,

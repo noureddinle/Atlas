@@ -1,7 +1,8 @@
-import type { Minor, PaymentStatus } from "@software/shared";
+import type { PaymentCallbackVerification } from "@software/contract";
+import type { Minor } from "@software/shared";
 
 export interface CreatePaymentInput {
-  /** Stable for this payment instruction across creation and recovery. */
+  /** Stable across creation and recovery. */
   idempotencyKey: string;
   orderRef: string;
   amountMinor: Minor;
@@ -10,33 +11,43 @@ export interface CreatePaymentInput {
   cancelUrl: string;
   callbackUrl: string;
 }
+
 export interface CreatePaymentResult {
   redirectUrl: string;
   orderRef: string;
   formFields?: Record<string, string>;
 }
-export interface CallbackResult {
-  valid: boolean;
-  orderRef: string;
-  status: Extract<PaymentStatus, "pending" | "succeeded" | "failed" | "canceled">;
-  providerTransactionReference: string | null;
-  raw: string;
-}
+
+export type CallbackResult = PaymentCallbackVerification;
+
 export interface RefundInput {
   orderRef: string;
   amountMinor: Minor;
 }
+
 export interface RefundResult {
   status: "pending" | "succeeded" | "failed";
   providerRefundReference: string;
 }
+
 export interface PaymentGateway {
-  createPayment(input: CreatePaymentInput): Promise<CreatePaymentResult>;
-  /** Lookup/reconstruct the SAME instruction. Must never submit another charge. */
-  recoverPayment?(input: CreatePaymentInput): Promise<CreatePaymentResult | null>;
+  createPayment(
+    input: CreatePaymentInput,
+  ): Promise<CreatePaymentResult>;
+
+  /** Recover the same instruction without submitting another charge. */
+  recoverPayment?(
+    input: CreatePaymentInput,
+  ): Promise<CreatePaymentResult | null>;
+
+  /**
+   * Authenticate the original UTF-8 body before interpreting payment fields.
+   * Return only normalized, document/card-free data.
+   */
   verifyCallback(
     rawBody: string,
     headers: Record<string, string | string[] | undefined>,
   ): Promise<CallbackResult>;
+
   refund(input: RefundInput): Promise<RefundResult>;
 }

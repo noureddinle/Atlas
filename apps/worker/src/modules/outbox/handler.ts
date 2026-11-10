@@ -1,5 +1,6 @@
 import type { PublishOutboxPayload } from "@software/contract";
 import {
+  deliverWebhooksJob,
   type JobHandler,
   type JobQueue,
   publishOutboxJob,
@@ -28,16 +29,19 @@ export function createOutboxHandler({
       );
     }
 
-    if (!result.batchFull) return;
+    const wakeups = [
+      ...(result.deliveriesCreated > 0n ? [deliverWebhooksJob] : []),
+      ...(result.batchFull ? [publishOutboxJob] : []),
+    ];
 
-    context.signal.throwIfAborted();
+    for (const job of wakeups) {
+      context.signal.throwIfAborted();
 
-    const jobId = await queue.send(publishOutboxJob, {
-      version: 1,
-    });
+      const jobId = await queue.send(job, { version: 1 });
 
-    if (jobId === null) {
-      throw new Error("Failed to schedule the next outbox batch");
+      if (jobId === null) {
+        throw new Error(`Failed to schedule ${job.name}`);
+      }
     }
   };
 }

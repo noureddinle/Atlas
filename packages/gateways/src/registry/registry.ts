@@ -1,6 +1,6 @@
 import { AppError } from "@software/shared";
-import { createCmiTestGateway } from "../adapters/cmi-test/gateway.js";
-import type { CmiTestOptions } from "../adapters/cmi-test/types.js";
+import { createCmiTestGateway } from "../adapters/cmi/gateway.js";
+import type { CmiTestOptions } from "../adapters/cmi/types.js";
 import type { PaymentGateway } from "../payments/types.js";
 
 export function getPaymentGateway(code: string, options: CmiTestOptions = {}): PaymentGateway {

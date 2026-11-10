@@ -40,3 +40,4 @@ export type {
   PaymentTarget,
   ProviderPaymentOutcomeInput,
 } from "./types.js";
+export { findPaymentForCallback } from "./queries.js";

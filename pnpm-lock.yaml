@@ -173,6 +173,9 @@ importers:
       '@software/config':
         specifier: workspace:*
         version: link:../config
+      '@software/contract':
+        specifier: workspace:*
+        version: link:../contract
       '@software/shared':
         specifier: workspace:*
         version: link:../shared
@@ -183,9 +186,6 @@ importers:
         specifier: 8.23.1
         version: 8.23.1
     devDependencies:
-      '@software/contract':
-        specifier: workspace:*
-        version: link:../contract
       '@types/pg':
         specifier: 8.23.1
         version: 8.23.1
@@ -195,6 +195,9 @@ importers:
 
   packages/gateways:
     dependencies:
+      '@software/contract':
+        specifier: workspace:*
+        version: link:../contract
       '@software/shared':
         specifier: workspace:*
         version: link:../shared

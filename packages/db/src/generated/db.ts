@@ -369,15 +369,30 @@ export interface PaymentLinks {
 
 export interface PaymentProviderCallbacks {
   attempts: Generated<number>;
+  /**
+   * Original request body size in bytes.
+   */
+  body_bytes: number | null;
+  /**
+   * SHA-256 of the original request body; request content is not retained for new-format records.
+   */
+  body_sha256: string | null;
   dedupe_key: string;
   headers: Generated<Json>;
   id: Generated<bigint>;
   next_attempt_at: Timestamp | null;
+  /**
+   * Authenticated normalized payment callback. Validated against the shared callback contract.
+   */
+  normalized_payload: Json | null;
   payment_id: string | null;
   payment_provider_id: number;
   process_error: string | null;
   processed_at: Timestamp | null;
-  raw_body: string;
+  /**
+   * Legacy callback storage. New-format records use an empty string.
+   */
+  raw_body: Generated<string>;
   received_at: Generated<Timestamp>;
   signature_valid: boolean;
 }

@@ -3,7 +3,9 @@ import { createConfiguredKeyProvider, FieldEncryptor } from "@software/crypto";
 import { createDatabase } from "@software/db";
 import {
   createEmailJobHandler,
+  createPublicHttpsSender,
   createResendTransport,
+  deliverWebhooksJob,
   emailJob,
   JobQueue,
   type Logger,
@@ -11,6 +13,8 @@ import {
 } from "@software/infra";
 import { createOutboxHandler } from "./modules/outbox/handler.js";
 import { createOutboxService } from "./modules/outbox/service.js";
+import { createWebhookDeliveryHandler } from "./modules/webhooks/handler.js";
+import { createWebhookDeliveryService } from "./modules/webhooks/service.js";
 
 export interface WorkerAppOptions {
   config: Config;
@@ -32,11 +36,17 @@ export function createWorkerApp({ config, logger }: WorkerAppOptions) {
 
   const db = createDatabase(config);
 
+  const jobs = [
+    emailJob,
+    publishOutboxJob,
+    deliverWebhooksJob,
+  ];
+
   const queue = new JobQueue({
     connectionString: config.DATABASE_URL,
     applicationName: "software-worker",
     role: "worker",
-    jobs: [emailJob, publishOutboxJob],
+    jobs,
     logger,
   });
 
@@ -47,6 +57,15 @@ export function createWorkerApp({ config, logger }: WorkerAppOptions) {
 
   const outboxHandler = createOutboxHandler({
     service: createOutboxService({ db }),
+    queue,
+  });
+
+  const webhookHandler = createWebhookDeliveryHandler({
+    service: createWebhookDeliveryService({
+      db,
+      encryption,
+      sender: createPublicHttpsSender(),
+    }),
     queue,
   });
 
@@ -88,30 +107,40 @@ export function createWorkerApp({ config, logger }: WorkerAppOptions) {
 
     if (stopRequested) return;
 
-    await queue.schedule(
-      publishOutboxJob,
-      "* * * * *",
-      { version: 1 },
-      {
-        key: "recovery",
-        timezone: "UTC",
-        catchUpMissed: true,
-      },
-    );
-
-    if (stopRequested) return;
-
-    const jobId = await queue.send(publishOutboxJob, {
-      version: 1,
+    await queue.work(deliverWebhooksJob, webhookHandler, {
+      concurrency: 1,
+      batchSize: 1,
     });
 
-    if (jobId === null) {
-      throw new Error("Failed to schedule the initial outbox batch");
-    }
-
     if (stopRequested) return;
 
-    logger.info({ queues: [emailJob.name, publishOutboxJob.name] }, "Worker ready");
+    for (const job of [publishOutboxJob, deliverWebhooksJob]) {
+      await queue.schedule(
+        job,
+        "* * * * *",
+        { version: 1 },
+        {
+          key: "recovery",
+          timezone: "UTC",
+          catchUpMissed: true,
+        },
+      );
+
+      if (stopRequested) return;
+
+      const jobId = await queue.send(job, { version: 1 });
+
+      if (jobId === null) {
+        throw new Error(`Failed to schedule initial ${job.name} job`);
+      }
+
+      if (stopRequested) return;
+    }
+
+    logger.info(
+      { queues: jobs.map((job) => job.name) },
+      "Worker ready",
+    );
   }
 
   function start(): Promise<void> {

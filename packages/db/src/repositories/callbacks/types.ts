@@ -1,3 +1,4 @@
+import type { PaymentCallbackVerification } from "@software/contract";
 import type { Selectable } from "kysely";
 import type { Database } from "../../client/types.js";
 import type { AuditActor } from "../audit-logs/types.js";
@@ -17,27 +18,16 @@ export type PaymentProviderCallbackPayload = Pick<
   (typeof paymentProviderCallbackPayloadColumns)[number]
 >;
 
-/** Lowercase header name → value. Only the headers the adapter needs to verify. */
-export type CallbackHeaders = Readonly<Record<string, string>>;
-
 export interface RecordPaymentProviderCallbackInput {
   payment_provider_id: number;
-  /**
-   * Stable payment provider identity of the notification (e.g. order ref + status + txn id),
-   * computed by the gateway adapter AFTER verifying the signature.
-   */
-  dedupe_key: string;
-  /** Verified, document/card-free provider payload. Rejected bodies are hashed and discarded. */
+  payment_id: string;
   raw_body: string;
-  headers: CallbackHeaders;
-  signature_valid: boolean;
+  verification: PaymentCallbackVerification;
 }
 
 export interface RecordPaymentProviderCallbackResult {
   callback: PaymentProviderCallback;
-  /** True when this notification was already in the inbox (payment provider retry). */
   duplicate: boolean;
-  /** For duplicates: whether the stored body is byte-identical to this one. */
   payload_matches: boolean;
 }
 
@@ -51,17 +41,14 @@ export interface CallbackTarget {
 }
 
 export interface MarkCallbackProcessedInput extends CallbackTarget {
-  /** The payment this notification resolved to, if any. Must belong to the same payment provider. */
   payment_id?: string | null;
 }
 
 export interface RecordCallbackFailureInput extends CallbackTarget {
-  /** Technical code only (e.g. "deadlock", "payment_not_found"). Never a provider message. */
   error_code: string;
 }
 
 export interface RejectCallbackInput extends CallbackTarget {
-  /** Technical code only (e.g. "unknown_order_ref"). Never a provider message. */
   error_code: string;
 }
 

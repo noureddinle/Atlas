@@ -28,6 +28,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@software/contract": "workspace:*",
     "@software/shared": "workspace:*"
   }
 }

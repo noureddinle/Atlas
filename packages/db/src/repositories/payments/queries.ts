@@ -123,3 +123,14 @@ export async function listPaymentEvents(
   const items = rows.slice(0, limit);
   return { items, next_cursor: rows.length > limit ? (items[items.length - 1]?.id ?? null) : null };
 }
+
+export function findPaymentForCallback(
+  db: Kysely<Database>,
+  paymentId: string,
+): Promise<Payment | undefined> {
+  return db
+    .selectFrom("payments")
+    .select(paymentColumns)
+    .where("id", "=", normalizeLedgerUuid(paymentId))
+    .executeTakeFirst();
+}
