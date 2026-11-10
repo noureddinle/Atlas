@@ -22,8 +22,6 @@ import type {
   PaymentCommandResult,
 } from "./types.js";
 
-// Actual confirmed receipts must remain recordable after eligibility changes.
-// Caps are admission controls; deferred SQL freezes an over-limit wallet for review.
 export async function confirmPaymentSucceeded(
   trx: Transaction<Database>,
   input: ConfirmPaymentSucceededInput,
@@ -37,9 +35,13 @@ export async function confirmPaymentSucceeded(
   const payment = await lockPaymentById(trx, command);
   if (!payment) throw new PaymentError("payment_not_found");
   assertPaymentOutcome(payment, command);
-  if (payment.status === "succeeded") {
-    if (payment.succeeded_at?.getTime() !== succeededAt.getTime())
+  if (
+    ["succeeded", "partially_refunded", "refunded"].includes(payment.status)
+  ) {
+    if (payment.succeeded_at?.getTime() !== succeededAt.getTime()) {
       throw new PaymentOutcomeConflictError();
+    }
+
     return { payment, replayed: true };
   }
   if (payment.status === "failed" || payment.status === "canceled")

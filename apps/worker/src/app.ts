@@ -9,12 +9,15 @@ import {
   emailJob,
   JobQueue,
   type Logger,
+  processPaymentCallbacksJob,
   publishOutboxJob,
 } from "@software/infra";
 import { createOutboxHandler } from "./modules/outbox/handler.js";
 import { createOutboxService } from "./modules/outbox/service.js";
 import { createWebhookDeliveryHandler } from "./modules/webhooks/handler.js";
 import { createWebhookDeliveryService } from "./modules/webhooks/service.js";
+import { createPaymentCallbacksHandler } from "./modules/callbacks/handler.js";
+import { createPaymentCallbacksService } from "./modules/callbacks/service.js";
 
 export interface WorkerAppOptions {
   config: Config;
@@ -36,11 +39,13 @@ export function createWorkerApp({ config, logger }: WorkerAppOptions) {
 
   const db = createDatabase(config);
 
-  const jobs = [
-    emailJob,
+  const recoveryJobs = [
     publishOutboxJob,
     deliverWebhooksJob,
+    processPaymentCallbacksJob,
   ];
+
+  const jobs = [emailJob, ...recoveryJobs];
 
   const queue = new JobQueue({
     connectionString: config.DATABASE_URL,
@@ -66,6 +71,16 @@ export function createWorkerApp({ config, logger }: WorkerAppOptions) {
       encryption,
       sender: createPublicHttpsSender(),
     }),
+    queue,
+  });
+
+  const paymentCallbacksHandler = createPaymentCallbacksHandler({
+    service: createPaymentCallbacksService({ db }),
+    queue,
+  });
+
+  const callbacksHandler = createPaymentCallbacksHandler({
+    service: createPaymentCallbacksService({ db }),
     queue,
   });
 
@@ -113,6 +128,42 @@ export function createWorkerApp({ config, logger }: WorkerAppOptions) {
     });
 
     if (stopRequested) return;
+
+    await queue.work(
+      processPaymentCallbacksJob,
+      callbacksHandler,
+      {
+        concurrency: 1,
+        batchSize: 1,
+      },
+    );
+
+    if (stopRequested) return;
+
+    for (const job of recoveryJobs) {
+      await queue.schedule(
+        job,
+        "* * * * *",
+        { version: 1 },
+        {
+          key: "recovery",
+          timezone: "UTC",
+          catchUpMissed: true,
+        },
+      );
+
+      if (stopRequested) return;
+
+      const jobId = await queue.send(job, { version: 1 });
+
+      if (jobId === null) {
+        throw new Error(
+          `Failed to schedule initial ${job.name} job`,
+        );
+      }
+
+      if (stopRequested) return;
+    }
 
     for (const job of [publishOutboxJob, deliverWebhooksJob]) {
       await queue.schedule(
