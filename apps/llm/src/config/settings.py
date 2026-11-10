@@ -53,16 +53,40 @@ class Settings(BaseSettings):
         default="mock",
         validation_alias="AI_MODEL_MODE",
     )
-    vllm_base_url: AnyHttpUrl | None = Field(
-        default=None,
+    vllm_base_url: AnyHttpUrl = Field(
         validation_alias="VLLM_BASE_URL",
     )
     vllm_model: ModelName = Field(
         default="google/gemma-4-E4B-it",
         validation_alias="VLLM_MODEL",
     )
+    vllm_api_key: SecretStr | None = Field(
+        default=None,
+        validation_alias="VLLM_API_KEY",
+        repr=False,
+    )
+
+    whisper_base_url: AnyHttpUrl = Field(
+        validation_alias="WHISPER_BASE_URL",
+    )
+    whisper_model: ModelName = Field(
+        validation_alias="WHISPER_MODEL",
+    )
+    whisper_api_key: SecretStr | None = Field(
+        default=None,
+        validation_alias="WHISPER_API_KEY",
+        repr=False,
+    )
+    whisper_timeout_seconds: float = Field(
+        default=60.0,
+        gt=0,
+        le=300,
+        allow_inf_nan=False,
+        validation_alias="WHISPER_TIMEOUT_SECONDS",
+    )
+
     model_timeout_seconds: float = Field(
-        default=15.0,
+        default=30.0,
         gt=0,
         le=120,
         allow_inf_nan=False,
@@ -95,14 +119,12 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_runtime(self) -> Self:
-        if self.model_mode == "real" and self.vllm_base_url is None:
-            raise ValueError(
-                "VLLM_BASE_URL is required when AI_MODEL_MODE=real."
-            )
+        endpoints = (
+            ("VLLM_BASE_URL", self.vllm_base_url),
+            ("WHISPER_BASE_URL", self.whisper_base_url),
+        )
 
-        if self.vllm_base_url is not None:
-            url = self.vllm_base_url
-
+        for name, url in endpoints:
             if any(
                 component is not None
                 for component in (
@@ -113,18 +135,20 @@ class Settings(BaseSettings):
                 )
             ):
                 raise ValueError(
-                    "VLLM_BASE_URL must not contain credentials, "
+                    f"{name} must not contain credentials, "
                     "a query, or a fragment."
                 )
 
             if self.environment == "production" and url.scheme != "https":
                 raise ValueError(
-                    "VLLM_BASE_URL must use HTTPS in production."
+                    f"{name} must use HTTPS in production."
                 )
 
         if (
             self.environment == "production"
-            and self.service_secret.get_secret_value().startswith("local-only-")
+            and self.service_secret.get_secret_value().startswith(
+                "local-only-"
+            )
         ):
             raise ValueError(
                 "Replace the development AI_SERVICE_SECRET in production."

@@ -5,7 +5,10 @@ import type { ZodTypeProvider } from "@fastify/type-provider-zod";
 import { type Config, getConfig, logRedaction } from "@software/config";
 import { PasswordHasher } from "@software/crypto";
 import { createDatabase, type DatabaseClient } from "@software/db";
-import type { RateLimiter } from "@software/infra";
+import {
+  processPaymentCallbacksJob,
+  type RateLimiter,
+} from "@software/infra";
 import Fastify, { type FastifyError } from "fastify";
 import { registerDocumentation } from "./documentation/register.js";
 import { createRateLimitMiddleware, registerMiddleware } from "./middleware/index.js";
@@ -34,6 +37,8 @@ import {
 } from "./bootstrap/rate-limit.js";
 import { paymentCallbacksRoutes } from "./modules/callbacks/routes.js";
 import { createPaymentCallbacksService } from "./modules/callbacks/service.js";
+import { AppError } from "@software/shared";
+import { createApiJobQueue } from "./bootstrap/jobs.js";
 
 interface AppOptions {
   config?: Config;
@@ -61,7 +66,12 @@ export async function buildApp(options: AppOptions = {}) {
   });
   const crypto = createConfiguredApiCrypto(config);
   const db = options.db ?? createDatabase(config);
-  const authEmails = createAuthEmailScheduler({ config, encryption: crypto.fieldEncryptor });
+  const jobs = createApiJobQueue(config);
+  const authEmails = createAuthEmailScheduler({
+    config,
+    encryption: crypto.fieldEncryptor,
+    queue: jobs,
+  });
 
   const app = Fastify({
     logger:
@@ -80,6 +90,7 @@ export async function buildApp(options: AppOptions = {}) {
     try {
       await Promise.all([
         authEmails.close(),
+        jobs.stop(),
         authRateLimiter.close(),
         callbackRateLimiter.close(),
       ]);
@@ -99,8 +110,8 @@ export async function buildApp(options: AppOptions = {}) {
   );
 
   try {
+    await jobs.start();
     await app.register(helmet);
-
     await app.register(cors, {
       origin: config.WEB_ORIGIN,
       methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
@@ -133,6 +144,21 @@ export async function buildApp(options: AppOptions = {}) {
     const callbacksService = createPaymentCallbacksService({
       db,
       resolveGateway: createCallbackGatewayResolver({ db, config }),
+
+      enqueueProcessing: async (trx) => {
+        const jobId = await jobs.send(
+          processPaymentCallbacksJob,
+          { version: 1 },
+          { transaction: trx },
+        );
+
+        if (jobId === null) {
+          throw new AppError(
+            "service_unavailable",
+            "Callback processing is unavailable.",
+          );
+        }
+      },
     });
 
     await app.register(authRoutes, {

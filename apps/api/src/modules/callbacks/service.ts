@@ -6,6 +6,7 @@ import {
 } from "@software/contract";
 import {
   type DatabaseClient,
+  type DatabaseTransaction,
   findPaymentForCallback,
   MAX_CALLBACK_BODY_BYTES,
   type Payment,
@@ -18,9 +19,11 @@ import { AppError } from "@software/shared";
 export function createPaymentCallbacksService({
   db,
   resolveGateway,
+  enqueueProcessing,
 }: {
   db: DatabaseClient;
   resolveGateway(payment: Payment): Promise<PaymentGateway>;
+  enqueueProcessing(trx: DatabaseTransaction): Promise<void>;
 }) {
   async function receive(
     paymentId: string,
@@ -98,21 +101,27 @@ export function createPaymentCallbacksService({
       verification = { kind: "invalid_payload" };
     }
 
-    const stored = await withTransaction(db, (trx) =>
-      recordPaymentProviderCallback(trx, {
+    const stored = await withTransaction(db, async (trx) => {
+      const stored = await recordPaymentProviderCallback(trx, {
         payment_provider_id: payment.payment_provider_id,
         payment_id: payment.id,
         raw_body: originalBody,
         verification,
-      }),
-    );
+      });
 
-    if (stored.duplicate && !stored.payload_matches) {
-      throw new AppError(
-        "conflict",
-        "Callback identity has conflicting payment data.",
-      );
-    }
+      if (stored.duplicate && !stored.payload_matches) {
+        throw new AppError(
+          "conflict",
+          "Callback identity has conflicting payment data.",
+        );
+      }
+
+      if (verification.kind === "verified" && !stored.duplicate) {
+        await enqueueProcessing(trx);
+      }
+
+      return stored;
+    });
 
     return {
       callbackId: stored.callback.id.toString(),

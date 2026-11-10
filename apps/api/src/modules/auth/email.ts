@@ -1,7 +1,10 @@
 import type { Config } from "@software/config";
 import type { FieldEncryptor } from "@software/crypto";
 import type { AuthTokenPurpose, DatabaseTransaction } from "@software/db";
-import { createEmailPublisher, emailJob, JobQueue } from "@software/infra";
+import {
+  createEmailPublisher,
+  type JobQueue,
+} from "@software/infra";
 
 export interface AuthEmailScheduler {
   prepare(): Promise<void>;
@@ -15,15 +18,17 @@ export interface AuthEmailScheduler {
     },
   ): Promise<void>;
 }
-export function createAuthEmailScheduler(options: { config: Config; encryption: FieldEncryptor }) {
+export function createAuthEmailScheduler(options: {
+  config: Config;
+  encryption: FieldEncryptor;
+  queue: Pick<JobQueue, "start" | "stop" | "send">;
+}) {
   const { config } = options;
+
   const publisher = createEmailPublisher({
-    queue: new JobQueue({
-      connectionString: config.DATABASE_URL,
-      jobs: [emailJob],
-      role: "producer",
-    }),
+    queue: options.queue,
     encryption: options.encryption,
+    ownsQueue: false,
   });
   return {
     async prepare(): Promise<void> {
