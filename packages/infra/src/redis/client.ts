@@ -7,10 +7,13 @@ import {
 } from "../shared/errors.js";
 import { childLogger, errorFields, type Logger, noopLogger } from "../shared/logger.js";
 import { withTimeout } from "../shared/time.js";
+import { createRedisTlsOptions, type RedisTlsOptions } from "./tls.js";
 
 export interface RedisClientOptions {
   /** `redis://` or `rediss://` (TLS). Memorystore with in-transit encryption uses `rediss://`. */
   url: string;
+  /** Optional CA trust and expected certificate name; requires a rediss:// URL. */
+  tls?: RedisTlsOptions;
   /**
    * Prepended to every key, e.g. `pay:demo:`. Separates environments or apps
    * sharing one instance. Must end with `:`.
@@ -47,6 +50,7 @@ export async function createRedisClient(options: RedisClientOptions): Promise<Re
   assertPositiveInteger(connectTimeout, "connectTimeoutMs");
   assertPositiveInteger(commandTimeout, "commandTimeoutMs");
   assertNonNegativeInteger(maxRetriesPerRequest, "maxRetriesPerRequest");
+  const tls = createRedisTlsOptions(options.url, options.tls);
   const logger = childLogger(options.logger ?? noopLogger, { component: "redis" });
 
   // The optional driver is loaded only when a Redis client is requested.
@@ -57,6 +61,7 @@ export async function createRedisClient(options: RedisClientOptions): Promise<Re
     connectTimeout,
     commandTimeout,
     maxRetriesPerRequest,
+    ...(tls ? { tls } : {}),
     retryStrategy: (times) => Math.min(times * 200, 5_000),
     ...(options.keyPrefix ? { keyPrefix: options.keyPrefix } : {}),
     ...(options.connectionName ? { connectionName: options.connectionName } : {}),

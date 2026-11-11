@@ -4,7 +4,7 @@ import { createDatabase } from "@software/db";
 import type { Logger } from "@software/infra";
 import { createResendTransport, errorFields, JobQueue } from "@software/infra";
 import type { WorkerProcessingOptions, WorkerRuntime } from "./bootstrap/index.js";
-import { createWorkerModules, recoveryJobs } from "./bootstrap/index.js";
+import { createWorkerModules, recoveryJobs, waitForWorkerDatabase } from "./bootstrap/index.js";
 
 export interface WorkerAppOptions {
   config: Config;
@@ -43,6 +43,8 @@ export function createWorkerApp({ config, logger, configureProcessing }: WorkerA
   }
 
   async function startWorkers(): Promise<void> {
+    lifecycle.signal.throwIfAborted();
+    await waitForWorkerDatabase({ config, logger, signal: lifecycle.signal });
     lifecycle.signal.throwIfAborted();
     const runtime: WorkerRuntime = { config, logger, db, encryption };
     const processing = configureProcessing?.(runtime) ?? {};

@@ -1,0 +1,48 @@
+---
+import { type Locale, t } from "../i18n";
+import Icon from "./Icon.astro";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const tr = t(locale).trust;
+---
+
+<aside class="trust" aria-label={tr.label}>
+  <div class="container">
+    <div class="card inner">
+      <span class="label"><Icon name="bank" size={16} />{tr.label}</span>
+      <p class="muted">{tr.text}</p>
+    </div>
+  </div>
+</aside>
+
+<style>
+  .trust {
+    padding-block: 0 120px;
+  }
+  .inner {
+    display: flex;
+    align-items: flex-start;
+    gap: 24px;
+    padding: 20px;
+    border-radius: var(--radius-md);
+  }
+  .label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    font-weight: 500;
+  }
+  p {
+    max-width: 52rem;
+  }
+  @media (max-width: 680px) {
+    .inner {
+      flex-direction: column;
+      gap: 10px;
+    }
+  }
+</style>

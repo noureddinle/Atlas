@@ -100,6 +100,21 @@ const loginLimiter = new RedisRateLimiter({
 await closeRedis(redis);
 ```
 
+For Memorystore TLS, use an authenticated `rediss://` URL from Secret Manager
+and pass `tls: { ca: instanceCaBundle }`. The CA bundle contains PEM certificates
+with real newline characters, including both old and new CAs during rotation.
+An optional `tls.servername` supplies the expected certificate DNS name when it
+differs from the URL host. Certificate chain and hostname verification remain
+enabled; the client enforces TLS 1.2 or later. TLS options are rejected for a
+plain `redis://` URL.
+
+The API bootstrap reads `REDIS_TLS_CA` and optional `REDIS_TLS_SERVERNAME` from
+configuration and passes them to this client. Both settings require a
+`rediss://` `REDIS_URL`. The runtime connection URL contains the AUTH credential
+and must remain in secrets; its named configuration field is redacted in logs.
+See the [Redis Terraform module](../../terraform/modules/redis/README.md)
+for instance provisioning and state handling.
+
 Memory rate limits apply to one process. Use a shared backend for security limits across multiple instances. Cache entries must not authorize access or decide balances, limits or money movements.
 
 ## Verification

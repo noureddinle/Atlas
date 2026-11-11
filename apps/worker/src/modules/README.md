@@ -43,6 +43,13 @@ come from `@software/infra`; database mutations come from `@software/db`.
 `bootstrap/jobs.ts` defines the three periodic reference-free recovery wakeups.
 Each recovery schedule and initial wakeup is registered once.
 
+`bootstrap/database.ts` waits up to 120 seconds for an authenticated database
+connection before queue startup. It retries connection failures every two seconds,
+fails immediately for invalid authentication, database selection or access grants,
+and honors the runtime shutdown signal. The driver-level probe in `@software/db`
+uses a dedicated connection with five-second connection and query timeouts, then
+closes it. No consumers or recovery schedules start during this wait.
+
 The default entry point runs email, callback, outbox, and webhook workers.
 Provider-backed modules are enabled by supplying `configureProcessing(runtime)` to
 `createWorkerApp`. The callback receives the shared database/encryption clients and

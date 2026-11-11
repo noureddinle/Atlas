@@ -25,9 +25,7 @@ async function createConfiguredRateLimiter(
 ): Promise<ManagedRateLimiter> {
   if (!config.REDIS_URL) {
     if (config.NODE_ENV === "production") {
-      throw new Error(
-        `Production ${name} requires REDIS_URL or an injected shared rate limiter.`,
-      );
+      throw new Error(`Production ${name} requires REDIS_URL or an injected shared rate limiter.`);
     }
 
     return {
@@ -36,8 +34,16 @@ async function createConfiguredRateLimiter(
     };
   }
 
+  const tls = config.REDIS_URL.startsWith("rediss://")
+    ? {
+        ...(config.REDIS_TLS_CA ? { ca: config.REDIS_TLS_CA } : {}),
+        ...(config.REDIS_TLS_SERVERNAME ? { servername: config.REDIS_TLS_SERVERNAME } : {}),
+      }
+    : undefined;
+
   const client = await createRedisClient({
     url: config.REDIS_URL,
+    ...(tls ? { tls } : {}),
     keyPrefix: `software:${config.NODE_ENV}:`,
     connectionName: `api-${name}`,
   });
@@ -73,9 +79,7 @@ async function createConfiguredRateLimiter(
   };
 }
 
-export function createConfiguredAuthRateLimiter(
-  config: Config,
-): Promise<ManagedRateLimiter> {
+export function createConfiguredAuthRateLimiter(config: Config): Promise<ManagedRateLimiter> {
   return createConfiguredRateLimiter(config, {
     name: "auth",
     rule: {
@@ -85,9 +89,7 @@ export function createConfiguredAuthRateLimiter(
   });
 }
 
-export function createConfiguredCallbackRateLimiter(
-  config: Config,
-): Promise<ManagedRateLimiter> {
+export function createConfiguredCallbackRateLimiter(config: Config): Promise<ManagedRateLimiter> {
   return createConfiguredRateLimiter(config, {
     name: "callbacks",
     rule: {

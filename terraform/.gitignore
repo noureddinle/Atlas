@@ -1,0 +1,31 @@
+# Downloaded providers and modules.
+.terraform/
+
+# Local state and state-lock information.
+*.tfstate
+*.tfstate.*
+
+# Saved execution plans.
+*.tfplan
+tfplan
+
+# Local variable values.
+*.tfvars
+*.tfvars.json
+
+# Crash logs.
+crash.log
+crash.*.log
+
+# Local configuration overrides.
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Keep dependency locks and variable examples in Git.
+!.terraform.lock.hcl
+!*.tfvars.example
+!*.tfvars.json.example

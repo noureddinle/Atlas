@@ -1,0 +1,190 @@
+---
+// After Twingate's Terraform section: copy card on one side, code card with an action bar on the other.
+import { type Locale, t } from "../i18n";
+import Icon from "./Icon.astro";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const dv = t(locale).dev;
+---
+
+<section id="developers" class="dev" aria-labelledby="dev-title">
+  <div class="container grid">
+    <div class="card copy">
+      <div>
+        <p class="eyebrow">{dv.eyebrow}</p>
+        <h2 id="dev-title" class="h2">{dv.title}</h2>
+        <p class="sub muted">{dv.sub}</p>
+      </div>
+      <ul class="points">
+        {
+          dv.points.map((point) => (
+            <li>
+              <Icon name="check" size={16} />
+              {point}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <div class="card code-card">
+      <div class="code band-dark" dir="ltr">
+        <div class="tabs">
+          <span class="tab on">{dv.request}</span>
+          <span class="tab">{dv.response}</span>
+          <span class="lang">cURL</span>
+        </div>
+        <pre><code><span class="c"># {dv.request}</span>
+curl <span class="s">"$MIZAN_API/v1/payment_links"</span> \
+  -H <span class="s">"Authorization: Bearer $MIZAN_SECRET_KEY"</span> \
+  -H <span class="s">"Idempotency-Key: 6f1c2a7e-9b1d-4c3a-8f0e-2d5b7c9a1e44"</span> \
+  -d amount=125000 \
+  -d currency=MAD \
+  -d description=<span class="s">"{dv.description}"</span>
+
+<span class="c"># {dv.response} · 200</span>
+{"{"}
+  <span class="s">"id"</span>: <span class="s">"plink_8Kd2QmX4"</span>,
+  <span class="s">"object"</span>: <span class="s">"payment_link"</span>,
+  <span class="s">"amount"</span>: 125000,
+  <span class="s">"currency"</span>: <span class="s">"MAD"</span>,
+  <span class="s">"status"</span>: <span class="s">"active"</span>
+{"}"}</code></pre>
+      </div>
+      <a class="action" href="#waitlist">
+        <span class="tile"><Icon name="laptop" size={15} /></span>
+        <span>{dv.footer}</span>
+        <Icon name="corner" size={16} class="flip-rtl" />
+      </a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .dev {
+    padding-block: 120px;
+    scroll-margin-top: 64px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+  }
+  .copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 48px;
+    padding: 20px;
+  }
+  .eyebrow {
+    color: var(--violet);
+  }
+  .h2 {
+    margin-top: 14px;
+    font-size: clamp(1.9rem, 3vw, 2.6rem);
+    text-wrap: balance;
+  }
+  .sub {
+    margin-top: 18px;
+    max-width: 28rem;
+    font-size: 17px;
+  }
+  .points {
+    display: grid;
+    gap: 12px;
+  }
+  .points li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .points :global(svg) {
+    color: var(--violet);
+    flex: none;
+  }
+  .code-card {
+    display: grid;
+    gap: 12px;
+    padding: 20px;
+  }
+  .code {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--bg);
+    overflow: hidden;
+    text-align: left;
+  }
+  .tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .tab {
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .tab.on {
+    background: var(--ghost);
+    color: var(--text);
+  }
+  .lang {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  pre {
+    margin: 0;
+    padding: 18px;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.75;
+    color: var(--text);
+  }
+  .c {
+    color: var(--dim);
+  }
+  .s {
+    color: var(--muted);
+  }
+  .action {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    font-weight: 500;
+    text-align: center;
+    transition: background-color 0.15s ease;
+  }
+  .action:hover {
+    background: var(--bg-2);
+  }
+  .tile {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+
+  @media (max-width: 920px) {
+    .grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

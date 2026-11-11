@@ -1,0 +1,221 @@
+---
+import { homePath, type Locale, localeLabels, locales, t } from "../i18n";
+import Icon from "./Icon.astro";
+import Wordmark from "./Wordmark.astro";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const d = t(locale);
+const links = [
+  { href: "#product", label: d.nav.product },
+  { href: "#developers", label: d.nav.developers },
+  { href: "#assistant", label: d.nav.assistant },
+  { href: "#who", label: d.nav.who },
+];
+---
+
+<a class="skip" href="#main">{d.skip}</a>
+
+<div class="announce">
+  <a href="#waitlist">
+    <strong>{d.announce.title}</strong>
+    <span class="meta"><Icon name="bag" size={15} />{d.announce.a}</span>
+    <span class="meta"><Icon name="laptop" size={15} />{d.announce.b}</span>
+    <span class="go">{d.announce.link}<Icon name="chevron" size={14} class="flip-rtl" /></span>
+  </a>
+</div>
+
+<header class="header">
+  <div class="container bar">
+    <div class="start">
+      <Wordmark href={homePath(locale)} />
+      <nav aria-label={d.nav.product}>
+        <ul class="links">
+          {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+        </ul>
+      </nav>
+    </div>
+    <div class="end">
+      <ul class="langs" aria-label={d.nav.language}>
+        {
+          locales.map((l) => (
+            <li>
+              <a
+                href={homePath(l)}
+                lang={l}
+                hreflang={l}
+                aria-current={l === locale ? "page" : undefined}
+                title={localeLabels[l].name}
+              >
+                {localeLabels[l].short}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <a class="btn btn-white cta" href="#waitlist">{d.nav.cta}</a>
+      <details class="menu">
+        <summary class="btn btn-ghost">{d.nav.menu}</summary>
+        <ul>
+          {links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+          <li><a href="#waitlist">{d.nav.cta}</a></li>
+        </ul>
+      </details>
+    </div>
+  </div>
+</header>
+
+<style>
+  .skip {
+    position: absolute;
+    inset-inline-start: 12px;
+    top: -60px;
+    z-index: 100;
+    padding: 8px 14px;
+    border-radius: var(--radius-pill);
+    background: var(--text);
+    color: var(--on-accent);
+  }
+  .skip:focus {
+    top: 12px;
+  }
+
+  .announce {
+    background: var(--lavender);
+    color: var(--on-accent);
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .announce a {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 18px;
+    min-height: 34px;
+    padding: 4px var(--gutter);
+  }
+  .meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 400;
+  }
+  .meta :global(svg) {
+    color: #5b4fc4;
+  }
+  .go {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-inline-start: 22px;
+  }
+
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgb(14 15 17 / 0.82);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    height: 64px;
+    border-bottom: 1px solid var(--line);
+  }
+  .start,
+  .end {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+  }
+  .end {
+    gap: 10px;
+  }
+  .links {
+    display: flex;
+    gap: 22px;
+    font-size: 15px;
+  }
+  .links a:hover,
+  .langs a:hover {
+    color: var(--muted);
+  }
+  .langs {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-inline-end: 6px;
+  }
+  .langs a {
+    display: grid;
+    place-items: center;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 6px;
+    border-radius: var(--radius-pill);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .langs a[aria-current="page"] {
+    background: var(--ghost);
+    color: var(--text);
+  }
+
+  .menu {
+    display: none;
+    position: relative;
+  }
+  .menu summary {
+    list-style: none;
+  }
+  .menu summary::-webkit-details-marker {
+    display: none;
+  }
+  .menu ul {
+    position: absolute;
+    inset-inline-end: 0;
+    top: calc(100% + 8px);
+    min-width: 220px;
+    padding: 8px;
+    background: var(--bg-2);
+    border: 1px solid var(--line-2);
+    border-radius: var(--radius-md);
+  }
+  .menu li a {
+    display: block;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+  }
+  .menu li a:hover {
+    background: var(--ghost);
+  }
+
+  @media (max-width: 900px) {
+    .links {
+      display: none;
+    }
+    .menu {
+      display: block;
+    }
+  }
+  @media (max-width: 600px) {
+    .announce .meta {
+      display: none;
+    }
+    .go {
+      margin-inline-start: 6px;
+    }
+    .cta {
+      display: none;
+    }
+    .langs {
+      margin-inline-end: 0;
+    }
+  }
+</style>

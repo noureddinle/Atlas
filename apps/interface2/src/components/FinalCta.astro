@@ -1,0 +1,44 @@
+---
+import { type Locale, t } from "../i18n";
+import WaitlistForm from "./WaitlistForm.astro";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const f = t(locale).final;
+---
+
+<section id="waitlist" class="final band-dark" aria-labelledby="final-title">
+  <div class="container inner">
+    <h2 id="final-title" class="display">
+      <span class="line">{f.title}</span>
+      <span class="line"><span class="hl">{f.highlight}</span></span>
+    </h2>
+    <p class="sub muted">{f.sub}</p>
+    <WaitlistForm locale={locale} id="email-final" />
+  </div>
+</section>
+
+<style>
+  .final {
+    padding-block: 120px 140px;
+    background:
+      radial-gradient(60% 50% at 50% 0%, rgb(217 227 95 / 0.1), transparent 70%),
+      var(--bg);
+    scroll-margin-top: 64px;
+  }
+  .inner {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+  }
+  .line {
+    display: block;
+  }
+  .sub {
+    margin-top: 20px;
+    margin-bottom: 32px;
+    font-size: 17px;
+  }
+</style>

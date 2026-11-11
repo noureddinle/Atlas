@@ -1,0 +1,116 @@
+---
+import { homePath, type Locale, localeLabels, locales, t } from "../i18n";
+import Wordmark from "./Wordmark.astro";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const ft = t(locale).footer;
+// Product and developer columns point at page sections; company pages do not exist yet.
+const anchors = ["#product", "#developers", "#waitlist"];
+const year = new Date().getFullYear();
+---
+
+<footer class="footer">
+  <div class="container top">
+    <div class="brand">
+      <Wordmark href={homePath(locale)} />
+      <p class="muted">{ft.tagline}</p>
+    </div>
+    <nav class="cols" aria-label="Footer">
+      {
+        ft.columns.map((col, i) => (
+          <div>
+            <p class="col-title">{col.title}</p>
+            <ul>
+              {col.links.map((label) => (
+                <li>
+                  <a href={anchors[i]}>{label}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
+    </nav>
+  </div>
+  <div class="container bottom">
+    <p>© {year} Mizan. {ft.rights}</p>
+    <ul class="langs">
+      {
+        locales.map((l) => (
+          <li>
+            <a href={homePath(l)} lang={l} hreflang={l} aria-current={l === locale ? "page" : undefined}>
+              {localeLabels[l].name}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    padding-block: 72px 32px;
+    border-top: 1px solid var(--line);
+  }
+  .top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 48px;
+  }
+  .brand .muted {
+    margin-top: 14px;
+    max-width: 20rem;
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .col-title {
+    font-weight: 500;
+  }
+  .cols ul {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .cols a,
+  .langs a {
+    color: var(--muted);
+  }
+  .cols a:hover,
+  .langs a:hover,
+  .langs a[aria-current="page"] {
+    color: var(--text);
+  }
+  .bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 64px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .langs {
+    display: flex;
+    gap: 18px;
+  }
+  @media (max-width: 760px) {
+    .top {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 480px) {
+    .cols {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>
