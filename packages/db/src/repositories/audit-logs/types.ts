@@ -44,7 +44,8 @@ export type AuditTarget =
         | "payment_link"
         | "checkout_session"
         | "webhook_endpoint"
-        | "monitoring_alert";
+        | "monitoring_alert"
+        | "merchant_checkout_origin";
       id: string;
     };
 

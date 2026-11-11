@@ -72,4 +72,7 @@ export const auditActions = [
   "customer.created",
   "customer.updated",
   "customer.anonymized",
+  "merchant_checkout_origin.created",
+  "merchant_checkout_origin.deactivated",
+  "merchant_checkout_origin.reactivated",
 ] as const;
