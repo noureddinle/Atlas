@@ -1,89 +1,28 @@
 import type { Config } from "@software/config";
 import { createConfiguredKeyProvider, FieldEncryptor } from "@software/crypto";
 import { createDatabase } from "@software/db";
-import {
-  createEmailJobHandler,
-  createPublicHttpsSender,
-  createResendTransport,
-  deliverWebhooksJob,
-  emailJob,
-  JobQueue,
-  type Logger,
-  processPaymentCallbacksJob,
-  publishOutboxJob,
-} from "@software/infra";
-import { createOutboxHandler } from "./modules/outbox/handler.js";
-import { createOutboxService } from "./modules/outbox/service.js";
-import { createWebhookDeliveryHandler } from "./modules/webhooks/handler.js";
-import { createWebhookDeliveryService } from "./modules/webhooks/service.js";
-import { createPaymentCallbacksHandler } from "./modules/callbacks/handler.js";
-import { createPaymentCallbacksService } from "./modules/callbacks/service.js";
+import type { Logger } from "@software/infra";
+import { createResendTransport, errorFields, JobQueue } from "@software/infra";
+import type { WorkerProcessingOptions, WorkerRuntime } from "./bootstrap/index.js";
+import { createWorkerModules, recoveryJobs } from "./bootstrap/index.js";
 
 export interface WorkerAppOptions {
   config: Config;
   logger: Logger;
+  /** Bind real provider adapters to this worker's shared database and encryption clients. */
+  configureProcessing?(runtime: WorkerRuntime): WorkerProcessingOptions;
 }
 
-export function createWorkerApp({ config, logger }: WorkerAppOptions) {
+export function createWorkerApp({ config, logger, configureProcessing }: WorkerAppOptions) {
   if (!config.RESEND_API_KEY) {
     throw new Error("RESEND_API_KEY is required for the email worker");
   }
-
-  const transport = createResendTransport({
-    apiKey: config.RESEND_API_KEY,
-  });
-
-  const encryption = new FieldEncryptor({
-    keyProvider: createConfiguredKeyProvider(config),
-  });
-
+  const transport = createResendTransport({ apiKey: config.RESEND_API_KEY });
+  const encryption = new FieldEncryptor({ keyProvider: createConfiguredKeyProvider(config) });
   const db = createDatabase(config);
+  const lifecycle = new AbortController();
 
-  const recoveryJobs = [
-    publishOutboxJob,
-    deliverWebhooksJob,
-    processPaymentCallbacksJob,
-  ];
-
-  const jobs = [emailJob, ...recoveryJobs];
-
-  const queue = new JobQueue({
-    connectionString: config.DATABASE_URL,
-    applicationName: "software-worker",
-    role: "worker",
-    jobs,
-    logger,
-  });
-
-  const emailHandler = createEmailJobHandler({
-    encryption,
-    transport,
-  });
-
-  const outboxHandler = createOutboxHandler({
-    service: createOutboxService({ db }),
-    queue,
-  });
-
-  const webhookHandler = createWebhookDeliveryHandler({
-    service: createWebhookDeliveryService({
-      db,
-      encryption,
-      sender: createPublicHttpsSender(),
-    }),
-    queue,
-  });
-
-  const paymentCallbacksHandler = createPaymentCallbacksHandler({
-    service: createPaymentCallbacksService({ db }),
-    queue,
-  });
-
-  const callbacksHandler = createPaymentCallbacksHandler({
-    service: createPaymentCallbacksService({ db }),
-    queue,
-  });
-
+  let queue: JobQueue | undefined;
   let stopRequested = false;
   let startTask: Promise<void> | undefined;
   let stopTask: Promise<void> | undefined;
@@ -91,56 +30,37 @@ export function createWorkerApp({ config, logger }: WorkerAppOptions) {
 
   function closeResources(): Promise<void> {
     stopRequested = true;
-
+    lifecycle.abort(new Error("Worker stopping."));
     cleanupTask ??= (async () => {
       try {
-        await queue.stop();
+        await queue?.stop();
       } finally {
         encryption.clearCache();
         await db.destroy();
       }
     })();
-
     return cleanupTask;
   }
 
   async function startWorkers(): Promise<void> {
+    lifecycle.signal.throwIfAborted();
+    const runtime: WorkerRuntime = { config, logger, db, encryption };
+    const processing = configureProcessing?.(runtime) ?? {};
+    const modules = createWorkerModules({ runtime, transport, processing });
+
+    queue = new JobQueue({
+      connectionString: config.DATABASE_URL,
+      applicationName: "software-worker",
+      role: "worker",
+      jobs: modules.jobs,
+      logger,
+    });
     await queue.start();
-    if (stopRequested) return;
-
-    await queue.work(emailJob, emailHandler, {
-      concurrency: 1,
-      batchSize: 1,
-    });
-
-    if (stopRequested) return;
-
-    await queue.work(publishOutboxJob, outboxHandler, {
-      concurrency: 1,
-      batchSize: 1,
-    });
-
-    if (stopRequested) return;
-
-    await queue.work(deliverWebhooksJob, webhookHandler, {
-      concurrency: 1,
-      batchSize: 1,
-    });
-
-    if (stopRequested) return;
-
-    await queue.work(
-      processPaymentCallbacksJob,
-      callbacksHandler,
-      {
-        concurrency: 1,
-        batchSize: 1,
-      },
-    );
-
-    if (stopRequested) return;
+    lifecycle.signal.throwIfAborted();
+    await modules.register(queue, lifecycle.signal);
 
     for (const job of recoveryJobs) {
+      lifecycle.signal.throwIfAborted();
       await queue.schedule(
         job,
         "* * * * *",
@@ -151,75 +71,34 @@ export function createWorkerApp({ config, logger }: WorkerAppOptions) {
           catchUpMissed: true,
         },
       );
-
-      if (stopRequested) return;
-
+      lifecycle.signal.throwIfAborted();
       const jobId = await queue.send(job, { version: 1 });
-
-      if (jobId === null) {
-        throw new Error(
-          `Failed to schedule initial ${job.name} job`,
-        );
-      }
-
-      if (stopRequested) return;
+      if (jobId === null) throw new Error(`Failed to schedule initial ${job.name} job`);
     }
-
-    for (const job of [publishOutboxJob, deliverWebhooksJob]) {
-      await queue.schedule(
-        job,
-        "* * * * *",
-        { version: 1 },
-        {
-          key: "recovery",
-          timezone: "UTC",
-          catchUpMissed: true,
-        },
-      );
-
-      if (stopRequested) return;
-
-      const jobId = await queue.send(job, { version: 1 });
-
-      if (jobId === null) {
-        throw new Error(`Failed to schedule initial ${job.name} job`);
-      }
-
-      if (stopRequested) return;
-    }
-
-    logger.info(
-      { queues: jobs.map((job) => job.name) },
-      "Worker ready",
-    );
+    lifecycle.signal.throwIfAborted();
+    logger.info({ queues: modules.jobs.map((job) => job.name) }, "Worker ready");
   }
 
   function start(): Promise<void> {
-    if (stopRequested) {
-      return Promise.reject(new Error("A stopped worker cannot be restarted"));
-    }
-
+    if (stopRequested) return Promise.reject(new Error("A stopped worker cannot be restarted"));
     startTask ??= startWorkers().catch(async (error: unknown) => {
       try {
         await closeResources();
-      } catch {
-        logger.error({}, "Worker startup cleanup failed");
+      } catch (cleanupError) {
+        logger.error(errorFields(cleanupError), "Worker startup cleanup failed");
       }
-
       throw error;
     });
-
     return startTask;
   }
 
   function stop(): Promise<void> {
     stopRequested = true;
-
+    lifecycle.abort(new Error("Worker stopping."));
     stopTask ??= (async () => {
       await startTask?.catch(() => {});
       await closeResources();
     })();
-
     return stopTask;
   }
 

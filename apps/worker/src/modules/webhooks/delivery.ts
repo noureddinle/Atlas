@@ -1,9 +1,5 @@
 import { MERCHANT_WEBHOOK_SIGNATURE_HEADER } from "@software/contract";
-import {
-  type FieldEncryptor,
-  signWebhook,
-  webhookSecretEncryptionOptions,
-} from "@software/crypto";
+import { type FieldEncryptor, signWebhook, webhookSecretEncryptionOptions } from "@software/crypto";
 import type { ClaimedWebhookDelivery } from "@software/db";
 import { InfraError, type PublicHttpsSender } from "@software/infra";
 import { serializeWebhookEvent } from "./mappers.js";

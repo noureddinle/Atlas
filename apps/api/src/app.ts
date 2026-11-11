@@ -40,7 +40,7 @@ import { auditLogsRoutes, createAuditLogsService } from "./modules/audit-logs/in
 import { createLedgerService, ledgerRoutes } from "./modules/ledger/index.js";
 import { createSettlementsService, settlementsRoutes } from "./modules/settlements/index.js";
 import { createWalletsService, walletsRoutes } from "./modules/wallets/index.js";
-
+import { createWebhooksService, webhooksRoutes } from "./modules/webhooks/index.js";
 
 interface AppOptions {
   config?: Config;
@@ -169,6 +169,10 @@ export async function buildApp(options: AppOptions = {}) {
     const ledgerService = createLedgerService({ db });
     const settlementsService = createSettlementsService({ db });
     const auditLogsService = createAuditLogsService({ db });
+    const webhooksService = createWebhooksService({
+      db,
+      encryptor: crypto.fieldEncryptor,
+    });
 
     await app.register(authRoutes, {
       service: authService,
@@ -204,17 +208,17 @@ export async function buildApp(options: AppOptions = {}) {
     await app.register(walletsRoutes, {
       service: walletsService,
     });
-
     await app.register(ledgerRoutes, {
       service: ledgerService,
     });
-
     await app.register(settlementsRoutes, {
       service: settlementsService,
     });
-
     await app.register(auditLogsRoutes, {
       service: auditLogsService,
+    });
+    await app.register(webhooksRoutes, {
+      service: webhooksService,
     });
 
     await app.ready();

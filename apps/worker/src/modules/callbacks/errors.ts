@@ -1,7 +1,4 @@
-import {
-  PaymentError,
-  PaymentOutcomeConflictError,
-} from "@software/db";
+import { PaymentError, PaymentOutcomeConflictError } from "@software/db";
 
 export class CallbackRejectedError extends Error {
   constructor(readonly code: string) {
@@ -24,10 +21,8 @@ export function describeCallbackFailure(error: unknown) {
 
   if (error instanceof PaymentError) {
     return {
-      terminal:
-        error.code === "legacy_metadata_missing" ||
-        error.code === "payment_not_found",
-      code: "payment_" + error.code,
+      terminal: error.code === "legacy_metadata_missing" || error.code === "payment_not_found",
+      code: `payment_${error.code}`,
     };
   }
 

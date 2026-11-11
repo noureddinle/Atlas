@@ -1,8 +1,4 @@
-import {
-  JOB_NAMES,
-  type JobPayload,
-  JobPayloadSchemas,
-} from "@software/contract";
+import { JOB_NAMES, type JobPayload, JobPayloadSchemas } from "@software/contract";
 import { defineJob } from "../../queue/definition.js";
 
 export const processPaymentCallbacksJob = defineJob<
@@ -10,8 +6,7 @@ export const processPaymentCallbacksJob = defineJob<
 >({
   name: JOB_NAMES.processPaymentCallbacks,
 
-  parse: (value) =>
-    JobPayloadSchemas[JOB_NAMES.processPaymentCallbacks].parse(value),
+  parse: (value) => JobPayloadSchemas[JOB_NAMES.processPaymentCallbacks].parse(value),
 
   queue: {
     retryLimit: 5,

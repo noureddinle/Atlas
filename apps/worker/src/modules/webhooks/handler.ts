@@ -1,22 +1,20 @@
 import type { DeliverWebhooksPayload } from "@software/contract";
-import {
-  deliverWebhooksJob,
-  type JobHandler,
-  type JobQueue,
-} from "@software/infra";
+import { deliverWebhooksJob, type JobHandler, type JobQueue } from "@software/infra";
 import type { WebhookDeliveryService } from "./service.js";
 
 const PARALLEL_DELIVERIES = 4;
 const MAX_ROUNDS = 5;
 const RUN_BUDGET_MS = 20_000;
 
+export interface WebhookDeliveryHandlerOptions {
+  service: WebhookDeliveryService;
+  queue: Pick<JobQueue, "send">;
+}
+
 export function createWebhookDeliveryHandler({
   service,
   queue,
-}: {
-  service: WebhookDeliveryService;
-  queue: Pick<JobQueue, "send">;
-}): JobHandler<DeliverWebhooksPayload> {
+}: WebhookDeliveryHandlerOptions): JobHandler<DeliverWebhooksPayload> {
   return async (_payload, context) => {
     const stopAt = performance.now() + RUN_BUDGET_MS;
     const counts = { succeeded: 0, failed: 0, stale: 0 };
@@ -26,10 +24,7 @@ export function createWebhookDeliveryHandler({
       context.signal.throwIfAborted();
 
       const results = await Promise.allSettled(
-        Array.from(
-          { length: PARALLEL_DELIVERIES },
-          () => service.deliverNext(context.signal),
-        ),
+        Array.from({ length: PARALLEL_DELIVERIES }, () => service.deliverNext(context.signal)),
       );
 
       let firstFailure: PromiseRejectedResult | undefined;

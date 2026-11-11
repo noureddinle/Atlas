@@ -5,6 +5,4 @@ export const DeliverWebhooksPayloadSchema = z.strictObject({
   version: z.literal(1),
 });
 
-export type DeliverWebhooksPayload = z.infer<
-  typeof DeliverWebhooksPayloadSchema
->;
+export type DeliverWebhooksPayload = z.infer<typeof DeliverWebhooksPayloadSchema>;

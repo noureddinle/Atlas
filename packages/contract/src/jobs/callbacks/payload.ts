@@ -5,6 +5,4 @@ export const ProcessPaymentCallbacksPayloadSchema = z.strictObject({
   version: z.literal(1),
 });
 
-export type ProcessPaymentCallbacksPayload = z.infer<
-  typeof ProcessPaymentCallbacksPayloadSchema
->;
+export type ProcessPaymentCallbacksPayload = z.infer<typeof ProcessPaymentCallbacksPayloadSchema>;

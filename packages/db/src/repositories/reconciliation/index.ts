@@ -5,6 +5,8 @@ export {
   findReconciliationRunByKey,
   listReconciliationRuns,
 } from "./queries.js";
+export type { ReconciliationTransactionOptions } from "./transaction.js";
+export { withReconciliationTransaction } from "./transaction.js";
 export type {
   ListReconciliationRunsInput,
   ReconciliationPage,

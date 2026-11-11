@@ -1,0 +1,123 @@
+import type { JobDefinition, JobHandler, JobQueue } from "@software/infra";
+import {
+  createPublicHttpsSender,
+  deliverWebhooksJob,
+  emailJob,
+  importSettlementJob,
+  processBankVerificationJob,
+  processPaymentCallbacksJob,
+  processPaymentJob,
+  processPayoutJob,
+  publishOutboxJob,
+  reconcileProviderJob,
+} from "@software/infra";
+import {
+  createPaymentCallbacksHandler,
+  createPaymentCallbacksService,
+} from "../modules/callbacks/index.js";
+import type { EmailsHandlerOptions } from "../modules/emails/index.js";
+import { createEmailsHandler } from "../modules/emails/index.js";
+import { createOutboxHandler, createOutboxService } from "../modules/outbox/index.js";
+import { createPaymentsHandler, createPaymentsService } from "../modules/payments/index.js";
+import { createPayoutsHandler, createPayoutsService } from "../modules/payouts/index.js";
+import {
+  createReconciliationHandler,
+  createReconciliationService,
+} from "../modules/reconciliation/index.js";
+import {
+  createSettlementsHandler,
+  createSettlementsService,
+} from "../modules/settlements/index.js";
+import {
+  createVerificationsHandler,
+  createVerificationsService,
+} from "../modules/verifications/index.js";
+import {
+  createWebhookDeliveryHandler,
+  createWebhookDeliveryService,
+} from "../modules/webhooks/index.js";
+import type { WorkerProcessingOptions, WorkerRuntime } from "./types.js";
+
+interface WorkerModule {
+  job: JobDefinition<object>;
+  register(queue: JobQueue): Promise<void>;
+}
+
+function worker<T extends object>(
+  job: JobDefinition<T>,
+  handler: (queue: JobQueue) => JobHandler<T>,
+): WorkerModule {
+  return {
+    job,
+    async register(queue) {
+      await queue.work(job, handler(queue), { concurrency: 1, batchSize: 1 });
+    },
+  };
+}
+
+export function createWorkerModules({
+  runtime,
+  transport,
+  processing,
+}: {
+  runtime: WorkerRuntime;
+  transport: EmailsHandlerOptions["transport"];
+  processing: WorkerProcessingOptions;
+}) {
+  const { db, encryption } = runtime;
+  const modules = [
+    worker(emailJob, () => createEmailsHandler({ encryption, transport })),
+    worker(publishOutboxJob, (queue) =>
+      createOutboxHandler({ service: createOutboxService({ db }), queue }),
+    ),
+    worker(deliverWebhooksJob, (queue) =>
+      createWebhookDeliveryHandler({
+        service: createWebhookDeliveryService({
+          db,
+          encryption,
+          sender: createPublicHttpsSender(),
+        }),
+        queue,
+      }),
+    ),
+    worker(processPaymentCallbacksJob, (queue) =>
+      createPaymentCallbacksHandler({
+        service: createPaymentCallbacksService({ db }),
+        queue,
+      }),
+    ),
+  ];
+  if (processing.payments) {
+    const service = createPaymentsService({ ...processing.payments, db });
+    modules.push(worker(processPaymentJob, (queue) => createPaymentsHandler({ service, queue })));
+  }
+  if (processing.payouts) {
+    const service = createPayoutsService({ ...processing.payouts, db });
+    modules.push(worker(processPayoutJob, (queue) => createPayoutsHandler({ service, queue })));
+  }
+  if (processing.verifications) {
+    const service = createVerificationsService({ ...processing.verifications, db });
+    modules.push(
+      worker(processBankVerificationJob, (queue) => createVerificationsHandler({ service, queue })),
+    );
+  }
+  if (processing.settlements) {
+    const service = createSettlementsService({ ...processing.settlements, db });
+    modules.push(
+      worker(importSettlementJob, (queue) => createSettlementsHandler({ service, queue })),
+    );
+  }
+  if (processing.reconciliation) {
+    const service = createReconciliationService({ ...processing.reconciliation, db });
+    modules.push(worker(reconcileProviderJob, () => createReconciliationHandler({ service })));
+  }
+  return {
+    jobs: modules.map(({ job }) => job),
+    async register(queue: JobQueue, signal: AbortSignal): Promise<void> {
+      for (const module of modules) {
+        signal.throwIfAborted();
+        await module.register(queue);
+      }
+    },
+  };
+}

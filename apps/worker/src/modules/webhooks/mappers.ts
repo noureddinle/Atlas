@@ -1,9 +1,7 @@
 import { MerchantEventSchema } from "@software/contract";
 import type { ClaimedWebhookDelivery } from "@software/db";
 
-export function serializeWebhookEvent(
-  event: ClaimedWebhookDelivery["event"],
-): Buffer {
+export function serializeWebhookEvent(event: ClaimedWebhookDelivery["event"]): Buffer {
   const payload = MerchantEventSchema.parse({
     id: event.id,
     merchantId: event.merchant_id,

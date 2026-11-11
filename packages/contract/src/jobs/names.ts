@@ -5,6 +5,11 @@ export const JOB_NAMES = {
   publishOutbox: "publish-outbox",
   deliverWebhooks: "deliver-webhook",
   processPaymentCallbacks: "process-payment-callbacks",
+  processPayment: "process-payment",
+  processPayout: "process-payout",
+  processBankVerification: "process-bank-verification",
+  importSettlement: "import-settlement",
+  reconcileProvider: "reconcile-provider",
 } as const;
 
 export const JobNameSchema = z.enum(JOB_NAMES);

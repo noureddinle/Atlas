@@ -28,22 +28,14 @@ export async function processPaymentCallback(
     throw new CallbackRejectedError("callback_metadata_missing");
   }
 
-  const parsed = PaymentCallbackSchema.safeParse(
-    inbox.normalized_payload,
-  );
+  const parsed = PaymentCallbackSchema.safeParse(inbox.normalized_payload);
 
-  if (
-    !parsed.success ||
-    parsed.data.dedupeKey !== inbox.dedupe_key
-  ) {
+  if (!parsed.success || parsed.data.dedupeKey !== inbox.dedupe_key) {
     throw new CallbackRejectedError("callback_snapshot_invalid");
   }
 
   const callback = parsed.data;
-  const routed = await findPaymentForCallback(
-    trx,
-    inbox.payment_id,
-  );
+  const routed = await findPaymentForCallback(trx, inbox.payment_id);
 
   if (!routed) {
     throw new CallbackRejectedError("payment_not_found");
@@ -87,8 +79,7 @@ export async function processPaymentCallback(
     actor: { kind: "system", name: "scheduler" },
     payment_provider_id: inbox.payment_provider_id,
     order_ref: callback.orderRef,
-    provider_transaction_reference:
-      callback.providerTransactionReference,
+    provider_transaction_reference: callback.providerTransactionReference,
     amount_minor: BigInt(callback.amountMinor),
     currency: callback.currency,
     source: "payment_provider_callback",
@@ -125,9 +116,7 @@ export async function processPaymentCallback(
   }
 
   const session =
-    callback.status === "succeeded"
-      ? await findCheckoutSessionByPaymentId(trx, target)
-      : undefined;
+    callback.status === "succeeded" ? await findCheckoutSessionByPaymentId(trx, target) : undefined;
 
   const checkout = session
     ? await completeCheckoutSession(trx, {

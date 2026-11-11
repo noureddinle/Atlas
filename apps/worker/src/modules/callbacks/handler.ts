@@ -1,6 +1,4 @@
-import type {
-  ProcessPaymentCallbacksPayload,
-} from "@software/contract";
+import type { ProcessPaymentCallbacksPayload } from "@software/contract";
 import {
   type JobHandler,
   type JobQueue,
@@ -12,13 +10,15 @@ import type { PaymentCallbacksService } from "./service.js";
 const MAX_CALLBACKS = 50;
 const RUN_BUDGET_MS = 20_000;
 
+export interface PaymentCallbacksHandlerOptions {
+  service: PaymentCallbacksService;
+  queue: Pick<JobQueue, "send">;
+}
+
 export function createPaymentCallbacksHandler({
   service,
   queue,
-}: {
-  service: PaymentCallbacksService;
-  queue: Pick<JobQueue, "send">;
-}): JobHandler<ProcessPaymentCallbacksPayload> {
+}: PaymentCallbacksHandlerOptions): JobHandler<ProcessPaymentCallbacksPayload> {
   return async (_payload, context) => {
     const stopAt = performance.now() + RUN_BUDGET_MS;
 
@@ -52,10 +52,7 @@ export function createPaymentCallbacksHandler({
     }
 
     if (handled > 0) {
-      context.logger.info(
-        { ...counts, eventsCreated },
-        "Payment callback batch processed",
-      );
+      context.logger.info({ ...counts, eventsCreated }, "Payment callback batch processed");
     }
 
     const wakeups = [
