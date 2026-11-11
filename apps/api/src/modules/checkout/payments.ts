@@ -20,14 +20,14 @@ import type { CreatePaymentResult } from "@software/gateways";
 import { AppError } from "@software/shared";
 import { executeExternalIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
+import { createCustomerEncryption } from "../customers/index.js";
+import { createCheckoutCustomerResolver } from "./customers.js";
 import { decryptCheckoutRedirect, encryptCheckoutRedirect } from "./encryption.js";
 import { throwCheckoutError } from "./errors.js";
 import { requireCheckoutPrincipal } from "./public.js";
 import type { CheckoutGatewayResolution, CheckoutServiceOptions } from "./service.js";
 import { hashCheckoutToken } from "./tokens.js";
 import { assertRedirectOrigins } from "./validation.js";
-import { createCustomerEncryption } from "../customers/encryption.js";
-import { createCheckoutCustomerResolver } from "./customers.js";
 
 function recoveryPending(): AppError {
   return new AppError(
@@ -58,13 +58,7 @@ function normalizeRedirect(
 }
 
 export function createCheckoutPaymentsService(options: CheckoutServiceOptions) {
-  const {
-    db,
-    crypto,
-    responseEncryption,
-    resolveGateway,
-    getAllowedRedirectOrigins,
-  } = options;
+  const { db, crypto, responseEncryption, resolveGateway, getAllowedRedirectOrigins } = options;
 
   const customerEncryption = createCustomerEncryption({
     encryptor: crypto.fieldEncryptor,

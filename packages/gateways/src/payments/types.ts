@@ -31,18 +31,16 @@ export interface RefundResult {
 }
 
 export interface PaymentGateway {
-  createPayment(
-    input: CreatePaymentInput,
-  ): Promise<CreatePaymentResult>;
+  createPayment(input: CreatePaymentInput): Promise<CreatePaymentResult>;
 
   /** Recover the same instruction without submitting another charge. */
-  recoverPayment?(
-    input: CreatePaymentInput,
-  ): Promise<CreatePaymentResult | null>;
+  recoverPayment?(input: CreatePaymentInput): Promise<CreatePaymentResult | null>;
 
   /**
    * Authenticate the original UTF-8 body before interpreting payment fields.
    * Return only normalized, document/card-free data.
+   * For invalid_payload or unsupported_event, report signatureValid explicitly:
+   * true only after successful authentication, false when it was not established.
    */
   verifyCallback(
     rawBody: string,

@@ -2,16 +2,13 @@ import { type CheckoutConfig, checkoutEnvSchema } from "@software/config";
 import { paymentCallbacksContract } from "@software/contract";
 import type { Payment } from "@software/db";
 import {
-  createCheckoutService,
   type CheckoutGatewayResolution,
   type CheckoutServiceOptions,
-} from "../modules/checkout/service.js";
+  createCheckoutService,
+} from "../modules/checkout/index.js";
 
 export interface CheckoutBootstrapOptions
-  extends Pick<
-    CheckoutServiceOptions,
-    "db" | "crypto" | "getAllowedRedirectOrigins"
-  > {
+  extends Pick<CheckoutServiceOptions, "db" | "crypto" | "getAllowedRedirectOrigins"> {
   config: CheckoutConfig;
 
   resolveProvider(

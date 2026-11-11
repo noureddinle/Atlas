@@ -1,19 +1,7 @@
-import {
-  AssistantChatBodySchema,
-  AssistantToolCallSchema,
-  LocaleSchema,
-  type AssistantChatBody,
-  type AssistantChatResponse,
-  type AssistantToolResult,
-  type VoiceTokenResponse,
-} from "@software/contract";
-import { AppError } from "@software/shared";
-import type { AssistantClient } from "../../clients/assistant.js";
-import {
-  requireSessionPrincipal,
-  type AuthContext,
-} from "../../middleware/index.js";
+import type { AssistantClient } from "../../clients/index.js";
 import type { AssistantAccess } from "./access.js";
+import { createAssistantConversations } from "./conversations.js";
+import { createAssistantToolCalls } from "./tool-calls.js";
 import type { AssistantToolsService } from "./tools.js";
 
 export interface AssistantServiceOptions {
@@ -22,79 +10,15 @@ export interface AssistantServiceOptions {
   tools: AssistantToolsService;
 }
 
-export function createAssistantService({
-  client,
-  access,
-  tools,
-}: AssistantServiceOptions) {
-  function preferredLocale(context: AuthContext | null) {
-    const { user } = requireSessionPrincipal(context);
-    return LocaleSchema.parse(user.preferred_lang);
-  }
+export function createAssistantService({ client, access, tools }: AssistantServiceOptions) {
+  const conversations = createAssistantConversations({ client, access });
+  const toolCalls = createAssistantToolCalls({ access, tools });
 
-  async function chat(
-    context: AuthContext | null,
-    body: AssistantChatBody,
-    signal?: AbortSignal,
-  ): Promise<AssistantChatResponse> {
-    const parsed = AssistantChatBodySchema.safeParse(body);
-
-    if (!parsed.success) {
-      throw new AppError(
-        "validation_error",
-        "Invalid assistant message.",
-      );
-    }
-
-    const scope = await access.issueScope(context, "chat");
-
-    return client.chat(
-      scope,
-      {
-        ...parsed.data,
-        locale: parsed.data.locale ?? preferredLocale(context),
-      },
-      signal,
-    );
-  }
-
-  async function createVoiceToken(
-    context: AuthContext | null,
-    signal?: AbortSignal,
-  ): Promise<VoiceTokenResponse> {
-    const scope = await access.issueScope(context, "voice");
-
-    return client.createVoiceToken(
-      scope,
-      preferredLocale(context),
-      signal,
-    );
-  }
-
-  async function executeTool(
-    headers: unknown,
-    input: unknown,
-  ): Promise<AssistantToolResult> {
-    const parsed = AssistantToolCallSchema.safeParse(input);
-
-    if (!parsed.success) {
-      throw new AppError(
-        "validation_error",
-        "Invalid assistant tool call.",
-      );
-    }
-
-    const context = await access.authenticateTool(
-      headers,
-      parsed.data.name,
-    );
-
-    return tools.execute(context, parsed.data);
-  }
-
-  return { chat, createVoiceToken, executeTool };
+  return {
+    chat: conversations.chat,
+    createVoiceToken: conversations.createVoiceToken,
+    executeTool: toolCalls.executeTool,
+  };
 }
 
-export type AssistantService = ReturnType<
-  typeof createAssistantService
->;
+export type AssistantService = ReturnType<typeof createAssistantService>;

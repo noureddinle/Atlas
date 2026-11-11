@@ -11,7 +11,7 @@ import {
   lockActiveApiKeyByHash,
 } from "@software/db";
 import { AppError } from "@software/shared";
-import { lockMerchantAccess, requireMerchantAccess } from "../modules/merchants/access.js";
+import { lockMerchantAccess, requireMerchantAccess } from "./merchant-membership.js";
 import type { AuthContext } from "./types.js";
 
 export interface MerchantOperationPolicy {

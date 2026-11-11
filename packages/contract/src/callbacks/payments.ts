@@ -23,11 +23,7 @@ const callbackFields = {
 export const PaymentCallbackSchema = z.discriminatedUnion("status", [
   z.strictObject({
     ...callbackFields,
-    status: PaymentStatusSchema.extract([
-      "pending",
-      "failed",
-      "canceled",
-    ]),
+    status: PaymentStatusSchema.extract(["pending", "failed", "canceled"]),
   }),
 
   z.strictObject({
@@ -48,25 +44,24 @@ export type PaymentCallback = z.infer<typeof PaymentCallbackSchema>;
 /**
  * Schemas validate structure, not authenticity.
  * Adapters authenticate the original request before returning verified data.
+ * Rejected payloads/events report whether authentication was established.
  */
-export const PaymentCallbackVerificationSchema = z.discriminatedUnion(
-  "kind",
-  [
-    z.strictObject({
-      kind: z.enum([
-        "invalid_signature",
-        "invalid_payload",
-        "unsupported_event",
-      ]),
-    }),
+export const PaymentCallbackVerificationSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("invalid_signature"),
+  }),
 
-    z.strictObject({
-      kind: z.literal("verified"),
-      callback: PaymentCallbackSchema,
-    }),
-  ],
-);
+  z.strictObject({
+    kind: z.enum(["invalid_payload", "unsupported_event"]),
 
-export type PaymentCallbackVerification = z.infer<
-  typeof PaymentCallbackVerificationSchema
->;
+    /** True only after successful authentication; false if not established. */
+    signatureValid: z.boolean(),
+  }),
+
+  z.strictObject({
+    kind: z.literal("verified"),
+    callback: PaymentCallbackSchema,
+  }),
+]);
+
+export type PaymentCallbackVerification = z.infer<typeof PaymentCallbackVerificationSchema>;

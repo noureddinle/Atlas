@@ -11,7 +11,7 @@ import type {
 } from "@software/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { requireSessionPrincipal } from "../../middleware/index.js";
-import { toUserDto } from "../users/mappers.js";
+import { toUserDto } from "../users/index.js";
 import { toSessionDto } from "./mappers.js";
 import type { AuthService } from "./service.js";
 

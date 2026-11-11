@@ -2,15 +2,12 @@ import { randomUUID } from "node:crypto";
 import { sql, type Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
 import { paymentProviderCallbackColumns } from "./columns.js";
+import { PaymentProviderCallbackError } from "./errors.js";
 import type {
   RecordPaymentProviderCallbackInput,
   RecordPaymentProviderCallbackResult,
 } from "./types.js";
-import {
-  prepareCallbackRecord,
-  REJECTED_DEDUPE_PREFIX,
-} from "./validation.js";
-import { PaymentProviderCallbackError } from "./errors.js";
+import { prepareCallbackRecord, REJECTED_DEDUPE_PREFIX } from "./validation.js";
 
 const now = sql<Date>`statement_timestamp()`;
 
@@ -35,7 +32,8 @@ export async function recordPaymentProviderCallback(
         ...metadata,
         dedupe_key: `${REJECTED_DEDUPE_PREFIX}${randomUUID()}`,
         normalized_payload: null,
-        signature_valid: verification.kind !== "invalid_signature",
+        signature_valid:
+          verification.kind === "invalid_signature" ? false : verification.signatureValid,
         processed_at: now,
         process_error: verification.kind,
       })
@@ -72,11 +70,7 @@ export async function recordPaymentProviderCallback(
       normalized_payload: payload,
       signature_valid: true,
     })
-    .onConflict((conflict) =>
-      conflict
-        .columns(["payment_provider_id", "dedupe_key"])
-        .doNothing(),
-    )
+    .onConflict((conflict) => conflict.columns(["payment_provider_id", "dedupe_key"]).doNothing())
     .returning(paymentProviderCallbackColumns)
     .executeTakeFirst();
 
@@ -98,7 +92,7 @@ export async function recordPaymentProviderCallback(
           AND payment_id = ${prepared.payment_id}::uuid,
           false
         )
-      `.as("payload_matches")
+      `.as("payload_matches"),
     )
     .where("payment_provider_id", "=", prepared.payment_provider_id)
     .where("dedupe_key", "=", payload.dedupeKey)

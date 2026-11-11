@@ -5,46 +5,33 @@ import type { ZodTypeProvider } from "@fastify/type-provider-zod";
 import { type Config, getConfig, logRedaction } from "@software/config";
 import { PasswordHasher } from "@software/crypto";
 import { createDatabase, type DatabaseClient } from "@software/db";
-import {
-  processPaymentCallbacksJob,
-  type RateLimiter,
-} from "@software/infra";
+import { processPaymentCallbacksJob, type RateLimiter } from "@software/infra";
+import { AppError } from "@software/shared";
 import Fastify, { type FastifyError } from "fastify";
-import { registerDocumentation } from "./documentation/register.js";
-import { createRateLimitMiddleware, registerMiddleware } from "./middleware/index.js";
-import { apiKeysRoutes } from "./modules/api-keys/routes.js";
-import { createApiKeysService } from "./modules/api-keys/service.js";
-import { createAuthEmailScheduler } from "./modules/auth/email.js";
-import { authRoutes } from "./modules/auth/routes.js";
-import { createAuthService } from "./modules/auth/service.js";
-import { createConfiguredApiCrypto } from "./modules/crypto/index.js";
-import { membershipsRoutes } from "./modules/memberships/routes.js";
-import { createMembershipsService } from "./modules/memberships/service.js";
-import { merchantsRoutes } from "./modules/merchants/routes.js";
-import { createMerchantsService } from "./modules/merchants/service.js";
-import { sessionsRoutes } from "./modules/sessions/routes.js";
-import { createSessionsService } from "./modules/sessions/service.js";
-import { usersRoutes } from "./modules/users/routes.js";
-import { createUsersService } from "./modules/users/service.js";
-import { apiErrorHandler, errorResponse } from "./plugins/errors.js";
-import { configureValidation } from "./plugins/validation.js";
-import { echoRoutes } from "./routes/echo.js";
-import { healthRoutes } from "./routes/health.js";
-import { createCallbackGatewayResolver } from "./bootstrap/callbacks.js";
 import {
+  createApiJobQueue,
+  createCallbackGatewayResolver,
+  createConfiguredAssistantService,
   createConfiguredAuthRateLimiter,
   createConfiguredCallbackRateLimiter,
-} from "./bootstrap/rate-limit.js";
-import { paymentCallbacksRoutes } from "./modules/callbacks/routes.js";
-import { createPaymentCallbacksService } from "./modules/callbacks/service.js";
-import { AppError } from "@software/shared";
-import { createApiJobQueue } from "./bootstrap/jobs.js";
-import { createConfiguredAssistantService } from "./bootstrap/assistant.js";
-import { assistantRoutes } from "./modules/assistant/routes.js";
+} from "./bootstrap/index.js";
+import { registerDocumentation } from "./documentation/index.js";
+import { createRateLimitMiddleware, registerMiddleware } from "./middleware/index.js";
+import { apiKeysRoutes, createApiKeysService } from "./modules/api-keys/index.js";
+import { assistantRoutes } from "./modules/assistant/index.js";
+import { authRoutes, createAuthEmailScheduler, createAuthService } from "./modules/auth/index.js";
 import {
-  createCustomersService,
-  customersRoutes,
-} from "./modules/customers/index.js";
+  createPaymentCallbacksService,
+  paymentCallbacksRoutes,
+} from "./modules/callbacks/index.js";
+import { createConfiguredApiCrypto } from "./modules/crypto/index.js";
+import { createCustomersService, customersRoutes } from "./modules/customers/index.js";
+import { createMembershipsService, membershipsRoutes } from "./modules/memberships/index.js";
+import { createMerchantsService, merchantsRoutes } from "./modules/merchants/index.js";
+import { createSessionsService, sessionsRoutes } from "./modules/sessions/index.js";
+import { createUsersService, usersRoutes } from "./modules/users/index.js";
+import { apiErrorHandler, configureValidation, errorResponse } from "./plugins/index.js";
+import { echoRoutes, healthRoutes } from "./routes/index.js";
 
 interface AppOptions {
   config?: Config;
@@ -159,10 +146,7 @@ export async function buildApp(options: AppOptions = {}) {
         );
 
         if (jobId === null) {
-          throw new AppError(
-            "service_unavailable",
-            "Callback processing is unavailable.",
-          );
+          throw new AppError("service_unavailable", "Callback processing is unavailable.");
         }
       },
     });

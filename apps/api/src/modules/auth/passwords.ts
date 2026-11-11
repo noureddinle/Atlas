@@ -24,7 +24,7 @@ import {
   invalidAuthToken,
   requireCurrentAuthSession,
 } from "./runtime.js";
-import type { AuthenticatedSession } from "./service.js";
+import type { AuthenticatedSession } from "./types.js";
 
 export function createAuthPasswords(runtime: AuthRuntime) {
   async function requestPasswordReset(body: RequestPasswordResetBody): Promise<void> {

@@ -6,5 +6,5 @@
     "outDir": "dist"
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["test", "dist"]
+  "exclude": ["tests", "dist"]
 }

@@ -1,23 +1,20 @@
 import {
   AssistantToolCallSchema,
+  type AssistantToolResult,
   AssistantToolResultSchema,
   walletsContract,
-  type AssistantToolResult,
 } from "@software/contract";
-import {
-  findActiveUserSessionById,
-  type DatabaseClient,
-} from "@software/db";
+import { type DatabaseClient, findActiveUserSessionById } from "@software/db";
 import { AppError } from "@software/shared";
 import {
+  type AuthContext,
   authorizeMerchantRead,
   requireMerchantActor,
-  type AuthContext,
 } from "../../middleware/index.js";
-import type { PaymentsReadService } from "../payments/reads.js";
-import type { WalletsService } from "../wallets/service.js";
-import type { PayoutsReadService } from "../payouts/reads.js";
-import type { SettlementsService } from "../settlements/service.js";
+import type { PaymentsReadService } from "../payments/index.js";
+import type { PayoutsReadService } from "../payouts/index.js";
+import type { SettlementsService } from "../settlements/index.js";
+import type { WalletsService } from "../wallets/index.js";
 
 export interface AssistantToolsOptions {
   db: DatabaseClient;
@@ -41,18 +38,11 @@ export function createAssistantToolsService({
     const access = requireMerchantActor(context);
 
     if (access.principal.kind !== "session") {
-      throw new AppError(
-        "forbidden",
-        "A merchant user session is required.",
-      );
+      throw new AppError("forbidden", "A merchant user session is required.");
     }
 
     const { user, session } = access.principal;
-    const activeSession = await findActiveUserSessionById(
-      db,
-      user.id,
-      session.id,
-    );
+    const activeSession = await findActiveUserSessionById(db, user.id, session.id);
 
     if (!activeSession) {
       throw new AppError("unauthorized", "Authentication failed.");
@@ -61,21 +51,14 @@ export function createAssistantToolsService({
     const parsed = AssistantToolCallSchema.safeParse(input);
 
     if (!parsed.success) {
-      throw new AppError(
-        "validation_error",
-        "Invalid assistant tool call.",
-      );
+      throw new AppError("validation_error", "Invalid assistant tool call.");
     }
 
     const call = parsed.data;
 
     switch (call.name) {
       case "list_wallets": {
-        await authorizeMerchantRead(
-          db,
-          access,
-          walletsContract.list.config.access,
-        );
+        await authorizeMerchantRead(db, access, walletsContract.list.config.access);
 
         return AssistantToolResultSchema.parse({
           name: call.name,
@@ -87,18 +70,11 @@ export function createAssistantToolsService({
       }
 
       case "get_wallet_balance": {
-        await authorizeMerchantRead(
-          db,
-          access,
-          walletsContract.balance.config.access,
-        );
+        await authorizeMerchantRead(db, access, walletsContract.balance.config.access);
 
         return AssistantToolResultSchema.parse({
           name: call.name,
-          result: await wallets.balance(
-            context,
-            call.arguments.walletId,
-          ),
+          result: await wallets.balance(context, call.arguments.walletId),
         });
       }
 
@@ -115,10 +91,7 @@ export function createAssistantToolsService({
       case "get_payment": {
         return AssistantToolResultSchema.parse({
           name: call.name,
-          result: await payments.get(
-            context,
-            call.arguments.paymentId,
-          ),
+          result: await payments.get(context, call.arguments.paymentId),
         });
       }
 
@@ -135,10 +108,7 @@ export function createAssistantToolsService({
       case "get_payout": {
         return AssistantToolResultSchema.parse({
           name: call.name,
-          result: await payouts.get(
-            context,
-            call.arguments.payoutId,
-          ),
+          result: await payouts.get(context, call.arguments.payoutId),
         });
       }
 
@@ -155,10 +125,7 @@ export function createAssistantToolsService({
       case "get_settlement": {
         return AssistantToolResultSchema.parse({
           name: call.name,
-          result: await settlements.get(
-            context,
-            call.arguments.settlementId,
-          ),
+          result: await settlements.get(context, call.arguments.settlementId),
         });
       }
     }
@@ -167,6 +134,4 @@ export function createAssistantToolsService({
   return { execute };
 }
 
-export type AssistantToolsService = ReturnType<
-  typeof createAssistantToolsService
->;
+export type AssistantToolsService = ReturnType<typeof createAssistantToolsService>;

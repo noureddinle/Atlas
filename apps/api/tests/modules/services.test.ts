@@ -1,0 +1,210 @@
+import { LocalKeyProvider } from "@software/crypto";
+import type { DatabaseClient } from "@software/db";
+import { describe, expect, it, vi } from "vitest";
+import type { AssistantClient } from "../../src/clients/index.js";
+import { accountsRoutes, createAccountsService } from "../../src/modules/accounts/index.js";
+import { apiKeysRoutes, createApiKeysService } from "../../src/modules/api-keys/index.js";
+import {
+  type AssistantAccess,
+  type AssistantToolsService,
+  assistantRoutes,
+  createAssistantService,
+} from "../../src/modules/assistant/index.js";
+import { auditLogsRoutes, createAuditLogsService } from "../../src/modules/audit-logs/index.js";
+import {
+  createPaymentCallbacksService,
+  paymentCallbacksRoutes,
+} from "../../src/modules/callbacks/index.js";
+import { createApiCrypto } from "../../src/modules/crypto/index.js";
+import { createCustomersService, customersRoutes } from "../../src/modules/customers/index.js";
+import { createLedgerService, ledgerRoutes } from "../../src/modules/ledger/index.js";
+import {
+  createMembershipsService,
+  membershipsRoutes,
+} from "../../src/modules/memberships/index.js";
+import { createMerchantsService, merchantsRoutes } from "../../src/modules/merchants/index.js";
+import {
+  createPaymentLinksService,
+  paymentLinksRoutes,
+} from "../../src/modules/payment-links/index.js";
+import {
+  createPaymentsReadService,
+  createPaymentsService,
+  paymentsRoutes,
+} from "../../src/modules/payments/index.js";
+import { createPayoutsService, payoutsRoutes } from "../../src/modules/payouts/index.js";
+import { createRefundsService, refundsRoutes } from "../../src/modules/refunds/index.js";
+import { createSessionsService, sessionsRoutes } from "../../src/modules/sessions/index.js";
+import {
+  createSettlementsService,
+  settlementsRoutes,
+} from "../../src/modules/settlements/index.js";
+import { createUsersService, usersRoutes } from "../../src/modules/users/index.js";
+import {
+  createVerificationsService,
+  verificationsRoutes,
+} from "../../src/modules/verifications/index.js";
+import { createWalletsService, walletsRoutes } from "../../src/modules/wallets/index.js";
+
+// Service composers only wire reads/writes together; construction must not touch the database.
+const db = {} as DatabaseClient;
+const crypto = createApiCrypto({
+  apiKeyPepper: Buffer.alloc(32, 1),
+  blindIndexKey: Buffer.alloc(32, 2),
+  keyProvider: new LocalKeyProvider({ keys: { test: Buffer.alloc(32, 3) }, currentKeyId: "test" }),
+});
+
+// Method names and order match each service at HEAD before the refactor.
+const services = [
+  {
+    module: "accounts",
+    routes: accountsRoutes,
+    build: () => createAccountsService({ db, encryptor: crypto.fieldEncryptor }),
+    methods: ["create", "list", "get", "setDefault", "disable"],
+  },
+  {
+    module: "api-keys",
+    routes: apiKeysRoutes,
+    build: () => createApiKeysService({ db, crypto }),
+    methods: ["create", "list", "get", "rename", "revoke", "rotate"],
+  },
+  {
+    module: "assistant",
+    routes: assistantRoutes,
+    build: () =>
+      createAssistantService({
+        client: {} as AssistantClient,
+        access: {} as AssistantAccess,
+        tools: {} as AssistantToolsService,
+      }),
+    methods: ["chat", "createVoiceToken", "executeTool"],
+  },
+  {
+    module: "audit-logs",
+    routes: auditLogsRoutes,
+    build: () => createAuditLogsService({ db }),
+    methods: ["list"],
+  },
+  {
+    module: "callbacks",
+    routes: paymentCallbacksRoutes,
+    build: () =>
+      createPaymentCallbacksService({
+        db,
+        resolveGateway: vi.fn(),
+        enqueueProcessing: vi.fn(),
+      }),
+    methods: ["receive"],
+  },
+  {
+    module: "customers",
+    routes: customersRoutes,
+    build: () => createCustomersService({ db, crypto }),
+    methods: ["create", "list", "get", "update", "anonymize", "payments"],
+  },
+  {
+    module: "ledger",
+    routes: ledgerRoutes,
+    build: () => createLedgerService({ db }),
+    methods: ["list", "get", "walletEntries"],
+  },
+  {
+    module: "memberships",
+    routes: membershipsRoutes,
+    build: () => createMembershipsService({ db }),
+    methods: ["list", "get", "add", "changeRole", "remove"],
+  },
+  {
+    module: "merchants",
+    routes: merchantsRoutes,
+    build: () => createMerchantsService({ db }),
+    methods: ["create", "list", "get", "updateProfile", "updateDraft"],
+  },
+  {
+    module: "payment-links",
+    routes: paymentLinksRoutes,
+    build: () =>
+      createPaymentLinksService({
+        db,
+        publicPaymentLinkBaseUrl: "https://pay.example.invalid/l/",
+        openCheckout: vi.fn(),
+      }),
+    methods: ["create", "list", "get", "update", "publicGet", "openCheckout"],
+  },
+  {
+    module: "payments",
+    routes: paymentsRoutes,
+    build: () => createPaymentsService({ db, enqueueProcessing: vi.fn() }),
+    methods: ["create", "list", "get", "events"],
+  },
+  {
+    module: "payouts",
+    routes: payoutsRoutes,
+    build: () => createPayoutsService({ db, quoteFee: vi.fn() }),
+    methods: ["quote", "request", "list", "get", "cancel"],
+  },
+  {
+    module: "refunds",
+    routes: refundsRoutes,
+    build: () => createRefundsService({ db }),
+    methods: ["request", "list", "get", "cancel"],
+  },
+  {
+    module: "sessions",
+    routes: sessionsRoutes,
+    build: () => createSessionsService({ db }),
+    methods: ["list", "revoke"],
+  },
+  {
+    module: "settlements",
+    routes: settlementsRoutes,
+    build: () => createSettlementsService({ db }),
+    methods: ["list", "get", "lines"],
+  },
+  {
+    module: "users",
+    routes: usersRoutes,
+    build: () => createUsersService({ db }),
+    methods: ["current", "updateProfile"],
+  },
+  {
+    module: "verifications",
+    routes: verificationsRoutes,
+    build: () =>
+      createVerificationsService({ db, resolveProvider: vi.fn(), enqueueDispatch: vi.fn() }),
+    methods: ["start", "list", "get"],
+  },
+  {
+    module: "wallets",
+    routes: walletsRoutes,
+    build: () => createWalletsService({ db }),
+    methods: ["list", "get", "balance", "limits"],
+  },
+];
+
+describe("service composition", () => {
+  it.each(services)("$module exposes its routes and composes the same service methods", (entry) => {
+    expect(entry.routes).toBeTypeOf("function");
+
+    const service = entry.build();
+
+    expect(Object.keys(service)).toEqual(entry.methods);
+    for (const method of entry.methods) {
+      expect(service[method as keyof typeof service]).toBeTypeOf("function");
+    }
+  });
+
+  it("keeps payment events out of the shared payments read service", () => {
+    // The assistant tools depend on PaymentsReadService having exactly list/get.
+    expect(Object.keys(createPaymentsReadService({ db }))).toEqual(["list", "get"]);
+  });
+
+  it.each([
+    ["http://pay.example.invalid/l/", "Invalid public payment link base URL"],
+    ["https://pay.example.invalid/l/?ref=1", "must not contain a query or fragment"],
+  ])("rejects the public payment-link base URL %s when the service is built", (url, message) => {
+    expect(() =>
+      createPaymentLinksService({ db, publicPaymentLinkBaseUrl: url, openCheckout: vi.fn() }),
+    ).toThrow(message);
+  });
+});

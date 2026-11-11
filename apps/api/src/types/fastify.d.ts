@@ -1,6 +1,5 @@
 import type { AccessPolicy } from "@software/contract";
-import type { RateLimitPolicy } from "../middleware/rate-limit.js";
-import type { AuthContext } from "../middleware/types.js";
+import type { AuthContext, RateLimitPolicy } from "../middleware/index.js";
 import "fastify";
 
 declare module "fastify" {

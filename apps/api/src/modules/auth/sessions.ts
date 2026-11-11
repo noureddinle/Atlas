@@ -11,7 +11,7 @@ import {
   withTransaction,
 } from "@software/db";
 import { type AuthRuntime, authenticationFailed } from "./runtime.js";
-import type { AuthenticatedSession, LoginResult } from "./service.js";
+import type { AuthenticatedSession, LoginResult } from "./types.js";
 
 export function createAuthSessions(runtime: AuthRuntime) {
   const { db, passwords, dummyHash, idleTtlSeconds, absoluteTtlSeconds } = runtime;

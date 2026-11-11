@@ -9,7 +9,7 @@ import {
   type User,
 } from "@software/db";
 import { AppError } from "@software/shared";
-import type { AuthenticatedSession, AuthServiceOptions } from "./service.js";
+import type { AuthenticatedSession, AuthServiceOptions } from "./types.js";
 
 export function authenticationFailed(): AppError {
   return new AppError("unauthorized", "Authentication failed.");

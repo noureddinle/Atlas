@@ -1,18 +1,15 @@
 import { randomUUID } from "node:crypto";
 import {
-  createCustomer,
-  findOrCreateCustomerByEmail,
   type CreateCustomerInput,
+  createCustomer,
   type DatabaseTransaction,
+  findOrCreateCustomerByEmail,
   type PrepareCheckoutPaymentInput,
 } from "@software/db";
-import type { CustomerEncryption } from "../customers/encryption.js";
+import type { CustomerEncryption } from "../customers/index.js";
 
 export interface ResolveCheckoutCustomerInput
-  extends Pick<
-    CreateCustomerInput,
-    "merchant_id" | "mode" | "actor" | "request_id"
-  > {
+  extends Pick<CreateCustomerInput, "merchant_id" | "mode" | "actor" | "request_id"> {
   customer: NonNullable<PrepareCheckoutPaymentInput["customer"]>;
 }
 
@@ -20,9 +17,7 @@ export interface CheckoutCustomerResolverOptions {
   encryption: Pick<CustomerEncryption, "encryptFields">;
 }
 
-export function createCheckoutCustomerResolver({
-  encryption,
-}: CheckoutCustomerResolverOptions) {
+export function createCheckoutCustomerResolver({ encryption }: CheckoutCustomerResolverOptions) {
   return async function resolveCheckoutCustomer(
     trx: DatabaseTransaction,
     input: ResolveCheckoutCustomerInput,
@@ -52,9 +47,7 @@ export function createCheckoutCustomerResolver({
       merchant_id: input.merchant_id,
       mode: input.mode,
       actor: input.actor,
-      ...(input.request_id === undefined
-        ? {}
-        : { request_id: input.request_id }),
+      ...(input.request_id === undefined ? {} : { request_id: input.request_id }),
       id,
       ...fields,
     };
@@ -73,6 +66,4 @@ export function createCheckoutCustomerResolver({
   };
 }
 
-export type CheckoutCustomerResolver = ReturnType<
-  typeof createCheckoutCustomerResolver
->;
+export type CheckoutCustomerResolver = ReturnType<typeof createCheckoutCustomerResolver>;

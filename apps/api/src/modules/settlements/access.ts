@@ -2,7 +2,7 @@ import { MerchantModeParamsSchema, settlementsContract } from "@software/contrac
 import type { DatabaseClient, SettlementScope } from "@software/db";
 import { AppError } from "@software/shared";
 import type { AuthContext } from "../../middleware/index.js";
-import { requireMerchantAccess } from "../merchants/access.js";
+import { requireMerchantAccess } from "../../middleware/index.js";
 
 export async function requireSettlementScope(
   db: DatabaseClient,

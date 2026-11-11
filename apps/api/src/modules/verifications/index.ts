@@ -1,8 +1,6 @@
-export { verificationsRoutes } from "./routes.js";
-export type { VerificationsRoutesOptions } from "./routes.js";
-
-export { createVerificationsService } from "./service.js";
-export type {
-  VerificationsService,
-  VerificationsServiceOptions,
+export { type VerificationsRoutesOptions, verificationsRoutes } from "./routes.js";
+export {
+  createVerificationsService,
+  type VerificationsService,
+  type VerificationsServiceOptions,
 } from "./service.js";

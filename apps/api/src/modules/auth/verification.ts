@@ -12,7 +12,7 @@ import {
   invalidAuthToken,
   requireCurrentAuthSession,
 } from "./runtime.js";
-import type { AuthenticatedSession } from "./service.js";
+import type { AuthenticatedSession } from "./types.js";
 
 export function createAuthVerification(runtime: AuthRuntime) {
   async function requestEmailVerification(identity: AuthenticatedSession): Promise<void> {

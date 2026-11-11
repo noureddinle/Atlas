@@ -102,7 +102,7 @@ packages/infra/    Runtime health checks, job queues, polling, caching and rate 
 compose.yaml       Local PostgreSQL 16 service
 ```
 
-Each package groups code by the feature or responsibility that owns it. Tests live beside their implementation as `*.test.ts` and are excluded from production builds. `index.ts` files only export the public API. Import public APIs from each `@software/*` package root; internal folder paths are not public APIs.
+Each package groups code by the feature or responsibility that owns it. Tests live in each package's `tests/` folder, which mirrors `src/` (for example `src/money/amount.ts` is tested by `tests/money/money.test.ts`); shared test helpers and fixtures live in `tests/support/`. Tests are excluded from production builds. `index.ts` files only export the public API. Import public APIs from each `@software/*` package root; internal folder paths are not public APIs.
 
 | Package    | Source modules                                 | Responsibility                                                                                                                 |
 | ---------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |

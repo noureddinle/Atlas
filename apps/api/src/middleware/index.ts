@@ -9,6 +9,12 @@ export {
   requireMerchantActor,
 } from "./merchant-access.js";
 export {
+  lockMerchantAccess,
+  lockVerifiedUser,
+  requireMerchantAccess,
+  requireVerifiedUser,
+} from "./merchant-membership.js";
+export {
   createRateLimitMiddleware,
   type RateLimitMiddleware,
   type RateLimitPolicy,

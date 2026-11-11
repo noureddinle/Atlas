@@ -1,31 +1,25 @@
 import type { Config } from "@software/config";
 import type { DatabaseClient } from "@software/db";
-import { createAssistantClient } from "../clients/assistant.js";
-import { createAssistantAccess } from "../modules/assistant/access.js";
-import { createAssistantGrants } from "../modules/assistant/grants.js";
-import { createAssistantService } from "../modules/assistant/service.js";
-import { createAssistantToolsService } from "../modules/assistant/tools.js";
-import { createWalletsService } from "../modules/wallets/service.js";
-import { createPaymentsReadService } from "../modules/payments/reads.js";
-import { createPayoutsReadService } from "../modules/payouts/reads.js";
-import { createSettlementsService } from "../modules/settlements/service.js";
+import { createAssistantClient } from "../clients/index.js";
+import {
+  createAssistantAccess,
+  createAssistantGrants,
+  createAssistantService,
+  createAssistantToolsService,
+} from "../modules/assistant/index.js";
+import { createPaymentsReadService } from "../modules/payments/index.js";
+import { createPayoutsReadService } from "../modules/payouts/index.js";
+import { createSettlementsService } from "../modules/settlements/index.js";
+import { createWalletsService } from "../modules/wallets/index.js";
 
 export interface AssistantBootstrapOptions {
   db: DatabaseClient;
-  config: Pick<
-    Config,
-    "AI_SERVICE_URL" | "AI_SERVICE_SECRET" | "ASSISTANT_TOOL_SIGNING_KEY"
-  >;
+  config: Pick<Config, "AI_SERVICE_URL" | "AI_SERVICE_SECRET" | "ASSISTANT_TOOL_SIGNING_KEY">;
 }
 
-export function createConfiguredAssistantService({
-  db,
-  config,
-}: AssistantBootstrapOptions) {
+export function createConfiguredAssistantService({ db, config }: AssistantBootstrapOptions) {
   const client = createAssistantClient(config);
-  const grants = createAssistantGrants(
-    Buffer.from(config.ASSISTANT_TOOL_SIGNING_KEY, "hex"),
-  );
+  const grants = createAssistantGrants(Buffer.from(config.ASSISTANT_TOOL_SIGNING_KEY, "hex"));
   const access = createAssistantAccess({ db, grants });
   const tools = createAssistantToolsService({
     db,

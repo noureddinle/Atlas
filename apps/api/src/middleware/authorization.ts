@@ -2,7 +2,7 @@ import { EnvironmentModeSchema, UuidSchema } from "@software/contract";
 import { type DatabaseClient, touchApiKey, withTransaction } from "@software/db";
 import { AppError } from "@software/shared";
 import { z } from "zod";
-import { requireMerchantAccess } from "../modules/merchants/access.js";
+import { requireMerchantAccess } from "./merchant-membership.js";
 import type { AuthorizeRequest, MerchantScope } from "./types.js";
 
 const merchantScopeSchema = z.object({

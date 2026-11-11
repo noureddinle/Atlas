@@ -1,23 +1,30 @@
 import {
-  PaginationQuerySchema,
-  UuidSchema,
-  paymentsContract,
   type PaginationQuery,
+  PaginationQuerySchema,
+  type PaymentEventListResponse,
   type PaymentListResponse,
   type PaymentResponse,
+  paymentsContract,
+  SequenceIdSchema,
+  UuidSchema,
 } from "@software/contract";
 import {
+  type DatabaseClient,
   findPaymentById,
   listMerchantPayments,
-  type DatabaseClient,
+  listPaymentEvents,
+  type Payment,
+  type PaymentTarget,
 } from "@software/db";
 import { AppError } from "@software/shared";
 import {
+  type AuthContext,
   authorizeMerchantRead,
   requireMerchantActor,
-  type AuthContext,
 } from "../../middleware/index.js";
-import { toPaymentDto } from "./mappers.js";
+import { requireAccess } from "./access.js";
+import { toPaymentDto, toPaymentEventDto } from "./mappers.js";
+import { MAX_INT64 } from "./validation.js";
 
 export interface PaymentsReadServiceOptions {
   db: DatabaseClient;
@@ -33,28 +40,39 @@ function parsePaymentId(value: string, message: string): string {
   return parsed.data.toLowerCase();
 }
 
-export function createPaymentsReadService({
-  db,
-}: PaymentsReadServiceOptions) {
+function parsePagination(query: PaginationQuery) {
+  const parsed = PaginationQuerySchema.safeParse(query);
+
+  if (!parsed.success) {
+    throw new AppError("validation_error", "Invalid pagination parameters.");
+  }
+
+  return parsed.data;
+}
+
+function parseEventCursor(value: string): bigint {
+  const parsed = SequenceIdSchema.safeParse(value);
+
+  if (!parsed.success || BigInt(parsed.data) > MAX_INT64) {
+    throw new AppError("validation_error", "Invalid payment event cursor.");
+  }
+
+  return BigInt(parsed.data);
+}
+
+export function createPaymentsReadService({ db }: PaymentsReadServiceOptions) {
   async function list(
     context: AuthContext | null,
     query: PaginationQuery,
   ): Promise<PaymentListResponse> {
     const access = requireMerchantActor(context);
 
-    await authorizeMerchantRead(
-      db,
-      access,
-      paymentsContract.list.config.access,
-    );
+    await authorizeMerchantRead(db, access, paymentsContract.list.config.access);
 
     const parsed = PaginationQuerySchema.safeParse(query);
 
     if (!parsed.success) {
-      throw new AppError(
-        "validation_error",
-        "Invalid pagination parameters.",
-      );
+      throw new AppError("validation_error", "Invalid pagination parameters.");
     }
 
     const cursor =
@@ -69,10 +87,7 @@ export function createPaymentsReadService({
         payment_id: cursor,
       }))
     ) {
-      throw new AppError(
-        "validation_error",
-        "Invalid payment cursor.",
-      );
+      throw new AppError("validation_error", "Invalid payment cursor.");
     }
 
     const page = await listMerchantPayments(db, {
@@ -87,24 +102,14 @@ export function createPaymentsReadService({
     };
   }
 
-  async function get(
-    context: AuthContext | null,
-    paymentId: string,
-  ): Promise<PaymentResponse> {
+  async function get(context: AuthContext | null, paymentId: string): Promise<PaymentResponse> {
     const access = requireMerchantActor(context);
 
-    await authorizeMerchantRead(
-      db,
-      access,
-      paymentsContract.get.config.access,
-    );
+    await authorizeMerchantRead(db, access, paymentsContract.get.config.access);
 
     const payment = await findPaymentById(db, {
       ...access.scope,
-      payment_id: parsePaymentId(
-        paymentId,
-        "Invalid payment identifier.",
-      ),
+      payment_id: parsePaymentId(paymentId, "Invalid payment identifier."),
     });
 
     if (!payment) {
@@ -117,6 +122,50 @@ export function createPaymentsReadService({
   return { list, get };
 }
 
-export type PaymentsReadService = ReturnType<
-  typeof createPaymentsReadService
->;
+export type PaymentsReadService = ReturnType<typeof createPaymentsReadService>;
+
+export function createPaymentEventsReadService({ db }: PaymentsReadServiceOptions) {
+  async function loadPayment(target: PaymentTarget): Promise<Payment> {
+    const payment = await findPaymentById(db, target);
+
+    if (!payment) {
+      throw new AppError("not_found", "Payment not found.");
+    }
+
+    return payment;
+  }
+
+  async function events(
+    context: AuthContext | null,
+    paymentId: string,
+    query: PaginationQuery,
+  ): Promise<PaymentEventListResponse> {
+    const { scope } = requireAccess(context, "events");
+
+    const target: PaymentTarget = {
+      ...scope,
+      payment_id: parsePaymentId(paymentId, "Invalid payment identifier."),
+    };
+
+    const input = parsePagination(query);
+
+    const cursor = input.cursor === undefined ? undefined : parseEventCursor(input.cursor);
+
+    await loadPayment(target);
+
+    const page = await listPaymentEvents(db, {
+      ...target,
+      limit: Number(input.limit ?? "50"),
+      ...(cursor === undefined ? {} : { after_event_id: cursor }),
+    });
+
+    return {
+      items: page.items.map(toPaymentEventDto),
+      nextCursor: page.next_cursor?.toString() ?? null,
+    };
+  }
+
+  return { events };
+}
+
+export type PaymentEventsReadService = ReturnType<typeof createPaymentEventsReadService>;

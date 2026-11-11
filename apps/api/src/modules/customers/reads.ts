@@ -1,28 +1,28 @@
 import {
-  customersContract,
-  ListCustomerPaymentsQuerySchema,
-  ListCustomersQuerySchema,
-  UuidSchema,
   type CustomerDetailsResponse,
   type CustomerListResponse,
+  customersContract,
   type ListCustomerPaymentsQuery,
+  ListCustomerPaymentsQuerySchema,
   type ListCustomersQuery,
+  ListCustomersQuerySchema,
   type PaymentListResponse,
+  UuidSchema,
 } from "@software/contract";
 import {
+  type DatabaseClient,
   findCustomerById,
   findCustomerPrivateById,
   listCustomerPayments,
   listCustomers,
-  type DatabaseClient,
 } from "@software/db";
 import { AppError } from "@software/shared";
 import {
+  type AuthContext,
   authorizeMerchantRead,
   requireMerchantActor,
-  type AuthContext,
 } from "../../middleware/index.js";
-import { toPaymentDto } from "../payments/mappers.js";
+import { toPaymentDto } from "../payments/index.js";
 import type { CustomerEncryption } from "./encryption.js";
 import { toCustomerDetailsDto, toCustomerDto } from "./mappers.js";
 
@@ -35,30 +35,20 @@ function parseCustomerId(value: string): string {
   const parsed = UuidSchema.safeParse(value);
 
   if (!parsed.success) {
-    throw new AppError(
-      "validation_error",
-      "Invalid customer identifier.",
-    );
+    throw new AppError("validation_error", "Invalid customer identifier.");
   }
 
   return parsed.data.toLowerCase();
 }
 
-export function createCustomersReadService({
-  db,
-  encryption,
-}: CustomersReadServiceOptions) {
+export function createCustomersReadService({ db, encryption }: CustomersReadServiceOptions) {
   async function authorizeRead(
     context: AuthContext | null,
     operation: "list" | "get" | "payments",
   ) {
     const access = requireMerchantActor(context);
 
-    await authorizeMerchantRead(
-      db,
-      access,
-      customersContract[operation].config.access,
-    );
+    await authorizeMerchantRead(db, access, customersContract[operation].config.access);
 
     return access.scope;
   }
@@ -71,10 +61,7 @@ export function createCustomersReadService({
     const parsed = ListCustomersQuerySchema.safeParse(query);
 
     if (!parsed.success) {
-      throw new AppError(
-        "validation_error",
-        "Invalid customer filters.",
-      );
+      throw new AppError("validation_error", "Invalid customer filters.");
     }
 
     const cursor = parsed.data.cursor?.toLowerCase();
@@ -129,10 +116,7 @@ export function createCustomersReadService({
     const parsed = ListCustomerPaymentsQuerySchema.safeParse(query);
 
     if (!parsed.success) {
-      throw new AppError(
-        "validation_error",
-        "Invalid customer payment pagination.",
-      );
+      throw new AppError("validation_error", "Invalid customer payment pagination.");
     }
 
     if (!(await findCustomerById(db, target))) {
@@ -156,6 +140,4 @@ export function createCustomersReadService({
   return { list, get, payments };
 }
 
-export type CustomersReadService = ReturnType<
-  typeof createCustomersReadService
->;
+export type CustomersReadService = ReturnType<typeof createCustomersReadService>;
