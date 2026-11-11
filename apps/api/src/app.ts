@@ -32,6 +32,15 @@ import { createSessionsService, sessionsRoutes } from "./modules/sessions/index.
 import { createUsersService, usersRoutes } from "./modules/users/index.js";
 import { apiErrorHandler, configureValidation, errorResponse } from "./plugins/index.js";
 import { echoRoutes, healthRoutes } from "./routes/index.js";
+import {
+  createMerchantCheckoutOriginsService,
+  merchantCheckoutOriginsRoutes,
+} from "./modules/merchant-checkout-origins/index.js";
+import { auditLogsRoutes, createAuditLogsService } from "./modules/audit-logs/index.js";
+import { createLedgerService, ledgerRoutes } from "./modules/ledger/index.js";
+import { createSettlementsService, settlementsRoutes } from "./modules/settlements/index.js";
+import { createWalletsService, walletsRoutes } from "./modules/wallets/index.js";
+
 
 interface AppOptions {
   config?: Config;
@@ -155,31 +164,30 @@ export async function buildApp(options: AppOptions = {}) {
       config,
     });
     const customersService = createCustomersService({ db, crypto });
+    const merchantCheckoutOriginsService = createMerchantCheckoutOriginsService({ db });
+    const walletsService = createWalletsService({ db });
+    const ledgerService = createLedgerService({ db });
+    const settlementsService = createSettlementsService({ db });
+    const auditLogsService = createAuditLogsService({ db });
 
     await app.register(authRoutes, {
       service: authService,
     });
-
     await app.register(usersRoutes, {
       service: usersService,
     });
-
     await app.register(sessionsRoutes, {
       service: sessionsService,
     });
-
     await app.register(merchantsRoutes, {
       service: merchantsService,
     });
-
     await app.register(membershipsRoutes, {
       service: membershipsService,
     });
-
     await app.register(apiKeysRoutes, {
       service: apiKeysService,
     });
-
     await app.register(paymentCallbacksRoutes, {
       service: callbacksService,
       rateLimit: callbackRateLimit,
@@ -189,6 +197,24 @@ export async function buildApp(options: AppOptions = {}) {
     });
     await app.register(customersRoutes, {
       service: customersService,
+    });
+    await app.register(merchantCheckoutOriginsRoutes, {
+      service: merchantCheckoutOriginsService,
+    });
+    await app.register(walletsRoutes, {
+      service: walletsService,
+    });
+
+    await app.register(ledgerRoutes, {
+      service: ledgerService,
+    });
+
+    await app.register(settlementsRoutes, {
+      service: settlementsService,
+    });
+
+    await app.register(auditLogsRoutes, {
+      service: auditLogsService,
     });
 
     await app.ready();

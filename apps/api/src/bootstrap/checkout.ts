@@ -1,5 +1,6 @@
 import { type CheckoutConfig, checkoutEnvSchema } from "@software/config";
 import { paymentCallbacksContract } from "@software/contract";
+import { listActiveMerchantCheckoutOrigins } from "@software/db";
 import type { Payment } from "@software/db";
 import {
   type CheckoutGatewayResolution,
@@ -8,7 +9,7 @@ import {
 } from "../modules/checkout/index.js";
 
 export interface CheckoutBootstrapOptions
-  extends Pick<CheckoutServiceOptions, "db" | "crypto" | "getAllowedRedirectOrigins"> {
+  extends Pick<CheckoutServiceOptions, "db" | "crypto"> {
   config: CheckoutConfig;
 
   resolveProvider(
@@ -20,7 +21,6 @@ export function createConfiguredCheckoutService({
   db,
   crypto,
   config,
-  getAllowedRedirectOrigins,
   resolveProvider,
 }: CheckoutBootstrapOptions) {
   const runtime = checkoutEnvSchema.parse(config);
@@ -30,7 +30,12 @@ export function createConfiguredCheckoutService({
     crypto,
     responseEncryption: crypto.fieldEncryptor,
     publicCheckoutBaseUrl: runtime.CHECKOUT_PUBLIC_BASE_URL,
-    getAllowedRedirectOrigins,
+
+    getAllowedRedirectOrigins: (trx, scope) =>
+      listActiveMerchantCheckoutOrigins(trx, {
+        merchant_id: scope.merchantId,
+        mode: scope.mode,
+      }),
 
     resolveGateway: async (payment) => {
       const provider = await resolveProvider(payment);

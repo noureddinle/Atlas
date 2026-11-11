@@ -27,3 +27,4 @@ export * from "./wallets/index.js";
 export * from "./webhooks/index.js";
 export * from "./callbacks/index.js";
 export * from "./customers/index.js";
+export * from "./merchant-checkout-origins/index.js";
