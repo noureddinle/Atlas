@@ -1,5 +1,5 @@
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import AsyncExitStack, asynccontextmanager
 
 import httpx
@@ -9,6 +9,8 @@ from openai import AsyncOpenAI
 from src.assistant.client import MerchantAPIClient
 from src.assistant.engine import AssistantEngine
 from src.assistant.search import PublicSearchClient
+from src.assistant.tavily import TavilyClient
+from src.config.search import get_search_settings
 from src.config.settings import get_settings
 from src.config.voice import get_voice_settings
 from src.core.logging import LogEvent, configure_logging
@@ -21,10 +23,11 @@ logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     configure_logging()
     settings = get_settings()
     voice_settings = get_voice_settings()
+    search_settings = get_search_settings()
     try:
         async with AsyncExitStack() as stack:
             gemma_api = await stack.enter_async_context(
@@ -64,19 +67,37 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                     trust_env=False,
                 )
             )
-            search = None
-            if settings.search_base_url is not None:
+            search: PublicSearchClient | None = None
+            tavily_api_key = search_settings.tavily_api_key
+
+            if tavily_api_key is not None:
                 search_http = await stack.enter_async_context(
                     httpx.AsyncClient(
-                        base_url=str(settings.search_base_url).rstrip("/") + "/",
                         timeout=httpx.Timeout(
-                            settings.search_timeout_seconds, connect=3.0
+                            search_settings.timeout_seconds,
+                            connect=min(
+                                3.0,
+                                search_settings.timeout_seconds,
+                            ),
+                        ),
+                        limits=httpx.Limits(
+                            max_connections=10,
+                            max_keepalive_connections=5,
                         ),
                         follow_redirects=False,
                         trust_env=False,
                     )
                 )
-                search = PublicSearchClient(client=search_http)
+
+                tavily = TavilyClient(
+                    client=search_http,
+                    api_key=tavily_api_key,
+                    max_results=search_settings.max_results,
+                    search_depth=search_settings.search_depth,
+                )
+
+                search = PublicSearchClient(tavily=tavily)
+
             gemma = GemmaClient(
                 client=gemma_api,
                 model=settings.vllm_model,

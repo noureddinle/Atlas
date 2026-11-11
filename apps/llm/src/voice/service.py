@@ -1,4 +1,4 @@
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncGenerator, Sequence
 from contextlib import aclosing
 
 from openai import OpenAIError
@@ -38,7 +38,7 @@ class VoiceService:
         turn: StartEvent,
         audio_wav: bytes,
         history: Sequence[HistoryMessage] = (),
-    ) -> AsyncIterator[ServerEvent]:
+    ) -> AsyncGenerator[ServerEvent, None]:
         try:
             transcript = await self._whisper.transcribe(
                 audio_wav, language=turn.language

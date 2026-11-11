@@ -1,7 +1,7 @@
 import asyncio
 import json
 import logging
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncGenerator, Sequence
 from contextlib import aclosing
 from typing import cast
 
@@ -72,7 +72,7 @@ class AssistantEngine:
         message: str,
         locale: Locale,
         history: Sequence[HistoryMessage] = (),
-    ) -> AsyncIterator[AssistantEvent]:
+    ) -> AsyncGenerator[AssistantEvent, None]:
         if not 0 < len(message) <= 4000 or len(history) > 8:
             raise AssistantUnavailable()
         tools = tool_definitions(search_enabled=self._search is not None)

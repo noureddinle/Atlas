@@ -6,31 +6,48 @@ Fastify remains the authority for merchant access and every business mutation.
 
 ## Run
 
-Keep the existing `AI_SERVICE_SECRET` and voice configuration in `.env`.
-Copy the new settings from `.env.example` into your service environment.
+Use Python 3.12. Configuration loads the repository `.env`, then
+`apps/llm/.env`; process environment variables take precedence. Set the same
+`AI_SERVICE_SECRET` in Fastify and Python, configure the Fastify and inference
+endpoints, and provide the voice settings from [.env.example](.env.example).
 Set `VLLM_MODEL` and `WHISPER_MODEL` to the exact served model identifiers.
 
 From `apps/llm`:
 
 ```sh
-uv run --no-dev python -m src
+uv run --frozen --no-dev python -m src
 ```
 
 The entrypoint binds to `0.0.0.0`, honors `PORT` (default 8000), limits WebSocket
-message size, and uses the existing redacted logging. No mock inference path is
-implemented. Existing dependency versions and the existing lockfile are retained.
+message size, and uses redacted logging. Inference uses the configured model
+servers. Tavily search is optional.
 
 ## Structure
 
 - `src/assistant/contracts.py`: internal scope and public response shapes.
 - `src/assistant/records.py`: approved merchant data projections.
-- `src/assistant/api_client.py`: scoped calls to the Fastify read interface.
-- `src/assistant/tools.py`: bounded read tools, observed evidence and proposals.
-- `src/assistant/search.py`: public-topic SearXNG adapter.
+- `src/assistant/client.py`: scoped calls to the Fastify read interface.
+- `src/assistant/tools/`: tool definitions, argument validation, turn-local
+  evidence and proposals.
+- `src/assistant/search_policy.py`: supported topics, fixed public queries,
+  approved domains and locale mapping.
+- `src/assistant/tavily.py`: authenticated Tavily HTTP requests and response
+  parsing through the bounded JSON reader.
+- `src/assistant/search.py`: citation validation, official-domain filtering,
+  excerpt normalization and URL deduplication.
 - `src/assistant/engine.py`: shared orchestration and streamed final answer.
 - `src/api/assistant.py`: authenticated internal chat and voice-token endpoints.
 - `src/voice/`: audio transport, scoped JWT authentication and session history.
+- `src/config/settings.py`: service, inference and Fastify settings.
+- `src/config/voice.py`: voice settings.
+- `src/config/search.py`: Tavily credentials and search limits.
 - `src/core/lifespan.py`: shared HTTP/inference clients and shutdown cleanup.
+
+The lifespan and streaming methods are async generators, annotated as
+`AsyncGenerator[YieldType, None]` for Python 3.12. The lifespan uses
+`@asynccontextmanager`; streaming callers use `aclosing()` for explicit cleanup.
+`AsyncExitStack` owns shared HTTP clients and closes them on shutdown or failed
+startup.
 
 The shared engine creates a fresh tool session per turn. User identifiers and
 the read grant stay out of inference prompts. All returned merchant records
@@ -55,30 +72,65 @@ successful inference.
 Both inference endpoints must provide `/v1/models` for readiness. `/health`
 reports process health. `/ready` requires both model identifiers to be listed
 and the configured Fastify `/health` endpoint to respond successfully. Readiness
-does not validate merchant permissions, the future tool adapter, or public search.
+does not exercise inference, tool authorization or public search. Tavily is an
+optional dependency and does not gate readiness.
 
 ## Public search
 
-Set `PUBLIC_SEARCH_BASE_URL` to a private SearXNG instance to enable the search
-tool. Enable JSON in that instance's `search.formats`. Without this URL, search
-is omitted from the tool definitions and no synthetic results are produced.
+Configure these variables in `apps/llm/.env` or the process environment:
+
+```dotenv
+TAVILY_API_KEY=
+TAVILY_SEARCH_DEPTH=basic
+PUBLIC_SEARCH_TIMEOUT_SECONDS=10
+PUBLIC_SEARCH_MAX_RESULTS=5
+```
+
+Search is omitted from the tool definitions when no `TAVILY_API_KEY` resolves
+from the environment or loaded files. `TAVILY_SEARCH_DEPTH` accepts `basic` or
+`advanced`. The timeout must be greater than zero and at most 30 seconds;
+the result limit is 1–5. The runtime creates one shared search HTTP client when
+a key is configured. The Tavily client calls `https://api.tavily.com/search`
+with bearer authentication and redirects disabled.
 
 The model chooses one fixed topic: payment security, refunds, payouts,
 settlements, or merchant verification. Python constructs the query from a
-constant table and a supported locale. Search never receives merchant data,
-identifiers or private conversation text. Results are bounded excerpts from
-approved official domains, not fetched full-page evidence. The returned citation
-array contains the URLs actually retrieved; empty results remain empty.
+constant table and maps Darija (`ary`) to Arabic (`ar`) for search. Search
+receives only those public queries, language and search options; merchant data,
+identifiers and private conversation text stay inside the service boundary.
+
+Requests restrict results to the official domains in `search_policy.py`.
+The search service also checks returned hosts against that policy and validates
+HTTPS citation URLs. It removes duplicate URLs, skips empty or invalid results,
+and bounds titles to 300 characters and excerpts to 1,800 characters. Provider
+JSON responses are capped at 256 KiB. Tavily-generated answers and raw page
+content are disabled; Gemma writes the reply using the retrieved excerpts.
+
+Citation metadata contains accepted source URLs. Empty results remain empty;
+provider failures become safe tool errors so the assistant can explain the
+limitation. Retrieved excerpts remain untrusted evidence.
 
 ## Integration boundary
 
-See [INTEGRATION.md](INTEGRATION.md) for the exact calls Fastify must implement
-later. That adapter and the TypeScript voice-contract update are not included
-in this Python-only change. Existing unscoped voice tokens are rejected.
+Fastify already implements the chat, voice-token and read-tool adapter in
+[`apps/api/src/modules/assistant`](../api/src/modules/assistant/), configured by
+[`bootstrap/assistant.ts`](../api/src/bootstrap/assistant.ts). It authenticates
+the merchant user, issues scoped read grants, and rechecks authorization for
+each tool call. Python accesses merchant data through that API.
+
+See [INTEGRATION.md](INTEGRATION.md) for the request/response protocol and
+confirmation flow. Voice tokens carry trusted user, merchant, mode and read
+grant claims. Unscoped tokens are rejected.
+
+The TypeScript `VoiceReplyDoneEventSchema` still needs `reply`, `citations` and
+`actions` to match Python's final voice event before a client can validate those
+events with the shared schema. Proposal confirmation must use the ordinary
+refund/payout API flows and their current authorization, fee and balance checks.
 
 ## Sources
 
 - [Gemma 4 vLLM recipe](https://docs.vllm.ai/projects/recipes/en/stable/Google/Gemma4.html)
 - [OpenAI Python SDK](https://developers.openai.com/api/reference/python)
 - [HTTPX async clients](https://www.python-httpx.org/async/)
-- [SearXNG Search API](https://docs.searxng.org/dev/search_api.html)
+- [Tavily Search API](https://docs.tavily.com/documentation/api-reference/endpoint/search)
+- [Python async context managers](https://docs.python.org/3.12/library/contextlib.html#contextlib.asynccontextmanager)

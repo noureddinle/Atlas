@@ -58,17 +58,6 @@ class Settings(BaseSettings):
         allow_inf_nan=False,
         validation_alias="AI_API_TIMEOUT_SECONDS",
     )
-    search_base_url: AnyHttpUrl | None = Field(
-        default=None,
-        validation_alias="PUBLIC_SEARCH_BASE_URL",
-    )
-    search_timeout_seconds: float = Field(
-        default=10.0,
-        gt=0,
-        le=30,
-        allow_inf_nan=False,
-        validation_alias="PUBLIC_SEARCH_TIMEOUT_SECONDS",
-    )
     max_tool_rounds: int = Field(
         default=6, ge=1, le=12, validation_alias="AI_MAX_TOOL_ROUNDS"
     )
@@ -150,7 +139,6 @@ class Settings(BaseSettings):
             ("VLLM_BASE_URL", self.vllm_base_url),
             ("WHISPER_BASE_URL", self.whisper_base_url),
             ("API_SERVICE_URL", self.api_base_url),
-            ("PUBLIC_SEARCH_BASE_URL", self.search_base_url),
         )
 
         for name, url in endpoints:

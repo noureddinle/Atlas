@@ -1,7 +1,9 @@
-# Fastify integration required after the Python implementation
+# Fastify and Python assistant integration
 
-This document defines the future adapter. It does not imply these API endpoints
-already exist. No Fastify code is changed by the Python patch.
+This document describes the implemented chat, voice-token and read-tool adapter
+in `apps/api/src/modules/assistant`, configured by `bootstrap/assistant.ts`.
+The final voice-event TypeScript schema still needs the alignment described
+below before a client can validate Python's reply metadata.
 
 ## Text chat: Fastify to Python
 
@@ -34,7 +36,7 @@ The 200 response matches the public assistant contract exactly:
 {"reply":"...","citations":[],"actions":[]}
 ```
 
-Fastify can return this through the existing
+Fastify returns this through the existing
 `POST /v1/merchants/:merchantId/:mode/assistant/chat` contract. Internal failures
 use the existing safe error envelope. Denied or expired tool access returns 403;
 inference failure or turn timeout returns 503.
@@ -49,9 +51,9 @@ prompts, ordinary responses or logs.
 
 Fastify must verify the grant and recheck session validity, current membership,
 email verification, role, merchant and mode on every tool request. Read access
-must use approved projections and a separate database identity without write
-privileges. This adapter may reuse existing domain read services with that
-restricted data connection. Authorization checks remain owned by Fastify.
+uses approved projections from existing domain read services and Fastify's
+shared database connection. Python has no direct database access. Authorization
+checks remain owned by Fastify.
 
 The grant lifetime must cover its intended operation. A voice admission token
 lasts only 60 seconds; its underlying read grant needs a separate bounded
@@ -96,7 +98,7 @@ convert the limit to a string when calling existing query-based API services.
 | `get_settlement` | `{settlementId}` | Existing `SettlementResponse` |
 | `list_payout_destinations` | `{}` | The restricted projection below |
 
-The payout-destination projection is an addition needed to ground proposals:
+The payout-destination projection grounds proposals:
 
 ```json
 {
@@ -150,7 +152,7 @@ read-grant claims. It uses the existing issuer, audience, HS256 algorithm and
 an admission credential, not the session-duration timer; the existing idle and
 maximum-session limits still govern an established socket.
 
-## Voice events: TypeScript update required
+## Voice events: TypeScript schema alignment required
 
 The path `/voice/stream`, first authentication message, binary PCM transport,
 `turn_id` names and existing start/commit/cancel flow are retained.
@@ -169,7 +171,7 @@ The final event now contains the same result as text chat:
 
 Update `VoiceReplyDoneEventSchema` in `packages/contract/src/voice/schemas.ts`
 with these fields before connecting a client that validates the current strict
-TypeScript schema. The Python patch intentionally leaves TypeScript unchanged.
+TypeScript schema, which currently contains only `type` and `turn_id`.
 `reply_delta` events remain incremental text; the final event is authoritative
 for the completed reply and metadata. Errors/cancellation do not commit history.
 

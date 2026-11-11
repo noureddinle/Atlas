@@ -1,4 +1,4 @@
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncGenerator, Sequence
 
 from openai import AsyncOpenAI
 from openai.types.chat import (
@@ -47,7 +47,7 @@ class GemmaClient:
         messages: Sequence[ChatCompletionMessageParam],
         *,
         tools: Sequence[ChatCompletionToolParam],
-    ) -> AsyncIterator[str]:
+    ) -> AsyncGenerator[str, None]:
         stream = await self._client.chat.completions.create(
             model=self._model,
             messages=list(messages),
