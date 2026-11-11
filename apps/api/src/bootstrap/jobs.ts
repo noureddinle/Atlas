@@ -2,7 +2,10 @@ import type { Config } from "@software/config";
 import {
   emailJob,
   JobQueue,
+  processBankVerificationJob,
   processPaymentCallbacksJob,
+  processPaymentJob,
+  processPayoutJob,
   processRefundJob,
   publishOutboxJob,
 } from "@software/infra";
@@ -12,6 +15,14 @@ export function createApiJobQueue(config: Pick<Config, "DATABASE_URL">): JobQueu
     connectionString: config.DATABASE_URL,
     applicationName: "software-api",
     role: "producer",
-    jobs: [emailJob, processPaymentCallbacksJob, processRefundJob, publishOutboxJob],
+    jobs: [
+      emailJob,
+      processPaymentCallbacksJob,
+      processPaymentJob,
+      processPayoutJob,
+      processRefundJob,
+      processBankVerificationJob,
+      publishOutboxJob,
+    ],
   });
 }

@@ -32,7 +32,14 @@ const config = getConfig({
   NODE_ENV: "test",
   LOG_LEVEL: "silent",
 });
-const app = await buildApp({ config, logger: false });
+const checkoutConfig = {
+  CHECKOUT_PUBLIC_BASE_URL: "https://checkout.example.invalid/c/",
+  API_PUBLIC_ORIGIN: "https://api.example.invalid",
+};
+const paymentLinksConfig = {
+  PAYMENT_LINK_PUBLIC_BASE_URL: "https://checkout.example.invalid/l/",
+};
+const app = await buildApp({ config, checkoutConfig, paymentLinksConfig, logger: false });
 afterAll(() => app.close());
 
 it("GET /health works without connecting to Postgres", async () => {
@@ -94,7 +101,13 @@ it("returns a safe error envelope for an unavailable database", async () => {
   const unavailable = createDatabase({
     DATABASE_URL: "postgresql://synthetic:synthetic@127.0.0.1:1/software_test",
   });
-  const isolated = await buildApp({ config, db: unavailable, logger: false });
+  const isolated = await buildApp({
+    config,
+    checkoutConfig,
+    paymentLinksConfig,
+    db: unavailable,
+    logger: false,
+  });
   try {
     const response = await isolated.inject("/health/db");
     expect(response.statusCode).toBe(503);

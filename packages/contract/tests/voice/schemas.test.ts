@@ -44,7 +44,7 @@ it("validates all server events without exposing an action-execution event", () 
     { type: "started", turn_id },
     { type: "transcript", turn_id, text: "Hello" },
     { type: "reply_delta", turn_id, text: "Hi" },
-    { type: "reply_done", turn_id },
+    { type: "reply_done", turn_id, reply: "Hi", citations: [], actions: [] },
     { type: "cancelled", turn_id },
     { type: "error", turn_id: null, code: "invalid_audio", message: "Invalid recording" },
   ])

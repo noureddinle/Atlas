@@ -13,19 +13,28 @@ export interface AssistantRoutesOptions {
   service: AssistantService;
 }
 
-export const assistantRoutes: FastifyPluginAsyncZod<
-  AssistantRoutesOptions
-> = async (app, { service }) => {
+export const assistantRoutes: FastifyPluginAsyncZod<AssistantRoutesOptions> = async (
+  app,
+  { service },
+) => {
   const handlers = createAssistantHandlers(service);
 
   app.route({
     ...assistantContract.chat,
+    config: {
+      ...assistantContract.chat.config,
+      rateLimit: { bucket: "assistant:chat" },
+    },
     bodyLimit: 128 * 1024,
     handler: handlers.chat,
   });
 
   app.route({
     ...voiceContract.createToken,
+    config: {
+      ...voiceContract.createToken.config,
+      rateLimit: { bucket: "assistant:voice-token" },
+    },
     bodyLimit: 4 * 1024,
     handler: handlers.createVoiceToken,
   });

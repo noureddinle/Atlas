@@ -79,6 +79,9 @@ export function createCheckoutPaymentsService(options: CheckoutServiceOptions) {
     if (dispatch.redirect_encrypted !== null) {
       return decryptCheckoutRedirect(dispatch.redirect_encrypted, binding, responseEncryption);
     }
+    if (!resolveGateway) {
+      throw new AppError("service_unavailable", "Checkout payment provider is not configured.");
+    }
     const config = await resolveGateway(dispatch.payment);
     const callback = HttpsUrlSchema.safeParse(config.callbackUrl);
     if (
@@ -125,6 +128,9 @@ export function createCheckoutPaymentsService(options: CheckoutServiceOptions) {
   ): Promise<PayCheckoutResponse> {
     if (context?.principal.kind !== "checkout_token")
       throw new AppError("unauthorized", "Checkout authentication failed.");
+    if (!resolveGateway) {
+      throw new AppError("service_unavailable", "Checkout payment provider is not configured.");
+    }
     const parsed = PayCheckoutBodySchema.safeParse(body);
     const parsedKey = IdempotencyKeySchema.safeParse(key);
     if (!parsed.success || !parsedKey.success)

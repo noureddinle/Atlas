@@ -1,14 +1,8 @@
-import {
-  type Config,
-  type DatabaseConfig,
-  databaseEnvSchema,
-  envSchema,
-} from "./schema.js";
 import { type CheckoutConfig, checkoutEnvSchema } from "./checkout.js";
+import { type PaymentLinksConfig, paymentLinksEnvSchema } from "./payment-links.js";
+import { type Config, type DatabaseConfig, databaseEnvSchema, envSchema } from "./schema.js";
 
-export function getConfig(
-  env: NodeJS.ProcessEnv = process.env,
-): Config {
+export function getConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const result = envSchema.safeParse(env);
 
   if (!result.success) {
@@ -26,10 +20,7 @@ export function getConfig(
       config.API_KEY_PEPPER === "0".repeat(64) ||
       config.BLIND_INDEX_KEY === "0".repeat(64) ||
       config.AI_SERVICE_SECRET.startsWith("local-only-") ||
-      (
-        config.CRYPTO_KEY_PROVIDER === "local" &&
-        config.ENCRYPTION_KEY === "0".repeat(64)
-      )
+      (config.CRYPTO_KEY_PROVIDER === "local" && config.ENCRYPTION_KEY === "0".repeat(64))
     ) {
       throw new Error(
         "Invalid environment: replace development secrets before running in production",
@@ -37,32 +28,24 @@ export function getConfig(
     }
 
     if (config.CRYPTO_KEY_PROVIDER !== "gcp-kms") {
-      throw new Error(
-        "Invalid environment: production requires CRYPTO_KEY_PROVIDER=gcp-kms",
-      );
+      throw new Error("Invalid environment: production requires CRYPTO_KEY_PROVIDER=gcp-kms");
     }
   }
 
   return config;
 }
 
-export function getDatabaseConfig(
-  env: NodeJS.ProcessEnv = process.env,
-): DatabaseConfig {
+export function getDatabaseConfig(env: NodeJS.ProcessEnv = process.env): DatabaseConfig {
   const result = databaseEnvSchema.safeParse(env);
 
   if (!result.success) {
-    throw new Error(
-      "Invalid environment:\n  DATABASE_URL must be a PostgreSQL URL.",
-    );
+    throw new Error("Invalid environment:\n  DATABASE_URL must be a PostgreSQL URL.");
   }
 
   return result.data;
 }
 
-export function getCheckoutConfig(
-  env: NodeJS.ProcessEnv = process.env,
-): CheckoutConfig {
+export function getCheckoutConfig(env: NodeJS.ProcessEnv = process.env): CheckoutConfig {
   const result = checkoutEnvSchema.safeParse(env);
 
   if (!result.success) {
@@ -73,5 +56,16 @@ export function getCheckoutConfig(
     throw new Error(`Invalid checkout environment:\n${issues.join("\n")}`);
   }
 
+  return result.data;
+}
+
+export function getPaymentLinksConfig(env: NodeJS.ProcessEnv = process.env): PaymentLinksConfig {
+  const result = paymentLinksEnvSchema.safeParse(env);
+  if (!result.success) {
+    const issues = result.error.issues.map(
+      (issue) => `  ${issue.path.join(".")}: ${issue.message}`,
+    );
+    throw new Error(`Invalid payment-link environment:\n${issues.join("\n")}`);
+  }
   return result.data;
 }

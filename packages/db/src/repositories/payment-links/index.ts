@@ -12,6 +12,7 @@ export {
   findPaymentLinkById,
   findPublicPaymentLinkBySlug,
   listMerchantPaymentLinks,
+  lockPublicPaymentLinkBySlug,
 } from "./queries.js";
 
 export type {

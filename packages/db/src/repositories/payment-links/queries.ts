@@ -1,6 +1,7 @@
-import { type Kysely, sql } from "kysely";
+import { type Kysely, sql, type Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
 import { normalizeLedgerScope, normalizeLedgerUuid } from "../ledger/validation.js";
+import { lockMerchantById } from "../merchants/queries.js";
 import { pageLimit } from "../shared/validation.js";
 import { paymentLinkColumns } from "./columns.js";
 import type {
@@ -29,10 +30,7 @@ export async function findPaymentLinkById(
 // Public payment page (pay.example.ma/l/<slug>). Returns nothing unless the
 // link is active, unexpired and its merchant may currently accept payments in
 // the link's mode. Treat "not found" and "unavailable" the same in the UI.
-export async function findPublicPaymentLinkBySlug(
-  db: Kysely<Database>,
-  slug: string,
-): Promise<PublicPaymentLink | undefined> {
+function publicPaymentLinkQuery(db: Kysely<Database>, slug: string) {
   assertPaymentLinkSlug(slug);
   return db
     .selectFrom("payment_links")
@@ -60,8 +58,24 @@ export async function findPublicPaymentLinkBySlug(
     .where("merchants.status", "not in", ["suspended", "rejected"])
     .where((eb) =>
       eb.or([eb("payment_links.mode", "=", "test"), eb("merchants.status", "=", "approved")]),
-    )
-    .executeTakeFirst();
+    );
+}
+
+export async function findPublicPaymentLinkBySlug(
+  db: Kysely<Database>,
+  slug: string,
+): Promise<PublicPaymentLink | undefined> {
+  return publicPaymentLinkQuery(db, slug).executeTakeFirst();
+}
+
+/** Lock merchant first, then recheck and hold the public link through checkout creation. */
+export async function lockPublicPaymentLinkBySlug(
+  trx: Transaction<Database>,
+  slug: string,
+): Promise<PublicPaymentLink | undefined> {
+  const link = await findPublicPaymentLinkBySlug(trx, slug);
+  if (!link || !(await lockMerchantById(trx, link.merchant_id))) return undefined;
+  return publicPaymentLinkQuery(trx, slug).forShare("payment_links").executeTakeFirst();
 }
 
 export async function listMerchantPaymentLinks(

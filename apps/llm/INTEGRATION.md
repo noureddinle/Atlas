@@ -2,8 +2,8 @@
 
 This document describes the implemented chat, voice-token and read-tool adapter
 in `apps/api/src/modules/assistant`, configured by `bootstrap/assistant.ts`.
-The final voice-event TypeScript schema still needs the alignment described
-below before a client can validate Python's reply metadata.
+The shared TypeScript voice schema includes Python's completed reply and
+metadata, using the assistant response fields described below.
 
 ## Text chat: Fastify to Python
 
@@ -152,7 +152,7 @@ read-grant claims. It uses the existing issuer, audience, HS256 algorithm and
 an admission credential, not the session-duration timer; the existing idle and
 maximum-session limits still govern an established socket.
 
-## Voice events: TypeScript schema alignment required
+## Voice events
 
 The path `/voice/stream`, first authentication message, binary PCM transport,
 `turn_id` names and existing start/commit/cancel flow are retained.
@@ -169,9 +169,8 @@ The final event now contains the same result as text chat:
 }
 ```
 
-Update `VoiceReplyDoneEventSchema` in `packages/contract/src/voice/schemas.ts`
-with these fields before connecting a client that validates the current strict
-TypeScript schema, which currently contains only `type` and `turn_id`.
+`VoiceReplyDoneEventSchema` in `packages/contract/src/voice/schemas.ts` reuses
+`AssistantChatResponseSchema` fields for this strict event shape.
 `reply_delta` events remain incremental text; the final event is authoritative
 for the completed reply and metadata. Errors/cancellation do not commit history.
 

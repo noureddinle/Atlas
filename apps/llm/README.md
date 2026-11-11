@@ -122,10 +122,10 @@ See [INTEGRATION.md](INTEGRATION.md) for the request/response protocol and
 confirmation flow. Voice tokens carry trusted user, merchant, mode and read
 grant claims. Unscoped tokens are rejected.
 
-The TypeScript `VoiceReplyDoneEventSchema` still needs `reply`, `citations` and
-`actions` to match Python's final voice event before a client can validate those
-events with the shared schema. Proposal confirmation must use the ordinary
-refund/payout API flows and their current authorization, fee and balance checks.
+The TypeScript `VoiceReplyDoneEventSchema` reuses the assistant response fields
+and matches Python's final `reply`, `citations` and `actions` event metadata.
+Proposal confirmation must use the ordinary refund/payout API flows and their
+current authorization, fee and balance checks.
 
 ## Sources
 

@@ -1,11 +1,12 @@
 import type { MerchantModeParams } from "@software/contract";
-import type { DatabaseClient, DatabaseTransaction, Payment } from "@software/db";
+import type { DatabaseClient, DatabaseTransaction, Payment, PublicPaymentLink } from "@software/db";
 import type { PaymentGateway } from "@software/gateways";
 import type { IdempotencyResponseEncryption } from "../../idempotency/index.js";
+import type { ApiCrypto } from "../crypto/index.js";
+import { createCheckoutLinksService } from "./links.js";
 import { createCheckoutMerchantService } from "./merchant.js";
 import { createCheckoutPaymentsService } from "./payments.js";
 import { createCheckoutPublicService } from "./public.js";
-import type { ApiCrypto } from "../crypto/index.js";
 
 export interface CheckoutGatewayResolution {
   gateway: PaymentGateway;
@@ -15,14 +16,18 @@ export interface CheckoutGatewayResolution {
 
 export interface CheckoutServiceOptions {
   db: DatabaseClient;
-    crypto: Pick<ApiCrypto, "fieldEncryptor" | "blindIndexer">;
+  crypto: Pick<ApiCrypto, "fieldEncryptor" | "blindIndexer">;
   responseEncryption: IdempotencyResponseEncryption;
   publicCheckoutBaseUrl: string;
   getAllowedRedirectOrigins(
     trx: DatabaseTransaction,
     scope: MerchantModeParams,
   ): Promise<readonly string[]>;
-  resolveGateway(payment: Payment): Promise<CheckoutGatewayResolution>;
+  resolveGateway?(payment: Payment): Promise<CheckoutGatewayResolution>;
+  resolvePaymentLinkReturnUrls?(
+    trx: DatabaseTransaction,
+    link: PublicPaymentLink,
+  ): Promise<{ successUrl: string; cancelUrl: string }>;
 }
 
 export function createCheckoutService(options: CheckoutServiceOptions) {
@@ -30,6 +35,7 @@ export function createCheckoutService(options: CheckoutServiceOptions) {
     ...createCheckoutMerchantService(options),
     ...createCheckoutPublicService(options),
     ...createCheckoutPaymentsService(options),
+    ...createCheckoutLinksService(options),
   };
 }
 

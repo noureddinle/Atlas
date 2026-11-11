@@ -23,6 +23,7 @@ import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
 import { authorizePayoutWrite, requirePayoutActor } from "./access.js";
 import { throwPayoutError } from "./errors.js";
+import { appendPayoutEvent } from "./events.js";
 import { toPayoutDto } from "./mappers.js";
 import type { PayoutsServiceOptions } from "./service.js";
 import {
@@ -32,9 +33,14 @@ import {
   parsePayoutUuid,
 } from "./validation.js";
 
-export type PayoutsWriteServiceOptions = Pick<PayoutsServiceOptions, "db" | "quoteFee">;
+export type PayoutsWriteServiceOptions = PayoutsServiceOptions;
 
-export function createPayoutsWriteService({ db, quoteFee }: PayoutsWriteServiceOptions) {
+export function createPayoutsWriteService({
+  db,
+  quoteFee,
+  enqueueProcessing,
+  enqueuePublication,
+}: PayoutsWriteServiceOptions) {
   async function currentFee(
     trx: DatabaseTransaction,
     scope: PayoutScope,
@@ -131,7 +137,13 @@ export function createPayoutsWriteService({ db, quoteFee }: PayoutsWriteServiceO
             fee_minor: fee,
             idempotency_key: key,
           });
-          return { payout: toPayoutDto(result.payout) };
+          const payout = toPayoutDto(result.payout);
+          if (!result.replayed) {
+            await appendPayoutEvent(trx, payout);
+            await enqueueProcessing(trx, { ...scope, payout_id: result.payout.id });
+            await enqueuePublication(trx);
+          }
+          return { payout };
         },
       });
     } catch (error) {
@@ -164,7 +176,12 @@ export function createPayoutsWriteService({ db, quoteFee }: PayoutsWriteServiceO
         authorize: (trx) => authorizePayoutWrite(trx, access, "cancel"),
         execute: async (trx) => {
           const result = await cancelPayoutRequest(trx, { ...scope, actor, payout_id: id });
-          return { payout: toPayoutDto(result.payout) };
+          const payout = toPayoutDto(result.payout);
+          if (!result.replayed) {
+            await appendPayoutEvent(trx, payout);
+            await enqueuePublication(trx);
+          }
+          return { payout };
         },
       });
     } catch (error) {

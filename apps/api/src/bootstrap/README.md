@@ -1,0 +1,73 @@
+# API composition
+
+`app.ts` owns the shared database, crypto clients, rate limiters and job producer.
+Feature factories in this directory bind those resources to module service
+ports. Imports across feature modules use their public `index.ts` files.
+
+## Public URL configuration
+
+The API now mounts checkout and payment-link routes. Startup requires:
+
+```dotenv
+CHECKOUT_PUBLIC_BASE_URL=https://checkout.example.com/c/
+API_PUBLIC_ORIGIN=https://api.example.com
+PAYMENT_LINK_PUBLIC_BASE_URL=https://checkout.example.com/l/
+```
+
+These are example domains to replace for the deployment. Checkout and link page
+prefixes must be HTTPS URLs without credentials, queries or fragments. The API
+origin must be an exact HTTPS origin without a path or trailing slash.
+
+Public payment-link opening also needs return URLs, configured as a pair:
+
+```dotenv
+PAYMENT_LINK_SUCCESS_URL=https://checkout.example.com/payment-complete
+PAYMENT_LINK_CANCEL_URL=https://checkout.example.com/payment-canceled
+```
+
+Alternatively, supply `paymentLinks.resolveReturnUrls` through the integration
+hook below. Missing return URLs leave public link reads/management available and
+make checkout opening return 503. Return URL origins must be enabled for the
+merchant/mode through the merchant-checkout-origins API. No redirect origins are
+automatically granted.
+
+These feature settings are loaded by `getCheckoutConfig` and
+`getPaymentLinksConfig`, keeping unrelated worker and database CLI configuration
+independent. `buildApp` also accepts validated `checkoutConfig` and
+`paymentLinksConfig` values explicitly.
+
+## Integration policies
+
+`buildApp({ configureIntegrations })` calls the hook with the existing
+`{ config, db, crypto }` resources. Return an `ApiIntegrationOptions` object:
+
+| Port | Responsibility |
+| --- | --- |
+| `payouts.quoteFee` | Quote the accepted fee in bigint centimes using the supplied transaction and scoped payout input. |
+| `verifications.resolveProvider` | Resolve the configured provider's code, mode and supported verification methods. |
+| `checkout.resolveProvider` | Resolve the real gateway and approved hosted-page origins from routing pinned on the stored payment. |
+| `paymentLinks.resolveReturnUrls` | Resolve approved return URLs from the stored link and merchant context, overriding the paired configuration. |
+
+Payout fees have no implicit zero/default rate. Without a fee policy, new quotes
+and requests return 503; reads and cancellation remain available. Missing
+verification/provider resolution returns unavailable errors. Checkout payment
+preparation is rejected before mutation when its provider resolver is absent.
+Keep provider configuration lookups local when a database transaction is supplied.
+
+## Jobs and events
+
+The shared API producer registers auth email, payment callback, payment, payout,
+refund, bank verification and outbox publication jobs. Feature bootstrap factories
+pass the business transaction to `queue.send`; enqueue failure rolls the mutation
+back. Job payloads carry scoped stored identifiers.
+
+Payout and refund request/cancellation snapshots are appended transactionally.
+Replays do not append events or enqueue duplicate processing. The worker's
+provider-backed consumers must be configured separately with real adapters;
+registering a producer does not activate those consumers.
+
+## Assistant transport
+
+Chat and voice-token routes use the shared route limiter with separate buckets.
+`VoiceReplyDoneEventSchema` reuses `AssistantChatResponseSchema` fields so final
+voice events carry the same reply, citations and proposal cards as text chat.

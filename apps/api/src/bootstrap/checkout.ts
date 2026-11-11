@@ -1,7 +1,7 @@
 import { type CheckoutConfig, checkoutEnvSchema } from "@software/config";
 import { paymentCallbacksContract } from "@software/contract";
-import { listActiveMerchantCheckoutOrigins } from "@software/db";
 import type { Payment } from "@software/db";
+import { listActiveMerchantCheckoutOrigins } from "@software/db";
 import {
   type CheckoutGatewayResolution,
   type CheckoutServiceOptions,
@@ -9,10 +9,10 @@ import {
 } from "../modules/checkout/index.js";
 
 export interface CheckoutBootstrapOptions
-  extends Pick<CheckoutServiceOptions, "db" | "crypto"> {
+  extends Pick<CheckoutServiceOptions, "db" | "crypto" | "resolvePaymentLinkReturnUrls"> {
   config: CheckoutConfig;
 
-  resolveProvider(
+  resolveProvider?(
     payment: Payment,
   ): Promise<Pick<CheckoutGatewayResolution, "gateway" | "allowedHostedOrigins">>;
 }
@@ -22,6 +22,7 @@ export function createConfiguredCheckoutService({
   crypto,
   config,
   resolveProvider,
+  resolvePaymentLinkReturnUrls,
 }: CheckoutBootstrapOptions) {
   const runtime = checkoutEnvSchema.parse(config);
 
@@ -30,6 +31,7 @@ export function createConfiguredCheckoutService({
     crypto,
     responseEncryption: crypto.fieldEncryptor,
     publicCheckoutBaseUrl: runtime.CHECKOUT_PUBLIC_BASE_URL,
+    ...(resolvePaymentLinkReturnUrls === undefined ? {} : { resolvePaymentLinkReturnUrls }),
 
     getAllowedRedirectOrigins: (trx, scope) =>
       listActiveMerchantCheckoutOrigins(trx, {
@@ -37,19 +39,23 @@ export function createConfiguredCheckoutService({
         mode: scope.mode,
       }),
 
-    resolveGateway: async (payment) => {
-      const provider = await resolveProvider(payment);
+    ...(resolveProvider === undefined
+      ? {}
+      : {
+          resolveGateway: async (payment: Payment) => {
+            const provider = await resolveProvider(payment);
 
-      const callbackPath = paymentCallbacksContract.receive.url.replace(
-        ":paymentId",
-        encodeURIComponent(payment.id),
-      );
+            const callbackPath = paymentCallbacksContract.receive.url.replace(
+              ":paymentId",
+              encodeURIComponent(payment.id),
+            );
 
-      return {
-        gateway: provider.gateway,
-        allowedHostedOrigins: provider.allowedHostedOrigins,
-        callbackUrl: new URL(callbackPath, runtime.API_PUBLIC_ORIGIN).href,
-      };
-    },
+            return {
+              gateway: provider.gateway,
+              allowedHostedOrigins: provider.allowedHostedOrigins,
+              callbackUrl: new URL(callbackPath, runtime.API_PUBLIC_ORIGIN).href,
+            };
+          },
+        }),
   });
 }

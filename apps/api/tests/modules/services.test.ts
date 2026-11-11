@@ -140,7 +140,13 @@ const services = [
   {
     module: "payouts",
     routes: payoutsRoutes,
-    build: () => createPayoutsService({ db, quoteFee: vi.fn() }),
+    build: () =>
+      createPayoutsService({
+        db,
+        quoteFee: vi.fn(),
+        enqueueProcessing: vi.fn(),
+        enqueuePublication: vi.fn(),
+      }),
     methods: ["quote", "request", "list", "get", "cancel"],
   },
   {

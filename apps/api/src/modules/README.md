@@ -1,8 +1,9 @@
 # API modules
 
 Each directory is a feature module (or, for `crypto`, an infrastructure module).
-`customers` is the reference layout. Not every module is mounted: `app.ts` is the
-source of truth for which routes are registered, and in what order.
+`customers` is the reference layout. `app.ts` mounts the feature routes and is the
+source of truth for their registration order. Configured service factories in
+`bootstrap/` bind shared clients, queue producers and deployment-specific policies.
 
 ## File responsibilities
 
@@ -73,14 +74,22 @@ modules.
 - `assistant`: `conversations.ts` (chat, voice tokens) and `tool-calls.ts` (signed tool
   callback) sit on top of `access.ts`, `grants.ts` and `tools.ts`. The configured service
   is assembled in `bootstrap/assistant.ts`.
-- `checkout`: `service.ts` composes `merchant.ts`, `public.ts` and `payments.ts`. It is not
-  mounted, and `bootstrap/index.ts` does not export `bootstrap/checkout.ts` until it is.
-  See `checkout/README.md`.
+- `checkout`: `service.ts` composes `merchant.ts`, `public.ts`, `payments.ts` and
+  `links.ts`. `bootstrap/checkout.ts` supplies URLs, redirect-origin reads and the
+  configured provider resolver. Its authenticator is wired into the shared access
+  middleware. See `checkout/README.md`.
 - `webhooks`: `service.ts` composes `endpoints.ts` and `deliveries.ts`. See
   `webhooks/README.md`.
 - `payments`: `events` uses its own read factory (`createPaymentEventsReadService`), so the
   shared `PaymentsReadService` used by the assistant keeps its `list`/`get` shape.
 - `payment-links`, `refunds`: `mappers.ts` provides a DTO-mapper factory because mapping
   needs configuration (public base URL) or a database lookup (currency).
+- `payouts`: `events.ts` appends public snapshots. New requests enqueue processing
+  and outbox publication in the business transaction; cancellations append a
+  snapshot and publication wakeup. Replays produce no extra jobs or events.
 - `crypto`: infrastructure only. Factories (`create.ts`, `configure.ts`) and `types.ts`,
   with no HTTP layer.
+
+See `bootstrap/README.md` for required public URL configuration, job producers and
+the `configureIntegrations` composition hook. Provider adapters and payout fees
+are explicit injected policies; missing policies return unavailable errors.

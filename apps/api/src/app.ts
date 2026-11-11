@@ -2,22 +2,39 @@ import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import sensible from "@fastify/sensible";
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
-import { type Config, getConfig, logRedaction } from "@software/config";
+import {
+  type CheckoutConfig,
+  type Config,
+  getCheckoutConfig,
+  getConfig,
+  getPaymentLinksConfig,
+  logRedaction,
+  type PaymentLinksConfig,
+} from "@software/config";
 import { PasswordHasher } from "@software/crypto";
 import { createDatabase, type DatabaseClient } from "@software/db";
 import { processPaymentCallbacksJob, type RateLimiter } from "@software/infra";
 import { AppError } from "@software/shared";
 import Fastify, { type FastifyError } from "fastify";
 import {
+  type ApiIntegrationOptions,
+  type ApiRuntime,
   createApiJobQueue,
   createCallbackGatewayResolver,
   createConfiguredAssistantService,
   createConfiguredAuthRateLimiter,
   createConfiguredCallbackRateLimiter,
+  createConfiguredCheckoutService,
+  createConfiguredPaymentLinkReturnUrls,
+  createConfiguredPaymentLinksService,
+  createConfiguredPaymentsService,
+  createConfiguredPayoutsService,
   createConfiguredRefundsService,
+  createConfiguredVerificationsService,
 } from "./bootstrap/index.js";
 import { registerDocumentation } from "./documentation/index.js";
 import { createRateLimitMiddleware, registerMiddleware } from "./middleware/index.js";
+import { accountsRoutes, createAccountsService } from "./modules/accounts/index.js";
 import { apiKeysRoutes, createApiKeysService } from "./modules/api-keys/index.js";
 import { assistantRoutes } from "./modules/assistant/index.js";
 import { auditLogsRoutes, createAuditLogsService } from "./modules/audit-logs/index.js";
@@ -26,6 +43,7 @@ import {
   createPaymentCallbacksService,
   paymentCallbacksRoutes,
 } from "./modules/callbacks/index.js";
+import { checkoutRoutes } from "./modules/checkout/index.js";
 import { createConfiguredApiCrypto } from "./modules/crypto/index.js";
 import { createCustomersService, customersRoutes } from "./modules/customers/index.js";
 import { createLedgerService, ledgerRoutes } from "./modules/ledger/index.js";
@@ -35,17 +53,24 @@ import {
   merchantCheckoutOriginsRoutes,
 } from "./modules/merchant-checkout-origins/index.js";
 import { createMerchantsService, merchantsRoutes } from "./modules/merchants/index.js";
+import { paymentLinksRoutes } from "./modules/payment-links/index.js";
+import { paymentsRoutes } from "./modules/payments/index.js";
+import { payoutsRoutes } from "./modules/payouts/index.js";
 import { refundsRoutes } from "./modules/refunds/index.js";
 import { createSessionsService, sessionsRoutes } from "./modules/sessions/index.js";
 import { createSettlementsService, settlementsRoutes } from "./modules/settlements/index.js";
 import { createUsersService, usersRoutes } from "./modules/users/index.js";
+import { verificationsRoutes } from "./modules/verifications/index.js";
 import { createWalletsService, walletsRoutes } from "./modules/wallets/index.js";
 import { createWebhooksService, webhooksRoutes } from "./modules/webhooks/index.js";
 import { apiErrorHandler, configureValidation, errorResponse } from "./plugins/index.js";
 import { echoRoutes, healthRoutes } from "./routes/index.js";
 
-interface AppOptions {
+export interface AppOptions {
   config?: Config;
+  checkoutConfig?: CheckoutConfig;
+  paymentLinksConfig?: PaymentLinksConfig;
+  configureIntegrations?(runtime: ApiRuntime): ApiIntegrationOptions;
   db?: DatabaseClient;
   logger?: boolean;
   authRateLimiter?: RateLimiter;
@@ -54,6 +79,8 @@ interface AppOptions {
 
 export async function buildApp(options: AppOptions = {}) {
   const config = options.config ?? getConfig();
+  const checkoutConfig = options.checkoutConfig ?? getCheckoutConfig();
+  const paymentLinksConfig = options.paymentLinksConfig ?? getPaymentLinksConfig();
   const authRateLimiter = options.authRateLimiter
     ? { limiter: options.authRateLimiter, async close(): Promise<void> {} }
     : await createConfiguredAuthRateLimiter(config);
@@ -114,6 +141,7 @@ export async function buildApp(options: AppOptions = {}) {
   );
 
   try {
+    const integrations = options.configureIntegrations?.({ config, db, crypto }) ?? {};
     await jobs.start();
     await app.register(helmet);
     await app.register(cors, {
@@ -131,11 +159,22 @@ export async function buildApp(options: AppOptions = {}) {
       emails: authEmails,
     });
 
+    const checkoutService = createConfiguredCheckoutService({
+      db,
+      crypto,
+      config: checkoutConfig,
+      ...integrations.checkout,
+      resolvePaymentLinkReturnUrls:
+        integrations.paymentLinks?.resolveReturnUrls ??
+        createConfiguredPaymentLinkReturnUrls(paymentLinksConfig),
+    });
+
     registerMiddleware(app, {
       db,
       sessions: authService,
       apiKeyHasher: crypto.apiKeyHasher,
       rateLimit,
+      checkout: { authenticate: checkoutService.authenticate },
     });
     await app.register(healthRoutes, { db });
     await app.register(echoRoutes);
@@ -176,6 +215,23 @@ export async function buildApp(options: AppOptions = {}) {
       encryptor: crypto.fieldEncryptor,
     });
     const refundsService = createConfiguredRefundsService({ db, queue: jobs });
+    const accountsService = createAccountsService({ db, encryptor: crypto.fieldEncryptor });
+    const paymentsService = createConfiguredPaymentsService({ db, queue: jobs });
+    const payoutsService = createConfiguredPayoutsService({
+      db,
+      queue: jobs,
+      ...integrations.payouts,
+    });
+    const verificationsService = createConfiguredVerificationsService({
+      db,
+      queue: jobs,
+      ...integrations.verifications,
+    });
+    const paymentLinksService = createConfiguredPaymentLinksService({
+      db,
+      config: paymentLinksConfig,
+      checkout: checkoutService,
+    });
 
     await app.register(authRoutes, {
       service: authService,
@@ -226,6 +282,12 @@ export async function buildApp(options: AppOptions = {}) {
     await app.register(refundsRoutes, {
       service: refundsService,
     });
+    await app.register(accountsRoutes, { service: accountsService });
+    await app.register(paymentsRoutes, { service: paymentsService });
+    await app.register(payoutsRoutes, { service: payoutsService });
+    await app.register(verificationsRoutes, { service: verificationsService });
+    await app.register(checkoutRoutes, { service: checkoutService });
+    await app.register(paymentLinksRoutes, { service: paymentLinksService });
 
     await app.ready();
     return app;
