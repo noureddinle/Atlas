@@ -529,6 +529,8 @@ export interface Refunds {
   completion_transaction_id: string | null;
   created_at: Generated<Timestamp>;
   currency: string | null;
+  failed_at: Timestamp | null;
+  failure_code: string | null;
   id: Generated<string>;
   idempotency_key: string | null;
   merchant_id: string | null;
@@ -536,11 +538,14 @@ export interface Refunds {
   mode: EnvMode | null;
   payment_id: string;
   payment_provider_id: number | null;
+  processing_started_at: Timestamp | null;
   provider_refund_reference: string | null;
   reason: string | null;
   request_hash: string | null;
   reservation_transaction_id: string | null;
   status: Generated<RefundStatus>;
+  submitted_at: Timestamp | null;
+  succeeded_at: Timestamp | null;
   updated_at: Generated<Timestamp>;
   wallet_id: string | null;
 }
