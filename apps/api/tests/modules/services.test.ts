@@ -146,7 +146,8 @@ const services = [
   {
     module: "refunds",
     routes: refundsRoutes,
-    build: () => createRefundsService({ db }),
+    build: () =>
+      createRefundsService({ db, enqueueProcessing: vi.fn(), enqueuePublication: vi.fn() }),
     methods: ["request", "list", "get", "cancel"],
   },
   {

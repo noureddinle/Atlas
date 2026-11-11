@@ -31,6 +31,7 @@ come from `@software/infra`; database mutations come from `@software/db`.
 | webhooks       | Lease deliveries, sign requests, send through the public HTTPS sender, record results     |
 | payments       | Claim payment admission, commit, submit once or recover the same provider instruction     |
 | payouts        | Claim a reserved request, submit/recover, record authenticated outcomes and outbox events |
+| refunds        | Claim a reserved refund, submit/recover, record payment refund accounting and public events |
 | verifications  | Claim bank verification dispatch, submit/recover, persist references and outcomes         |
 | settlements    | Fetch an authenticated report, bind its scope, record ledger settlement and an event      |
 | reconciliation | Fetch an authenticated statement, record an immutable bounded ledger comparison           |
@@ -49,7 +50,7 @@ returns real provider operations described by `WorkerProcessingOptions`. A confi
 module validates its required operations before consumers start. Enabled queue names
 are reported in the readiness log.
 
-Payment/payout/verification jobs carry scoped IDs; settlement/reconciliation jobs carry
+Payment/payout/refund/verification jobs carry scoped IDs; settlement/reconciliation jobs carry
 provider statement references. Enqueue request jobs in the same transaction as the
 corresponding business write. Statement jobs are produced when an authenticated source
 identifies a stable statement; they are not scheduled with a changing "latest" reference.
@@ -59,10 +60,10 @@ and recipient identity, use the supplied provider idempotency key, and honor abo
 First submission occurs after the durable claim commits. An uncertain retry performs
 recovery; it never invents a new key or assumes a timeout means failure.
 
-Pending payout and bank-verification acknowledgments schedule another lookup after
+Pending payout, refund and bank-verification acknowledgments schedule another lookup after
 30 seconds. Unknown recovery results use the queue's bounded retries and dead-letter
 review. Recovery preserves financial holds. Only definitive authenticated payout
-failures release reservations through the repository's accounting commands.
+and refund failures release reservations through the repository's accounting commands.
 
 Financial state changes and public outbox snapshots commit together. Periodic outbox
 recovery covers a crash between committing an event and sending its immediate wakeup.
@@ -73,10 +74,16 @@ Reconciliation fetches its statement before opening a dedicated READ COMMITTED
 transaction. The ledger snapshot uses transaction-local lock/statement timeouts.
 Findings are recorded and logged for review; this worker does not repair ledger balances.
 
-## Refund dispatch boundary
+## Refund dispatch
 
-The current refund repository supports request/reservation and cancellation only.
-Migration `0016_refund_reservations.sql` explicitly rejects managed refund transitions
-other than requested to canceled. A refund dispatcher requires the separate submission,
-outcome, and accounting lifecycle before it can be enabled. There is no placeholder
-refund consumer that acknowledges unsupported work.
+Refund dispatch requires migration `0028_refund_lifecycle` and real `submitRefund`
+and `recoverRefund` adapters in `WorkerProcessingOptions.refunds`. Results bind
+the refund, merchant/mode, original payment/provider transaction, provider, amount
+and currency. Pending and successful results require a provider refund reference;
+a definitive rejection can precede reference assignment.
+
+Processing is an internal claim/audit. Pending and terminal refund snapshots use
+the existing event contracts. A successful refund also publishes the updated
+payment snapshot, with both events in the outcome transaction. Replayed outcomes
+do not duplicate accounting or public events. A delayed pending acknowledgement
+preserves an already recorded terminal result.

@@ -14,11 +14,13 @@ import {
   createConfiguredAssistantService,
   createConfiguredAuthRateLimiter,
   createConfiguredCallbackRateLimiter,
+  createConfiguredRefundsService,
 } from "./bootstrap/index.js";
 import { registerDocumentation } from "./documentation/index.js";
 import { createRateLimitMiddleware, registerMiddleware } from "./middleware/index.js";
 import { apiKeysRoutes, createApiKeysService } from "./modules/api-keys/index.js";
 import { assistantRoutes } from "./modules/assistant/index.js";
+import { auditLogsRoutes, createAuditLogsService } from "./modules/audit-logs/index.js";
 import { authRoutes, createAuthEmailScheduler, createAuthService } from "./modules/auth/index.js";
 import {
   createPaymentCallbacksService,
@@ -26,21 +28,21 @@ import {
 } from "./modules/callbacks/index.js";
 import { createConfiguredApiCrypto } from "./modules/crypto/index.js";
 import { createCustomersService, customersRoutes } from "./modules/customers/index.js";
+import { createLedgerService, ledgerRoutes } from "./modules/ledger/index.js";
 import { createMembershipsService, membershipsRoutes } from "./modules/memberships/index.js";
-import { createMerchantsService, merchantsRoutes } from "./modules/merchants/index.js";
-import { createSessionsService, sessionsRoutes } from "./modules/sessions/index.js";
-import { createUsersService, usersRoutes } from "./modules/users/index.js";
-import { apiErrorHandler, configureValidation, errorResponse } from "./plugins/index.js";
-import { echoRoutes, healthRoutes } from "./routes/index.js";
 import {
   createMerchantCheckoutOriginsService,
   merchantCheckoutOriginsRoutes,
 } from "./modules/merchant-checkout-origins/index.js";
-import { auditLogsRoutes, createAuditLogsService } from "./modules/audit-logs/index.js";
-import { createLedgerService, ledgerRoutes } from "./modules/ledger/index.js";
+import { createMerchantsService, merchantsRoutes } from "./modules/merchants/index.js";
+import { refundsRoutes } from "./modules/refunds/index.js";
+import { createSessionsService, sessionsRoutes } from "./modules/sessions/index.js";
 import { createSettlementsService, settlementsRoutes } from "./modules/settlements/index.js";
+import { createUsersService, usersRoutes } from "./modules/users/index.js";
 import { createWalletsService, walletsRoutes } from "./modules/wallets/index.js";
 import { createWebhooksService, webhooksRoutes } from "./modules/webhooks/index.js";
+import { apiErrorHandler, configureValidation, errorResponse } from "./plugins/index.js";
+import { echoRoutes, healthRoutes } from "./routes/index.js";
 
 interface AppOptions {
   config?: Config;
@@ -173,6 +175,7 @@ export async function buildApp(options: AppOptions = {}) {
       db,
       encryptor: crypto.fieldEncryptor,
     });
+    const refundsService = createConfiguredRefundsService({ db, queue: jobs });
 
     await app.register(authRoutes, {
       service: authService,
@@ -219,6 +222,9 @@ export async function buildApp(options: AppOptions = {}) {
     });
     await app.register(webhooksRoutes, {
       service: webhooksService,
+    });
+    await app.register(refundsRoutes, {
+      service: refundsService,
     });
 
     await app.ready();

@@ -1,5 +1,11 @@
 export { cancelRefundRequest } from "./cancellations.js";
-export { RefundError, RefundIdempotencyConflictError } from "./errors.js";
+export { confirmRefundFailed, confirmRefundSucceeded } from "./confirmations.js";
+export {
+  RefundError,
+  RefundIdempotencyConflictError,
+  RefundOutcomeConflictError,
+} from "./errors.js";
+export { claimRefundForProcessing, recordRefundSubmission } from "./processing.js";
 export {
   findRefundById,
   findRefundByIdempotencyKey,
@@ -9,10 +15,17 @@ export {
 export { requestRefund } from "./requests.js";
 export type {
   CancelRefundInput,
+  ConfirmRefundFailedInput,
+  ConfirmRefundSucceededInput,
   ListMerchantRefundsInput,
+  PaymentProviderRefundResultInput,
+  RecordRefundSubmissionInput,
   Refund,
   RefundCommandResult,
+  RefundFailureCode,
   RefundPage,
+  RefundProcessingInput,
+  RefundProcessingResult,
   RefundReasonCode,
   RefundScope,
   RefundTarget,

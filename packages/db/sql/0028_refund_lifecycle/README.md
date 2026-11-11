@@ -17,9 +17,10 @@ assembled and executed as one command in the PostgreSQL migrator's transaction.
 
 The schema section acquires the locks before the function replacements execute.
 The function sections replace existing functions; their existing triggers remain
-attached. The SQL statements and their execution order are preserved from the
-original single-file draft.
+attached. The migration is registered in `src/migrations/provider.ts` and runs
+through the normal database migration command.
 
-Registration in `src/migrations/provider.ts` is pending the migration review.
-This split has not been applied to a database. Registration and database execution
-are separate from reviewing the SQL organization.
+State constraints compare enum values as text so PostgreSQL 16 can apply this
+migration in the same batch as migration 0016's enum additions. The recovery
+index uses managed intent, a non-null processing timestamp and a null completion
+journal. Recovery queries should include those predicates to use the index.

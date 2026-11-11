@@ -1,3 +1,4 @@
+export { appendPaymentEvent } from "./events.js";
 export type { PaymentsHandlerOptions } from "./handler.js";
 export { createPaymentsHandler } from "./handler.js";
 export { toPaymentDto } from "./mappers.js";

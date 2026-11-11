@@ -6,6 +6,7 @@ import { PublishOutboxPayloadSchema } from "./outbox/payload.js";
 import { ProcessPaymentPayloadSchema } from "./payments/payload.js";
 import { ProcessPayoutPayloadSchema } from "./payouts/payload.js";
 import { ReconcileProviderPayloadSchema } from "./reconciliation/payload.js";
+import { ProcessRefundPayloadSchema } from "./refunds/payload.js";
 import { ImportSettlementPayloadSchema } from "./settlements/payload.js";
 import { ProcessBankVerificationPayloadSchema } from "./verifications/payload.js";
 import { DeliverWebhooksPayloadSchema } from "./webhooks/payload.js";
@@ -17,6 +18,7 @@ export const JobPayloadSchemas = {
   [JOB_NAMES.processPaymentCallbacks]: ProcessPaymentCallbacksPayloadSchema,
   [JOB_NAMES.processPayment]: ProcessPaymentPayloadSchema,
   [JOB_NAMES.processPayout]: ProcessPayoutPayloadSchema,
+  [JOB_NAMES.processRefund]: ProcessRefundPayloadSchema,
   [JOB_NAMES.processBankVerification]: ProcessBankVerificationPayloadSchema,
   [JOB_NAMES.importSettlement]: ImportSettlementPayloadSchema,
   [JOB_NAMES.reconcileProvider]: ReconcileProviderPayloadSchema,

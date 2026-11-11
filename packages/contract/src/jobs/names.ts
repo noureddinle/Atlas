@@ -7,6 +7,7 @@ export const JOB_NAMES = {
   processPaymentCallbacks: "process-payment-callbacks",
   processPayment: "process-payment",
   processPayout: "process-payout",
+  processRefund: "process-refund",
   processBankVerification: "process-bank-verification",
   importSettlement: "import-settlement",
   reconcileProvider: "reconcile-provider",

@@ -42,22 +42,31 @@ export async function requestRefund(
     return { refund, replayed: true };
   }
   const payment = await lockPaymentById(trx, intent);
+
   if (
     !payment ||
-    payment.status !== "succeeded" ||
+    !["succeeded", "partially_refunded"].includes(payment.status) ||
     payment.capture_transaction_id === null ||
     payment.wallet_id === null ||
     payment.merchant_payment_provider_account_id === null ||
     payment.provider_transaction_reference === null ||
-    payment.currency !== intent.currency ||
-    payment.amount_refunded_minor !== 0n
-  )
+    payment.currency !== intent.currency
+  ) {
     throw new RefundError("payment_not_eligible");
+  }
+
   const settled = await trx
     .selectFrom("settlement_lines")
     .innerJoin("settlements", "settlements.id", "settlement_lines.settlement_id")
     .select("settlement_lines.id")
     .where("settlement_lines.payment_id", "=", payment.id)
+    .where("settlement_lines.matched", "=", true)
+    .where("settlement_lines.amount_minor", "=", payment.amount_minor)
+    .where(
+      "settlement_lines.provider_transaction_reference",
+      "=",
+      payment.provider_transaction_reference,
+    )
     .where("settlement_lines.posting_transaction_id", "is not", null)
     .where("settlements.request_hash", "is not", null)
     .where("settlements.merchant_id", "=", intent.merchant_id)
@@ -65,6 +74,11 @@ export async function requestRefund(
     .where("settlements.payment_provider_id", "=", payment.payment_provider_id)
     .where("settlements.currency", "=", intent.currency)
     .where("settlements.wallet_id", "=", payment.wallet_id)
+    .where(
+      "settlements.merchant_payment_provider_account_id",
+      "=",
+      payment.merchant_payment_provider_account_id,
+    )
     .executeTakeFirst();
   if (!settled) throw new RefundError("payment_not_eligible");
   const existing = await trx
@@ -77,19 +91,17 @@ export async function requestRefund(
   const committed = existing
     .filter((refund) => ["requested", "processing", "pending", "succeeded"].includes(refund.status))
     .reduce((sum, refund) => sum + refund.amount_minor, 0n);
-  if (committed + intent.amount_minor > payment.amount_minor)
+
+  if (committed + intent.amount_minor > payment.amount_minor) {
     throw new RefundError("refund_amount_exceeded");
+  }
   const scope = {
     ...intent,
     wallet_id: payment.wallet_id,
     payment_provider_id: payment.payment_provider_id,
   };
   const wallet = await lockWalletById(trx, scope);
-  if (
-    !wallet ||
-    wallet.status !== "active" ||
-    wallet.payment_provider_id !== payment.payment_provider_id
-  )
+  if (wallet?.status !== "active" || wallet.payment_provider_id !== payment.payment_provider_id)
     throw new RefundError("wallet_not_eligible");
   const merchantProviderAccount = await lockActiveMerchantPaymentProviderAccount(trx, scope);
   if (

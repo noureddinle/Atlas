@@ -8,6 +8,7 @@ import {
   processPaymentCallbacksJob,
   processPaymentJob,
   processPayoutJob,
+  processRefundJob,
   publishOutboxJob,
   reconcileProviderJob,
 } from "@software/infra";
@@ -24,6 +25,7 @@ import {
   createReconciliationHandler,
   createReconciliationService,
 } from "../modules/reconciliation/index.js";
+import { createRefundsHandler, createRefundsService } from "../modules/refunds/index.js";
 import {
   createSettlementsHandler,
   createSettlementsService,
@@ -94,6 +96,10 @@ export function createWorkerModules({
   if (processing.payouts) {
     const service = createPayoutsService({ ...processing.payouts, db });
     modules.push(worker(processPayoutJob, (queue) => createPayoutsHandler({ service, queue })));
+  }
+  if (processing.refunds) {
+    const service = createRefundsService({ ...processing.refunds, db });
+    modules.push(worker(processRefundJob, (queue) => createRefundsHandler({ service, queue })));
   }
   if (processing.verifications) {
     const service = createVerificationsService({ ...processing.verifications, db });

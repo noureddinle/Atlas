@@ -5,3 +5,4 @@ export {
   createConfiguredAuthRateLimiter,
   createConfiguredCallbackRateLimiter,
 } from "./rate-limit.js";
+export { createConfiguredRefundsService } from "./refunds.js";

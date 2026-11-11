@@ -4,20 +4,34 @@ import {
   type RequestRefundBody,
   refundsContract,
 } from "@software/contract";
-import { cancelRefundRequest, type DatabaseClient, requestRefund } from "@software/db";
+import {
+  cancelRefundRequest,
+  type DatabaseClient,
+  type DatabaseTransaction,
+  type RefundTarget,
+  requestRefund,
+} from "@software/db";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
 import { authorizeRefundWrite, requireRefundActor } from "./access.js";
 import { throwRefundError } from "./errors.js";
+import { appendRefundEvent } from "./events.js";
 import type { RefundDtoMapper } from "./mappers.js";
 import { parseRefundRequest, parseRefundUuid } from "./validation.js";
 
 export interface RefundsWriteServiceOptions {
   db: DatabaseClient;
   toDto: RefundDtoMapper;
+  enqueueProcessing(trx: DatabaseTransaction, target: RefundTarget): Promise<void>;
+  enqueuePublication(trx: DatabaseTransaction): Promise<void>;
 }
 
-export function createRefundsWriteService({ db, toDto }: RefundsWriteServiceOptions) {
+export function createRefundsWriteService({
+  db,
+  toDto,
+  enqueueProcessing,
+  enqueuePublication,
+}: RefundsWriteServiceOptions) {
   async function request(
     context: AuthContext | null,
     body: RequestRefundBody,
@@ -48,7 +62,13 @@ export function createRefundsWriteService({ db, toDto }: RefundsWriteServiceOpti
             reason_code: input.reason,
             idempotency_key: key,
           });
-          return { refund: await toDto(result.refund, scope, trx) };
+          const refund = await toDto(result.refund, scope, trx);
+          if (!result.replayed) {
+            await appendRefundEvent(trx, refund);
+            await enqueueProcessing(trx, { ...scope, refund_id: result.refund.id });
+            await enqueuePublication(trx);
+          }
+          return { refund };
         },
       });
     } catch (error) {
@@ -81,7 +101,12 @@ export function createRefundsWriteService({ db, toDto }: RefundsWriteServiceOpti
         authorize: (trx) => authorizeRefundWrite(trx, access, "cancel"),
         execute: async (trx) => {
           const result = await cancelRefundRequest(trx, { ...scope, actor, refund_id: id });
-          return { refund: await toDto(result.refund, scope, trx) };
+          const refund = await toDto(result.refund, scope, trx);
+          if (!result.replayed) {
+            await appendRefundEvent(trx, refund);
+            await enqueuePublication(trx);
+          }
+          return { refund };
         },
       });
     } catch (error) {

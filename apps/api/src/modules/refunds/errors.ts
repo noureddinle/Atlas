@@ -4,6 +4,7 @@ import {
   LedgerReversalConflictError,
   RefundError,
   RefundIdempotencyConflictError,
+  RefundOutcomeConflictError,
 } from "@software/db";
 import { AppError } from "@software/shared";
 
@@ -33,7 +34,14 @@ export function throwRefundError(error: unknown): never {
       case "legacy_metadata_missing":
         throw new AppError("conflict", "This payment or refund requires an accounting review.");
       case "account_configuration":
+      case "safeguard_not_ready":
         throw new AppError("service_unavailable", "Refund accounting is unavailable.");
+      case "not_processable":
+      case "not_confirmable":
+        throw new AppError(
+          "conflict",
+          "The refund cannot perform this operation in its current state.",
+        );
     }
   }
   if (error instanceof LedgerPostingError) {
@@ -44,7 +52,8 @@ export function throwRefundError(error: unknown): never {
   }
   if (
     error instanceof LedgerIdempotencyConflictError ||
-    error instanceof LedgerReversalConflictError
+    error instanceof LedgerReversalConflictError ||
+    error instanceof RefundOutcomeConflictError
   ) {
     throw new AppError("service_unavailable", "Refund accounting requires review.");
   }
