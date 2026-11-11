@@ -28,6 +28,7 @@ export type AuditTarget =
         | "bank_verification"
         | "api_key"
         | "merchant"
+        | "customer"
         | "user"
         | "session"
         | "token"

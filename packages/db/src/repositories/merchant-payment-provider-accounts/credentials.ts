@@ -4,8 +4,6 @@ import { merchantPaymentProviderAccountColumns } from "./columns.js";
 import { activeMerchantPaymentProviderAccountQuery } from "./queries.js";
 import type { MerchantPaymentProviderCredentials, MerchantPaymentProviderScope } from "./types.js";
 
-// Trusted gateway/configuration code only. Never expose either projection to
-// assistant tools, public DTOs, logs or audit metadata.
 export function findMerchantPaymentProviderCredentials(
   db: Kysely<Database>,
   scope: MerchantPaymentProviderScope,

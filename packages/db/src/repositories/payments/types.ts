@@ -20,6 +20,7 @@ export interface CreatePaymentInput extends PaymentScope {
   wallet_id: string;
   amount_minor: bigint;
   currency: "MAD";
+  customer_id?: string;
   payment_link_id?: string;
   idempotency_key: string;
   actor: AuditActor;

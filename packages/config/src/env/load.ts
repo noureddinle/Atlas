@@ -23,6 +23,7 @@ export function getConfig(
   if (config.NODE_ENV === "production") {
     if (
       config.API_KEY_PEPPER === "0".repeat(64) ||
+      config.BLIND_INDEX_KEY === "0".repeat(64) ||
       config.AI_SERVICE_SECRET.startsWith("local-only-") ||
       (
         config.CRYPTO_KEY_PROVIDER === "local" &&

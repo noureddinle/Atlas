@@ -17,4 +17,18 @@ export type {
   ListCustomerPaymentsInput,
   ListCustomersByPhoneIndexInput,
   ListCustomersInput,
+  AnonymizeCustomerInput,
+  CreateCustomerInput,
+  EncryptedCustomerContact,
+  FindOrCreateCustomerByEmailInput,
+  FindOrCreateCustomerResult,
+  UpdateCustomerInput,
 } from "./types.js";
+export {
+  anonymizeCustomer,
+  createCustomer,
+  findOrCreateCustomerByEmail,
+  updateCustomer,
+} from "./commands.js";
+
+export { CustomerError } from "./errors.js";

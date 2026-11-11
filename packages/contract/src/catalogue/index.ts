@@ -25,6 +25,7 @@ import { voiceContract } from "../voice/routes.js";
 import { walletsContract } from "../wallets/routes.js";
 import { webhooksContract } from "../webhooks/routes.js";
 import { paymentCallbacksContract } from "../callbacks/routes.js";
+import { customersContract } from "../customers/routes.js";
 
 /** Complete declared surface; this does not register handlers or enforce authorization. */
 export const featureContracts: Readonly<Record<string, ContractGroup>> = {
@@ -33,6 +34,7 @@ export const featureContracts: Readonly<Record<string, ContractGroup>> = {
   sessions: sessionsContract,
   merchants: merchantsContract,
   memberships: membershipsContract,
+  customers: customersContract,
   verifications: verificationsContract,
   "bank-accounts": bankAccountsContract,
   "bank-verifications": bankVerificationsContract,
@@ -65,6 +67,7 @@ export const apiContracts: readonly (
   ...Object.values(usersContract),
   ...Object.values(sessionsContract),
   ...Object.values(merchantsContract),
+  ...Object.values(customersContract),
   ...Object.values(membershipsContract),
   ...Object.values(verificationsContract),
   ...Object.values(bankAccountsContract),

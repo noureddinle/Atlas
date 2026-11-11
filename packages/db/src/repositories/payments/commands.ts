@@ -4,7 +4,11 @@ import type { Database } from "../../client/types.js";
 import { appendAuditLog } from "../audit-logs/commands.js";
 import { lockMerchantById } from "../merchants/queries.js";
 import { paymentColumns } from "./columns.js";
-import { lockPaymentAcceptanceContext, lockPaymentLink } from "./eligibility.js";
+import {
+  lockPaymentAcceptanceContext,
+  lockPaymentCustomer,
+  lockPaymentLink,
+} from "./eligibility.js";
 import { PaymentError, PaymentIdempotencyConflictError } from "./errors.js";
 import { appendPaymentRequestEvent } from "./history.js";
 import { preparePaymentIntent } from "./intent.js";
@@ -16,31 +20,55 @@ export async function createPayment(
   input: CreatePaymentInput,
 ): Promise<PaymentCommandResult> {
   const intent = preparePaymentIntent(input);
-  if (!(await lockMerchantById(trx, intent.merchant_id)))
+
+  if (!(await lockMerchantById(trx, intent.merchant_id))) {
     throw new PaymentError("merchant_not_found");
+  }
+
   const previous = await trx
     .selectFrom("payments")
-    .select(["id", "request_hash"])
+    .select(["id", "request_hash", "customer_id"])
     .where("merchant_id", "=", intent.merchant_id)
     .where("mode", "=", intent.mode)
     .where("idempotency_key", "=", intent.idempotency_key)
     .executeTakeFirst();
+
   if (previous) {
-    if (previous.request_hash !== intent.request_hash) throw new PaymentIdempotencyConflictError();
-    const payment = await findPaymentById(trx, { ...intent, payment_id: previous.id });
+    if (
+      previous.request_hash !== intent.request_hash ||
+      (
+        intent.customer_id !== null &&
+        previous.customer_id !== intent.customer_id
+      )
+    ) {
+      throw new PaymentIdempotencyConflictError();
+    }
+
+    const payment = await findPaymentById(trx, {
+      ...intent,
+      payment_id: previous.id,
+    });
+
     if (
       !payment ||
       payment.wallet_id !== intent.wallet_id ||
       payment.amount_minor !== intent.amount_minor ||
       payment.currency !== intent.currency ||
       payment.payment_link_id !== intent.payment_link_id
-    )
+    ) {
       throw new PaymentIdempotencyConflictError();
+    }
+
     return { payment, replayed: true };
   }
+
+  await lockPaymentCustomer(trx, intent);
+
   const context = await lockPaymentAcceptanceContext(trx, intent);
   await lockPaymentLink(trx, intent);
+
   const paymentId = randomUUID();
+
   const payment = await trx
     .insertInto("payments")
     .values({
@@ -51,6 +79,7 @@ export async function createPayment(
       merchant_payment_provider_account_id: context.merchantProviderAccount.id,
       wallet_id: context.wallet.id,
       payment_link_id: intent.payment_link_id,
+      customer_id: intent.customer_id,
       amount_minor: intent.amount_minor,
       currency: intent.currency,
       idempotency_key: intent.idempotency_key,
@@ -60,7 +89,9 @@ export async function createPayment(
     })
     .returning(paymentColumns)
     .executeTakeFirstOrThrow();
+
   await appendPaymentRequestEvent(trx, payment, null);
+
   await appendAuditLog(trx, {
     merchant_id: intent.merchant_id,
     actor: intent.actor,
@@ -68,8 +99,11 @@ export async function createPayment(
     target: { kind: "payment", id: payment.id },
     metadata: {
       mode: intent.mode,
-      ...(intent.request_id === undefined ? {} : { request_id: intent.request_id }),
+      ...(intent.request_id === undefined
+        ? {}
+        : { request_id: intent.request_id }),
     },
   });
+
   return { payment, replayed: false };
 }

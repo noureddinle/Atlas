@@ -46,6 +46,9 @@ export function throwCheckoutError(error: unknown): never {
       case "wallet_balance_limit":
       case "monthly_incoming_limit":
       case "single_transaction_limit":
+      case "payment_link_not_eligible":
+      case "customer_not_eligible":
+      case "wallet_balance_limit":
       case "not_processable":
         throw new AppError("conflict", "This checkout cannot accept a payment at present.");
       default:

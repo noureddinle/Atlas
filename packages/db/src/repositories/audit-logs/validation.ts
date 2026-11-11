@@ -59,6 +59,7 @@ export function serializeAuditTarget(target: AuditTarget): string {
       "bank_verification",
       "api_key",
       "merchant",
+      "customer",
       "user",
       "session",
       "token",

@@ -190,6 +190,11 @@ function throwPaymentError(error: unknown): never {
           "service_unavailable",
           "Payment processing is unavailable.",
         );
+      case "customer_not_eligible":
+        throw new AppError(
+          "conflict",
+          "Customer is unavailable in this merchant and mode.",
+        );
     }
   }
 
@@ -236,6 +241,9 @@ export function createPaymentsService({
     const input: CreatePaymentBody = {
       ...parsed.data,
       walletId: parsed.data.walletId.toLowerCase(),
+      ...(parsed.data.customerId === undefined
+        ? {}
+        : { customerId: parsed.data.customerId.toLowerCase() }),
       ...(parsed.data.paymentLinkId === undefined
         ? {}
         : {
@@ -302,6 +310,9 @@ export function createPaymentsService({
             ...(input.paymentLinkId === undefined
               ? {}
               : { payment_link_id: input.paymentLinkId }),
+            ...(input.customerId === undefined
+              ? {}
+              : { customer_id: input.customerId }),
           });
 
           if (!result.replayed) {

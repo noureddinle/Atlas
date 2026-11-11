@@ -11,11 +11,13 @@ export const cryptoEnvSchema = z.discriminatedUnion(
     z.object({
       CRYPTO_KEY_PROVIDER: z.literal("local"),
       API_KEY_PEPPER: keyHex,
+      BLIND_INDEX_KEY: keyHex,
       ENCRYPTION_KEY: keyHex,
     }),
     z.object({
       CRYPTO_KEY_PROVIDER: z.literal("gcp-kms"),
       API_KEY_PEPPER: keyHex,
+      BLIND_INDEX_KEY: keyHex,
       GCP_KMS_KEY_NAME: z.string().regex(
         /^projects\/[A-Za-z0-9_-]+\/locations\/[A-Za-z0-9_-]+\/keyRings\/[A-Za-z0-9_-]+\/cryptoKeys\/[A-Za-z0-9_-]+$/,
         "Must be a full Cloud KMS CryptoKey resource name",

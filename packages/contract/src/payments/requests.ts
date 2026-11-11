@@ -11,5 +11,6 @@ export const CreatePaymentBodySchema = z.strictObject({
   amountMinor: PositiveMinorAmountSchema,
   currency: CurrencySchema,
   paymentLinkId: UuidSchema.optional(),
+  customerId: UuidSchema.optional(),
 });
 export type CreatePaymentBody = z.infer<typeof CreatePaymentBodySchema>;

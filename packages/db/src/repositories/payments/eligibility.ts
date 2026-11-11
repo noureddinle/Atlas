@@ -56,3 +56,24 @@ export async function lockPaymentLink(
   if (!link || (link.amount_minor !== null && link.amount_minor !== input.amount_minor))
     throw new PaymentError("payment_link_not_eligible");
 }
+
+export async function lockPaymentCustomer(
+  trx: Transaction<Database>,
+  input: PaymentScope & { customer_id: string | null },
+): Promise<void> {
+  if (input.customer_id === null) return;
+
+  const customer = await trx
+    .selectFrom("customers")
+    .select("id")
+    .where("id", "=", input.customer_id)
+    .where("merchant_id", "=", input.merchant_id)
+    .where("mode", "=", input.mode)
+    .where("anonymized_at", "is", null)
+    .forShare()
+    .executeTakeFirst();
+
+  if (!customer) {
+    throw new PaymentError("customer_not_eligible");
+  }
+}

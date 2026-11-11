@@ -41,6 +41,10 @@ import { AppError } from "@software/shared";
 import { createApiJobQueue } from "./bootstrap/jobs.js";
 import { createConfiguredAssistantService } from "./bootstrap/assistant.js";
 import { assistantRoutes } from "./modules/assistant/routes.js";
+import {
+  createCustomersService,
+  customersRoutes,
+} from "./modules/customers/index.js";
 
 interface AppOptions {
   config?: Config;
@@ -166,6 +170,7 @@ export async function buildApp(options: AppOptions = {}) {
       db,
       config,
     });
+    const customersService = createCustomersService({ db, crypto });
 
     await app.register(authRoutes, {
       service: authService,
@@ -197,6 +202,9 @@ export async function buildApp(options: AppOptions = {}) {
     });
     await app.register(assistantRoutes, {
       service: assistantService,
+    });
+    await app.register(customersRoutes, {
+      service: customersService,
     });
 
     await app.ready();

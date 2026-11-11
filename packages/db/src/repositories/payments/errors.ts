@@ -15,6 +15,7 @@ const messages = {
   payment_link_not_eligible: "Payment link is inactive, expired or mismatched",
   legacy_metadata_missing: "Historical payment has no managed request/routing metadata",
   not_processable: "Only an unsubmitted created payment can be claimed",
+  customer_not_eligible: "Customer is unavailable in this merchant and mode",
 } as const;
 export class PaymentError extends Error {
   constructor(readonly code: keyof typeof messages) {
