@@ -11,6 +11,7 @@ export function toPaymentDto(payment: Payment): PaymentDto {
     id: payment.id,
     merchantId: payment.merchant_id,
     walletId: payment.wallet_id,
+    customerId: payment.customer_id,
     paymentLinkId: payment.payment_link_id,
     mode: payment.mode,
     status: payment.status,

@@ -19,6 +19,8 @@
     "REDIS_URL",
     "ASSISTANT_TOOL_SIGNING_KEY",
     "BLIND_INDEX_KEY",
+    "CHECKOUT_PUBLIC_BASE_URL",
+    "API_PUBLIC_ORIGIN",
   ],
   "tasks": {
     "build": {

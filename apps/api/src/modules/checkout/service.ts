@@ -5,6 +5,7 @@ import type { IdempotencyResponseEncryption } from "../../idempotency/index.js";
 import { createCheckoutMerchantService } from "./merchant.js";
 import { createCheckoutPaymentsService } from "./payments.js";
 import { createCheckoutPublicService } from "./public.js";
+import type { ApiCrypto } from "../crypto/index.js";
 
 export interface CheckoutGatewayResolution {
   gateway: PaymentGateway;
@@ -14,6 +15,7 @@ export interface CheckoutGatewayResolution {
 
 export interface CheckoutServiceOptions {
   db: DatabaseClient;
+    crypto: Pick<ApiCrypto, "fieldEncryptor" | "blindIndexer">;
   responseEncryption: IdempotencyResponseEncryption;
   publicCheckoutBaseUrl: string;
   getAllowedRedirectOrigins(

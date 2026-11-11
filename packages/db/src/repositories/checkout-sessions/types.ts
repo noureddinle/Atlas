@@ -72,17 +72,13 @@ export interface CheckoutBrandingInput {
 }
 
 export interface CreateCheckoutSessionInput extends CheckoutScope, Audited {
-  /**
-   * SHA-256 hex of the public URL token (packages/crypto createSecretToken).
-   * The raw token goes in the URL only; it is never stored.
-   */
   public_token_hash: string;
-  /** Server-trusted total. Must equal the line items' total when items are given. */
   amount_minor: bigint;
   currency: "MAD";
   locale?: CheckoutLocale;
   payment_link_id?: string;
   wallet_id: string;
+  customer_id?: string;
   line_items?: readonly CheckoutLineItemInput[];
   customer?: { email?: string; phone?: string; name?: string };
   success_url?: string;

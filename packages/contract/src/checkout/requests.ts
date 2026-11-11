@@ -28,6 +28,7 @@ export type PublicCheckoutParams = z.infer<typeof PublicCheckoutParamsSchema>;
 
 export const CreateCheckoutSessionBodySchema = z.strictObject({
   walletId: UuidSchema,
+  customerId: UuidSchema.optional(),
   amountMinor: PositiveMinorAmountSchema,
   currency: CurrencySchema,
   locale: LocaleSchema.optional(),

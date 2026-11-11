@@ -46,6 +46,9 @@ export function parseCreateBody(body: CreateCheckoutSessionBody): CreateCheckout
 
   return {
     walletId: input.walletId.toLowerCase(),
+    ...(input.customerId === undefined
+      ? {}
+      : { customerId: input.customerId.toLowerCase() }),
     amountMinor: amount.toString(),
     currency: input.currency,
     successUrl: new URL(input.successUrl).href,

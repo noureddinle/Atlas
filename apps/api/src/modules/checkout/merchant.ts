@@ -81,6 +81,10 @@ export function createCheckoutMerchantService({
             success_url: input.successUrl,
             cancel_url: input.cancelUrl,
 
+            ...(input.customerId === undefined
+              ? {}
+              : { customer_id: input.customerId }),
+
             ...(input.locale === undefined ? {} : { locale: input.locale }),
 
             ...(input.expiresInSeconds === undefined

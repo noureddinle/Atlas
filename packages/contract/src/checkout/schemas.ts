@@ -37,6 +37,7 @@ export const CheckoutSessionSchema = z.strictObject({
   status: CheckoutStatusSchema,
   paymentId: UuidSchema.nullable(),
   paymentLinkId: UuidSchema.nullable(),
+  customerId: UuidSchema.nullable().optional(),
   amountMinor: PositiveMinorAmountSchema,
   currency: CurrencySchema,
   locale: LocaleSchema,

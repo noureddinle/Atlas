@@ -1,6 +1,5 @@
 import type { Database } from "../../client/types.js";
 
-// Default projection: no token digest and no customer contact data.
 export const checkoutSessionColumns = [
   "id",
   "merchant_id",
@@ -9,6 +8,7 @@ export const checkoutSessionColumns = [
   "status",
   "payment_link_id",
   "payment_id",
+   "customer_id",
   "amount_minor",
   "currency",
   "locale",

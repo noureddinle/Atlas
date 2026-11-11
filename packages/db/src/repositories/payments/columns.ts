@@ -7,6 +7,7 @@ export const paymentColumns = [
   "merchant_payment_provider_account_id",
   "wallet_id",
   "payment_link_id",
+  "customer_id",
   "mode",
   "status",
   "amount_minor",

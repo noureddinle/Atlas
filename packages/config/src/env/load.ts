@@ -4,6 +4,7 @@ import {
   databaseEnvSchema,
   envSchema,
 } from "./schema.js";
+import { type CheckoutConfig, checkoutEnvSchema } from "./checkout.js";
 
 export function getConfig(
   env: NodeJS.ProcessEnv = process.env,
@@ -54,6 +55,22 @@ export function getDatabaseConfig(
     throw new Error(
       "Invalid environment:\n  DATABASE_URL must be a PostgreSQL URL.",
     );
+  }
+
+  return result.data;
+}
+
+export function getCheckoutConfig(
+  env: NodeJS.ProcessEnv = process.env,
+): CheckoutConfig {
+  const result = checkoutEnvSchema.safeParse(env);
+
+  if (!result.success) {
+    const issues = result.error.issues.map(
+      (issue) => `  ${issue.path.join(".")}: ${issue.message}`,
+    );
+
+    throw new Error(`Invalid checkout environment:\n${issues.join("\n")}`);
   }
 
   return result.data;

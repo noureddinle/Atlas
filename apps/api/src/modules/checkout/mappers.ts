@@ -15,6 +15,7 @@ export function toCheckoutSessionDto(session: CheckoutSession): CheckoutSessionD
     mode: session.mode,
     status: session.status,
     paymentId: session.payment_id,
+    customerId: session.customer_id,
     paymentLinkId: session.payment_link_id,
     amountMinor: session.amount_minor.toString(),
     currency: session.currency,

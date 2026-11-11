@@ -287,6 +287,22 @@ export interface LedgerTransactions {
   type: LedgerTxnType;
 }
 
+export interface MerchantCheckoutOrigins {
+  /**
+   * Only active rows may authorize checkout success and cancel destinations.
+   */
+  active: Generated<boolean>;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  merchant_id: string;
+  mode: EnvMode;
+  /**
+   * Canonical URL.origin: scheme, host and optional port. Application code validates and canonicalizes the URL before writing.
+   */
+  origin: string;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface MerchantMembers {
   created_at: Generated<Timestamp>;
   merchant_id: string;
@@ -650,6 +666,7 @@ export interface DB {
   ledger_accounts: LedgerAccounts;
   ledger_entries: LedgerEntries;
   ledger_transactions: LedgerTransactions;
+  merchant_checkout_origins: MerchantCheckoutOrigins;
   merchant_members: MerchantMembers;
   merchant_payment_provider_accounts: MerchantPaymentProviderAccounts;
   merchant_verifications: MerchantVerifications;

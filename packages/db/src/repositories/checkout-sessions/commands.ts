@@ -56,6 +56,7 @@ function paymentStatus(trx: Transaction<Database>, paymentId: string) {
       "id",
       "merchant_id",
       "wallet_id",
+      "customer_id",
       "mode",
       "amount_minor",
       "currency",
@@ -73,6 +74,10 @@ export async function createCheckoutSession(
 ): Promise<CheckoutSessionDetail> {
   const scope = normalizeLedgerScope(input);
   const walletId = normalizeLedgerUuid(input.wallet_id);
+  const customerId =
+    input.customer_id === undefined
+      ? null
+      : normalizeLedgerUuid(input.customer_id);
   assertCreateCheckoutInput(input);
   const actor = normalizeLedgerActor(input.actor);
   const requestId =
@@ -84,6 +89,22 @@ export async function createCheckoutSession(
   if (!merchant) throw new CheckoutSessionError("merchant_not_found");
   if (!merchantMayOperate(merchant, scope.mode))
     throw new CheckoutSessionError("merchant_not_eligible");
+
+  if (customerId !== null) {
+    const customer = await trx
+      .selectFrom("customers")
+      .select("id")
+      .where("id", "=", customerId)
+      .where("merchant_id", "=", scope.merchant_id)
+      .where("mode", "=", scope.mode)
+      .where("anonymized_at", "is", null)
+      .forShare()
+      .executeTakeFirst();
+
+    if (!customer) {
+      throw new CheckoutSessionError("customer_not_eligible");
+    }
+  }
 
   const wallet = await lockWalletById(trx, {
     ...scope,
@@ -125,6 +146,7 @@ export async function createCheckoutSession(
       mode: scope.mode,
       status: "open",
       payment_link_id: paymentLinkId,
+      customer_id: customerId,
       public_token: input.public_token_hash,
       amount_minor: input.amount_minor,
       currency: input.currency,
@@ -188,6 +210,12 @@ export async function attachCheckoutPayment(
   }
 
   if (session.status === "redirected" && session.payment_id === paymentId) {
+    const payment = await paymentStatus(trx, paymentId);
+
+    if (!payment || payment.customer_id !== session.customer_id) {
+      throw new CheckoutSessionError("payment_mismatch");
+    }
+
     return { session, changed: false };
   }
   if (session.status !== "open" && session.status !== "redirected") {
@@ -210,6 +238,7 @@ export async function attachCheckoutPayment(
     payment.amount_minor !== session.amount_minor ||
     payment.currency !== session.currency ||
     payment.payment_link_id !== session.payment_link_id ||
+    payment.customer_id !== session.customer_id ||
     (payment.status !== "created" && payment.status !== "pending")
   ) {
     throw new CheckoutSessionError("payment_mismatch");

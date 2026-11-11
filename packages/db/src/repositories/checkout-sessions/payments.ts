@@ -51,16 +51,28 @@ export async function lockCheckoutSessionForPayment(
   return row;
 }
 
-/** The payment and its pending admission must commit before gateway I/O. */
+type CheckoutCustomerResolver = (
+  trx: Transaction<Database>,
+  input: Pick<
+    PrepareCheckoutPaymentInput,
+    "merchant_id" | "mode" | "actor" | "request_id"
+  > & {
+    customer: NonNullable<PrepareCheckoutPaymentInput["customer"]>;
+  },
+) => Promise<string | null>;
+
 export async function prepareCheckoutPayment(
   trx: Transaction<Database>,
   input: PrepareCheckoutPaymentInput,
+  resolveCustomer?: CheckoutCustomerResolver,
 ): Promise<CheckoutPaymentDispatch> {
   const locked = await lockCheckoutSessionForPayment(trx, input);
   const actor = normalizeLedgerActor(input.actor);
   assertPrintableKey(input.idempotency_key, "Checkout payment key");
+
   const customer = input.customer ?? {};
   assertCheckoutCustomer(customer);
+
   const {
     is_expired: _expired,
     payment_redirect_encrypted,
@@ -69,10 +81,22 @@ export async function prepareCheckoutPayment(
     customer_phone,
     ...session
   } = locked;
-  const scope = { merchant_id: session.merchant_id, mode: session.mode };
+
+  const scope = {
+    merchant_id: session.merchant_id,
+    mode: session.mode,
+  };
+
   if (session.payment_id !== null) {
-    const existing = await findPaymentById(trx, { ...scope, payment_id: session.payment_id });
-    if (!existing) throw new CheckoutSessionError("payment_mismatch");
+    const existing = await findPaymentById(trx, {
+      ...scope,
+      payment_id: session.payment_id,
+    });
+
+    if (!existing || existing.customer_id !== session.customer_id) {
+      throw new CheckoutSessionError("payment_mismatch");
+    }
+
     if (existing.status === "created" || existing.status === "pending") {
       if (
         (customer.email !== undefined && customer.email !== customer_email) ||
@@ -81,19 +105,56 @@ export async function prepareCheckoutPayment(
       ) {
         throw new CheckoutSessionError("customer_conflict");
       }
+
       const claim = await claimPaymentForProcessing(trx, {
         ...scope,
         payment_id: existing.id,
         actor,
       });
-      return { ...claim, session, redirect_encrypted: payment_redirect_encrypted };
+
+      return {
+        ...claim,
+        session,
+        redirect_encrypted: payment_redirect_encrypted,
+      };
     }
+
     if (existing.status !== "failed" && existing.status !== "canceled") {
       throw new CheckoutSessionError("payment_in_progress");
     }
   }
-  if (session.wallet_id === null || session.currency !== "MAD")
+
+  if (session.wallet_id === null || session.currency !== "MAD") {
     throw new CheckoutSessionError("wallet_binding_missing");
+  }
+
+  let customerId = session.customer_id;
+
+  if (customerId === null && resolveCustomer !== undefined) {
+    const email = customer.email ?? customer_email;
+    const phone = customer.phone ?? customer_phone;
+    const name = customer.name ?? customer_name;
+
+    const details = {
+      ...(email === null ? {} : { email }),
+      ...(phone === null ? {} : { phone }),
+      ...(name === null ? {} : { name }),
+    };
+
+    assertCheckoutCustomer(details);
+
+    const resolvedId = await resolveCustomer(trx, {
+      ...scope,
+      actor,
+      ...(input.request_id === undefined
+        ? {}
+        : { request_id: input.request_id }),
+      customer: details,
+    });
+
+    customerId = resolvedId === null ? null : normalizeLedgerUuid(resolvedId);
+  }
+
   const created = await createPayment(trx, {
     ...scope,
     actor,
@@ -101,17 +162,34 @@ export async function prepareCheckoutPayment(
     amount_minor: session.amount_minor,
     currency: "MAD",
     idempotency_key: input.idempotency_key,
-    ...(session.payment_link_id === null ? {} : { payment_link_id: session.payment_link_id }),
+    ...(session.payment_link_id === null
+      ? {}
+      : { payment_link_id: session.payment_link_id }),
+    ...(customerId === null ? {} : { customer_id: customerId }),
   });
-  // A retained business key must never resurrect a definitively failed payment.
+
   if (created.payment.status !== "created" && created.payment.status !== "pending") {
     throw new CheckoutSessionError("session_not_open");
   }
+
+  if (session.customer_id === null && customerId !== null) {
+    await trx
+      .updateTable("checkout_sessions")
+      .set({ customer_id: customerId })
+      .where("id", "=", session.id)
+      .where("merchant_id", "=", scope.merchant_id)
+      .where("mode", "=", scope.mode)
+      .where("customer_id", "is", null)
+      .returning("id")
+      .executeTakeFirstOrThrow();
+  }
+
   const attached = await attachCheckoutPayment(trx, {
     ...scope,
     checkout_session_id: session.id,
     payment_id: created.payment.id,
   });
+
   if (customer.email !== undefined || customer.phone !== undefined || customer.name !== undefined) {
     await trx
       .updateTable("checkout_sessions")
@@ -121,13 +199,17 @@ export async function prepareCheckoutPayment(
         ...(customer.name === undefined ? {} : { customer_name: customer.name }),
       })
       .where("id", "=", session.id)
+      .where("merchant_id", "=", scope.merchant_id)
+      .where("mode", "=", scope.mode)
       .execute();
   }
+
   const claim = await claimPaymentForProcessing(trx, {
     ...scope,
     payment_id: created.payment.id,
     actor,
   });
+
   return { ...claim, session: attached.session, redirect_encrypted: null };
 }
 

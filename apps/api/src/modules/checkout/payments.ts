@@ -26,6 +26,8 @@ import { requireCheckoutPrincipal } from "./public.js";
 import type { CheckoutGatewayResolution, CheckoutServiceOptions } from "./service.js";
 import { hashCheckoutToken } from "./tokens.js";
 import { assertRedirectOrigins } from "./validation.js";
+import { createCustomerEncryption } from "../customers/encryption.js";
+import { createCheckoutCustomerResolver } from "./customers.js";
 
 function recoveryPending(): AppError {
   return new AppError(
@@ -56,7 +58,22 @@ function normalizeRedirect(
 }
 
 export function createCheckoutPaymentsService(options: CheckoutServiceOptions) {
-  const { db, responseEncryption, resolveGateway, getAllowedRedirectOrigins } = options;
+  const {
+    db,
+    crypto,
+    responseEncryption,
+    resolveGateway,
+    getAllowedRedirectOrigins,
+  } = options;
+
+  const customerEncryption = createCustomerEncryption({
+    encryptor: crypto.fieldEncryptor,
+    indexer: crypto.blindIndexer,
+  });
+
+  const resolveCustomer = createCheckoutCustomerResolver({
+    encryption: customerEncryption,
+  });
 
   async function dispatchPayment(dispatch: CheckoutPaymentDispatch): Promise<PayCheckoutResponse> {
     const binding = {
@@ -153,16 +170,20 @@ export function createCheckoutPaymentsService(options: CheckoutServiceOptions) {
           assertRedirectOrigins(origins, [current.success_url, current.cancel_url]);
         },
         prepare: (trx) =>
-          prepareCheckoutPayment(trx, {
-            ...target,
-            actor: { kind: "system", name: "api" },
-            idempotency_key: scopedKey,
-            customer: {
-              ...(input.customerName === undefined ? {} : { name: input.customerName }),
-              ...(input.customerEmail === undefined ? {} : { email: input.customerEmail }),
-              ...(input.customerPhone === undefined ? {} : { phone: input.customerPhone }),
+          prepareCheckoutPayment(
+            trx,
+            {
+              ...target,
+              actor: { kind: "system", name: "api" },
+              idempotency_key: scopedKey,
+              customer: {
+                ...(input.customerName === undefined ? {} : { name: input.customerName }),
+                ...(input.customerEmail === undefined ? {} : { email: input.customerEmail }),
+                ...(input.customerPhone === undefined ? {} : { phone: input.customerPhone }),
+              },
             },
-          }),
+            resolveCustomer,
+          ),
         execute: dispatchPayment,
       });
     } catch (error) {
