@@ -152,7 +152,7 @@ normal authenticated money endpoints may execute a confirmed request.
 The voice token endpoint is a declared browser-session endpoint. Browser sockets
 connect to `/voice/stream`, authenticate in the first JSON frame, and send mono
 16 kHz signed little-endian 16-bit PCM in binary frames. JSON control/event schemas
-match `apps/llm/src/voice/contracts.py`; limits match `voice/audio.py`. Tokens last
+match `apps/assistant/src/voice/contracts.py`; limits match `voice/audio.py`. Tokens last
 60 seconds. Use WSS in deployed environments. Tokens never go into socket URLs.
 
 ## Remaining implementation dependencies

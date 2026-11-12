@@ -187,6 +187,7 @@ export interface CheckoutSessions {
   customer_phone: string | null;
   expires_at: Generated<Timestamp>;
   id: Generated<string>;
+  invoice_id: string | null;
   locale: Generated<string>;
   merchant_id: string;
   metadata: Generated<Json>;
@@ -245,6 +246,65 @@ export interface IdempotencyKeys {
   response_body: Json | null;
   response_code: number | null;
   user_id: string | null;
+}
+
+export interface InvoiceItems {
+  created_at: Generated<Timestamp>;
+  currency: string;
+  description: string;
+  id: Generated<string>;
+  invoice_id: string;
+  line_amount_minor: Generated<bigint | null>;
+  merchant_id: string;
+  mode: EnvMode;
+  position: number;
+  price_id: string | null;
+  quantity: number;
+  unit_amount_minor: bigint;
+}
+
+export interface InvoicePayments {
+  amount_minor: bigint;
+  created_at: Generated<Timestamp>;
+  currency: string;
+  id: Generated<string>;
+  invoice_id: string;
+  merchant_id: string;
+  mode: EnvMode;
+  payment_id: string;
+}
+
+export interface Invoices {
+  /**
+   * Encrypted issuer and recipient snapshot. Validate its plaintext schema in the API and freeze it when issued.
+   */
+  billing_details_encrypted: string | null;
+  created_at: Generated<Timestamp>;
+  currency: string;
+  customer_id: string;
+  discount_minor: Generated<bigint>;
+  due_at: Timestamp | null;
+  id: Generated<string>;
+  issued_at: Timestamp | null;
+  merchant_id: string;
+  metadata: Generated<Json>;
+  mode: EnvMode;
+  number: string | null;
+  paid_at: Timestamp | null;
+  period_end: Timestamp | null;
+  period_start: Timestamp | null;
+  status: Generated<string>;
+  /**
+   * Optional origin. One-time purchases and manual invoices do not require a subscription.
+   */
+  subscription_id: string | null;
+  subscription_price_id: string | null;
+  subscription_quantity: number | null;
+  subtotal_minor: Generated<bigint>;
+  tax_minor: Generated<bigint>;
+  total_minor: Generated<bigint | null>;
+  updated_at: Generated<Timestamp>;
+  voided_at: Timestamp | null;
 }
 
 export interface LedgerAccounts {
@@ -452,6 +512,7 @@ export interface Payments {
   failure_message: string | null;
   id: Generated<string>;
   idempotency_key: string | null;
+  invoice_id: string | null;
   merchant_id: string;
   merchant_payment_provider_account_id: string | null;
   metadata: Generated<Json>;
@@ -494,6 +555,61 @@ export interface Payouts {
   status: Generated<PayoutStatus>;
   updated_at: Generated<Timestamp>;
   wallet_id: string;
+}
+
+export interface ProductPlans {
+  active: Generated<boolean>;
+  created_at: Generated<Timestamp>;
+  description: string | null;
+  id: Generated<string>;
+  merchant_id: string;
+  metadata: Generated<Json>;
+  mode: EnvMode;
+  name: string;
+  product_id: string;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface ProductPrices {
+  /**
+   * Archive by setting false. An active price is usable only while its product is also active.
+   */
+  active: Generated<boolean>;
+  billing_interval: string | null;
+  created_at: Generated<Timestamp>;
+  currency: string;
+  id: Generated<string>;
+  interval_count: number | null;
+  merchant_id: string;
+  metadata: Generated<Json>;
+  mode: EnvMode;
+  plan_id: string | null;
+  pricing_type: Generated<string>;
+  product_id: string;
+  /**
+   * Positive integer minor units. JSON APIs serialize amounts as decimal integer strings.
+   */
+  unit_amount_minor: bigint;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface Products {
+  /**
+   * Archive by setting false. Checkout eligibility requires both an active product and an active price.
+   */
+  active: Generated<boolean>;
+  created_at: Generated<Timestamp>;
+  description: string | null;
+  id: Generated<string>;
+  /**
+   * Optional HTTPS display asset without URL credentials. Application code performs full URL validation.
+   */
+  image_url: string | null;
+  merchant_id: string;
+  metadata: Generated<Json>;
+  mode: EnvMode;
+  name: string;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface ReconciliationRuns {
@@ -582,6 +698,29 @@ export interface Settlements {
   wallet_id: string | null;
 }
 
+export interface Subscriptions {
+  /**
+   * Stable UTC anchor for calendar-based billing. Calculate periods from this anchor to avoid month-end drift.
+   */
+  billing_anchor_at: Timestamp;
+  cancel_at_period_end: Generated<boolean>;
+  canceled_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  currency: string;
+  current_period_end: Timestamp;
+  current_period_start: Timestamp;
+  customer_id: string;
+  id: Generated<string>;
+  merchant_id: string;
+  metadata: Generated<Json>;
+  mode: EnvMode;
+  next_invoice_at: Timestamp | null;
+  price_id: string;
+  quantity: Generated<number>;
+  status: Generated<string>;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface Users {
   created_at: Generated<Timestamp>;
   disabled_at: Timestamp | null;
@@ -668,6 +807,9 @@ export interface DB {
   customers: Customers;
   events: Events;
   idempotency_keys: IdempotencyKeys;
+  invoice_items: InvoiceItems;
+  invoice_payments: InvoicePayments;
+  invoices: Invoices;
   ledger_accounts: LedgerAccounts;
   ledger_entries: LedgerEntries;
   ledger_transactions: LedgerTransactions;
@@ -684,10 +826,14 @@ export interface DB {
   payment_providers: PaymentProviders;
   payments: Payments;
   payouts: Payouts;
+  product_plans: ProductPlans;
+  product_prices: ProductPrices;
+  products: Products;
   reconciliation_runs: ReconciliationRuns;
   refunds: Refunds;
   settlement_lines: SettlementLines;
   settlements: Settlements;
+  subscriptions: Subscriptions;
   users: Users;
   wallet_balances: WalletBalances;
   wallet_tier_limits: WalletTierLimits;

@@ -7,7 +7,6 @@ import * as identityVerification from "./0005_partner_verification.js";
 import * as apiKeySecurity from "./0006_api_key_security.js";
 import * as bankAccountVerification from "./0007_bank_account_verification.js";
 import * as ledgerPostingGuards from "./0008_ledger_posting_guards.js";
-
 import * as payoutReservations from "./0009_payout_reservations.js";
 import * as providerSafeguarding from "./0010_partner_safeguarding.js";
 import * as payoutCompletion from "./0011_payout_completion.js";
@@ -28,6 +27,10 @@ import * as callbackSnapshots from "./0025_callback_snapshots.js";
 import * as customers from "./0026_customers.js";
 import * as merchantCheckoutOrigins from "./0027_merchant_checkout_origins.js";
 import * as refundLifecycle from "./0028_refund_lifecycle.js";
+import * as productsAndPrices from "./0029_products_and_prices.js";
+import * as productPlans from "./0030_product_plans.js";
+import * as invoices from "./0031_invoices.js";
+import * as subscriptions from "./0032_subscriptions.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -60,6 +63,10 @@ export const migrationProvider: MigrationProvider = {
       "0026_customers": customers,
       "0027_merchant_checkout_origins": merchantCheckoutOrigins,
       "0028_refund_lifecycle": refundLifecycle,
+      "0029_products_and_prices": productsAndPrices,
+      "0030_product_plans": productPlans,
+      "0031_invoices": invoices,
+      "0032_subscriptions": subscriptions,
     };
   },
 };
