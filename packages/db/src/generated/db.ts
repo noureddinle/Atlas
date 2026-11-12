@@ -174,6 +174,22 @@ export interface CheckoutLineItems {
   unit_amount_minor: bigint;
 }
 
+export interface CheckoutOrigins {
+  /**
+   * Only active rows may authorize checkout success and cancel destinations.
+   */
+  active: Generated<boolean>;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  merchant_id: string;
+  mode: EnvMode;
+  /**
+   * Canonical URL.origin: scheme, host and optional port. Application code validates and canonicalizes the URL before writing.
+   */
+  origin: string;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface CheckoutSessions {
   amount_minor: bigint;
   branding: Generated<Json>;
@@ -345,22 +361,6 @@ export interface LedgerTransactions {
   request_hash: string | null;
   reversal_of: string | null;
   type: LedgerTxnType;
-}
-
-export interface MerchantCheckoutOrigins {
-  /**
-   * Only active rows may authorize checkout success and cancel destinations.
-   */
-  active: Generated<boolean>;
-  created_at: Generated<Timestamp>;
-  id: Generated<string>;
-  merchant_id: string;
-  mode: EnvMode;
-  /**
-   * Canonical URL.origin: scheme, host and optional port. Application code validates and canonicalizes the URL before writing.
-   */
-  origin: string;
-  updated_at: Generated<Timestamp>;
 }
 
 export interface MerchantMembers {
@@ -557,7 +557,7 @@ export interface Payouts {
   wallet_id: string;
 }
 
-export interface ProductPlans {
+export interface Plans {
   active: Generated<boolean>;
   created_at: Generated<Timestamp>;
   description: string | null;
@@ -803,6 +803,7 @@ export interface DB {
   bank_account_verifications: BankAccountVerifications;
   bank_accounts: BankAccounts;
   checkout_line_items: CheckoutLineItems;
+  checkout_origins: CheckoutOrigins;
   checkout_sessions: CheckoutSessions;
   customers: Customers;
   events: Events;
@@ -813,7 +814,6 @@ export interface DB {
   ledger_accounts: LedgerAccounts;
   ledger_entries: LedgerEntries;
   ledger_transactions: LedgerTransactions;
-  merchant_checkout_origins: MerchantCheckoutOrigins;
   merchant_members: MerchantMembers;
   merchant_payment_provider_accounts: MerchantPaymentProviderAccounts;
   merchant_verifications: MerchantVerifications;
@@ -826,7 +826,7 @@ export interface DB {
   payment_providers: PaymentProviders;
   payments: Payments;
   payouts: Payouts;
-  product_plans: ProductPlans;
+  plans: Plans;
   product_prices: ProductPrices;
   products: Products;
   reconciliation_runs: ReconciliationRuns;

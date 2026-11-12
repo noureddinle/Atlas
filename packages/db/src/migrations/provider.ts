@@ -25,12 +25,13 @@ import * as checkoutWalletBinding from "./0023_checkout_wallet_binding.js";
 import * as checkoutPaymentRedirect from "./0024_checkout_payment_redirect.js";
 import * as callbackSnapshots from "./0025_callback_snapshots.js";
 import * as customers from "./0026_customers.js";
-import * as merchantCheckoutOrigins from "./0027_merchant_checkout_origins.js";
+import * as checkoutOrigins from "./0027_merchant_checkout_origins.js";
 import * as refundLifecycle from "./0028_refund_lifecycle.js";
 import * as productsAndPrices from "./0029_products_and_prices.js";
-import * as productPlans from "./0030_product_plans.js";
+import * as plans from "./0030_product_plans.js";
 import * as invoices from "./0031_invoices.js";
 import * as subscriptions from "./0032_subscriptions.js";
+import * as namingCleanup from "./0033_naming_cleanup.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -61,12 +62,13 @@ export const migrationProvider: MigrationProvider = {
       "0024_checkout_payment_redirect": checkoutPaymentRedirect,
       "0025_callback_snapshots": callbackSnapshots,
       "0026_customers": customers,
-      "0027_merchant_checkout_origins": merchantCheckoutOrigins,
+      "0027_merchant_checkout_origins": checkoutOrigins,
       "0028_refund_lifecycle": refundLifecycle,
       "0029_products_and_prices": productsAndPrices,
-      "0030_product_plans": productPlans,
+      "0030_product_plans": plans,
       "0031_invoices": invoices,
       "0032_subscriptions": subscriptions,
+      "0033_naming_cleanup": namingCleanup,
     };
   },
 };

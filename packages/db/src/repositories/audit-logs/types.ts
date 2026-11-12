@@ -29,6 +29,10 @@ export type AuditTarget =
         | "api_key"
         | "merchant"
         | "customer"
+        | "product"
+        | "plan"
+        | "invoice"
+        | "subscription"
         | "user"
         | "session"
         | "token"
@@ -45,7 +49,7 @@ export type AuditTarget =
         | "checkout_session"
         | "webhook_endpoint"
         | "monitoring_alert"
-        | "merchant_checkout_origin";
+        | "checkout_origin";
       id: string;
     };
 

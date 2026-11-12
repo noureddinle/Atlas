@@ -3,8 +3,11 @@ import { assistantContract } from "../assistant/routes.js";
 import { auditLogsContract } from "../audit-logs/routes.js";
 import { authContract } from "../auth/routes.js";
 import { bankAccountsContract } from "../bank-accounts/routes.js";
+import { paymentCallbacksContract } from "../callbacks/routes.js";
 import { checkoutContract } from "../checkout/routes.js";
+import { checkoutOriginsContract } from "../checkout-origins/index.js";
 import type { ContractGroup, HttpContract } from "../common/http.js";
+import { customersContract } from "../customers/routes.js";
 import { echoContract } from "../echo/routes.js";
 import { eventsContract } from "../events/routes.js";
 import { healthContract } from "../health/routes.js";
@@ -24,9 +27,6 @@ import { verificationsContract } from "../verifications/identity/routes.js";
 import { voiceContract } from "../voice/routes.js";
 import { walletsContract } from "../wallets/routes.js";
 import { webhooksContract } from "../webhooks/routes.js";
-import { paymentCallbacksContract } from "../callbacks/routes.js";
-import { customersContract } from "../customers/routes.js";
-import { merchantCheckoutOriginsContract } from "../merchant-checkout-origins/index.js";
 
 /** Complete declared surface; this does not register handlers or enforce authorization. */
 export const featureContracts: Readonly<Record<string, ContractGroup>> = {
@@ -55,7 +55,7 @@ export const featureContracts: Readonly<Record<string, ContractGroup>> = {
   voice: voiceContract,
   invitations: invitationsContract,
   "payment-callbacks": paymentCallbacksContract,
-  "checkout-origins": merchantCheckoutOriginsContract,
+  "checkout-origins": checkoutOriginsContract,
 };
 export const apiContracts: readonly (
   | HttpContract
@@ -90,5 +90,5 @@ export const apiContracts: readonly (
   ...Object.values(voiceContract),
   ...Object.values(invitationsContract),
   ...Object.values(paymentCallbacksContract),
-  ...Object.values(merchantCheckoutOriginsContract),
+  ...Object.values(checkoutOriginsContract),
 ];

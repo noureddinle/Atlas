@@ -1,19 +1,22 @@
 import { type Kysely, sql } from "kysely";
 import type { Database } from "../../client/types.js";
 import { auditLogColumns } from "./columns.js";
+import { normalizeAuditLogNames } from "./normalization.js";
 import type { AuditLog, AuditLogPage, ListMerchantAuditLogsInput } from "./types.js";
 
-export function findMerchantAuditLogById(
+export async function findMerchantAuditLogById(
   db: Kysely<Database>,
   merchantId: string,
   auditId: bigint,
 ): Promise<AuditLog | undefined> {
-  return db
+  const row = await db
     .selectFrom("audit_logs")
     .select(auditLogColumns)
     .where("merchant_id", "=", merchantId)
     .where("id", "=", auditId)
     .executeTakeFirst();
+
+  return row === undefined ? undefined : normalizeAuditLogNames(row);
 }
 
 export async function listMerchantAuditLogs(
@@ -49,7 +52,7 @@ export async function listMerchantAuditLogs(
   }
 
   const rows = await query.execute();
-  const items = rows.slice(0, limit);
+  const items = rows.slice(0, limit).map(normalizeAuditLogNames);
   return {
     items,
     next_cursor: rows.length > limit ? (items[items.length - 1]?.id ?? null) : null,

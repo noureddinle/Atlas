@@ -60,6 +60,10 @@ export function serializeAuditTarget(target: AuditTarget): string {
       "api_key",
       "merchant",
       "customer",
+      "product",
+      "plan",
+      "invoice",
+      "subscription",
       "user",
       "session",
       "token",
@@ -76,7 +80,7 @@ export function serializeAuditTarget(target: AuditTarget): string {
       "checkout_session",
       "webhook_endpoint",
       "monitoring_alert",
-      "merchant_checkout_origin",
+      "checkout_origin",
     ].includes(target.kind)
   ) {
     throw new RangeError("Unknown audit target");

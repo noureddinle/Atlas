@@ -1,7 +1,7 @@
 import { type CheckoutConfig, checkoutEnvSchema } from "@software/config";
 import { paymentCallbacksContract } from "@software/contract";
 import type { Payment } from "@software/db";
-import { listActiveMerchantCheckoutOrigins } from "@software/db";
+import { listActiveCheckoutOrigins } from "@software/db";
 import {
   type CheckoutGatewayResolution,
   type CheckoutServiceOptions,
@@ -34,7 +34,7 @@ export function createConfiguredCheckoutService({
     ...(resolvePaymentLinkReturnUrls === undefined ? {} : { resolvePaymentLinkReturnUrls }),
 
     getAllowedRedirectOrigins: (trx, scope) =>
-      listActiveMerchantCheckoutOrigins(trx, {
+      listActiveCheckoutOrigins(trx, {
         merchant_id: scope.merchantId,
         mode: scope.mode,
       }),

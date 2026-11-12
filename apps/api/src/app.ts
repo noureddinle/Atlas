@@ -44,14 +44,14 @@ import {
   paymentCallbacksRoutes,
 } from "./modules/callbacks/index.js";
 import { checkoutRoutes } from "./modules/checkout/index.js";
+import {
+  checkoutOriginsRoutes,
+  createCheckoutOriginsService,
+} from "./modules/checkout-origins/index.js";
 import { createConfiguredApiCrypto } from "./modules/crypto/index.js";
 import { createCustomersService, customersRoutes } from "./modules/customers/index.js";
 import { createLedgerService, ledgerRoutes } from "./modules/ledger/index.js";
 import { createMembershipsService, membershipsRoutes } from "./modules/memberships/index.js";
-import {
-  createMerchantCheckoutOriginsService,
-  merchantCheckoutOriginsRoutes,
-} from "./modules/merchant-checkout-origins/index.js";
 import { createMerchantsService, merchantsRoutes } from "./modules/merchants/index.js";
 import { paymentLinksRoutes } from "./modules/payment-links/index.js";
 import { paymentsRoutes } from "./modules/payments/index.js";
@@ -205,7 +205,7 @@ export async function buildApp(options: AppOptions = {}) {
       config,
     });
     const customersService = createCustomersService({ db, crypto });
-    const merchantCheckoutOriginsService = createMerchantCheckoutOriginsService({ db });
+    const checkoutOriginsService = createCheckoutOriginsService({ db });
     const walletsService = createWalletsService({ db });
     const ledgerService = createLedgerService({ db });
     const settlementsService = createSettlementsService({ db });
@@ -261,8 +261,8 @@ export async function buildApp(options: AppOptions = {}) {
     await app.register(customersRoutes, {
       service: customersService,
     });
-    await app.register(merchantCheckoutOriginsRoutes, {
-      service: merchantCheckoutOriginsService,
+    await app.register(checkoutOriginsRoutes, {
+      service: checkoutOriginsService,
     });
     await app.register(walletsRoutes, {
       service: walletsService,

@@ -1,0 +1,31 @@
+import type { AuditLog } from "./types.js";
+
+const actionRenames = new Map<string, string>([
+  ["product_plan.created", "plan.created"],
+  ["product_plan.updated", "plan.updated"],
+  ["product_plan.deactivated", "plan.deactivated"],
+  ["product_plan.reactivated", "plan.reactivated"],
+  ["merchant_checkout_origin.created", "checkout_origin.created"],
+  ["merchant_checkout_origin.deactivated", "checkout_origin.deactivated"],
+  ["merchant_checkout_origin.reactivated", "checkout_origin.reactivated"],
+]);
+
+const targetPrefixes = [
+  ["product_plan:", "plan:"],
+  ["merchant_checkout_origin:", "checkout_origin:"],
+] as const;
+
+/** Expose current domain names while preserving the original stored audit rows. */
+export function normalizeAuditLogNames(row: AuditLog): AuditLog {
+  const action = actionRenames.get(row.action) ?? row.action;
+  let target = row.target;
+
+  for (const [previous, current] of targetPrefixes) {
+    if (target?.startsWith(previous)) {
+      target = current + target.slice(previous.length);
+      break;
+    }
+  }
+
+  return action === row.action && target === row.target ? row : { ...row, action, target };
+}

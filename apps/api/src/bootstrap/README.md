@@ -28,7 +28,7 @@ PAYMENT_LINK_CANCEL_URL=https://checkout.example.com/payment-canceled
 Alternatively, supply `paymentLinks.resolveReturnUrls` through the integration
 hook below. Missing return URLs leave public link reads/management available and
 make checkout opening return 503. Return URL origins must be enabled for the
-merchant/mode through the merchant-checkout-origins API. No redirect origins are
+merchant/mode through the checkout-origins API. No redirect origins are
 automatically granted.
 
 These feature settings are loaded by `getCheckoutConfig` and

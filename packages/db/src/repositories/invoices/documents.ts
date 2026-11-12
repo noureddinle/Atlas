@@ -1,0 +1,84 @@
+import { sql, type Transaction } from "kysely";
+import type { Database } from "../../client/types.js";
+import { billingAuditContext } from "../shared/billing.js";
+import { invoiceColumns } from "./columns.js";
+import { auditInvoice, lockInvoiceContext, publicInvoice } from "./context.js";
+import { InvoiceError } from "./errors.js";
+import { assertSubscriptionInvoiceItems } from "./items.js";
+import { listInvoiceItems } from "./queries.js";
+import type { Invoice, InvoiceDocumentInput, InvoicePrivate } from "./types.js";
+
+function setStatus(
+  trx: Transaction<Database>,
+  invoice: InvoicePrivate,
+  status: "open" | "void" | "uncollectible",
+) {
+  return trx
+    .updateTable("invoices")
+    .set({ status })
+    .where("id", "=", invoice.id)
+    .where("merchant_id", "=", invoice.merchant_id)
+    .where("mode", "=", invoice.mode)
+    .returning(invoiceColumns)
+    .executeTakeFirstOrThrow();
+}
+
+export async function finalizeInvoice(
+  trx: Transaction<Database>,
+  input: InvoiceDocumentInput,
+): Promise<Invoice> {
+  billingAuditContext(input);
+  const current = await lockInvoiceContext(trx, input, true);
+  if (current.issued_at !== null && current.status !== "void") return publicInvoice(current);
+  if (
+    current.status !== "draft" ||
+    current.number === null ||
+    current.billing_details_encrypted === null
+  )
+    throw new InvoiceError("invoice_not_issuable");
+  const items = await listInvoiceItems(trx, { ...input, invoice_id: current.id });
+  if (items.length === 0) throw new InvoiceError("invoice_not_issuable");
+  assertSubscriptionInvoiceItems(current, items);
+  if (current.due_at !== null) {
+    const clock = await sql<{ now: Date }>`SELECT clock_timestamp() AS now`.execute(trx);
+    if (current.due_at < (clock.rows[0]?.now ?? new Date()))
+      throw new InvoiceError("invalid_due_date");
+  }
+  const invoice = await setStatus(trx, current, "open");
+  await auditInvoice(trx, invoice, "invoice.issued", input);
+  if (invoice.status === "paid") await auditInvoice(trx, invoice, "invoice.paid", input);
+  return invoice;
+}
+
+export async function voidInvoice(
+  trx: Transaction<Database>,
+  input: InvoiceDocumentInput,
+): Promise<Invoice> {
+  billingAuditContext(input);
+  const current = await lockInvoiceContext(trx, input);
+  if (current.status === "void") return publicInvoice(current);
+  if (!["draft", "open", "uncollectible"].includes(current.status))
+    throw new InvoiceError("invoice_not_voidable");
+  const receipt = await trx
+    .selectFrom("invoice_payments")
+    .select("id")
+    .where("invoice_id", "=", current.id)
+    .executeTakeFirst();
+  if (receipt) throw new InvoiceError("invoice_not_voidable");
+  const invoice = await setStatus(trx, current, "void");
+  await auditInvoice(trx, invoice, "invoice.voided", input);
+  return invoice;
+}
+
+export async function markInvoiceUncollectible(
+  trx: Transaction<Database>,
+  input: InvoiceDocumentInput,
+): Promise<Invoice> {
+  billingAuditContext(input);
+  const current = await lockInvoiceContext(trx, input);
+  if (current.status === "uncollectible") return publicInvoice(current);
+  if (current.status !== "open") throw new InvoiceError("invoice_not_collectible");
+  const invoice = await setStatus(trx, current, "uncollectible");
+  await auditInvoice(trx, invoice, "invoice.uncollectible", input);
+  return invoice;
+}
