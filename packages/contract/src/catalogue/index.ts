@@ -12,15 +12,20 @@ import { echoContract } from "../echo/routes.js";
 import { eventsContract } from "../events/routes.js";
 import { healthContract } from "../health/routes.js";
 import { invitationsContract } from "../invitations/routes.js";
+import { invoicesContract } from "../invoices/index.js";
 import { ledgerContract } from "../ledger/routes.js";
 import { membershipsContract } from "../memberships/routes.js";
 import { merchantsContract } from "../merchants/routes.js";
 import { paymentLinksContract } from "../payment-links/routes.js";
 import { paymentsContract } from "../payments/routes.js";
 import { payoutsContract } from "../payouts/routes.js";
+import { plansContract } from "../plans/index.js";
+import { pricesContract } from "../prices/index.js";
+import { productsContract } from "../products/index.js";
 import { refundsContract } from "../refunds/routes.js";
 import { sessionsContract } from "../sessions/routes.js";
 import { settlementsContract } from "../settlements/routes.js";
+import { subscriptionsContract } from "../subscriptions/index.js";
 import { usersContract } from "../users/routes.js";
 import { bankVerificationsContract } from "../verifications/bank-accounts/routes.js";
 import { verificationsContract } from "../verifications/identity/routes.js";
@@ -36,6 +41,11 @@ export const featureContracts: Readonly<Record<string, ContractGroup>> = {
   merchants: merchantsContract,
   memberships: membershipsContract,
   customers: customersContract,
+  products: productsContract,
+  plans: plansContract,
+  prices: pricesContract,
+  invoices: invoicesContract,
+  subscriptions: subscriptionsContract,
   verifications: verificationsContract,
   "bank-accounts": bankAccountsContract,
   "bank-verifications": bankVerificationsContract,
@@ -91,4 +101,9 @@ export const apiContracts: readonly (
   ...Object.values(invitationsContract),
   ...Object.values(paymentCallbacksContract),
   ...Object.values(checkoutOriginsContract),
+  ...Object.values(productsContract),
+  ...Object.values(plansContract),
+  ...Object.values(pricesContract),
+  ...Object.values(invoicesContract),
+  ...Object.values(subscriptionsContract),
 ];

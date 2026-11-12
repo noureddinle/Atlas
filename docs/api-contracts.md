@@ -1,8 +1,9 @@
 # API contracts
 
 `packages/contract` declares the v1 HTTP boundary and the current voice JSON protocol.
-These definitions are design contracts, not implemented endpoints. The running API
-still registers health and echo only. Every feature has a package subpath export.
+The catalogue includes implemented modules and declared interfaces awaiting API
+wiring. Fastify mounts implemented routes in `apps/api/src/app.ts`; adding a
+contract does not mount an endpoint. Consumers import from the package root.
 
 | Feature | HTTP operations |
 | --- | --- |
@@ -13,19 +14,27 @@ still registers health and echo only. Every feature has a package subpath export
 | `bank-accounts` | 5 |
 | `bank-verifications` | 3 |
 | `checkout` | 6 |
+| `checkout-origins` | 4 |
+| `customers` | 6 |
 | `echo` | 1 |
 | `events` | 2 |
 | `health` | 2 |
 | `invitations` | 6 |
+| `invoices` | 12 |
 | `ledger` | 3 |
 | `memberships` | 5 |
 | `merchants` | 5 |
+| `payment-callbacks` | 1 |
 | `payment-links` | 6 |
 | `payments` | 4 |
-| `payouts` | 4 |
+| `payouts` | 5 |
+| `plans` | 5 |
+| `prices` | 5 |
+| `products` | 5 |
 | `refunds` | 4 |
 | `sessions` | 2 |
 | `settlements` | 3 |
+| `subscriptions` | 7 |
 | `users` | 2 |
 | `verifications` | 3 |
 | `voice` | 1 |
@@ -40,7 +49,7 @@ for HTTP definitions and access requirements, and `index.ts` for exports. Only
 create files a feature needs. Types are inferred beside Zod schemas. `catalogue/`
 collects routes for inspection and specification generation. Handlers use named
 imports from `@software/contract`; the root barrel preserves each contract's concrete
-Zod types and precise request/reply inference. Feature subpaths are optional.
+Zod types and precise request/reply inference. Imports use the package root.
 
 Verification code is grouped under `verifications/` in both `packages/contract/src`
 and `packages/db/src/repositories`. The `bank-accounts/` subfolder owns bank-account
@@ -49,10 +58,44 @@ exports both flows through the package root, so consumers continue to import fro
 `@software/contract` and `@software/db`. Public bank and identity symbols stay distinct;
 the catalogue retains separate groups for their HTTP operations.
 
-`common/` owns identifiers, dates, strings, modes, pagination, authorization and
-idempotency headers, access vocabulary, and error envelopes. Shared domain error
-codes remain in `@software/shared/errors`. Provider payloads and signature checks
+`common/` owns identifiers, dates, strings, modes, pagination, catalogue/billing
+primitives, technical metadata, authorization and idempotency headers, access
+vocabulary, and error envelopes. Shared domain error codes remain in
+`@software/shared`. Provider payloads and signature checks
 belong to `gateways`; database rows and credentials never become API DTOs directly.
+
+## Catalogue and billing
+
+The `products`, `plans`, `prices`, `invoices`, and `subscriptions` groups
+currently declare contracts awaiting API handlers. Each uses merchant/mode path
+scope, verified sessions, explicit membership roles, and required idempotency
+headers on mutations. These groups do not add API-key permissions.
+
+Plans and prices are nested beneath a product. Catalogue writes allow owners,
+admins, and developers; billing writes allow owners and admins. Reads also allow
+viewers. Amounts use decimal strings, with individual stored amounts bounded to
+BIGINT and aggregate invoice capture balances retaining arbitrary precision.
+The current public currency remains MAD.
+
+Prices are either one-time or recurring. Recurring prices require an interval
+and count; one-time prices may reference a plan for lifetime offers. Amount,
+currency, plan binding, and billing terms are immutable after creation. Updates
+replace technical metadata, and separate status operations archive/reactivate.
+
+Invoice drafts support manual lines and referenced prices. Referenced-price
+lines accept a price ID, description, and quantity; the API resolves their
+amounts. Whole-line replacement supports up to 200 items. Issuing freezes the
+document. Invoice party snapshots are validated as plaintext, then encrypted by
+the API before repository writes. Default responses omit billing details; the
+authorized detail response contains the decrypted issuer/recipient snapshot.
+Ciphertext, internal actors, and caller-supplied payment status are rejected.
+
+Subscriptions start pending. Their create request selects the customer, price,
+quantity, currency, and optional billing anchor. The service derives period
+boundaries and the invoice schedule from the stored recurring price. Public
+mutations update metadata, cancel immediately, or set/clear end-of-period
+cancellation. Renewal, receipt recording, capture confirmation, and billing
+status transitions belong to internal application flows.
 
 ## Authentication and authorization
 

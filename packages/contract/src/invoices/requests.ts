@@ -1,0 +1,88 @@
+import { z } from "zod";
+import {
+  BillingMinorAmountSchema,
+  BillingPeriodSchema,
+  BillingQuantitySchema,
+  CurrencySchema,
+  MerchantModeParamsSchema,
+  PaginationQuerySchema,
+  TimestampSchema,
+  UuidSchema,
+} from "../common/index.js";
+import {
+  InvoiceBillingDetailsSchema,
+  InvoiceItemDescriptionSchema,
+  InvoiceMetadataSchema,
+  InvoiceNumberSchema,
+  InvoiceStatusSchema,
+} from "./schemas.js";
+
+export const MAX_INVOICE_ITEMS = 200;
+export const InvoiceParamsSchema = MerchantModeParamsSchema.extend({ invoiceId: UuidSchema });
+export type InvoiceParams = z.infer<typeof InvoiceParamsSchema>;
+
+export const InvoiceItemInputSchema = z.union([
+  z.strictObject({
+    priceId: UuidSchema,
+    quantity: BillingQuantitySchema,
+    description: InvoiceItemDescriptionSchema,
+  }),
+  z
+    .strictObject({
+      priceId: z.null().optional(),
+      quantity: BillingQuantitySchema,
+      description: InvoiceItemDescriptionSchema,
+      unitAmountMinor: BillingMinorAmountSchema,
+    })
+    .refine(
+      (value) =>
+        Number.isInteger(value.quantity) &&
+        value.quantity > 0 &&
+        value.quantity <= 2147483647 &&
+        /^(0|[1-9][0-9]{0,18})$/.test(value.unitAmountMinor) &&
+        BigInt(value.unitAmountMinor) * BigInt(value.quantity) <= 9223372036854775807n,
+      "Invoice line total exceeds BIGINT bounds",
+    ),
+]);
+export type InvoiceItemInput = z.infer<typeof InvoiceItemInputSchema>;
+
+const draftFields = {
+  number: InvoiceNumberSchema.nullable().optional(),
+  billingDetails: InvoiceBillingDetailsSchema.nullable().optional(),
+  discountMinor: BillingMinorAmountSchema.optional(),
+  taxMinor: BillingMinorAmountSchema.optional(),
+  period: BillingPeriodSchema.nullable().optional(),
+  dueAt: TimestampSchema.nullable().optional(),
+  metadata: InvoiceMetadataSchema.optional(),
+};
+export const CreateInvoiceBodySchema = z.strictObject({
+  customerId: UuidSchema,
+  currency: CurrencySchema,
+  ...draftFields,
+  items: z.array(InvoiceItemInputSchema).max(MAX_INVOICE_ITEMS).optional(),
+});
+export type CreateInvoiceBody = z.infer<typeof CreateInvoiceBodySchema>;
+export const UpdateInvoiceDraftBodySchema = z
+  .strictObject(draftFields)
+  .refine(
+    (value) => Object.values(value).some((field) => field !== undefined),
+    "Provide at least one draft invoice field",
+  );
+export type UpdateInvoiceDraftBody = z.infer<typeof UpdateInvoiceDraftBodySchema>;
+export const ReplaceInvoiceItemsBodySchema = z.strictObject({
+  items: z.array(InvoiceItemInputSchema).max(MAX_INVOICE_ITEMS),
+});
+export type ReplaceInvoiceItemsBody = z.infer<typeof ReplaceInvoiceItemsBodySchema>;
+export const UpdateInvoiceMetadataBodySchema = z.strictObject({ metadata: InvoiceMetadataSchema });
+export type UpdateInvoiceMetadataBody = z.infer<typeof UpdateInvoiceMetadataBodySchema>;
+export const ListInvoicesQuerySchema = PaginationQuerySchema.extend({
+  cursor: UuidSchema.optional(),
+  customerId: UuidSchema.optional(),
+  subscriptionId: UuidSchema.optional(),
+  status: InvoiceStatusSchema.optional(),
+});
+export type ListInvoicesQuery = z.infer<typeof ListInvoicesQuerySchema>;
+export const ListInvoicePaymentsQuerySchema = PaginationQuerySchema.extend({
+  cursor: UuidSchema.optional(),
+});
+export type ListInvoicePaymentsQuery = z.infer<typeof ListInvoicePaymentsQuerySchema>;

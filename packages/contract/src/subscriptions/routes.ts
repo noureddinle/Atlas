@@ -1,0 +1,202 @@
+import {
+  AuthenticatedMutationHeadersSchema,
+  AuthorizationHeadersSchema,
+  authenticatedErrorResponses,
+  type ContractGroup,
+  conflictErrorResponses,
+  EmptyBodySchema,
+  MerchantModeParamsSchema,
+} from "../common/index.js";
+
+import { InvoiceListResponseSchema } from "../invoices/index.js";
+
+import {
+  CreateSubscriptionBodySchema,
+  ListSubscriptionInvoicesQuerySchema,
+  ListSubscriptionsQuerySchema,
+  SetSubscriptionCancellationBodySchema,
+  SubscriptionParamsSchema,
+  UpdateSubscriptionBodySchema,
+} from "./requests.js";
+
+import { SubscriptionListResponseSchema, SubscriptionResponseSchema } from "./responses.js";
+
+export const subscriptionsContract = {
+  create: {
+    method: "POST",
+    url: "/v1/merchants/:merchantId/:mode/subscriptions",
+    config: {
+      access: {
+        kind: "merchant",
+        verifiedEmail: true,
+        roles: ["owner", "admin"],
+      },
+    },
+    schema: {
+      operationId: "subscriptionsCreate",
+      tags: ["subscriptions"],
+      summary: "Create pending subscription",
+      security: [{ sessionBearer: [] }],
+      headers: AuthenticatedMutationHeadersSchema,
+      params: MerchantModeParamsSchema,
+      body: CreateSubscriptionBodySchema,
+      response: {
+        ...authenticatedErrorResponses,
+        ...conflictErrorResponses,
+        201: SubscriptionResponseSchema,
+      },
+    },
+  },
+
+  list: {
+    method: "GET",
+    url: "/v1/merchants/:merchantId/:mode/subscriptions",
+    config: {
+      access: {
+        kind: "merchant",
+        verifiedEmail: true,
+        roles: ["owner", "admin", "developer", "viewer"],
+      },
+    },
+    schema: {
+      operationId: "subscriptionsList",
+      tags: ["subscriptions"],
+      summary: "List subscriptions",
+      security: [{ sessionBearer: [] }],
+      headers: AuthorizationHeadersSchema,
+      params: MerchantModeParamsSchema,
+      querystring: ListSubscriptionsQuerySchema,
+      response: {
+        ...authenticatedErrorResponses,
+        200: SubscriptionListResponseSchema,
+      },
+    },
+  },
+
+  get: {
+    method: "GET",
+    url: "/v1/merchants/:merchantId/:mode/subscriptions/:subscriptionId",
+    config: {
+      access: {
+        kind: "merchant",
+        verifiedEmail: true,
+        roles: ["owner", "admin", "developer", "viewer"],
+      },
+    },
+    schema: {
+      operationId: "subscriptionsGet",
+      tags: ["subscriptions"],
+      summary: "Get subscription",
+      security: [{ sessionBearer: [] }],
+      headers: AuthorizationHeadersSchema,
+      params: SubscriptionParamsSchema,
+      response: {
+        ...authenticatedErrorResponses,
+        200: SubscriptionResponseSchema,
+      },
+    },
+  },
+
+  update: {
+    method: "PATCH",
+    url: "/v1/merchants/:merchantId/:mode/subscriptions/:subscriptionId",
+    config: {
+      access: {
+        kind: "merchant",
+        verifiedEmail: true,
+        roles: ["owner", "admin"],
+      },
+    },
+    schema: {
+      operationId: "subscriptionsUpdate",
+      tags: ["subscriptions"],
+      summary: "Update subscription metadata",
+      security: [{ sessionBearer: [] }],
+      headers: AuthenticatedMutationHeadersSchema,
+      params: SubscriptionParamsSchema,
+      body: UpdateSubscriptionBodySchema,
+      response: {
+        ...authenticatedErrorResponses,
+        ...conflictErrorResponses,
+        200: SubscriptionResponseSchema,
+      },
+    },
+  },
+
+  cancel: {
+    method: "POST",
+    url: "/v1/merchants/:merchantId/:mode/subscriptions/:subscriptionId/cancel",
+    config: {
+      access: {
+        kind: "merchant",
+        verifiedEmail: true,
+        roles: ["owner", "admin"],
+      },
+    },
+    schema: {
+      operationId: "subscriptionsCancel",
+      tags: ["subscriptions"],
+      summary: "Cancel subscription immediately",
+      security: [{ sessionBearer: [] }],
+      headers: AuthenticatedMutationHeadersSchema,
+      params: SubscriptionParamsSchema,
+      body: EmptyBodySchema,
+      response: {
+        ...authenticatedErrorResponses,
+        ...conflictErrorResponses,
+        200: SubscriptionResponseSchema,
+      },
+    },
+  },
+
+  setCancellation: {
+    method: "PATCH",
+    url: "/v1/merchants/:merchantId/:mode/subscriptions/:subscriptionId/cancellation",
+    config: {
+      access: {
+        kind: "merchant",
+        verifiedEmail: true,
+        roles: ["owner", "admin"],
+      },
+    },
+    schema: {
+      operationId: "subscriptionsSetCancellation",
+      tags: ["subscriptions"],
+      summary: "Schedule or clear end-of-period cancellation",
+      security: [{ sessionBearer: [] }],
+      headers: AuthenticatedMutationHeadersSchema,
+      params: SubscriptionParamsSchema,
+      body: SetSubscriptionCancellationBodySchema,
+      response: {
+        ...authenticatedErrorResponses,
+        ...conflictErrorResponses,
+        200: SubscriptionResponseSchema,
+      },
+    },
+  },
+
+  invoices: {
+    method: "GET",
+    url: "/v1/merchants/:merchantId/:mode/subscriptions/:subscriptionId/invoices",
+    config: {
+      access: {
+        kind: "merchant",
+        verifiedEmail: true,
+        roles: ["owner", "admin", "developer", "viewer"],
+      },
+    },
+    schema: {
+      operationId: "subscriptionsInvoices",
+      tags: ["subscriptions"],
+      summary: "List subscription invoices",
+      security: [{ sessionBearer: [] }],
+      headers: AuthorizationHeadersSchema,
+      params: SubscriptionParamsSchema,
+      querystring: ListSubscriptionInvoicesQuerySchema,
+      response: {
+        ...authenticatedErrorResponses,
+        200: InvoiceListResponseSchema,
+      },
+    },
+  },
+} satisfies ContractGroup;
