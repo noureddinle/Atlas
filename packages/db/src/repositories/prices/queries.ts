@@ -1,6 +1,6 @@
 import { type Kysely, sql } from "kysely";
 import type { Database } from "../../client/types.js";
-import { billingUuid } from "../shared/billing.js";
+import { billingScope, billingUuid } from "../shared/billing.js";
 import { priceColumns } from "./columns.js";
 import type { ListPricesInput, Price, PricePage, PriceScope, PriceTarget } from "./types.js";
 import { normalizePriceListInput, normalizePriceScope } from "./validation.js";
@@ -48,4 +48,19 @@ export async function listPrices(db: Kysely<Database>, input: ListPricesInput): 
   const rows = await query.execute();
   const items = rows.slice(0, scope.limit);
   return { items, next_cursor: rows.length > scope.limit ? (items.at(-1)?.id ?? null) : null };
+}
+
+export async function findMerchantPriceById(
+  db: Kysely<Database>,
+  input: Pick<PriceTarget, "merchant_id" | "mode" | "price_id">,
+): Promise<Price | undefined> {
+  const scope = billingScope(input);
+
+  return db
+    .selectFrom("product_prices")
+    .select(priceColumns)
+    .where("product_prices.merchant_id", "=", scope.merchant_id)
+    .where("product_prices.mode", "=", scope.mode)
+    .where("product_prices.id", "=", billingUuid(input.price_id))
+    .executeTakeFirst();
 }

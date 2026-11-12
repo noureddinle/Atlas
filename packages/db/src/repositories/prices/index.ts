@@ -1,6 +1,10 @@
 export { changePriceStatus, createPrice, updatePrice } from "./commands.js";
 export { PriceError } from "./errors.js";
-export { findPriceById, listPrices } from "./queries.js";
+export {
+  findMerchantPriceById,
+  findPriceById,
+  listPrices,
+} from "./queries.js";
 export type {
   BillingInterval,
   ChangePriceStatusInput,
