@@ -1,14 +1,18 @@
 import type { DatabaseClient } from "@software/db";
+import type { Cache } from "@software/infra";
+import { createPlansCache } from "./cache.js";
 import { createPlansReadService } from "./reads.js";
 import { createPlansWriteService } from "./writes.js";
 
 export interface PlansServiceOptions {
   db: DatabaseClient;
+  cache?: Cache;
 }
 
-export function createPlansService({ db }: PlansServiceOptions) {
-  const reads = createPlansReadService({ db });
-  const writes = createPlansWriteService({ db });
+export function createPlansService({ db, cache }: PlansServiceOptions) {
+  const options = { db, ...(cache ? { cache: createPlansCache(cache) } : {}) };
+  const reads = createPlansReadService(options);
+  const writes = createPlansWriteService(options);
 
   return {
     create: writes.create,

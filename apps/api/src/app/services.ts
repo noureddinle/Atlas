@@ -61,7 +61,7 @@ export async function createAppAccessServices(
 type AppAccessServices = Awaited<ReturnType<typeof createAppAccessServices>>;
 
 export function createAppServices(
-  { config, db, crypto, jobs, paymentLinksConfig }: AppRuntime,
+  { config, db, crypto, jobs, cache, paymentLinksConfig }: AppRuntime,
   integrations: ApiIntegrationOptions,
   { authService, checkoutService }: AppAccessServices,
 ) {
@@ -91,8 +91,8 @@ export function createAppServices(
     config,
   });
   const customersService = createCustomersService({ db, crypto });
-  const productsService = createProductsService({ db });
-  const plansService = createPlansService({ db });
+  const productsService = createProductsService({ db, cache });
+  const plansService = createPlansService({ db, cache });
   const invoicesService = createInvoicesService({ db, crypto });
   const subscriptionsService = createSubscriptionsService({ db });
   const checkoutOriginsService = createCheckoutOriginsService({ db });

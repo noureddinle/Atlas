@@ -2,6 +2,7 @@ import {
   deliverWebhooksJob,
   expireCheckoutSessionsJob,
   processPaymentCallbacksJob,
+  processSubscriptionsJob,
   publishOutboxJob,
 } from "@software/infra";
 
@@ -10,4 +11,5 @@ export const recoveryJobs = [
   deliverWebhooksJob,
   processPaymentCallbacksJob,
   expireCheckoutSessionsJob,
+  processSubscriptionsJob,
 ] as const;

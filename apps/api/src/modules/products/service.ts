@@ -1,16 +1,18 @@
 import type { DatabaseClient } from "@software/db";
+import type { Cache } from "@software/infra";
+import { createProductsCache } from "./cache.js";
 import { createProductsReadService } from "./reads.js";
 import { createProductsWriteService } from "./writes.js";
 
 export interface ProductsServiceOptions {
   db: DatabaseClient;
+  cache?: Cache;
 }
 
-export function createProductsService({
-  db,
-}: ProductsServiceOptions) {
-  const reads = createProductsReadService({ db });
-  const writes = createProductsWriteService({ db });
+export function createProductsService({ db, cache }: ProductsServiceOptions) {
+  const options = { db, ...(cache ? { cache: createProductsCache(cache) } : {}) };
+  const reads = createProductsReadService(options);
+  const writes = createProductsWriteService(options);
 
   return {
     create: writes.create,
@@ -21,6 +23,4 @@ export function createProductsService({
   };
 }
 
-export type ProductsService = ReturnType<
-  typeof createProductsService
->;
+export type ProductsService = ReturnType<typeof createProductsService>;

@@ -12,24 +12,18 @@ import {
   UpdateProductBodySchema,
 } from "@software/contract";
 import type { DatabaseClient, ProductTarget } from "@software/db";
-import {
-  changeProductStatus,
-  createProduct,
-  ProductError,
-  updateProduct,
-} from "@software/db";
+import { changeProductStatus, createProduct, ProductError, updateProduct } from "@software/db";
 import { AppError } from "@software/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
-import {
-  authorizeMerchantWrite,
-  requireMerchantActor,
-} from "../../middleware/index.js";
+import { authorizeMerchantWrite, requireMerchantActor } from "../../middleware/index.js";
+import type { ProductsCache } from "./cache.js";
 import { toProductDto } from "./mappers.js";
 import { parseProductId } from "./validation.js";
 
 export interface ProductsWriteServiceOptions {
   db: DatabaseClient;
+  cache?: ProductsCache;
 }
 
 function throwProductError(error: unknown): never {
@@ -40,19 +34,14 @@ function throwProductError(error: unknown): never {
         throw new AppError("not_found", "Product not found.");
 
       case "merchant_not_eligible":
-        throw new AppError(
-          "forbidden",
-          "Merchant cannot configure products in this mode.",
-        );
+        throw new AppError("forbidden", "Merchant cannot configure products in this mode.");
     }
   }
 
   throw error;
 }
 
-export function createProductsWriteService({
-  db,
-}: ProductsWriteServiceOptions) {
+export function createProductsWriteService({ db, cache }: ProductsWriteServiceOptions) {
   async function create(
     context: AuthContext | null,
     body: CreateProductBody,
@@ -69,7 +58,7 @@ export function createProductsWriteService({
     const route = productsContract.create;
 
     try {
-      return await executeIdempotently<ProductResponse>({
+      const response = await executeIdempotently<ProductResponse>({
         db,
         scope: access.scope,
         key,
@@ -80,8 +69,7 @@ export function createProductsWriteService({
         body: input,
         responseCode: 201,
         responseSchema: ProductResponseSchema,
-        authorize: (trx) =>
-          authorizeMerchantWrite(trx, access, route.config.access),
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
           const product = await createProduct(trx, {
@@ -96,6 +84,9 @@ export function createProductsWriteService({
           return { product: toProductDto(product) };
         },
       });
+      await cache?.invalidate(access.scope);
+
+      return response;
     } catch (error) {
       throwProductError(error);
     }
@@ -122,7 +113,7 @@ export function createProductsWriteService({
     const route = productsContract.update;
 
     try {
-      return await executeIdempotently<ProductResponse>({
+      const response = await executeIdempotently<ProductResponse>({
         db,
         scope: access.scope,
         key,
@@ -134,28 +125,24 @@ export function createProductsWriteService({
         body: input,
         responseCode: 200,
         responseSchema: ProductResponseSchema,
-        authorize: (trx) =>
-          authorizeMerchantWrite(trx, access, route.config.access),
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
           const product = await updateProduct(trx, {
             ...target,
             actor: access.actor,
             ...(input.name === undefined ? {} : { name: input.name }),
-            ...(input.description === undefined
-              ? {}
-              : { description: input.description }),
-            ...(input.imageUrl === undefined
-              ? {}
-              : { image_url: input.imageUrl }),
-            ...(input.metadata === undefined
-              ? {}
-              : { metadata: input.metadata }),
+            ...(input.description === undefined ? {} : { description: input.description }),
+            ...(input.imageUrl === undefined ? {} : { image_url: input.imageUrl }),
+            ...(input.metadata === undefined ? {} : { metadata: input.metadata }),
           });
 
           return { product: toProductDto(product) };
         },
       });
+      await cache?.invalidate(access.scope);
+
+      return response;
     } catch (error) {
       throwProductError(error);
     }
@@ -182,7 +169,7 @@ export function createProductsWriteService({
     const route = productsContract.changeStatus;
 
     try {
-      return await executeIdempotently<ProductResponse>({
+      const response = await executeIdempotently<ProductResponse>({
         db,
         scope: access.scope,
         key,
@@ -194,8 +181,7 @@ export function createProductsWriteService({
         body: input,
         responseCode: 200,
         responseSchema: ProductResponseSchema,
-        authorize: (trx) =>
-          authorizeMerchantWrite(trx, access, route.config.access),
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
           const product = await changeProductStatus(trx, {
@@ -207,6 +193,9 @@ export function createProductsWriteService({
           return { product: toProductDto(product) };
         },
       });
+      await cache?.invalidate(access.scope);
+
+      return response;
     } catch (error) {
       throwProductError(error);
     }
@@ -215,6 +204,4 @@ export function createProductsWriteService({
   return { create, update, changeStatus };
 }
 
-export type ProductsWriteService = ReturnType<
-  typeof createProductsWriteService
->;
+export type ProductsWriteService = ReturnType<typeof createProductsWriteService>;

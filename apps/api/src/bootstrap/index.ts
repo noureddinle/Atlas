@@ -1,4 +1,5 @@
 export { createConfiguredAssistantService } from "./assistant.js";
+export { createConfiguredCache, type ManagedCache } from "./cache.js";
 export { createCallbackGatewayResolver } from "./callbacks.js";
 export { createConfiguredCheckoutService } from "./checkout.js";
 export { createApiJobQueue } from "./jobs.js";

@@ -11,29 +11,19 @@ import {
   plansContract,
   UpdatePlanBodySchema,
 } from "@software/contract";
-import type {
-  DatabaseClient,
-  PlanScope,
-  PlanTarget,
-} from "@software/db";
-import {
-  changePlanStatus,
-  createPlan,
-  PlanError,
-  updatePlan,
-} from "@software/db";
+import type { DatabaseClient, PlanScope, PlanTarget } from "@software/db";
+import { changePlanStatus, createPlan, PlanError, updatePlan } from "@software/db";
 import { AppError } from "@software/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
-import {
-  authorizeMerchantWrite,
-  requireMerchantActor,
-} from "../../middleware/index.js";
+import { authorizeMerchantWrite, requireMerchantActor } from "../../middleware/index.js";
+import type { PlansCache } from "./cache.js";
 import { toPlanDto } from "./mappers.js";
 import { parsePlanId, parseProductId } from "./validation.js";
 
 export interface PlansWriteServiceOptions {
   db: DatabaseClient;
+  cache?: PlansCache;
 }
 
 function throwPlanError(error: unknown): never {
@@ -47,10 +37,7 @@ function throwPlanError(error: unknown): never {
         throw new AppError("not_found", "Plan not found.");
 
       case "merchant_not_eligible":
-        throw new AppError(
-          "forbidden",
-          "Merchant cannot configure plans in this mode.",
-        );
+        throw new AppError("forbidden", "Merchant cannot configure plans in this mode.");
 
       case "product_inactive":
         throw new AppError(
@@ -63,9 +50,7 @@ function throwPlanError(error: unknown): never {
   throw error;
 }
 
-export function createPlansWriteService({
-  db,
-}: PlansWriteServiceOptions) {
+export function createPlansWriteService({ db, cache }: PlansWriteServiceOptions) {
   async function create(
     context: AuthContext | null,
     productId: string,
@@ -80,17 +65,14 @@ export function createPlansWriteService({
     const parsed = CreatePlanBodySchema.safeParse(body);
 
     if (!parsed.success) {
-      throw new AppError(
-        "validation_error",
-        "Invalid plan details.",
-      );
+      throw new AppError("validation_error", "Invalid plan details.");
     }
 
     const input = parsed.data;
     const route = plansContract.create;
 
     try {
-      return await executeIdempotently<PlanResponse>({
+      const response = await executeIdempotently<PlanResponse>({
         db,
         scope: access.scope,
         key,
@@ -102,8 +84,7 @@ export function createPlansWriteService({
         body: input,
         responseCode: 201,
         responseSchema: PlanResponseSchema,
-        authorize: (trx) =>
-          authorizeMerchantWrite(trx, access, route.config.access),
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
           const plan = await createPlan(trx, {
@@ -117,6 +98,8 @@ export function createPlansWriteService({
           return { plan: toPlanDto(plan) };
         },
       });
+      await cache?.invalidate(scope);
+      return response;
     } catch (error) {
       throwPlanError(error);
     }
@@ -138,17 +121,14 @@ export function createPlansWriteService({
     const parsed = UpdatePlanBodySchema.safeParse(body);
 
     if (!parsed.success) {
-      throw new AppError(
-        "validation_error",
-        "Invalid plan update.",
-      );
+      throw new AppError("validation_error", "Invalid plan update.");
     }
 
     const input = parsed.data;
     const route = plansContract.update;
 
     try {
-      return await executeIdempotently<PlanResponse>({
+      const response = await executeIdempotently<PlanResponse>({
         db,
         scope: access.scope,
         key,
@@ -161,27 +141,22 @@ export function createPlansWriteService({
         body: input,
         responseCode: 200,
         responseSchema: PlanResponseSchema,
-        authorize: (trx) =>
-          authorizeMerchantWrite(trx, access, route.config.access),
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
           const plan = await updatePlan(trx, {
             ...target,
             actor: access.actor,
-            ...(input.name === undefined
-              ? {}
-              : { name: input.name }),
-            ...(input.description === undefined
-              ? {}
-              : { description: input.description }),
-            ...(input.metadata === undefined
-              ? {}
-              : { metadata: input.metadata }),
+            ...(input.name === undefined ? {} : { name: input.name }),
+            ...(input.description === undefined ? {} : { description: input.description }),
+            ...(input.metadata === undefined ? {} : { metadata: input.metadata }),
           });
 
           return { plan: toPlanDto(plan) };
         },
       });
+      await cache?.invalidate(target);
+      return response;
     } catch (error) {
       throwPlanError(error);
     }
@@ -203,17 +178,14 @@ export function createPlansWriteService({
     const parsed = ChangePlanStatusBodySchema.safeParse(body);
 
     if (!parsed.success) {
-      throw new AppError(
-        "validation_error",
-        "Invalid plan status.",
-      );
+      throw new AppError("validation_error", "Invalid plan status.");
     }
 
     const input = parsed.data;
     const route = plansContract.changeStatus;
 
     try {
-      return await executeIdempotently<PlanResponse>({
+      const response = await executeIdempotently<PlanResponse>({
         db,
         scope: access.scope,
         key,
@@ -226,8 +198,7 @@ export function createPlansWriteService({
         body: input,
         responseCode: 200,
         responseSchema: PlanResponseSchema,
-        authorize: (trx) =>
-          authorizeMerchantWrite(trx, access, route.config.access),
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
           const plan = await changePlanStatus(trx, {
@@ -239,6 +210,8 @@ export function createPlansWriteService({
           return { plan: toPlanDto(plan) };
         },
       });
+      await cache?.invalidate(target);
+      return response;
     } catch (error) {
       throwPlanError(error);
     }
@@ -247,6 +220,4 @@ export function createPlansWriteService({
   return { create, update, changeStatus };
 }
 
-export type PlansWriteService = ReturnType<
-  typeof createPlansWriteService
->;
+export type PlansWriteService = ReturnType<typeof createPlansWriteService>;

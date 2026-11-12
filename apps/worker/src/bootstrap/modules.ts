@@ -1,17 +1,20 @@
-import type { JobDefinition, JobHandler, JobQueue } from "@software/infra";
 import {
   createPublicHttpsSender,
   deliverWebhooksJob,
   emailJob,
+  expireCheckoutSessionsJob,
   importSettlementJob,
+  type JobDefinition,
+  type JobHandler,
+  type JobQueue,
   processBankVerificationJob,
   processPaymentCallbacksJob,
   processPaymentJob,
   processPayoutJob,
   processRefundJob,
+  processSubscriptionsJob,
   publishOutboxJob,
   reconcileProviderJob,
-  expireCheckoutSessionsJob
 } from "@software/infra";
 import {
   createPaymentCallbacksHandler,
@@ -43,6 +46,11 @@ import {
   createCheckoutExpiryHandler,
   createCheckoutExpiryService,
 } from "../modules/checkout/index.js";
+import {
+  createSubscriptionInvoiceDetailsPreparer,
+  createSubscriptionsHandler,
+  createSubscriptionsService,
+} from "../modules/subscriptions/index.js";
 import type { WorkerProcessingOptions, WorkerRuntime } from "./types.js";
 
 interface WorkerModule {
@@ -96,6 +104,18 @@ export function createWorkerModules({
     worker(expireCheckoutSessionsJob, (queue) =>
       createCheckoutExpiryHandler({
         service: createCheckoutExpiryService({ db }),
+        queue,
+      }),
+    ),
+    worker(processSubscriptionsJob, (queue) =>
+      createSubscriptionsHandler({
+        service: createSubscriptionsService({
+          db,
+          encryption,
+          prepareInvoiceDetails: createSubscriptionInvoiceDetailsPreparer({
+            encryption,
+          }),
+        }),
         queue,
       }),
     ),
