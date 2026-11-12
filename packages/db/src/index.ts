@@ -20,6 +20,7 @@ export * from "./repositories/payment-providers/index.js";
 export * from "./repositories/payments/index.js";
 export * from "./repositories/payouts/index.js";
 export * from "./repositories/plans/index.js";
+export * from "./repositories/prices/index.js";
 export * from "./repositories/products/index.js";
 export * from "./repositories/receivable-accounts/index.js";
 export * from "./repositories/reconciliation/index.js";

@@ -1,4 +1,8 @@
 export const auditActions = [
+  "price.created",
+  "price.updated",
+  "price.deactivated",
+  "price.reactivated",
   "invoice.created",
   "invoice.updated",
   "invoice.items_replaced",
