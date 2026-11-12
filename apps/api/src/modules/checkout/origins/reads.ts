@@ -7,8 +7,8 @@ import { checkoutOriginsContract, ListCheckoutOriginsQuerySchema } from "@softwa
 import type { DatabaseClient } from "@software/db";
 import { findCheckoutOriginById, listCheckoutOrigins } from "@software/db";
 import { AppError } from "@software/shared";
-import type { AuthContext } from "../../middleware/index.js";
-import { authorizeMerchantRead, requireMerchantActor } from "../../middleware/index.js";
+import type { AuthContext } from "../../../middleware/index.js";
+import { authorizeMerchantRead, requireMerchantActor } from "../../../middleware/index.js";
 import { toCheckoutOriginDto } from "./mappers.js";
 import { parseCheckoutOriginId } from "./validation.js";
 

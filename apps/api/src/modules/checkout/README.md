@@ -5,14 +5,25 @@ initiation and public payment-link checkout creation. Handlers translate HTTP
 inputs; routes reuse `@software/contract`.
 Database access stays in `@software/db`; provider I/O stays in `@software/gateways`.
 
+`origins/` manages the merchant's approved checkout return domains. The checkout
+module's `index.ts` exports both session and origin routes and service factories;
+`app/routes.ts` registers them using the existing contracts. Origin approval and
+activation require an owner/admin session, while checkout creation also supports
+developers and API keys with `checkout:write`.
+
+The database keeps `checkout_sessions` and `checkout_origins` separate. Sessions
+store individual checkout transactions and their full return URLs; origins store
+reusable merchant/mode approval settings. Deactivating an origin changes the
+allowlist checked during checkout creation and payment preparation.
+
 The composition root supplies the database, field encryptor, HTTPS checkout page
 prefix, approved merchant return origins and `resolveGateway(payment)`. Resolve
 the provider and credentials using the routing pinned on the stored payment.
 The resolution also supplies an HTTPS callback URL and exact approved hosted-page
 origins. Never derive any of these from browser input.
 
-`app.ts` registers the existing access middleware with the service's
-`authenticate` method, then mounts `checkoutRoutes`. This module installs no
+`app/build.ts` registers the existing access middleware with the service's
+`authenticate` method before `app/routes.ts` mounts `checkoutRoutes`. This module installs no
 authentication hooks. Without a configured provider resolver, `pay` returns 503
 before preparing or committing a payment.
 Public routes log the route template instead of the capability URL, and stored
@@ -53,4 +64,5 @@ The worker implements callback outcomes and downstream accounting workflows.
 Real provider adapters remain separately configured. The bundled CMI adapter is
 synthetic and never authenticates success. Browser redirects never confirm a
 payment or move balances. This module implements the six `checkoutContract`
-routes and the internal `openPaymentLink` service operation.
+routes, the four `checkoutOriginsContract` routes and the internal
+`openPaymentLink` service operation.

@@ -1,8 +1,9 @@
 # API modules
 
 Each directory is a feature module (or, for `crypto`, an infrastructure module).
-`customers` is the reference layout. `app.ts` mounts the feature routes and is the
-source of truth for their registration order. Configured service factories in
+`customers` is the reference layout. `app/routes.ts` mounts the feature routes and
+is the source of truth for their registration order. `app/services.ts` constructs
+the services. Configured service factories in
 `bootstrap/` bind shared clients, queue producers and deployment-specific policies.
 
 ## File responsibilities
@@ -67,7 +68,7 @@ modules.
 
 - `auth`: `service.ts` composes `sessions.ts`, `registration.ts`, `passwords.ts` and
   `verification.ts` over a shared `runtime.ts`. `email.ts` schedules auth emails and is
-  exported for `app.ts`.
+  exported for `app/runtime.ts`.
 - `callbacks`: `receipts.ts` holds the receive workflow (signature verification, storage,
   transactional enqueue). `validation.ts` checks the raw body, and `parser.ts` keeps the
   body as an unparsed buffer for signature verification.
@@ -75,9 +76,11 @@ modules.
   callback) sit on top of `access.ts`, `grants.ts` and `tools.ts`. The configured service
   is assembled in `bootstrap/assistant.ts`.
 - `checkout`: `service.ts` composes `merchant.ts`, `public.ts`, `payments.ts` and
-  `links.ts`. `bootstrap/checkout.ts` supplies URLs, redirect-origin reads and the
-  configured provider resolver. Its authenticator is wired into the shared access
-  middleware. See `checkout/README.md`.
+  `links.ts`; `origins/` manages approved merchant return domains. Both resources
+  are exported through `checkout/index.ts` and keep separate database tables and
+  authorization rules. `bootstrap/checkout.ts` supplies URLs, redirect-origin reads
+  and the configured provider resolver. Its authenticator is wired into the shared
+  access middleware. See `checkout/README.md`.
 - `webhooks`: `service.ts` composes `endpoints.ts` and `deliveries.ts`. See
   `webhooks/README.md`.
 - `payments`: `events` uses its own read factory (`createPaymentEventsReadService`), so the

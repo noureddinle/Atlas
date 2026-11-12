@@ -410,10 +410,9 @@ export async function expireCheckoutSessions(
   input: ExpireCheckoutSessionsInput = {},
 ): Promise<CheckoutSession[]> {
   const limit = batchLimit(input.limit, "Checkout expiry", 500);
-  const due = await trx
+  const dueQuery = trx
     .selectFrom("checkout_sessions")
     .leftJoin("payments", "payments.id", "checkout_sessions.payment_id")
-    .select("checkout_sessions.id")
     .where("checkout_sessions.expires_at", "<=", now)
     .where((eb) =>
       eb.or([
@@ -426,13 +425,42 @@ export async function expireCheckoutSessions(
           ]),
         ]),
       ]),
+    );
+
+  const merchants = await trx
+    .selectFrom("merchants")
+    .select("id")
+    .where((eb) =>
+      eb.exists(
+        dueQuery
+          .select("checkout_sessions.id")
+          .where("checkout_sessions.merchant_id", "=", sql.ref<string>("merchants.id")),
+      ),
+    )
+    .orderBy("id", "asc")
+    .limit(limit)
+    .forUpdate()
+    .skipLocked()
+    .execute();
+
+  if (merchants.length === 0) return [];
+
+  const due = await dueQuery
+    .select("checkout_sessions.id")
+    .where(
+      "checkout_sessions.merchant_id",
+      "in",
+      merchants.map((merchant) => merchant.id),
     )
     .orderBy("checkout_sessions.expires_at", "asc")
+    .orderBy("checkout_sessions.id", "asc")
     .limit(limit)
     .forUpdate("checkout_sessions")
     .skipLocked()
     .execute();
+
   if (due.length === 0) return [];
+
   return trx
     .updateTable("checkout_sessions")
     .set({ status: "expired" })

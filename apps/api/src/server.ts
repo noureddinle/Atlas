@@ -1,5 +1,5 @@
 import { getConfig } from "@software/config";
-import { buildApp } from "./app.js";
+import { buildApp } from "./app/index.js";
 
 const config = getConfig();
 const app = await buildApp({ config });

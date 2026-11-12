@@ -63,7 +63,6 @@ export function createPaymentCallbacksWorkflow({ db }: { db: DatabaseClient }) {
 
       const failure = describeCallbackFailure(error);
 
-      // The processing transaction has rolled back before this begins.
       try {
         const status = await withTransaction(db, async (trx) => {
           signal?.throwIfAborted();
@@ -91,7 +90,6 @@ export function createPaymentCallbacksWorkflow({ db }: { db: DatabaseClient }) {
 
         return { status, eventsCreated: 0 };
       } catch (recordingError) {
-        // Another worker may have completed it after our rollback.
         if (
           recordingError instanceof PaymentProviderCallbackError &&
           recordingError.code === "callback_not_found"

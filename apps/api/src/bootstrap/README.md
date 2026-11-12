@@ -1,7 +1,16 @@
 # API composition
 
-`app.ts` owns the shared database, crypto clients, rate limiters and job producer.
-Feature factories in this directory bind those resources to module service
+`app/runtime.ts` owns the shared database, crypto clients, rate limiters, email
+scheduler and job producer. It closes only resources owned by the application;
+an injected database and rate limiters remain caller-owned.
+
+`app/build.ts` controls startup, framework plugins, access middleware and failure
+cleanup. `app/services.ts` constructs access services before middleware and the
+remaining services after base routes. `app/routes.ts` explicitly mounts routes
+in their established order. Callers import `buildApp` and `AppOptions` through
+`app/index.ts`; `server.ts` owns listening and process signals.
+
+Feature factories in this directory bind shared resources to module service
 ports. Imports across feature modules use their public `index.ts` files.
 
 ## Public URL configuration

@@ -14,6 +14,7 @@ export {
   lockInvoiceById,
 } from "./queries.js";
 export { createSubscriptionInvoice } from "./subscriptions.js";
+export { lockInvoiceContext } from "./context.js";
 export type {
   CreateInvoiceInput,
   CreateSubscriptionInvoiceInput,

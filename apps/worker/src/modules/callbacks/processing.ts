@@ -7,10 +7,13 @@ import {
   type DatabaseTransaction,
   findCheckoutSessionByPaymentId,
   findPaymentForCallback,
+  type InvoicePaymentResult,
+  lockInvoiceContext,
   lockPaymentById,
   type PaymentCommandResult,
   type PaymentProviderCallbackPayload,
   type ProviderPaymentOutcomeInput,
+  recordInvoicePayment,
 } from "@software/db";
 import { CallbackRejectedError } from "./errors.js";
 
@@ -48,10 +51,24 @@ export async function processPaymentCallback(
     payment_id: routed.id,
   };
 
+  const invoiceTarget =
+    callback.status === "succeeded" && routed.invoice_id !== null
+      ? {
+          merchant_id: routed.merchant_id,
+          mode: routed.mode,
+          invoice_id: routed.invoice_id,
+        }
+      : null;
+
+  if (invoiceTarget !== null) {
+    await lockInvoiceContext(trx, invoiceTarget);
+  }
+
   const payment = await lockPaymentById(trx, target);
 
   if (
     !payment ||
+    payment.invoice_id !== routed.invoice_id ||
     payment.payment_provider_id !== inbox.payment_provider_id ||
     payment.order_ref !== callback.orderRef
   ) {
@@ -71,6 +88,7 @@ export async function processPaymentCallback(
       payment,
       paymentChanged: false,
       checkout: null,
+      invoicePayment: null,
     };
   }
 
@@ -86,6 +104,7 @@ export async function processPaymentCallback(
   };
 
   let outcome: PaymentCommandResult;
+  let invoicePayment: InvoicePaymentResult | null = null;
 
   switch (callback.status) {
     case "succeeded":
@@ -98,6 +117,15 @@ export async function processPaymentCallback(
             ? (payment.succeeded_at ?? inbox.received_at)
             : new Date(callback.succeededAt),
       });
+
+      // Also run on replay: the repository reuses an existing receipt safely.
+      if (invoiceTarget !== null) {
+        invoicePayment = await recordInvoicePayment(trx, {
+          ...invoiceTarget,
+          payment_id: outcome.payment.id,
+          actor: input.actor,
+        });
+      }
       break;
 
     case "failed":
@@ -116,7 +144,9 @@ export async function processPaymentCallback(
   }
 
   const session =
-    callback.status === "succeeded" ? await findCheckoutSessionByPaymentId(trx, target) : undefined;
+    callback.status === "succeeded"
+      ? await findCheckoutSessionByPaymentId(trx, target)
+      : undefined;
 
   const checkout = session
     ? await completeCheckoutSession(trx, {
@@ -130,5 +160,6 @@ export async function processPaymentCallback(
     payment: outcome.payment,
     paymentChanged: !outcome.replayed,
     checkout,
+    invoicePayment,
   };
 }

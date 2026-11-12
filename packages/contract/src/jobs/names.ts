@@ -5,6 +5,8 @@ export const JOB_NAMES = {
   publishOutbox: "publish-outbox",
   deliverWebhooks: "deliver-webhook",
   processPaymentCallbacks: "process-payment-callbacks",
+  processSubscriptions: "process-subscriptions",
+  expireCheckoutSessions: "expire-checkout-sessions",
   processPayment: "process-payment",
   processPayout: "process-payout",
   processRefund: "process-refund",

@@ -38,6 +38,23 @@ are internal operations rather than merchant-facing endpoints.
 Read [the contract guide](../../docs/api-contracts.md) for the full endpoint inventory,
 wire conventions, auth decisions, security/service requirements and persistence gaps.
 
+## Background jobs
+
+`jobs/` owns job names, strict payload schemas and inferred payload types.
+`JobPayloadSchemas` covers every `JobName`; `JobPayload<Name>` derives its payload
+from that registry. Import these contracts through `@software/contract`.
+
+Subscription processing and checkout expiry use reference-free periodic wake-ups:
+
+| Job name | Schema | Inferred type |
+| --- | --- | --- |
+| `process-subscriptions` | `ProcessSubscriptionsPayloadSchema` | `ProcessSubscriptionsPayload` |
+| `expire-checkout-sessions` | `ExpireCheckoutSessionsPayloadSchema` | `ExpireCheckoutSessionsPayload` |
+
+Both accept exactly `{ version: 1 }`. Their workers discover due subscriptions,
+scheduled cancellations and expired checkouts from stored state. Queue settings,
+processing and scheduling belong to shared infra and the worker application.
+
 ```sh
 pnpm --filter @software/api... build
 pnpm --filter @software/contract --filter @software/api typecheck

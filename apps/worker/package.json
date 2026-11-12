@@ -11,6 +11,7 @@
     "dev": "node ../../scripts/dev-node.mjs dist/index.js",
     "lint": "biome check .",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "start": "node --env-file-if-exists=../../.env dist/index.js"
   },
   "dependencies": {

@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 // Static checks for the import rules documented in src/modules/README.md.
 
 const srcRoot = fileURLToPath(new URL("../../src/", import.meta.url));
+const appRoot = path.join(srcRoot, "app");
 const modulesRoot = path.join(srcRoot, "modules");
 const sharedLayers = ["clients", "idempotency", "middleware", "plugins"];
 
@@ -136,9 +137,10 @@ describe("module boundaries", () => {
     expect(deepImports).toEqual([]);
   });
 
-  it("loads local code in app.ts only through index files", () => {
+  it("loads local code outside app only through index files", () => {
     const appImports = imports
-      .filter((edge) => edge.importer === path.join(srcRoot, "app.ts"))
+      .filter((edge) => edge.importer.startsWith(`${appRoot}${path.sep}`))
+      .filter((edge) => !edge.target.startsWith(`${appRoot}${path.sep}`))
       .filter((edge) => path.basename(edge.target) !== "index.ts")
       .map((edge) => display(edge.target));
 

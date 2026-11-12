@@ -11,6 +11,7 @@ import {
   processRefundJob,
   publishOutboxJob,
   reconcileProviderJob,
+  expireCheckoutSessionsJob
 } from "@software/infra";
 import {
   createPaymentCallbacksHandler,
@@ -38,6 +39,10 @@ import {
   createWebhookDeliveryHandler,
   createWebhookDeliveryService,
 } from "../modules/webhooks/index.js";
+import {
+  createCheckoutExpiryHandler,
+  createCheckoutExpiryService,
+} from "../modules/checkout/index.js";
 import type { WorkerProcessingOptions, WorkerRuntime } from "./types.js";
 
 interface WorkerModule {
@@ -85,6 +90,12 @@ export function createWorkerModules({
     worker(processPaymentCallbacksJob, (queue) =>
       createPaymentCallbacksHandler({
         service: createPaymentCallbacksService({ db }),
+        queue,
+      }),
+    ),
+    worker(expireCheckoutSessionsJob, (queue) =>
+      createCheckoutExpiryHandler({
+        service: createCheckoutExpiryService({ db }),
         queue,
       }),
     ),

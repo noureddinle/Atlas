@@ -16,9 +16,9 @@ import {
   createCheckoutOrigin,
 } from "@software/db";
 import { AppError } from "@software/shared";
-import { executeIdempotently } from "../../idempotency/index.js";
-import type { AuthContext } from "../../middleware/index.js";
-import { authorizeMerchantWrite, requireMerchantActor } from "../../middleware/index.js";
+import { executeIdempotently } from "../../../idempotency/index.js";
+import type { AuthContext } from "../../../middleware/index.js";
+import { authorizeMerchantWrite, requireMerchantActor } from "../../../middleware/index.js";
 import { toCheckoutOriginDto } from "./mappers.js";
 import { parseCheckoutOriginId } from "./validation.js";
 

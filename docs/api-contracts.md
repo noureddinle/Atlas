@@ -2,7 +2,7 @@
 
 `packages/contract` declares the v1 HTTP boundary and the current voice JSON protocol.
 The catalogue includes implemented modules and declared interfaces awaiting API
-wiring. Fastify mounts implemented routes in `apps/api/src/app.ts`; adding a
+wiring. Fastify mounts implemented routes in `apps/api/src/app/routes.ts`; adding a
 contract does not mount an endpoint. Consumers import from the package root.
 
 | Feature | HTTP operations |

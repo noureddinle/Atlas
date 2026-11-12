@@ -1,7 +1,8 @@
 import { getConfig } from "@software/config";
 import { createDatabase } from "@software/db";
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { buildApp } from "../src/app.js";
+import { buildApp } from "../src/app/index.js";
+import { type ApiRuntime, createApiJobQueue } from "../src/bootstrap/index.js";
 
 // The API starts a pg-boss producer on boot. Keep the real queue object but skip its
 // Postgres connection, so these HTTP tests do not need a database.
@@ -9,12 +10,12 @@ vi.mock("../src/bootstrap/index.js", async (original) => {
   const actual = await original<typeof import("../src/bootstrap/index.js")>();
   return {
     ...actual,
-    createApiJobQueue: (...args: Parameters<typeof actual.createApiJobQueue>) => {
+    createApiJobQueue: vi.fn((...args: Parameters<typeof actual.createApiJobQueue>) => {
       const queue = actual.createApiJobQueue(...args);
       vi.spyOn(queue, "start").mockResolvedValue();
       vi.spyOn(queue, "stop").mockResolvedValue();
       return queue;
-    },
+    }),
   };
 });
 
@@ -119,6 +120,73 @@ it("returns a safe error envelope for an unavailable database", async () => {
     await unavailable.destroy();
   }
 });
+
+it("closes shared resources while leaving an injected database caller-owned", async () => {
+  const db = createDatabase({
+    DATABASE_URL: "postgresql://synthetic:synthetic@127.0.0.1:1/software_test",
+  });
+  const destroy = vi.spyOn(db, "destroy");
+  let crypto: ApiRuntime["crypto"] | undefined;
+  const isolated = await buildApp({
+    config,
+    checkoutConfig,
+    paymentLinksConfig,
+    db,
+    logger: false,
+    configureIntegrations(runtime) {
+      crypto = runtime.crypto;
+      vi.spyOn(crypto.fieldEncryptor, "clearCache");
+      return {};
+    },
+  });
+  const queue = vi.mocked(createApiJobQueue).mock.results.at(-1)?.value;
+
+  try {
+    expect(queue?.start).toHaveBeenCalledTimes(1);
+    expect(queue?.stop).not.toHaveBeenCalled();
+    await isolated.close();
+    expect(queue?.stop).toHaveBeenCalledTimes(1);
+    expect(crypto?.fieldEncryptor.clearCache).toHaveBeenCalledTimes(1);
+    expect(destroy).not.toHaveBeenCalled();
+  } finally {
+    await isolated.close();
+    await db.destroy();
+  }
+});
+
+it("cleans up resources when integration configuration fails before queue startup", async () => {
+  const db = createDatabase({
+    DATABASE_URL: "postgresql://synthetic:synthetic@127.0.0.1:1/software_test",
+  });
+  const destroy = vi.spyOn(db, "destroy");
+  const failure = new Error("synthetic integration failure");
+  let crypto: ApiRuntime["crypto"] | undefined;
+
+  try {
+    await expect(
+      buildApp({
+        config,
+        checkoutConfig,
+        paymentLinksConfig,
+        db,
+        logger: false,
+        configureIntegrations(runtime) {
+          crypto = runtime.crypto;
+          vi.spyOn(crypto.fieldEncryptor, "clearCache");
+          throw failure;
+        },
+      }),
+    ).rejects.toBe(failure);
+    const queue = vi.mocked(createApiJobQueue).mock.results.at(-1)?.value;
+    expect(queue?.start).not.toHaveBeenCalled();
+    expect(queue?.stop).toHaveBeenCalledTimes(1);
+    expect(crypto?.fieldEncryptor.clearCache).toHaveBeenCalledTimes(1);
+    expect(destroy).not.toHaveBeenCalled();
+  } finally {
+    await db.destroy();
+  }
+});
+
 describe.skipIf(!process.env.DATABASE_URL)("real database health", () => {
   it("GET /health/db runs a real select 1", async () => {
     const response = await app.inject("/health/db");

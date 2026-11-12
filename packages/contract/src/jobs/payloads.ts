@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { ProcessPaymentCallbacksPayloadSchema } from "./callbacks/payload.js";
+import { ExpireCheckoutSessionsPayloadSchema } from "./checkout/payload.js";
 import { EncryptedEmailJobSchema } from "./email/payload.js";
 import { JOB_NAMES, type JobName } from "./names.js";
 import { PublishOutboxPayloadSchema } from "./outbox/payload.js";
@@ -8,6 +9,7 @@ import { ProcessPayoutPayloadSchema } from "./payouts/payload.js";
 import { ReconcileProviderPayloadSchema } from "./reconciliation/payload.js";
 import { ProcessRefundPayloadSchema } from "./refunds/payload.js";
 import { ImportSettlementPayloadSchema } from "./settlements/payload.js";
+import { ProcessSubscriptionsPayloadSchema } from "./subscriptions/payload.js";
 import { ProcessBankVerificationPayloadSchema } from "./verifications/payload.js";
 import { DeliverWebhooksPayloadSchema } from "./webhooks/payload.js";
 
@@ -16,6 +18,8 @@ export const JobPayloadSchemas = {
   [JOB_NAMES.publishOutbox]: PublishOutboxPayloadSchema,
   [JOB_NAMES.deliverWebhooks]: DeliverWebhooksPayloadSchema,
   [JOB_NAMES.processPaymentCallbacks]: ProcessPaymentCallbacksPayloadSchema,
+  [JOB_NAMES.processSubscriptions]: ProcessSubscriptionsPayloadSchema,
+  [JOB_NAMES.expireCheckoutSessions]: ExpireCheckoutSessionsPayloadSchema,
   [JOB_NAMES.processPayment]: ProcessPaymentPayloadSchema,
   [JOB_NAMES.processPayout]: ProcessPayoutPayloadSchema,
   [JOB_NAMES.processRefund]: ProcessRefundPayloadSchema,

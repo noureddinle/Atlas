@@ -48,6 +48,22 @@ export const submitRefund = defineJob({
 });
 ```
 
+The built-in periodic job definitions are exported through `@software/infra`:
+
+| Export | Queue name |
+| --- | --- |
+| `processSubscriptionsJob` | `process-subscriptions` |
+| `expireCheckoutSessionsJob` | `expire-checkout-sessions` |
+
+Both validate exactly `{ version: 1 }` through `@software/contract`. They follow
+the existing batch-job settings: five retries, exponential backoff from five
+seconds capped at 60 seconds, 120-second active-job expiry, 24-hour waiting-job
+retention, one-hour completed-job retention and dead-letter queues. Business
+state and idempotency remain in PostgreSQL.
+
+Applications must register these definitions with their queue and supply bounded
+handlers, periodic schedules and startup wake-ups.
+
 A producer starts and stops its queue through its own bootstrap code:
 
 ```ts

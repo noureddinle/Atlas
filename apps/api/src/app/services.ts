@@ -1,0 +1,156 @@
+import { PasswordHasher } from "@software/crypto";
+import { processPaymentCallbacksJob } from "@software/infra";
+import { AppError } from "@software/shared";
+import {
+  type ApiIntegrationOptions,
+  createCallbackGatewayResolver,
+  createConfiguredAssistantService,
+  createConfiguredCheckoutService,
+  createConfiguredPaymentLinkReturnUrls,
+  createConfiguredPaymentLinksService,
+  createConfiguredPaymentsService,
+  createConfiguredPayoutsService,
+  createConfiguredRefundsService,
+  createConfiguredVerificationsService,
+} from "../bootstrap/index.js";
+import { createAccountsService } from "../modules/accounts/index.js";
+import { createApiKeysService } from "../modules/api-keys/index.js";
+import { createAuditLogsService } from "../modules/audit-logs/index.js";
+import { createAuthService } from "../modules/auth/index.js";
+import { createPaymentCallbacksService } from "../modules/callbacks/index.js";
+import { createCheckoutOriginsService } from "../modules/checkout/index.js";
+import { createCustomersService } from "../modules/customers/index.js";
+import { createInvoicesService } from "../modules/invoices/index.js";
+import { createLedgerService } from "../modules/ledger/index.js";
+import { createMembershipsService } from "../modules/memberships/index.js";
+import { createMerchantsService } from "../modules/merchants/index.js";
+import { createPlansService } from "../modules/plans/index.js";
+import { createProductsService } from "../modules/products/index.js";
+import { createSessionsService } from "../modules/sessions/index.js";
+import { createSettlementsService } from "../modules/settlements/index.js";
+import { createSubscriptionsService } from "../modules/subscriptions/index.js";
+import { createUsersService } from "../modules/users/index.js";
+import { createWalletsService } from "../modules/wallets/index.js";
+import { createWebhooksService } from "../modules/webhooks/index.js";
+import type { AppRuntime } from "./runtime.js";
+
+// Access middleware needs these services before any routes are registered.
+export async function createAppAccessServices(
+  { db, crypto, authEmails, checkoutConfig, paymentLinksConfig }: AppRuntime,
+  integrations: ApiIntegrationOptions,
+) {
+  const authService = await createAuthService({
+    db,
+    passwords: new PasswordHasher(),
+    emails: authEmails,
+  });
+
+  const checkoutService = createConfiguredCheckoutService({
+    db,
+    crypto,
+    config: checkoutConfig,
+    ...integrations.checkout,
+    resolvePaymentLinkReturnUrls:
+      integrations.paymentLinks?.resolveReturnUrls ??
+      createConfiguredPaymentLinkReturnUrls(paymentLinksConfig),
+  });
+
+  return { authService, checkoutService };
+}
+
+type AppAccessServices = Awaited<ReturnType<typeof createAppAccessServices>>;
+
+export function createAppServices(
+  { config, db, crypto, jobs, paymentLinksConfig }: AppRuntime,
+  integrations: ApiIntegrationOptions,
+  { authService, checkoutService }: AppAccessServices,
+) {
+  const usersService = createUsersService({ db });
+  const sessionsService = createSessionsService({ db });
+  const merchantsService = createMerchantsService({ db });
+  const membershipsService = createMembershipsService({ db });
+  const apiKeysService = createApiKeysService({ db, crypto });
+  const callbacksService = createPaymentCallbacksService({
+    db,
+    resolveGateway: createCallbackGatewayResolver({ db, config }),
+
+    enqueueProcessing: async (trx) => {
+      const jobId = await jobs.send(
+        processPaymentCallbacksJob,
+        { version: 1 },
+        { transaction: trx },
+      );
+
+      if (jobId === null) {
+        throw new AppError("service_unavailable", "Callback processing is unavailable.");
+      }
+    },
+  });
+  const assistantService = createConfiguredAssistantService({
+    db,
+    config,
+  });
+  const customersService = createCustomersService({ db, crypto });
+  const productsService = createProductsService({ db });
+  const plansService = createPlansService({ db });
+  const invoicesService = createInvoicesService({ db, crypto });
+  const subscriptionsService = createSubscriptionsService({ db });
+  const checkoutOriginsService = createCheckoutOriginsService({ db });
+  const walletsService = createWalletsService({ db });
+  const ledgerService = createLedgerService({ db });
+  const settlementsService = createSettlementsService({ db });
+  const auditLogsService = createAuditLogsService({ db });
+  const webhooksService = createWebhooksService({
+    db,
+    encryptor: crypto.fieldEncryptor,
+  });
+  const refundsService = createConfiguredRefundsService({ db, queue: jobs });
+  const accountsService = createAccountsService({ db, encryptor: crypto.fieldEncryptor });
+  const paymentsService = createConfiguredPaymentsService({ db, queue: jobs });
+  const payoutsService = createConfiguredPayoutsService({
+    db,
+    queue: jobs,
+    ...integrations.payouts,
+  });
+  const verificationsService = createConfiguredVerificationsService({
+    db,
+    queue: jobs,
+    ...integrations.verifications,
+  });
+  const paymentLinksService = createConfiguredPaymentLinksService({
+    db,
+    config: paymentLinksConfig,
+    checkout: checkoutService,
+  });
+
+  return {
+    authService,
+    usersService,
+    sessionsService,
+    merchantsService,
+    membershipsService,
+    apiKeysService,
+    callbacksService,
+    assistantService,
+    customersService,
+    productsService,
+    plansService,
+    invoicesService,
+    subscriptionsService,
+    checkoutOriginsService,
+    walletsService,
+    ledgerService,
+    settlementsService,
+    auditLogsService,
+    webhooksService,
+    refundsService,
+    accountsService,
+    paymentsService,
+    payoutsService,
+    verificationsService,
+    checkoutService,
+    paymentLinksService,
+  };
+}
+
+export type AppServices = ReturnType<typeof createAppServices>;
