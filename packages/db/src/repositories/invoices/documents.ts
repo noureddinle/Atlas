@@ -6,6 +6,7 @@ import { auditInvoice, lockInvoiceContext, publicInvoice } from "./context.js";
 import { InvoiceError } from "./errors.js";
 import { assertSubscriptionInvoiceItems } from "./items.js";
 import { listInvoiceItems } from "./queries.js";
+import { activateSubscriptionFromInvoice } from "./activation.js";
 import type { Invoice, InvoiceDocumentInput, InvoicePrivate } from "./types.js";
 
 function setStatus(
@@ -29,7 +30,13 @@ export async function finalizeInvoice(
 ): Promise<Invoice> {
   billingAuditContext(input);
   const current = await lockInvoiceContext(trx, input, true);
-  if (current.issued_at !== null && current.status !== "void") return publicInvoice(current);
+  if (current.issued_at !== null && current.status !== "void") {
+    if (current.status === "paid" && current.subscription_id !== null) {
+      await activateSubscriptionFromInvoice(trx, input);
+    }
+
+    return publicInvoice(current);
+  }
   if (
     current.status !== "draft" ||
     current.number === null ||
@@ -46,7 +53,13 @@ export async function finalizeInvoice(
   }
   const invoice = await setStatus(trx, current, "open");
   await auditInvoice(trx, invoice, "invoice.issued", input);
-  if (invoice.status === "paid") await auditInvoice(trx, invoice, "invoice.paid", input);
+  if (invoice.status === "paid") {
+    await auditInvoice(trx, invoice, "invoice.paid", input);
+
+    if (invoice.subscription_id !== null) {
+      await activateSubscriptionFromInvoice(trx, input);
+    }
+  }
   return invoice;
 }
 

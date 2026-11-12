@@ -8,6 +8,7 @@ export {
   lockDueSubscriptions,
   lockSubscriptionById,
   lockSubscriptionsDueForCancellation,
+  lockNextDueSubscriptionScope,
 } from "./queries.js";
 export type {
   AdvanceSubscriptionPeriodInput,

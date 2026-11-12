@@ -21,6 +21,7 @@
     "@software/crypto": "workspace:*",
     "@software/db": "workspace:*",
     "@software/infra": "workspace:*",
+    "@software/shared": "workspace:*",
     "pino": "10.4.0"
   },
   "files": [

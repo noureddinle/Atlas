@@ -279,6 +279,12 @@ export interface InvoiceItems {
   unit_amount_minor: bigint;
 }
 
+export interface InvoiceNumberCounters {
+  last_value: Generated<bigint>;
+  merchant_id: string;
+  mode: EnvMode;
+}
+
 export interface InvoicePayments {
   amount_minor: bigint;
   created_at: Generated<Timestamp>;
@@ -809,6 +815,7 @@ export interface DB {
   events: Events;
   idempotency_keys: IdempotencyKeys;
   invoice_items: InvoiceItems;
+  invoice_number_counters: InvoiceNumberCounters;
   invoice_payments: InvoicePayments;
   invoices: Invoices;
   ledger_accounts: LedgerAccounts;

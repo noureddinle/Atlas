@@ -95,13 +95,24 @@ export async function listInvoices(
 export async function findSubscriptionInvoice(
   db: Kysely<Database>,
   input: FindSubscriptionInvoiceInput,
+  options: { include_void?: boolean } = {},
 ): Promise<Invoice | undefined> {
   assertValidDate(input.period_start, "Invoice period start");
-  return scopedInvoices(db, billingScope(input))
+
+  let query = scopedInvoices(db, billingScope(input))
     .select(invoiceColumns)
     .where("subscription_id", "=", billingUuid(input.subscription_id))
-    .where("period_start", "=", input.period_start)
-    .where("status", "!=", "void")
+    .where("period_start", "=", input.period_start);
+
+  if (!options.include_void) {
+    query = query.where("status", "!=", "void");
+  }
+
+  return query
+    .orderBy(sql<boolean>`status = 'void'`, "asc")
+    .orderBy("created_at", "desc")
+    .orderBy("id", "desc")
+    .limit(1)
     .executeTakeFirst();
 }
 

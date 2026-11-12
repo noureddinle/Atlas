@@ -126,6 +126,9 @@ importers:
       '@software/infra':
         specifier: workspace:*
         version: link:../../packages/infra
+      '@software/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       pino:
         specifier: 10.4.0
         version: 10.4.0

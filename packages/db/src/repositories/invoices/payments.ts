@@ -5,6 +5,7 @@ import { invoicePaymentColumns } from "./columns.js";
 import { auditInvoice, lockInvoiceContext, publicInvoice } from "./context.js";
 import { InvoiceError } from "./errors.js";
 import { findInvoiceById } from "./queries.js";
+import { activateSubscriptionFromInvoice } from "./activation.js";
 import type { InvoicePaymentResult, RecordInvoicePaymentInput } from "./types.js";
 
 /** Records an existing authenticated capture. It never changes the payment or posts ledger entries. */
@@ -29,7 +30,15 @@ export async function recordInvoicePayment(
       previous.currency !== invoice.currency
     )
       throw new InvoiceError("payment_conflict");
-    return { invoice: publicInvoice(invoice), payment: previous, replayed: true };
+    if (invoice.status === "paid" && invoice.subscription_id !== null) {
+      await activateSubscriptionFromInvoice(trx, input);
+    }
+
+    return {
+      invoice: publicInvoice(invoice),
+      payment: previous,
+      replayed: true,
+    };
   }
   const payment = await trx
     .selectFrom("payments")
@@ -79,5 +88,13 @@ export async function recordInvoicePayment(
   await auditInvoice(trx, updated, "invoice.payment_recorded", input);
   if (invoice.status !== "paid" && updated.status === "paid")
     await auditInvoice(trx, updated, "invoice.paid", input);
-  return { invoice: updated, payment: receipt, replayed: false };
+  if (updated.status === "paid" && updated.subscription_id !== null) {
+    await activateSubscriptionFromInvoice(trx, input);
+  }
+
+  return {
+    invoice: updated,
+    payment: receipt,
+    replayed: false,
+  };
 }

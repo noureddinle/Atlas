@@ -114,3 +114,60 @@ export async function lockSubscriptionsDueForCancellation(
     .skipLocked()
     .execute();
 }
+
+export async function lockNextDueSubscriptionScope(
+  trx: Transaction<Database>,
+  input: { as_of: Date },
+): Promise<SubscriptionScope | undefined> {
+  assertValidDate(input.as_of, "Subscription due time");
+
+  const due = trx.selectFrom("subscriptions").where((eb) =>
+    eb.or([
+      eb.and([
+        eb("status", "in", ["pending", "active", "past_due"]),
+        eb("next_invoice_at", "<=", input.as_of),
+      ]),
+      eb.and([
+        eb("status", "!=", "canceled"),
+        eb("cancel_at_period_end", "=", true),
+        eb("current_period_end", "<=", input.as_of),
+      ]),
+    ]),
+  );
+
+  const merchant = await trx
+    .selectFrom("merchants")
+    .select("id")
+    .where((eb) =>
+      eb.exists(
+        due
+          .select("subscriptions.id")
+          .where(
+            "subscriptions.merchant_id",
+            "=",
+            sql.ref<string>("merchants.id"),
+          ),
+      ),
+    )
+    .orderBy("id", "asc")
+    .limit(1)
+    .forUpdate()
+    .skipLocked()
+    .executeTakeFirst();
+
+  if (!merchant) return undefined;
+
+  return due
+    .select(["merchant_id", "mode"])
+    .where("merchant_id", "=", merchant.id)
+    .orderBy(
+      sql<Date>`least(
+        next_invoice_at,
+        case when cancel_at_period_end then current_period_end end
+      )`,
+      "asc",
+    )
+    .orderBy("id", "asc")
+    .limit(1)
+    .executeTakeFirst();
+}

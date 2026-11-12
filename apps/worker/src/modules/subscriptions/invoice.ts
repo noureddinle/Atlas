@@ -1,0 +1,164 @@
+import { randomUUID } from "node:crypto";
+import {
+  allocateInvoiceNumber,
+  createSubscriptionInvoice,
+  type DatabaseTransaction,
+  finalizeInvoice,
+  findSubscriptionInvoice,
+  type Invoice,
+  InvoiceError,
+  lockInvoiceContext,
+  lockMerchantById,
+  lockSubscriptionById,
+  type Subscription,
+  type UpdateInvoiceDraftInput,
+  updateInvoiceDraft,
+} from "@software/db";
+import { encryptInvoiceBillingDetails } from "./encryption.js";
+import type { SubscriptionsServiceOptions } from "./types.js";
+
+export interface SubscriptionInvoiceIssueResult {
+  invoice: Invoice;
+  created: boolean;
+  issued: boolean;
+}
+
+export function createSubscriptionInvoiceIssuer({
+  encryption,
+  prepareInvoiceDetails,
+}: Pick<SubscriptionsServiceOptions, "encryption" | "prepareInvoiceDetails">) {
+  if (typeof prepareInvoiceDetails !== "function") {
+    throw new Error("Subscription invoice preparation must be configured");
+  }
+
+  /** The coordinator owns this transaction and must roll back thrown errors. */
+  async function issueCurrentPeriod(
+    trx: DatabaseTransaction,
+    expected: Subscription,
+    signal?: AbortSignal,
+  ): Promise<SubscriptionInvoiceIssueResult> {
+    signal?.throwIfAborted();
+
+    const scope = {
+      merchant_id: expected.merchant_id,
+      mode: expected.mode,
+    };
+
+    if (!(await lockMerchantById(trx, scope.merchant_id))) {
+      throw new InvoiceError("merchant_not_found");
+    }
+
+    const subscription = await lockSubscriptionById(trx, {
+      ...scope,
+      subscription_id: expected.id,
+    });
+
+    if (
+      !subscription ||
+      !["pending", "active", "past_due"].includes(subscription.status) ||
+      subscription.current_period_start.getTime() !==
+        expected.current_period_start.getTime() ||
+      subscription.current_period_end.getTime() !==
+        expected.current_period_end.getTime() ||
+      subscription.price_id !== expected.price_id ||
+      subscription.quantity !== expected.quantity
+    ) {
+      throw new InvoiceError("subscription_not_billable");
+    }
+
+    const existing = await findSubscriptionInvoice(
+      trx,
+      {
+        ...scope,
+        subscription_id: subscription.id,
+        period_start: subscription.current_period_start,
+      },
+      { include_void: true },
+    );
+
+    if (
+      existing &&
+      (existing.customer_id !== subscription.customer_id ||
+        existing.currency !== subscription.currency ||
+        existing.period_end?.getTime() !==
+          subscription.current_period_end.getTime() ||
+        existing.subscription_price_id !== subscription.price_id ||
+        existing.subscription_quantity !== subscription.quantity)
+    ) {
+      throw new InvoiceError("subscription_terms_mismatch");
+    }
+
+    signal?.throwIfAborted();
+
+    if (existing && existing.status !== "draft") {
+      return { invoice: existing, created: false, issued: false };
+    }
+
+    const target = {
+      ...scope,
+      invoice_id: existing?.id ?? randomUUID(),
+    };
+    const actor = { kind: "system", name: "scheduler" } as const;
+
+    if (existing) {
+      const draft = await lockInvoiceContext(trx, target, true);
+      const changes: Pick<
+        UpdateInvoiceDraftInput,
+        "number" | "billing_details_encrypted"
+      > = {};
+
+      if (draft.number === null) {
+        changes.number = await allocateInvoiceNumber(trx, scope);
+      }
+
+      if (draft.billing_details_encrypted === null) {
+        const details = await prepareInvoiceDetails(trx, subscription, signal);
+
+        changes.billing_details_encrypted = await encryptInvoiceBillingDetails(
+          encryption,
+          target,
+          details.billingDetails,
+          signal,
+        );
+      }
+
+      if (Object.keys(changes).length > 0) {
+        signal?.throwIfAborted();
+        await updateInvoiceDraft(trx, { ...target, ...changes, actor });
+      }
+    } else {
+      const number = await allocateInvoiceNumber(trx, scope);
+      const details = await prepareInvoiceDetails(trx, subscription, signal);
+      const ciphertext = await encryptInvoiceBillingDetails(
+        encryption,
+        target,
+        details.billingDetails,
+        signal,
+      );
+
+      await createSubscriptionInvoice(trx, {
+        ...scope,
+        id: target.invoice_id,
+        subscription_id: subscription.id,
+        expected_period_start: subscription.current_period_start,
+        description: details.description,
+        number,
+        billing_details_encrypted: ciphertext,
+        discount_minor: details.discountMinor,
+        tax_minor: details.taxMinor,
+        due_at: details.dueAt,
+        actor,
+      });
+    }
+
+    signal?.throwIfAborted();
+
+    const invoice = await finalizeInvoice(trx, { ...target, actor });
+
+    signal?.throwIfAborted();
+
+    return { invoice, created: existing === undefined, issued: true };
+  }
+
+  return { issueCurrentPeriod };
+}

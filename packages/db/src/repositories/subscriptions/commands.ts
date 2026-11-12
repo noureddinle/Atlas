@@ -55,8 +55,9 @@ export async function changeSubscriptionStatus(
   input: ChangeSubscriptionStatusInput,
 ): Promise<Subscription> {
   billingAuditContext(input);
-  if (!["active", "past_due", "paused"].includes(input.status))
+  if (!["pending", "active", "past_due", "paused"].includes(input.status)) {
     throw new RangeError("Unknown subscription status change");
+  }
   if (input.next_invoice_at !== undefined)
     assertValidDate(input.next_invoice_at, "Subscription next invoice time");
   if (input.status === "paused" && input.next_invoice_at !== undefined)

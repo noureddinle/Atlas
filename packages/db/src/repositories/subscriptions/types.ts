@@ -27,9 +27,9 @@ export interface CreateSubscriptionInput extends SubscriptionScope, BillingAudit
 export interface UpdateSubscriptionInput extends SubscriptionTarget, BillingAuditInput {
   metadata: JsonObject;
 }
-export interface ChangeSubscriptionStatusInput extends SubscriptionTarget, BillingAuditInput {
-  status: "active" | "past_due" | "paused";
-  /** Required when resuming a paused subscription. */
+export interface ChangeSubscriptionStatusInput
+  extends SubscriptionTarget, BillingAuditInput {
+  status: "pending" | "active" | "past_due" | "paused";
   next_invoice_at?: Date;
 }
 export interface CancelSubscriptionInput extends SubscriptionTarget, BillingAuditInput {}
