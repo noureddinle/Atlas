@@ -94,7 +94,7 @@ export function createAppServices(
   const customersService = createCustomersService({ db, crypto });
   const productsService = createProductsService({ db, cache });
   const plansService = createPlansService({ db, cache });
-  const pricesService = createPricesService({ db });
+  const pricesService = createPricesService({ db, cache });
   const invoicesService = createInvoicesService({ db, crypto });
   const subscriptionsService = createSubscriptionsService({ db });
   const checkoutOriginsService = createCheckoutOriginsService({ db });

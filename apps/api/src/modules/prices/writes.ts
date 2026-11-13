@@ -11,34 +11,19 @@ import {
   pricesContract,
   UpdatePriceBodySchema,
 } from "@software/contract";
-import type {
-  CreatePriceInput,
-  DatabaseClient,
-  PriceScope,
-  PriceTarget,
-} from "@software/db";
-import {
-  changePriceStatus,
-  createPrice,
-  PriceError,
-  updatePrice,
-} from "@software/db";
+import type { CreatePriceInput, DatabaseClient, PriceScope, PriceTarget } from "@software/db";
+import { changePriceStatus, createPrice, PriceError, updatePrice } from "@software/db";
 import { AppError } from "@software/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
-import {
-  authorizeMerchantWrite,
-  requireMerchantActor,
-} from "../../middleware/index.js";
+import { authorizeMerchantWrite, requireMerchantActor } from "../../middleware/index.js";
+import type { PricesCache } from "./cache.js";
 import { toPriceDto } from "./mappers.js";
-import {
-  parsePlanId,
-  parsePriceId,
-  parseProductId,
-} from "./validation.js";
+import { parsePlanId, parsePriceId, parseProductId } from "./validation.js";
 
 export interface PricesWriteServiceOptions {
   db: DatabaseClient;
+  cache?: PricesCache;
 }
 
 function throwPriceError(error: unknown): never {
@@ -55,10 +40,7 @@ function throwPriceError(error: unknown): never {
         throw new AppError("not_found", "Price not found.");
 
       case "merchant_not_eligible":
-        throw new AppError(
-          "forbidden",
-          "Merchant cannot configure prices in this mode.",
-        );
+        throw new AppError("forbidden", "Merchant cannot configure prices in this mode.");
 
       case "product_inactive":
         throw new AppError(
@@ -67,19 +49,14 @@ function throwPriceError(error: unknown): never {
         );
 
       case "plan_inactive":
-        throw new AppError(
-          "conflict",
-          "Cannot create or reactivate a price for an inactive plan.",
-        );
+        throw new AppError("conflict", "Cannot create or reactivate a price for an inactive plan.");
     }
   }
 
   throw error;
 }
 
-export function createPricesWriteService({
-  db,
-}: PricesWriteServiceOptions) {
+export function createPricesWriteService({ db, cache }: PricesWriteServiceOptions) {
   async function create(
     context: AuthContext | null,
     productId: string,
@@ -103,7 +80,7 @@ export function createPricesWriteService({
     const route = pricesContract.create;
 
     try {
-      return await executeIdempotently<PriceResponse>({
+      const response = await executeIdempotently<PriceResponse>({
         db,
         scope: access.scope,
         key,
@@ -116,8 +93,7 @@ export function createPricesWriteService({
         responseCode: 201,
         responseSchema: PriceResponseSchema,
 
-        authorize: (trx) =>
-          authorizeMerchantWrite(trx, access, route.config.access),
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
           const common = {
@@ -125,10 +101,7 @@ export function createPricesWriteService({
             actor: access.actor,
             currency: input.currency,
             unit_amount_minor: BigInt(input.unitAmountMinor),
-            plan_id:
-              input.planId == null
-                ? null
-                : parsePlanId(input.planId),
+            plan_id: input.planId == null ? null : parsePlanId(input.planId),
             metadata: input.metadata ?? {},
           };
 
@@ -150,6 +123,8 @@ export function createPricesWriteService({
           return { price: toPriceDto(price) };
         },
       });
+      await cache?.invalidate(scope);
+      return response;
     } catch (error) {
       throwPriceError(error);
     }
@@ -180,7 +155,7 @@ export function createPricesWriteService({
     const route = pricesContract.update;
 
     try {
-      return await executeIdempotently<PriceResponse>({
+      const response = await executeIdempotently<PriceResponse>({
         db,
         scope: access.scope,
         key,
@@ -194,8 +169,7 @@ export function createPricesWriteService({
         responseCode: 200,
         responseSchema: PriceResponseSchema,
 
-        authorize: (trx) =>
-          authorizeMerchantWrite(trx, access, route.config.access),
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
           const price = await updatePrice(trx, {
@@ -207,6 +181,8 @@ export function createPricesWriteService({
           return { price: toPriceDto(price) };
         },
       });
+      await cache?.invalidate(target);
+      return response;
     } catch (error) {
       throwPriceError(error);
     }
@@ -237,7 +213,7 @@ export function createPricesWriteService({
     const route = pricesContract.changeStatus;
 
     try {
-      return await executeIdempotently<PriceResponse>({
+      const response = await executeIdempotently<PriceResponse>({
         db,
         scope: access.scope,
         key,
@@ -251,8 +227,7 @@ export function createPricesWriteService({
         responseCode: 200,
         responseSchema: PriceResponseSchema,
 
-        authorize: (trx) =>
-          authorizeMerchantWrite(trx, access, route.config.access),
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
           const price = await changePriceStatus(trx, {
@@ -264,6 +239,8 @@ export function createPricesWriteService({
           return { price: toPriceDto(price) };
         },
       });
+      await cache?.invalidate(target);
+      return response;
     } catch (error) {
       throwPriceError(error);
     }
@@ -272,6 +249,4 @@ export function createPricesWriteService({
   return { create, update, changeStatus };
 }
 
-export type PricesWriteService = ReturnType<
-  typeof createPricesWriteService
->;
+export type PricesWriteService = ReturnType<typeof createPricesWriteService>;

@@ -1,39 +1,20 @@
-import type {
-  ListPricesQuery,
-  PriceListResponse,
-  PriceResponse,
-} from "@software/contract";
-import {
-  ListPricesQuerySchema,
-  pricesContract,
-} from "@software/contract";
-import type { DatabaseClient, PriceScope } from "@software/db";
-import {
-  findPlanById,
-  findPriceById,
-  findProductById,
-  listPrices,
-} from "@software/db";
+import type { ListPricesQuery, PriceListResponse, PriceResponse } from "@software/contract";
+import { ListPricesQuerySchema, pricesContract } from "@software/contract";
+import type { DatabaseClient, ListPricesInput, PriceScope } from "@software/db";
+import { findPlanById, findPriceById, findProductById, listPrices } from "@software/db";
 import { AppError } from "@software/shared";
 import type { AuthContext } from "../../middleware/index.js";
-import {
-  authorizeMerchantRead,
-  requireMerchantActor,
-} from "../../middleware/index.js";
+import { authorizeMerchantRead, requireMerchantActor } from "../../middleware/index.js";
+import type { PricesCache } from "./cache.js";
 import { toPriceDto } from "./mappers.js";
-import {
-  parsePlanId,
-  parsePriceId,
-  parseProductId,
-} from "./validation.js";
+import { parsePlanId, parsePriceId, parseProductId } from "./validation.js";
 
 export interface PricesReadServiceOptions {
   db: DatabaseClient;
+  cache?: PricesCache;
 }
 
-export function createPricesReadService({
-  db,
-}: PricesReadServiceOptions) {
+export function createPricesReadService({ db, cache }: PricesReadServiceOptions) {
   async function authorizeRead(
     context: AuthContext | null,
     productId: string,
@@ -41,11 +22,7 @@ export function createPricesReadService({
   ): Promise<PriceScope> {
     const access = requireMerchantActor(context);
 
-    await authorizeMerchantRead(
-      db,
-      access,
-      pricesContract[operation].config.access,
-    );
+    await authorizeMerchantRead(db, access, pricesContract[operation].config.access);
 
     const scope: PriceScope = {
       ...access.scope,
@@ -73,55 +50,33 @@ export function createPricesReadService({
 
     const input = parsed.data;
 
-    const cursor =
-      input.cursor === undefined
-        ? undefined
-        : parsePriceId(input.cursor);
+    const cursor = input.cursor === undefined ? undefined : parsePriceId(input.cursor);
 
-    const planId =
-      input.planId === undefined
-        ? undefined
-        : parsePlanId(input.planId);
+    const planId = input.planId === undefined ? undefined : parsePlanId(input.planId);
 
-    if (
-      planId !== undefined &&
-      !(await findPlanById(db, { ...scope, plan_id: planId }))
-    ) {
-      throw new AppError(
-        "validation_error",
-        "Invalid price plan filter.",
-      );
+    if (planId !== undefined && !(await findPlanById(db, { ...scope, plan_id: planId }))) {
+      throw new AppError("validation_error", "Invalid price plan filter.");
     }
 
-    if (
-      cursor !== undefined &&
-      !(await findPriceById(db, { ...scope, price_id: cursor }))
-    ) {
-      throw new AppError(
-        "validation_error",
-        "Invalid price cursor.",
-      );
+    if (cursor !== undefined && !(await findPriceById(db, { ...scope, price_id: cursor }))) {
+      throw new AppError("validation_error", "Invalid price cursor.");
     }
 
-    const page = await listPrices(db, {
+    const listInput: ListPricesInput = {
       ...scope,
       limit: Number(input.limit ?? "50"),
-      ...(input.active === undefined
-        ? {}
-        : { active: input.active === "true" }),
+      ...(input.active === undefined ? {} : { active: input.active === "true" }),
       ...(planId === undefined ? {} : { plan_id: planId }),
-      ...(input.pricingType === undefined
-        ? {}
-        : { pricing_type: input.pricingType }),
-      ...(cursor === undefined
-        ? {}
-        : { after_price_id: cursor }),
-    });
-
-    return {
-      items: page.items.map(toPriceDto),
-      nextCursor: page.next_cursor,
+      ...(input.pricingType === undefined ? {} : { pricing_type: input.pricingType }),
+      ...(cursor === undefined ? {} : { after_price_id: cursor }),
     };
+
+    async function load(): Promise<PriceListResponse> {
+      const page = await listPrices(db, listInput);
+      return { items: page.items.map(toPriceDto), nextCursor: page.next_cursor };
+    }
+
+    return cache ? cache.getOrLoadList(listInput, load) : load();
   }
 
   async function get(
@@ -131,21 +86,21 @@ export function createPricesReadService({
   ): Promise<PriceResponse> {
     const scope = await authorizeRead(context, productId, "get");
 
-    const price = await findPriceById(db, {
+    const target = {
       ...scope,
       price_id: parsePriceId(priceId),
-    });
+    };
 
-    if (!price) {
-      throw new AppError("not_found", "Price not found.");
+    async function load(): Promise<PriceResponse> {
+      const price = await findPriceById(db, target);
+      if (!price) throw new AppError("not_found", "Price not found.");
+      return { price: toPriceDto(price) };
     }
 
-    return { price: toPriceDto(price) };
+    return cache ? cache.getOrLoad(target, load) : load();
   }
 
   return { list, get };
 }
 
-export type PricesReadService = ReturnType<
-  typeof createPricesReadService
->;
+export type PricesReadService = ReturnType<typeof createPricesReadService>;
