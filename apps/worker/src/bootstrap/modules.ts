@@ -1,4 +1,7 @@
 import {
+  createAssistantClient,
+  createAssistantGrants,
+  createAssistantJobEncryption,
   createPublicHttpsSender,
   deliverWebhooksJob,
   emailJob,
@@ -7,6 +10,7 @@ import {
   type JobDefinition,
   type JobHandler,
   type JobQueue,
+  processAssistantJob,
   processBankVerificationJob,
   processPaymentCallbacksJob,
   processPaymentJob,
@@ -15,11 +19,21 @@ import {
   processSubscriptionsJob,
   publishOutboxJob,
   reconcileProviderJob,
+  recoverAssistantJobsJob,
 } from "@software/infra";
+import {
+  createAssistantHandler,
+  createAssistantRecoveryHandler,
+  createAssistantService,
+} from "../modules/assistant/index.js";
 import {
   createPaymentCallbacksHandler,
   createPaymentCallbacksService,
 } from "../modules/callbacks/index.js";
+import {
+  createCheckoutExpiryHandler,
+  createCheckoutExpiryService,
+} from "../modules/checkout/index.js";
 import type { EmailsHandlerOptions } from "../modules/emails/index.js";
 import { createEmailsHandler } from "../modules/emails/index.js";
 import { createOutboxHandler, createOutboxService } from "../modules/outbox/index.js";
@@ -35,6 +49,11 @@ import {
   createSettlementsService,
 } from "../modules/settlements/index.js";
 import {
+  createSubscriptionInvoiceDetailsPreparer,
+  createSubscriptionsHandler,
+  createSubscriptionsService,
+} from "../modules/subscriptions/index.js";
+import {
   createVerificationsHandler,
   createVerificationsService,
 } from "../modules/verifications/index.js";
@@ -42,15 +61,6 @@ import {
   createWebhookDeliveryHandler,
   createWebhookDeliveryService,
 } from "../modules/webhooks/index.js";
-import {
-  createCheckoutExpiryHandler,
-  createCheckoutExpiryService,
-} from "../modules/checkout/index.js";
-import {
-  createSubscriptionInvoiceDetailsPreparer,
-  createSubscriptionsHandler,
-  createSubscriptionsService,
-} from "../modules/subscriptions/index.js";
 import type { WorkerProcessingOptions, WorkerRuntime } from "./types.js";
 
 interface WorkerModule {
@@ -81,6 +91,19 @@ export function createWorkerModules({
 }) {
   const { db, encryption } = runtime;
   const modules = [
+    worker(processAssistantJob, () =>
+      createAssistantHandler(
+        createAssistantService({
+          db,
+          client: createAssistantClient(runtime.config),
+          grants: createAssistantGrants(
+            Buffer.from(runtime.config.ASSISTANT_TOOL_SIGNING_KEY, "hex"),
+          ),
+          encryption: createAssistantJobEncryption(encryption),
+        }),
+      ),
+    ),
+    worker(recoverAssistantJobsJob, (queue) => createAssistantRecoveryHandler({ db, queue })),
     worker(emailJob, () => createEmailsHandler({ encryption, transport })),
     worker(publishOutboxJob, (queue) =>
       createOutboxHandler({ service: createOutboxService({ db }), queue }),

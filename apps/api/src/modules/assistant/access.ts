@@ -1,23 +1,19 @@
 import {
-  AssistantScopeSchema,
-  AuthorizationHeadersSchema,
-  assistantContract,
-  voiceContract,
   type AssistantGrantChannel,
   type AssistantGrantScope,
   type AssistantReadTool,
   type AssistantScope,
+  AssistantScopeSchema,
+  AuthorizationHeadersSchema,
+  assistantContract,
+  voiceContract,
 } from "@software/contract";
-import {
-  findActiveUserSessionById,
-  findUserById,
-  type DatabaseClient,
-} from "@software/db";
+import { type DatabaseClient, findActiveUserSessionById, findUserById } from "@software/db";
 import { AppError } from "@software/shared";
 import {
+  type AuthContext,
   createAuthorization,
   requireMerchantActor,
-  type AuthContext,
 } from "../../middleware/index.js";
 import type { AssistantGrants } from "./grants.js";
 
@@ -30,10 +26,15 @@ function authenticationFailed(): AppError {
   return new AppError("unauthorized", "Authentication failed.");
 }
 
-export function createAssistantAccess({
-  db,
-  grants,
-}: AssistantAccessOptions) {
+export function requireAssistantSessionActor(context: AuthContext | null) {
+  const access = requireMerchantActor(context);
+  if (access.principal.kind !== "session") {
+    throw new AppError("forbidden", "A merchant user session is required.");
+  }
+  return { ...access, principal: access.principal };
+}
+
+export function createAssistantAccess({ db, grants }: AssistantAccessOptions) {
   const authorize = createAuthorization(db);
 
   const policies = {
@@ -55,24 +56,17 @@ export function createAssistantAccess({
     }
 
     try {
-      const context = await authorize(
-        { kind: "session", user, session },
-        policies[channel],
-        {
-          merchantId: scope.merchantId,
-          mode: scope.mode,
-        },
-      );
+      const context = await authorize({ kind: "session", user, session }, policies[channel], {
+        merchantId: scope.merchantId,
+        mode: scope.mode,
+      });
 
       if (!context) throw authenticationFailed();
 
       return context;
     } catch (error) {
       if (error instanceof AppError && error.code === "not_found") {
-        throw new AppError(
-          "forbidden",
-          "Merchant access is no longer available.",
-        );
+        throw new AppError("forbidden", "Merchant access is no longer available.");
       }
 
       throw error;
@@ -86,10 +80,7 @@ export function createAssistantAccess({
     const access = requireMerchantActor(context);
 
     if (access.principal.kind !== "session") {
-      throw new AppError(
-        "forbidden",
-        "A merchant user session is required.",
-      );
+      throw new AppError("forbidden", "A merchant user session is required.");
     }
 
     const scope: AssistantGrantScope = {
@@ -109,23 +100,15 @@ export function createAssistantAccess({
     });
   }
 
-  async function authenticateTool(
-    headers: unknown,
-    tool: AssistantReadTool,
-  ): Promise<AuthContext> {
+  async function authenticateTool(headers: unknown, tool: AssistantReadTool): Promise<AuthContext> {
     const parsed = AuthorizationHeadersSchema.safeParse(headers);
 
     if (!parsed.success) throw authenticationFailed();
 
-    const claims = grants.verify(
-      parsed.data.authorization.slice("Bearer ".length),
-    );
+    const claims = grants.verify(parsed.data.authorization.slice("Bearer ".length));
 
     if (!claims.tools.includes(tool)) {
-      throw new AppError(
-        "forbidden",
-        "This assistant grant does not permit that tool.",
-      );
+      throw new AppError("forbidden", "This assistant grant does not permit that tool.");
     }
 
     return restoreContext(claims, claims.channel);
@@ -134,6 +117,4 @@ export function createAssistantAccess({
   return { issueScope, authenticateTool };
 }
 
-export type AssistantAccess = ReturnType<
-  typeof createAssistantAccess
->;
+export type AssistantAccess = ReturnType<typeof createAssistantAccess>;

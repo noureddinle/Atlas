@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MerchantModeParamsSchema, UuidSchema } from "../common/index.js";
 import { LocaleSchema } from "../common/text.js";
 
 export const AssistantChatBodySchema = z.strictObject({
@@ -12,3 +13,11 @@ export const AssistantChatBodySchema = z.strictObject({
     .optional(),
 });
 export type AssistantChatBody = z.infer<typeof AssistantChatBodySchema>;
+
+export const CreateAssistantJobBodySchema = AssistantChatBodySchema;
+export type CreateAssistantJobBody = z.infer<typeof CreateAssistantJobBodySchema>;
+
+export const AssistantJobParamsSchema = MerchantModeParamsSchema.extend({
+  assistantJobId: UuidSchema,
+});
+export type AssistantJobParams = z.infer<typeof AssistantJobParamsSchema>;

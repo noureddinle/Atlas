@@ -1,11 +1,63 @@
-import { AuthorizationHeadersSchema } from "../common/headers.js";
+import {
+  AuthenticatedMutationHeadersSchema,
+  AuthorizationHeadersSchema,
+} from "../common/headers.js";
 import type { ContractGroup } from "../common/http.js";
 import { MerchantModeParamsSchema } from "../common/params.js";
-import { authenticatedErrorResponses } from "../common/responses.js";
-import { AssistantChatBodySchema } from "./requests.js";
-import { AssistantChatResponseSchema } from "./responses.js";
+import { authenticatedErrorResponses, conflictErrorResponses } from "../common/responses.js";
+import {
+  AssistantChatBodySchema,
+  AssistantJobParamsSchema,
+  CreateAssistantJobBodySchema,
+} from "./requests.js";
+import { AssistantChatResponseSchema, AssistantJobResponseSchema } from "./responses.js";
 
 export const assistantContract = {
+  createJob: {
+    method: "POST",
+    url: "/v1/merchants/:merchantId/:mode/assistant/jobs",
+    config: {
+      access: {
+        kind: "merchant",
+        verifiedEmail: true,
+        roles: ["owner", "admin", "developer", "viewer"],
+      },
+    },
+    schema: {
+      operationId: "assistantJobsCreate",
+      tags: ["assistant"],
+      summary: "Queue an assistant request",
+      security: [{ sessionBearer: [] }],
+      headers: AuthenticatedMutationHeadersSchema,
+      params: MerchantModeParamsSchema,
+      body: CreateAssistantJobBodySchema,
+      response: {
+        ...authenticatedErrorResponses,
+        ...conflictErrorResponses,
+        202: AssistantJobResponseSchema,
+      },
+    },
+  },
+  getJob: {
+    method: "GET",
+    url: "/v1/merchants/:merchantId/:mode/assistant/jobs/:assistantJobId",
+    config: {
+      access: {
+        kind: "merchant",
+        verifiedEmail: true,
+        roles: ["owner", "admin", "developer", "viewer"],
+      },
+    },
+    schema: {
+      operationId: "assistantJobsGet",
+      tags: ["assistant"],
+      summary: "Get your assistant job and result",
+      security: [{ sessionBearer: [] }],
+      headers: AuthorizationHeadersSchema,
+      params: AssistantJobParamsSchema,
+      response: { ...authenticatedErrorResponses, 200: AssistantJobResponseSchema },
+    },
+  },
   chat: {
     method: "POST",
     url: "/v1/merchants/:merchantId/:mode/assistant/chat",

@@ -1,3 +1,4 @@
+export * from "./assistant/index.js";
 export * from "./callbacks/index.js";
 export * from "./checkout/index.js";
 export * from "./email/index.js";

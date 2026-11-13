@@ -90,6 +90,8 @@ export function createAppServices(
   const assistantService = createConfiguredAssistantService({
     db,
     config,
+    crypto,
+    queue: jobs,
   });
   const customersService = createCustomersService({ db, crypto });
   const productsService = createProductsService({ db, cache });

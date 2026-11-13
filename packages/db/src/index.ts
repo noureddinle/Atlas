@@ -1,6 +1,7 @@
 export * from "./client/index.js";
 export * from "./repositories/accounts/index.js";
 export * from "./repositories/api-keys/index.js";
+export * from "./repositories/assistant/index.js";
 export * from "./repositories/audit-logs/index.js";
 export * from "./repositories/callbacks/index.js";
 export * from "./repositories/checkout-origins/index.js";

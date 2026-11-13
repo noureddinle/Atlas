@@ -27,3 +27,13 @@ export const AssistantActionCardSchema = z.discriminatedUnion("type", [
   }),
 ]);
 export type AssistantActionCard = z.infer<typeof AssistantActionCardSchema>;
+
+export const AssistantJobStatusSchema = z.enum(["queued", "running", "succeeded", "failed"]);
+export type AssistantJobStatus = z.infer<typeof AssistantJobStatusSchema>;
+
+export const AssistantJobFailureCodeSchema = z.enum([
+  "access_denied",
+  "assistant_unavailable",
+  "internal_error",
+]);
+export type AssistantJobFailureCode = z.infer<typeof AssistantJobFailureCodeSchema>;

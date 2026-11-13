@@ -1,11 +1,16 @@
 import type {
   AssistantChatBody,
   AssistantChatResponse,
+  AssistantJobParams,
+  AssistantJobResponse,
   AssistantToolCall,
   AssistantToolResult,
+  AuthenticatedMutationHeaders,
+  CreateAssistantJobBody,
   EmptyBody,
   VoiceTokenResponse,
 } from "@software/contract";
+import { IDEMPOTENCY_KEY_HEADER } from "@software/contract";
 import { AppError } from "@software/shared";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { AssistantService } from "./service.js";
@@ -32,6 +37,36 @@ async function withRequestCancellation<T>(
 }
 
 export function createAssistantHandlers(service: AssistantService) {
+  async function createJob(
+    request: FastifyRequest<{
+      Body: CreateAssistantJobBody;
+      Headers: AuthenticatedMutationHeaders;
+    }>,
+    reply: FastifyReply,
+  ): Promise<AssistantJobResponse> {
+    const response = await service.createJob(
+      request.auth,
+      request.body,
+      request.headers[IDEMPOTENCY_KEY_HEADER],
+    );
+    reply
+      .code(202)
+      .header("Cache-Control", "no-store")
+      .header(
+        "Location",
+        `/v1/merchants/${response.job.merchantId}/${response.job.mode}/assistant/jobs/${response.job.id}`,
+      )
+      .header("Retry-After", "2");
+    return response;
+  }
+
+  async function getJob(
+    request: FastifyRequest<{ Params: AssistantJobParams }>,
+    reply: FastifyReply,
+  ): Promise<AssistantJobResponse> {
+    reply.header("Cache-Control", "no-store");
+    return service.getJob(request.auth, request.params.assistantJobId);
+  }
   async function chat(
     request: FastifyRequest<{ Body: AssistantChatBody }>,
     reply: FastifyReply,
@@ -68,9 +103,7 @@ export function createAssistantHandlers(service: AssistantService) {
     }
   }
 
-  return { chat, createVoiceToken, executeTool };
+  return { chat, createVoiceToken, executeTool, createJob, getJob };
 }
 
-export type AssistantHandlers = ReturnType<
-  typeof createAssistantHandlers
->;
+export type AssistantHandlers = ReturnType<typeof createAssistantHandlers>;

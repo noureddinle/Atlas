@@ -20,6 +20,22 @@ export const assistantRoutes: FastifyPluginAsyncZod<AssistantRoutesOptions> = as
   const handlers = createAssistantHandlers(service);
 
   app.route({
+    ...assistantContract.createJob,
+    config: {
+      ...assistantContract.createJob.config,
+      rateLimit: { bucket: "assistant:chat" },
+      cacheControl: "no-store",
+    },
+    bodyLimit: 128 * 1024,
+    handler: handlers.createJob,
+  });
+  app.route({
+    ...assistantContract.getJob,
+    config: { ...assistantContract.getJob.config, cacheControl: "no-store" },
+    handler: handlers.getJob,
+  });
+
+  app.route({
     ...assistantContract.chat,
     config: {
       ...assistantContract.chat.config,

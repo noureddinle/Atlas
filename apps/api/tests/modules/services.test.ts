@@ -1,5 +1,6 @@
 import { LocalKeyProvider } from "@software/crypto";
 import type { DatabaseClient } from "@software/db";
+import { createAssistantJobEncryption } from "@software/infra";
 import { describe, expect, it, vi } from "vitest";
 import type { AssistantClient } from "../../src/clients/index.js";
 import { accountsRoutes, createAccountsService } from "../../src/modules/accounts/index.js";
@@ -73,11 +74,14 @@ const services = [
     routes: assistantRoutes,
     build: () =>
       createAssistantService({
+        db,
         client: {} as AssistantClient,
         access: {} as AssistantAccess,
         tools: {} as AssistantToolsService,
+        encryption: createAssistantJobEncryption(crypto.fieldEncryptor),
+        enqueueProcessing: vi.fn(),
       }),
-    methods: ["chat", "createVoiceToken", "executeTool"],
+    methods: ["chat", "createVoiceToken", "executeTool", "createJob", "getJob"],
   },
   {
     module: "audit-logs",

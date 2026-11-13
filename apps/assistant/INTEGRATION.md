@@ -174,6 +174,15 @@ The final event now contains the same result as text chat:
 `reply_delta` events remain incremental text; the final event is authoritative
 for the completed reply and metadata. Errors/cancellation do not commit history.
 
+## Background requests
+
+Background assistant requests are orchestrated by Fastify and the TypeScript
+pg-boss worker. The worker invokes the existing `/internal/chat` endpoint with a
+fresh user/merchant/mode read grant for each execution attempt. FastAPI performs
+the same bounded, read-only inference/tool flow as direct chat. Durable state,
+encrypted input/results, retries and result polling belong to the TypeScript side.
+See [the API assistant guide](../api/src/modules/assistant/README.md).
+
 ## Confirmation cards
 
 `propose_refund` and `propose_payout` run locally in Python and only construct

@@ -8,7 +8,7 @@ contract does not mount an endpoint. Consumers import from the package root.
 | Feature | HTTP operations |
 | --- | --- |
 | `api-keys` | 6 |
-| `assistant` | 1 |
+| `assistant` | 3 |
 | `audit-logs` | 1 |
 | `auth` | 18 |
 | `bank-accounts` | 5 |
@@ -191,6 +191,14 @@ They accept no merchant id, system role, tool calls or write authority. The serv
 resolves the authenticated path scope and supplies only read tools. Citations are
 public HTTPS links. Action cards are proposals requiring user confirmation; only
 normal authenticated money endpoints may execute a confirmed request.
+
+Background requests use `POST .../assistant/jobs` with `Idempotency-Key` and return
+`202 { job }`. The requesting user polls `GET .../assistant/jobs/:assistantJobId`
+for status and the existing chat result. Input/results are encrypted; the durable
+row and scoped ID-only queue message commit together. The TypeScript worker owns
+retries and recovery and calls the existing FastAPI chat endpoint with a fresh
+read grant. Apply migration `0035_assistant_jobs` before deployment. See the
+[assistant API guide](../apps/api/src/modules/assistant/README.md).
 
 The voice token endpoint is a declared browser-session endpoint. Browser sockets
 connect to `/voice/stream`, authenticate in the first JSON frame, and send mono

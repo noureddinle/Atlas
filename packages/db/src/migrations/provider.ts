@@ -33,6 +33,7 @@ import * as invoices from "./0031_invoices.js";
 import * as subscriptions from "./0032_subscriptions.js";
 import * as namingCleanup from "./0033_naming_cleanup.js";
 import * as invoiceNumberCounter from "./0034_invoice_number_counter.js";
+import * as assistantJobs from "./0035_assistant_jobs.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -71,6 +72,7 @@ export const migrationProvider: MigrationProvider = {
       "0032_subscriptions": subscriptions,
       "0033_naming_cleanup": namingCleanup,
       "0034_invoice_number_counter": invoiceNumberCounter,
+      "0035_assistant_jobs": assistantJobs,
     };
   },
 };

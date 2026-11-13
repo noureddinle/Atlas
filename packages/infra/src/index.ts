@@ -1,3 +1,4 @@
+export * from "./assistant/index.js";
 export { Cache, type CacheOptions, type LoadOptions } from "./cache/cache.js";
 export { type Codec, jsonCodec } from "./cache/codec.js";
 export { type CacheStore, MemoryCacheStore, type MemoryCacheStoreOptions } from "./cache/store.js";
@@ -10,6 +11,7 @@ export {
   type HealthStatus,
   readinessCheck,
 } from "./health/health.js";
+export * from "./http/index.js";
 export * from "./jobs/index.js";
 export * from "./queue/index.js";
 export {
@@ -48,4 +50,3 @@ export {
   type PollingWorkerStats,
   type TickContext,
 } from "./workers/polling.js";
-export * from "./http/index.js";

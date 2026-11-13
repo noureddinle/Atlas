@@ -13,6 +13,8 @@ export const JOB_NAMES = {
   processBankVerification: "process-bank-verification",
   importSettlement: "import-settlement",
   reconcileProvider: "reconcile-provider",
+  processAssistantJob: "process-assistant-job",
+  recoverAssistantJobs: "recover-assistant-jobs",
 } as const;
 
 export const JobNameSchema = z.enum(JOB_NAMES);

@@ -25,6 +25,7 @@ come from `@software/infra`; database mutations come from `@software/db`.
 
 | Module         | Work                                                                                      |
 | -------------- | ----------------------------------------------------------------------------------------- |
+| assistant      | Run private background requests through FastAPI with fresh grants, fenced leases and recovery |
 | emails         | Decrypt, enforce expiry, send with the stable email idempotency key, clear plaintext      |
 | callbacks      | Claim authenticated inbox snapshots, apply outcomes, publish outbox snapshots             |
 | outbox         | Create delivery rows and mark events published atomically                                 |
@@ -40,7 +41,7 @@ come from `@software/infra`; database mutations come from `@software/db`.
 
 `app.ts` owns the database, encryption, mail transport, queue, and startup/shutdown.
 `bootstrap/modules.ts` composes typed worker registrations through module indexes.
-`bootstrap/jobs.ts` defines the three periodic reference-free recovery wakeups.
+`bootstrap/jobs.ts` defines periodic reference-free recovery wakeups.
 Each recovery schedule and initial wakeup is registered once.
 
 `bootstrap/database.ts` waits up to 120 seconds for an authenticated database
@@ -50,7 +51,8 @@ and honors the runtime shutdown signal. The driver-level probe in `@software/db`
 uses a dedicated connection with five-second connection and query timeouts, then
 closes it. No consumers or recovery schedules start during this wait.
 
-The default entry point runs email, callback, outbox, and webhook workers.
+The default entry point runs email, callback, outbox, webhook, checkout expiry,
+subscription and assistant workers.
 Provider-backed modules are enabled by supplying `configureProcessing(runtime)` to
 `createWorkerApp`. The callback receives the shared database/encryption clients and
 returns real provider operations described by `WorkerProcessingOptions`. A configured

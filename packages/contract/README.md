@@ -41,6 +41,8 @@ wire conventions, auth decisions, security/service requirements and persistence 
 ## Background jobs
 
 `jobs/` owns job names, strict payload schemas and inferred payload types.
+Assistant HTTP requests, polling responses and routes stay in `assistant/`;
+`jobs/assistant/` contains only the process/recovery queue payload contracts.
 `JobPayloadSchemas` covers every `JobName`; `JobPayload<Name>` derives its payload
 from that registry. Import these contracts through `@software/contract`.
 
