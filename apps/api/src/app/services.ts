@@ -25,6 +25,7 @@ import { createLedgerService } from "../modules/ledger/index.js";
 import { createMembershipsService } from "../modules/memberships/index.js";
 import { createMerchantsService } from "../modules/merchants/index.js";
 import { createPlansService } from "../modules/plans/index.js";
+import { createPricesService } from "../modules/prices/index.js";
 import { createProductsService } from "../modules/products/index.js";
 import { createSessionsService } from "../modules/sessions/index.js";
 import { createSettlementsService } from "../modules/settlements/index.js";
@@ -93,6 +94,7 @@ export function createAppServices(
   const customersService = createCustomersService({ db, crypto });
   const productsService = createProductsService({ db, cache });
   const plansService = createPlansService({ db, cache });
+  const pricesService = createPricesService({ db });
   const invoicesService = createInvoicesService({ db, crypto });
   const subscriptionsService = createSubscriptionsService({ db });
   const checkoutOriginsService = createCheckoutOriginsService({ db });
@@ -135,6 +137,7 @@ export function createAppServices(
     customersService,
     productsService,
     plansService,
+    pricesService,
     invoicesService,
     subscriptionsService,
     checkoutOriginsService,

@@ -17,6 +17,7 @@ import { paymentLinksRoutes } from "../modules/payment-links/index.js";
 import { paymentsRoutes } from "../modules/payments/index.js";
 import { payoutsRoutes } from "../modules/payouts/index.js";
 import { plansRoutes } from "../modules/plans/index.js";
+import { pricesRoutes } from "../modules/prices/index.js";
 import { productsRoutes } from "../modules/products/index.js";
 import { refundsRoutes } from "../modules/refunds/index.js";
 import { sessionsRoutes } from "../modules/sessions/index.js";
@@ -53,6 +54,7 @@ export async function registerAppRoutes(
   await app.register(customersRoutes, { service: services.customersService });
   await app.register(productsRoutes, { service: services.productsService });
   await app.register(plansRoutes, { service: services.plansService });
+  await app.register(pricesRoutes, { service: services.pricesService });
   await app.register(invoicesRoutes, { service: services.invoicesService });
   await app.register(subscriptionsRoutes, { service: services.subscriptionsService });
   await app.register(checkoutOriginsRoutes, { service: services.checkoutOriginsService });
