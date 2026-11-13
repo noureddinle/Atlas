@@ -1,6 +1,9 @@
 import type { AuditLog } from "./types.js";
 
 const actionRenames = new Map<string, string>([
+  ["merchant_payment_provider_account.created", "provider_account.created"],
+  ["merchant_payment_provider_account.status_changed", "provider_account.status_changed"],
+  ["merchant_payment_provider_account.credentials_rotated", "provider_account.credentials_rotated"],
   ["bank_account.created", "account.created"],
   ["bank_account.default_changed", "account.default_changed"],
   ["bank_account.disabled", "account.disabled"],
@@ -16,6 +19,7 @@ const actionRenames = new Map<string, string>([
 ]);
 
 const targetPrefixes = [
+  ["merchant_payment_provider_account:", "provider_account:"],
   ["bank_account:", "account:"],
   ["bank_verification:", "account_verification:"],
   ["product_plan:", "plan:"],

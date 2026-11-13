@@ -147,7 +147,7 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
       })
       .execute();
     await trx
-      .insertInto("merchant_payment_provider_accounts")
+      .insertInto("provider_accounts")
       .values({
         id: paymentProvider,
         merchant_id: merchant,
@@ -171,7 +171,7 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
         })
         .execute();
       await trx
-        .insertInto("merchant_payment_provider_accounts")
+        .insertInto("provider_accounts")
         .values({
           id: livePaymentProvider,
           merchant_id: merchant,
@@ -198,8 +198,7 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
           amount_minor: amount,
           order_ref: `ORD-${id.slice(0, 8)}`,
           wallet_id: mode === "live" ? liveWallet : wallet,
-          merchant_payment_provider_account_id:
-            mode === "live" ? livePaymentProvider : paymentProvider,
+          provider_account_id: mode === "live" ? livePaymentProvider : paymentProvider,
           payment_link_id: linkId,
           idempotency_key: `payment:${id}`,
           request_hash: "a".repeat(64),

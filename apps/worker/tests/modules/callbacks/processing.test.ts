@@ -40,7 +40,7 @@ const payment: Payment = {
   id: paymentId,
   merchant_id: merchantId,
   payment_provider_id: 7,
-  merchant_payment_provider_account_id: id(5),
+  provider_account_id: id(5),
   wallet_id: id(6),
   payment_link_id: null,
   invoice_id: invoiceId,

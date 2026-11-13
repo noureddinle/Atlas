@@ -66,14 +66,14 @@ export function preparePaymentProviderPayoutResult(input: PaymentProviderPayoutR
 type ManagedPayout = Payout & {
   payment_provider_id: number;
   reservation_transaction_id: string;
-  merchant_payment_provider_account_id: string;
+  provider_account_id: string;
   account_verification_id: string;
 };
 export function assertManagedPayout(payout: Payout): asserts payout is ManagedPayout {
   if (
     payout.payment_provider_id === null ||
     payout.reservation_transaction_id === null ||
-    payout.merchant_payment_provider_account_id === null ||
+    payout.provider_account_id === null ||
     payout.account_verification_id === null
   )
     throw new PayoutError("legacy_metadata_missing");

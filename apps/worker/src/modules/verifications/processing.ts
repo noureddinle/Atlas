@@ -48,7 +48,7 @@ export function createVerificationsProcessor({
         return { kind: "already_final" as const, verificationId: claimed.verification.id };
       }
       if (
-        claimed.verification.merchant_payment_provider_account_id === null ||
+        claimed.verification.provider_account_id === null ||
         claimed.verification.dispatch_started_at === null
       ) {
         throw new VerificationProcessingError("legacy_metadata_missing");

@@ -2,12 +2,12 @@ import type { Config } from "@software/config";
 import {
   closeRedis,
   connectRedis,
-  createRedisClient,
   MemoryRateLimiter,
   type RateLimiter,
   RedisRateLimiter,
   type TokenBucketRule,
 } from "@software/infra";
+import { createConfiguredRedisClient } from "../clients/index.js";
 
 interface ManagedRateLimiter {
   limiter: RateLimiter;
@@ -34,17 +34,7 @@ async function createConfiguredRateLimiter(
     };
   }
 
-  const tls = config.REDIS_URL.startsWith("rediss://")
-    ? {
-        ...(config.REDIS_TLS_CA ? { ca: config.REDIS_TLS_CA } : {}),
-        ...(config.REDIS_TLS_SERVERNAME ? { servername: config.REDIS_TLS_SERVERNAME } : {}),
-      }
-    : undefined;
-
-  const client = await createRedisClient({
-    url: config.REDIS_URL,
-    ...(tls ? { tls } : {}),
-    keyPrefix: `software:${config.NODE_ENV}:`,
+  const client = await createConfiguredRedisClient(config, {
     connectionName: `api-${name}`,
   });
 

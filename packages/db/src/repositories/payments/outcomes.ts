@@ -47,7 +47,7 @@ export function assertPaymentOutcome(
   payment: Payment,
   command: ReturnType<typeof preparePaymentOutcome>,
 ): void {
-  if (payment.wallet_id === null || payment.merchant_payment_provider_account_id === null)
+  if (payment.wallet_id === null || payment.provider_account_id === null)
     throw new PaymentError("legacy_metadata_missing");
   if (
     payment.payment_provider_id !== command.payment_provider_id ||

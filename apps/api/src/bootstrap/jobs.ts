@@ -1,7 +1,7 @@
 import type { Config } from "@software/config";
 import {
   emailJob,
-  JobQueue,
+  type JobQueue,
   processAccountVerificationJob,
   processAssistantJob,
   processPaymentCallbacksJob,
@@ -10,21 +10,17 @@ import {
   processRefundJob,
   publishOutboxJob,
 } from "@software/infra";
+import { createApiQueueClient } from "../clients/index.js";
 
 export function createApiJobQueue(config: Pick<Config, "DATABASE_URL">): JobQueue {
-  return new JobQueue({
-    connectionString: config.DATABASE_URL,
-    applicationName: "software-api",
-    role: "producer",
-    jobs: [
-      emailJob,
-      processAssistantJob,
-      processPaymentCallbacksJob,
-      processPaymentJob,
-      processPayoutJob,
-      processRefundJob,
-      processAccountVerificationJob,
-      publishOutboxJob,
-    ],
-  });
+  return createApiQueueClient(config, [
+    emailJob,
+    processAssistantJob,
+    processPaymentCallbacksJob,
+    processPaymentJob,
+    processPayoutJob,
+    processRefundJob,
+    processAccountVerificationJob,
+    publishOutboxJob,
+  ]);
 }

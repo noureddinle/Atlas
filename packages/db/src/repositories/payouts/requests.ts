@@ -4,8 +4,8 @@ import { lockEligibleAccountForPayout } from "../accounts/eligibility.js";
 import { appendAuditLog } from "../audit-logs/commands.js";
 import { postLedgerTransaction } from "../ledger/posting.js";
 import { listWalletLedgerAccounts } from "../ledger-accounts/queries.js";
-import { lockActiveMerchantPaymentProviderAccount } from "../merchant-payment-provider-accounts/queries.js";
 import { lockMerchantById } from "../merchants/queries.js";
+import { lockActiveProviderAccount } from "../provider-accounts/queries.js";
 import { findLatestMerchantVerification } from "../verifications/identity/queries.js";
 import { findWalletTierLimits } from "../wallets/limits.js";
 import { lockWalletById } from "../wallets/queries.js";
@@ -53,11 +53,8 @@ export async function requestPayout(
   if (!wallet || wallet.status !== "active" || wallet.payment_provider_id === null)
     throw new PayoutError("wallet_not_eligible");
   const paymentProviderScope = { ...intent, payment_provider_id: wallet.payment_provider_id };
-  const merchantProviderAccount = await lockActiveMerchantPaymentProviderAccount(
-    trx,
-    paymentProviderScope,
-  );
-  if (!merchantProviderAccount) throw new PayoutError("payment_provider_not_eligible");
+  const providerAccount = await lockActiveProviderAccount(trx, paymentProviderScope);
+  if (!providerAccount) throw new PayoutError("payment_provider_not_eligible");
   const identity = await findLatestMerchantVerification(trx, paymentProviderScope);
   if (
     !identity ||
@@ -91,7 +88,7 @@ export async function requestPayout(
       idempotency_key: intent.idempotency_key,
       request_hash: intent.request_hash,
       payment_provider_id: wallet.payment_provider_id,
-      merchant_payment_provider_account_id: merchantProviderAccount.id,
+      provider_account_id: providerAccount.id,
       account_verification_id: bank.account_verification_id,
       status: "requested",
     })

@@ -53,6 +53,9 @@ closes it. No consumers or recovery schedules start during this wait.
 
 The default entry point runs email, callback, outbox, webhook, checkout expiry,
 subscription and assistant workers.
+`clients/email.ts` selects the configured email transport. `createWorkerApp` also
+accepts an `emailTransport` implementation; only the default Resend transport
+requires `RESEND_API_KEY`. Shared delivery and retry logic stays in `@software/infra`.
 Provider-backed modules are enabled by supplying `configureProcessing(runtime)` to
 `createWorkerApp`. The callback receives the shared database/encryption clients and
 returns real provider operations described by `WorkerProcessingOptions`. A configured

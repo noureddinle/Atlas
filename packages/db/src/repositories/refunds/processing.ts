@@ -1,8 +1,8 @@
 import type { Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
 import { appendAuditLog } from "../audit-logs/commands.js";
-import { lockActiveMerchantPaymentProviderAccount } from "../merchant-payment-provider-accounts/queries.js";
 import { findPaymentById } from "../payments/queries.js";
+import { lockActiveProviderAccount } from "../provider-accounts/queries.js";
 import { findPaymentProviderSafeguardBalance } from "../safeguarding-accounts/queries.js";
 import { lockWalletById } from "../wallets/queries.js";
 import { refundColumns } from "./columns.js";
@@ -82,8 +82,8 @@ export async function claimRefundForProcessing(
     throw new RefundError("wallet_not_eligible");
   }
 
-  const providerAccount = await lockActiveMerchantPaymentProviderAccount(trx, scope);
-  if (!providerAccount || providerAccount.id !== refund.merchant_payment_provider_account_id) {
+  const providerAccount = await lockActiveProviderAccount(trx, scope);
+  if (!providerAccount || providerAccount.id !== refund.provider_account_id) {
     throw new RefundError("payment_provider_not_eligible");
   }
 

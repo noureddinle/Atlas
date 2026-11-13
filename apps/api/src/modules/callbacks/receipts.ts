@@ -40,7 +40,7 @@ export function createPaymentCallbackReceipts({
       throw new AppError("not_found", "Callback payment not found.");
     }
 
-    if (payment.merchant_payment_provider_account_id === null) {
+    if (payment.provider_account_id === null) {
       throw new AppError("service_unavailable", "Payment callback routing is unavailable.");
     }
 

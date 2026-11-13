@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { serializeAuditActor } from "../../src/repositories/audit-logs/validation.js";
+import { normalizeAuditLogNames } from "../../src/repositories/audit-logs/normalization.js";
+import type { AuditLog } from "../../src/repositories/audit-logs/types.js";
+import {
+  assertAuditAction,
+  serializeAuditActor,
+  serializeAuditTarget,
+} from "../../src/repositories/audit-logs/validation.js";
 import { paymentProviderReceivableCode } from "../../src/repositories/receivable-accounts/validation.js";
 import { prepareReconciliation } from "../../src/repositories/reconciliation/validation.js";
 import { paymentProviderSafeguardCode } from "../../src/repositories/safeguarding-accounts/validation.js";
@@ -64,4 +70,32 @@ describe("payment provider naming compatibility", () => {
       "worker:reconcile-partner",
     );
   });
+});
+
+describe("provider account naming compatibility", () => {
+  it.each(["created", "status_changed", "credentials_rotated"] as const)(
+    "normalizes historical provider-account %s audits without rewriting stored rows",
+    (operation) => {
+      const id = "10101010-1010-4010-8010-101010101010";
+      const row: AuditLog = {
+        id: 1n,
+        merchant_id: null,
+        actor: "system:api",
+        action: `merchant_payment_provider_account.${operation}`,
+        target: `merchant_payment_provider_account:${id}`,
+        data: {},
+        ip: null,
+        created_at: new Date("2026-11-14T00:00:00Z"),
+      };
+      expect(normalizeAuditLogNames(row)).toEqual({
+        ...row,
+        action: `provider_account.${operation}`,
+        target: `provider_account:${id}`,
+      });
+      expect(row.action).toBe(`merchant_payment_provider_account.${operation}`);
+      expect(row.target).toBe(`merchant_payment_provider_account:${id}`);
+      expect(() => assertAuditAction(`provider_account.${operation}`)).not.toThrow();
+      expect(serializeAuditTarget({ kind: "provider_account", id })).toBe(`provider_account:${id}`);
+    },
+  );
 });

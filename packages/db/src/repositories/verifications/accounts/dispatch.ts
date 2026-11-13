@@ -1,7 +1,7 @@
 import { sql, type Transaction } from "kysely";
 import type { Database } from "../../../client/types.js";
 import { lockAccountById } from "../../accounts/queries.js";
-import { lockActiveMerchantPaymentProviderAccount } from "../../merchant-payment-provider-accounts/queries.js";
+import { lockActiveProviderAccount } from "../../provider-accounts/queries.js";
 import { accountVerificationColumns } from "./columns.js";
 import { lockAccountVerificationById } from "./queries.js";
 import type { AccountVerificationDispatchResult, AccountVerificationTarget } from "./types.js";
@@ -10,7 +10,7 @@ export async function claimAccountVerificationDispatch(
   trx: Transaction<Database>,
   input: AccountVerificationTarget,
 ): Promise<AccountVerificationDispatchResult | undefined> {
-  const merchantProviderAccount = await lockActiveMerchantPaymentProviderAccount(trx, input);
+  const providerAccount = await lockActiveProviderAccount(trx, input);
   const account = await lockAccountById(trx, input);
   if (!account) return undefined;
 
@@ -33,8 +33,8 @@ export async function claimAccountVerificationDispatch(
   }
 
   if (
-    !merchantProviderAccount ||
-    merchantProviderAccount.id !== verification.merchant_payment_provider_account_id ||
+    !providerAccount ||
+    providerAccount.id !== verification.provider_account_id ||
     account.disabled_at !== null ||
     verification.status !== "pending"
   ) {
@@ -52,7 +52,7 @@ export async function claimAccountVerificationDispatch(
     .where("account_id", "=", input.account_id)
     .where("payment_provider_id", "=", input.payment_provider_id)
     .where("mode", "=", input.mode)
-    .where("merchant_payment_provider_account_id", "=", merchantProviderAccount.id)
+    .where("provider_account_id", "=", providerAccount.id)
     .where("provider_reference", "is", null)
     .where("dispatch_started_at", "is", null)
     .where("status", "=", "pending")

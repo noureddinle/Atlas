@@ -5,7 +5,7 @@ export const settlementColumns = [
   "payment_provider_id",
   "mode",
   "wallet_id",
-  "merchant_payment_provider_account_id",
+  "provider_account_id",
   "provider_reference",
   "confirmation_source",
   "period_start",

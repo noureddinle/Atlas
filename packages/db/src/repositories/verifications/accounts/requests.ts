@@ -1,7 +1,7 @@
 import { sql, type Transaction } from "kysely";
 import type { Database } from "../../../client/types.js";
 import { lockAccountById } from "../../accounts/queries.js";
-import { lockActiveMerchantPaymentProviderAccount } from "../../merchant-payment-provider-accounts/queries.js";
+import { lockActiveProviderAccount } from "../../provider-accounts/queries.js";
 import { accountVerificationColumns } from "./columns.js";
 import type { AccountVerification, CreateAccountVerificationRequestInput } from "./types.js";
 
@@ -13,8 +13,8 @@ export async function createAccountVerificationRequest(
     throw new RangeError("Unknown bank verification method");
   }
 
-  const merchantProviderAccount = await lockActiveMerchantPaymentProviderAccount(trx, input);
-  if (!merchantProviderAccount) return undefined;
+  const providerAccount = await lockActiveProviderAccount(trx, input);
+  if (!providerAccount) return undefined;
 
   const account = await lockAccountById(trx, input);
   if (!account || account.disabled_at !== null) return undefined;
@@ -25,7 +25,7 @@ export async function createAccountVerificationRequest(
       merchant_id: input.merchant_id,
       account_id: input.account_id,
       payment_provider_id: input.payment_provider_id,
-      merchant_payment_provider_account_id: merchantProviderAccount.id,
+      provider_account_id: providerAccount.id,
       mode: input.mode,
       method: input.method,
       provider_reference: null,

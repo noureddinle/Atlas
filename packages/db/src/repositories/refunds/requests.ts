@@ -3,9 +3,9 @@ import type { Database } from "../../client/types.js";
 import { appendAuditLog } from "../audit-logs/commands.js";
 import { postLedgerTransaction } from "../ledger/posting.js";
 import { listWalletLedgerAccounts } from "../ledger-accounts/queries.js";
-import { lockActiveMerchantPaymentProviderAccount } from "../merchant-payment-provider-accounts/queries.js";
 import { lockMerchantById } from "../merchants/queries.js";
 import { lockPaymentById } from "../payments/queries.js";
+import { lockActiveProviderAccount } from "../provider-accounts/queries.js";
 import { lockWalletById } from "../wallets/queries.js";
 import { refundColumns } from "./columns.js";
 import { RefundError, RefundIdempotencyConflictError } from "./errors.js";
@@ -48,7 +48,7 @@ export async function requestRefund(
     !["succeeded", "partially_refunded"].includes(payment.status) ||
     payment.capture_transaction_id === null ||
     payment.wallet_id === null ||
-    payment.merchant_payment_provider_account_id === null ||
+    payment.provider_account_id === null ||
     payment.provider_transaction_reference === null ||
     payment.currency !== intent.currency
   ) {
@@ -74,11 +74,7 @@ export async function requestRefund(
     .where("settlements.payment_provider_id", "=", payment.payment_provider_id)
     .where("settlements.currency", "=", intent.currency)
     .where("settlements.wallet_id", "=", payment.wallet_id)
-    .where(
-      "settlements.merchant_payment_provider_account_id",
-      "=",
-      payment.merchant_payment_provider_account_id,
-    )
+    .where("settlements.provider_account_id", "=", payment.provider_account_id)
     .executeTakeFirst();
   if (!settled) throw new RefundError("payment_not_eligible");
   const existing = await trx
@@ -103,11 +99,8 @@ export async function requestRefund(
   const wallet = await lockWalletById(trx, scope);
   if (wallet?.status !== "active" || wallet.payment_provider_id !== payment.payment_provider_id)
     throw new RefundError("wallet_not_eligible");
-  const merchantProviderAccount = await lockActiveMerchantPaymentProviderAccount(trx, scope);
-  if (
-    !merchantProviderAccount ||
-    merchantProviderAccount.id !== payment.merchant_payment_provider_account_id
-  )
+  const providerAccount = await lockActiveProviderAccount(trx, scope);
+  if (!providerAccount || providerAccount.id !== payment.provider_account_id)
     throw new RefundError("payment_provider_not_eligible");
   const accounts = await listWalletLedgerAccounts(trx, scope);
   const available = accounts.find((account) => account.type === "merchant_available");
@@ -122,7 +115,7 @@ export async function requestRefund(
       currency: intent.currency,
       payment_provider_id: payment.payment_provider_id,
       wallet_id: wallet.id,
-      merchant_payment_provider_account_id: merchantProviderAccount.id,
+      provider_account_id: providerAccount.id,
       amount_minor: intent.amount_minor,
       reason: intent.reason_code,
       idempotency_key: intent.idempotency_key,

@@ -1,24 +1,18 @@
-import type { Config } from "@software/config";
 import {
   Cache,
   type CacheStore,
   closeRedis,
   connectRedis,
-  createRedisClient,
   type Logger,
   noopLogger,
   RedisCacheStore,
 } from "@software/infra";
+import { type ApiRedisConfig, createConfiguredRedisClient } from "../clients/index.js";
 
 export interface ManagedCache {
   cache: Cache;
   close(): Promise<void>;
 }
-
-type CacheConfig = Pick<
-  Config,
-  "NODE_ENV" | "REDIS_URL" | "REDIS_TLS_CA" | "REDIS_TLS_SERVERNAME"
->;
 
 const disabledStore: CacheStore = {
   kind: "disabled",
@@ -35,7 +29,7 @@ const disabledStore: CacheStore = {
 };
 
 export async function createConfiguredCache(
-  config: CacheConfig,
+  config: ApiRedisConfig,
   logger: Logger = noopLogger,
 ): Promise<ManagedCache> {
   const createCache = (store: CacheStore) =>
@@ -53,21 +47,7 @@ export async function createConfiguredCache(
     };
   }
 
-  const tls = config.REDIS_URL.startsWith("rediss://")
-    ? {
-        ...(config.REDIS_TLS_CA
-          ? { ca: config.REDIS_TLS_CA }
-          : {}),
-        ...(config.REDIS_TLS_SERVERNAME
-          ? { servername: config.REDIS_TLS_SERVERNAME }
-          : {}),
-      }
-    : undefined;
-
-  const client = await createRedisClient({
-    url: config.REDIS_URL,
-    ...(tls ? { tls } : {}),
-    keyPrefix: `software:${config.NODE_ENV}:`,
+  const client = await createConfiguredRedisClient(config, {
     connectionName: "api-data-cache",
     connectTimeoutMs: 500,
     commandTimeoutMs: 250,
@@ -80,9 +60,7 @@ export async function createConfiguredCache(
   let connecting: Promise<void> | undefined;
   let closing: Promise<void> | undefined;
 
-  async function withConnection<T>(
-    work: () => Promise<T>,
-  ): Promise<T> {
+  async function withConnection<T>(work: () => Promise<T>): Promise<T> {
     if (closing) {
       throw new Error("Application cache is closed");
     }
@@ -100,14 +78,11 @@ export async function createConfiguredCache(
   const store: CacheStore = {
     kind: "redis",
 
-    get: (key) =>
-      withConnection(() => redis.get(key)),
+    get: (key) => withConnection(() => redis.get(key)),
 
-    set: (key, value, ttlMs) =>
-      withConnection(() => redis.set(key, value, ttlMs)),
+    set: (key, value, ttlMs) => withConnection(() => redis.set(key, value, ttlMs)),
 
-    delete: (keys) =>
-      withConnection(() => redis.delete(keys)),
+    delete: (keys) => withConnection(() => redis.delete(keys)),
   };
 
   return {

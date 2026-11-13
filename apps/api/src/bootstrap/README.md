@@ -13,6 +13,11 @@ in their established order. Callers import `buildApp` and `AppOptions` through
 Feature factories in this directory bind shared resources to module service
 ports. Imports across feature modules use their public `index.ts` files.
 
+Configured client factories live in `clients/`. This directory retains cache and
+rate-limit policies, producer job registration, and crypto/service composition.
+Auth receives an email publisher; the runtime closes it without closing its
+shared queue a second time. Email provider transport runs only in the worker.
+
 ## Public URL configuration
 
 The API now mounts checkout and payment-link routes. Startup requires:

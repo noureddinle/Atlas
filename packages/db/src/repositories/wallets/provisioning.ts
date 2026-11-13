@@ -2,7 +2,7 @@ import { sql, type Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
 import { findEligibleDefaultAccountForPayout } from "../accounts/eligibility.js";
 import { ensureWalletLedgerAccounts } from "../ledger-accounts/provisioning.js";
-import { lockActiveMerchantPaymentProviderAccount } from "../merchant-payment-provider-accounts/queries.js";
+import { lockActiveProviderAccount } from "../provider-accounts/queries.js";
 import { findLatestMerchantVerification } from "../verifications/identity/queries.js";
 import { walletColumns } from "./columns.js";
 import { WalletLimitConfigurationError, WalletPaymentProviderConflictError } from "./errors.js";
@@ -18,7 +18,7 @@ export async function provisionWallet(
 ): Promise<ProvisionedWallet | undefined> {
   if (input.currency !== "MAD")
     throw new RangeError("Wallet provisioning currently supports MAD only");
-  if (!(await lockActiveMerchantPaymentProviderAccount(trx, input))) return undefined;
+  if (!(await lockActiveProviderAccount(trx, input))) return undefined;
 
   const existing = await findWalletByScope(trx, input);
   if (existing) {

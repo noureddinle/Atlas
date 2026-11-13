@@ -1,30 +1,30 @@
 import type { Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
-import { merchantPaymentProviderAccountColumns } from "./columns.js";
-import { lockMerchantPaymentProviderContext } from "./locking.js";
+import { providerAccountColumns } from "./columns.js";
+import { lockProviderAccountContext } from "./locking.js";
 import type {
-  ChangeMerchantPaymentProviderStatusInput,
-  CreateMerchantPaymentProviderAccountInput,
-  MerchantPaymentProviderAccount,
-  RotateMerchantPaymentProviderCredentialsInput,
+  ChangeProviderAccountStatusInput,
+  CreateProviderAccountInput,
+  ProviderAccount,
+  RotateProviderAccountCredentialsInput,
 } from "./types.js";
 import {
-  assertEncryptedPaymentProviderCredentials,
+  assertEncryptedProviderAccountCredentials,
   assertExternalMerchantId,
 } from "./validation.js";
 
 // A stored association starts inactive. Its payment provider identity is immutable
 // through this repository; no upsert may silently rebind an existing account.
-export async function createMerchantPaymentProviderAccount(
+export async function createProviderAccount(
   trx: Transaction<Database>,
-  input: CreateMerchantPaymentProviderAccountInput,
-): Promise<MerchantPaymentProviderAccount | undefined> {
+  input: CreateProviderAccountInput,
+): Promise<ProviderAccount | undefined> {
   assertExternalMerchantId(input.external_merchant_id);
   if (input.credentials_encrypted != null)
-    assertEncryptedPaymentProviderCredentials(input.credentials_encrypted);
-  if (!(await lockMerchantPaymentProviderContext(trx, input))) return undefined;
+    assertEncryptedProviderAccountCredentials(input.credentials_encrypted);
+  if (!(await lockProviderAccountContext(trx, input))) return undefined;
   return trx
-    .insertInto("merchant_payment_provider_accounts")
+    .insertInto("provider_accounts")
     .values({
       merchant_id: input.merchant_id,
       payment_provider_id: input.payment_provider_id,
@@ -36,17 +36,17 @@ export async function createMerchantPaymentProviderAccount(
     .onConflict((conflict) =>
       conflict.columns(["merchant_id", "payment_provider_id", "mode"]).doNothing(),
     )
-    .returning(merchantPaymentProviderAccountColumns)
+    .returning(providerAccountColumns)
     .executeTakeFirst();
 }
 
-export async function changeMerchantPaymentProviderAccountStatus(
+export async function changeProviderAccountStatus(
   trx: Transaction<Database>,
-  input: ChangeMerchantPaymentProviderStatusInput,
-): Promise<MerchantPaymentProviderAccount | undefined> {
+  input: ChangeProviderAccountStatusInput,
+): Promise<ProviderAccount | undefined> {
   if (typeof input.active !== "boolean" || typeof input.expected_active !== "boolean")
     throw new RangeError("Payment provider account status must be boolean");
-  const context = await lockMerchantPaymentProviderContext(trx, input);
+  const context = await lockProviderAccountContext(trx, input);
   if (!context) return undefined;
   if (
     input.active &&
@@ -57,28 +57,28 @@ export async function changeMerchantPaymentProviderAccountStatus(
   )
     return undefined;
   return trx
-    .updateTable("merchant_payment_provider_accounts")
+    .updateTable("provider_accounts")
     .set({ active: input.active })
     .where("merchant_id", "=", input.merchant_id)
     .where("payment_provider_id", "=", input.payment_provider_id)
     .where("mode", "=", input.mode)
     .where("active", "=", input.expected_active)
-    .returning(merchantPaymentProviderAccountColumns)
+    .returning(providerAccountColumns)
     .executeTakeFirst();
 }
 
 // Encryption happens in the service; a stale credential snapshot cannot
 // overwrite a newer rotation. Include the corresponding audit in this transaction.
-export async function rotateMerchantPaymentProviderCredentials(
+export async function rotateProviderAccountCredentials(
   trx: Transaction<Database>,
-  input: RotateMerchantPaymentProviderCredentialsInput,
-): Promise<MerchantPaymentProviderAccount | undefined> {
-  assertEncryptedPaymentProviderCredentials(input.credentials_encrypted);
+  input: RotateProviderAccountCredentialsInput,
+): Promise<ProviderAccount | undefined> {
+  assertEncryptedProviderAccountCredentials(input.credentials_encrypted);
   if (input.expected_credentials_encrypted !== null)
-    assertEncryptedPaymentProviderCredentials(input.expected_credentials_encrypted);
-  if (!(await lockMerchantPaymentProviderContext(trx, input))) return undefined;
+    assertEncryptedProviderAccountCredentials(input.expected_credentials_encrypted);
+  if (!(await lockProviderAccountContext(trx, input))) return undefined;
   let query = trx
-    .updateTable("merchant_payment_provider_accounts")
+    .updateTable("provider_accounts")
     .set({ credentials_encrypted: input.credentials_encrypted })
     .where("merchant_id", "=", input.merchant_id)
     .where("payment_provider_id", "=", input.payment_provider_id)
@@ -87,5 +87,5 @@ export async function rotateMerchantPaymentProviderCredentials(
     input.expected_credentials_encrypted === null
       ? query.where("credentials_encrypted", "is", null)
       : query.where("credentials_encrypted", "=", input.expected_credentials_encrypted);
-  return query.returning(merchantPaymentProviderAccountColumns).executeTakeFirst();
+  return query.returning(providerAccountColumns).executeTakeFirst();
 }

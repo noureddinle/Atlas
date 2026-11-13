@@ -104,10 +104,10 @@ export interface AccountVerifications {
   dispatch_started_at: Timestamp | null;
   id: Generated<string>;
   merchant_id: string;
-  merchant_payment_provider_account_id: string | null;
   method: AccountVerificationMethod;
   mode: EnvMode;
   payment_provider_id: number;
+  provider_account_id: string | null;
   provider_reference: string | null;
   status: Generated<VerificationStatus>;
   updated_at: Generated<Timestamp>;
@@ -496,17 +496,6 @@ export interface MerchantMembers {
   user_id: string;
 }
 
-export interface MerchantPaymentProviderAccounts {
-  active: Generated<boolean>;
-  created_at: Generated<Timestamp>;
-  credentials_encrypted: Buffer | null;
-  external_merchant_id: string;
-  id: Generated<string>;
-  merchant_id: string;
-  mode: EnvMode;
-  payment_provider_id: number;
-}
-
 export interface Merchants {
   activity: string | null;
   ae_number: string | null;
@@ -669,7 +658,6 @@ export interface Payments {
   idempotency_key: string | null;
   invoice_id: string | null;
   merchant_id: string;
-  merchant_payment_provider_account_id: string | null;
   metadata: Generated<Json>;
   mode: EnvMode;
   order_ref: string;
@@ -677,6 +665,7 @@ export interface Payments {
   payment_link_id: string | null;
   payment_provider_id: number;
   pending_at: Timestamp | null;
+  provider_account_id: string | null;
   provider_authorization_code: string | null;
   provider_transaction_reference: string | null;
   request_hash: string | null;
@@ -698,11 +687,11 @@ export interface Payouts {
   id: Generated<string>;
   idempotency_key: string;
   merchant_id: string;
-  merchant_payment_provider_account_id: string | null;
   mode: EnvMode;
   paid_at: Timestamp | null;
   payment_provider_id: number | null;
   processing_started_at: Timestamp | null;
+  provider_account_id: string | null;
   provider_transfer_reference: string | null;
   request_hash: string | null;
   requested_at: Generated<Timestamp>;
@@ -767,6 +756,17 @@ export interface Products {
   updated_at: Generated<Timestamp>;
 }
 
+export interface ProviderAccounts {
+  active: Generated<boolean>;
+  created_at: Generated<Timestamp>;
+  credentials_encrypted: Buffer | null;
+  external_merchant_id: string;
+  id: Generated<string>;
+  merchant_id: string;
+  mode: EnvMode;
+  payment_provider_id: number;
+}
+
 export interface ReconciliationRuns {
   cache_issue_count: bigint | null;
   configuration_issue_count: bigint | null;
@@ -805,11 +805,11 @@ export interface Refunds {
   id: Generated<string>;
   idempotency_key: string | null;
   merchant_id: string | null;
-  merchant_payment_provider_account_id: string | null;
   mode: EnvMode | null;
   payment_id: string;
   payment_provider_id: number | null;
   processing_started_at: Timestamp | null;
+  provider_account_id: string | null;
   provider_refund_reference: string | null;
   reason: string | null;
   request_hash: string | null;
@@ -840,12 +840,12 @@ export interface Settlements {
   gross_minor: bigint;
   id: Generated<string>;
   merchant_id: string;
-  merchant_payment_provider_account_id: string | null;
   mode: EnvMode | null;
   net_minor: bigint;
   payment_provider_id: number;
   period_end: Timestamp;
   period_start: Timestamp;
+  provider_account_id: string | null;
   provider_reference: string | null;
   report_file_key: string | null;
   request_hash: string | null;
@@ -1002,7 +1002,6 @@ export interface DB {
   ledger_entries: LedgerEntries;
   ledger_transactions: LedgerTransactions;
   merchant_members: MerchantMembers;
-  merchant_payment_provider_accounts: MerchantPaymentProviderAccounts;
   merchant_tax_settings: MerchantTaxSettings;
   merchant_verifications: MerchantVerifications;
   merchants: Merchants;
@@ -1017,6 +1016,7 @@ export interface DB {
   plans: Plans;
   product_prices: ProductPrices;
   products: Products;
+  provider_accounts: ProviderAccounts;
   reconciliation_runs: ReconciliationRuns;
   refunds: Refunds;
   settlement_lines: SettlementLines;

@@ -2,13 +2,14 @@ import { getCheckoutConfig, getConfig, getPaymentLinksConfig } from "@software/c
 import { createDatabase } from "@software/db";
 import {
   createApiJobQueue,
+  createConfiguredApiCrypto,
   createConfiguredAuthRateLimiter,
   createConfiguredCache,
   createConfiguredCallbackRateLimiter,
 } from "../bootstrap/index.js";
+import { createApiEmailPublisher } from "../clients/index.js";
 import { createRateLimitMiddleware } from "../middleware/index.js";
 import { createAuthEmailScheduler } from "../modules/auth/index.js";
-import { createConfiguredApiCrypto } from "../modules/crypto/index.js";
 import type { AppOptions } from "./types.js";
 
 export async function createAppRuntime(options: AppOptions) {
@@ -38,11 +39,11 @@ export async function createAppRuntime(options: AppOptions) {
   const db = options.db ?? createDatabase(config);
   const jobs = createApiJobQueue(config);
 
-  const authEmails = createAuthEmailScheduler({
-    config,
+  const emailPublisher = createApiEmailPublisher({
     encryption: crypto.fieldEncryptor,
     queue: jobs,
   });
+  const authEmails = createAuthEmailScheduler({ config, publisher: emailPublisher });
 
   const managedCache = await createConfiguredCache(config);
 
@@ -61,7 +62,7 @@ export async function createAppRuntime(options: AppOptions) {
     async close(): Promise<void> {
       try {
         await Promise.all([
-          authEmails.close(),
+          emailPublisher.close(),
           jobs.stop(),
           authRateLimiter.close(),
           callbackRateLimiter.close(),

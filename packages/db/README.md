@@ -6,26 +6,31 @@ SQL migrations, generated Kysely types and transaction-aware repositories. Appli
 import {
   createDatabase,
   findPaymentProviderById,
-  lockActiveMerchantPaymentProviderAccount,
+  lockActiveProviderAccount,
   withTransaction,
 } from "@software/db";
 ```
 
 ## Payment provider naming
 
-The external institution is a **payment provider**. Its merchant association is a **merchant payment provider account**. Current identifiers include:
+The external institution is a **payment provider**. A merchant's connection to it is a **provider account**, scoped by merchant, payment provider and mode. Current identifiers include:
 
 | Concept | Identifier |
 | --- | --- |
 | Institution table | `payment_providers` |
-| Merchant association table | `merchant_payment_provider_accounts` |
+| Merchant association table | `provider_accounts` |
 | Provider scope | `payment_provider_id` |
-| Pinned merchant association | `merchant_payment_provider_account_id` |
+| Pinned merchant association | `provider_account_id` |
 | Payout transfer reference | `provider_transfer_reference` |
 | Captured payment reference | `provider_transaction_reference` |
 | Reconciliation statement balance | `provider_reported_minor` |
 
-Migration `0022_payment_provider_naming` renames the existing objects and refreshes affected trigger functions in place. It does not update or delete financial rows. Migrations `0001`–`0021` retain their original names and contents.
+Migration `0022_payment_provider_naming` introduced the payment-provider terminology.
+Migration `0040_provider_accounts_naming` shortens the account table to `provider_accounts`
+and its references to `provider_account_id`, retaining `payment_providers` and
+`payment_provider_id`. It refreshes affected guard functions and renames constraints
+and indexes in place. Existing rows, IDs, encrypted credentials and fingerprints
+remain unchanged. Previously applied migrations retain their original contents.
 
 This is a coordinated schema and code upgrade: stop API/worker processes using the old names, then run from the repository root:
 
@@ -48,4 +53,7 @@ Some encoded identifiers deliberately keep their historical bytes:
 - `paymentProviderCredentialsContext` retains the authenticated context of previously encrypted credentials.
 - Historical outcome source tags and audit records remain readable. New operations use the current source names.
 
-The rollback restores the old schema and trigger functions. It refuses once new immutable callback/report source tags have been recorded; those records must not be rewritten to make old code run.
+The historical `0022` rollback restores its old schema and trigger functions and
+refuses once new immutable callback/report source tags have been recorded. The
+`0040` account rename is forward-only, following the recent naming migrations.
+Historical audit rows are preserved and exposed using the current names on read.

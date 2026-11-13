@@ -38,13 +38,13 @@ type ManagedRefund = Refund & {
   currency: string;
   payment_provider_id: number;
   wallet_id: string;
-  merchant_payment_provider_account_id: string;
+  provider_account_id: string;
   reservation_transaction_id: string;
 };
 
 type RefundPayment = Payment & {
   wallet_id: string;
-  merchant_payment_provider_account_id: string;
+  provider_account_id: string;
   provider_transaction_reference: string;
   capture_transaction_id: string;
 };
@@ -141,7 +141,7 @@ export function assertManagedRefund(refund: Refund): asserts refund is ManagedRe
     refund.currency === null ||
     refund.payment_provider_id === null ||
     refund.wallet_id === null ||
-    refund.merchant_payment_provider_account_id === null ||
+    refund.provider_account_id === null ||
     refund.reservation_transaction_id === null
   ) {
     throw new RefundError("legacy_metadata_missing");
@@ -166,7 +166,7 @@ export function assertRefundPayment(
     payment.currency !== refund.currency ||
     payment.payment_provider_id !== refund.payment_provider_id ||
     payment.wallet_id !== refund.wallet_id ||
-    payment.merchant_payment_provider_account_id !== refund.merchant_payment_provider_account_id ||
+    payment.provider_account_id !== refund.provider_account_id ||
     payment.provider_transaction_reference === null ||
     payment.capture_transaction_id === null ||
     !["succeeded", "partially_refunded", "refunded"].includes(payment.status)

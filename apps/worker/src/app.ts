@@ -1,23 +1,28 @@
 import type { Config } from "@software/config";
 import { createConfiguredKeyProvider, FieldEncryptor } from "@software/crypto";
 import { createDatabase } from "@software/db";
-import type { Logger } from "@software/infra";
-import { createResendTransport, errorFields, JobQueue } from "@software/infra";
+import type { EmailTransport, Logger } from "@software/infra";
+import { errorFields, JobQueue } from "@software/infra";
 import type { WorkerProcessingOptions, WorkerRuntime } from "./bootstrap/index.js";
 import { createWorkerModules, recoveryJobs, waitForWorkerDatabase } from "./bootstrap/index.js";
+import { createConfiguredEmailTransport } from "./clients/index.js";
 
 export interface WorkerAppOptions {
   config: Config;
   logger: Logger;
+  /** Caller-provided transport; otherwise use the configured email provider. */
+  emailTransport?: EmailTransport;
   /** Bind real provider adapters to this worker's shared database and encryption clients. */
   configureProcessing?(runtime: WorkerRuntime): WorkerProcessingOptions;
 }
 
-export function createWorkerApp({ config, logger, configureProcessing }: WorkerAppOptions) {
-  if (!config.RESEND_API_KEY) {
-    throw new Error("RESEND_API_KEY is required for the email worker");
-  }
-  const transport = createResendTransport({ apiKey: config.RESEND_API_KEY });
+export function createWorkerApp({
+  config,
+  logger,
+  configureProcessing,
+  emailTransport,
+}: WorkerAppOptions) {
+  const transport = emailTransport ?? createConfiguredEmailTransport(config);
   const encryption = new FieldEncryptor({ keyProvider: createConfiguredKeyProvider(config) });
   const db = createDatabase(config);
   const lifecycle = new AbortController();

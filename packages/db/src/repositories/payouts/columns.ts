@@ -11,7 +11,7 @@ export const payoutColumns = [
   "amount_minor",
   "fee_minor",
   "payment_provider_id",
-  "merchant_payment_provider_account_id",
+  "provider_account_id",
   "account_verification_id",
   "reservation_transaction_id",
   "completion_transaction_id",

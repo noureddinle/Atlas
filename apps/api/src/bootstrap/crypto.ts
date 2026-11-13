@@ -1,7 +1,6 @@
 import type { Config } from "@software/config";
-import { createConfiguredKeyProvider } from "@software/crypto";
-import { createApiCrypto } from "./create.js";
-import type { ApiCrypto } from "./types.js";
+import { createConfiguredKeyProvider } from "../clients/index.js";
+import { type ApiCrypto, createApiCrypto } from "../modules/crypto/index.js";
 
 export function createConfiguredApiCrypto(config: Config): ApiCrypto {
   return createApiCrypto({

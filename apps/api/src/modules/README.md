@@ -90,8 +90,9 @@ modules.
 - `payouts`: `events.ts` appends public snapshots. New requests enqueue processing
   and outbox publication in the business transaction; cancellations append a
   snapshot and publication wakeup. Replays produce no extra jobs or events.
-- `crypto`: infrastructure only. Factories (`create.ts`, `configure.ts`) and `types.ts`,
-  with no HTTP layer.
+- `crypto`: infrastructure only. `create.ts` builds crypto utilities from an injected
+  key provider; `types.ts` defines its ports. Configuration lives in
+  `bootstrap/crypto.ts`, with no HTTP layer.
 
 See `bootstrap/README.md` for required public URL configuration, job producers and
 the `configureIntegrations` composition hook. Provider adapters and payout fees

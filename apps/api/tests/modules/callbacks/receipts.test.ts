@@ -36,7 +36,7 @@ const payment = {
   id: paymentId,
   order_ref: "ord_synthetic_1",
   payment_provider_id: 7,
-  merchant_payment_provider_account_id: "00000000-0000-4000-8000-000000000002",
+  provider_account_id: "00000000-0000-4000-8000-000000000002",
 } as Payment;
 const headers = { "content-type": "application/x-www-form-urlencoded", "x-signature": "sig" };
 const rawBody = "oid=ord_synthetic_1&amount=10.00&HASH=a%2Bb%3D";
@@ -130,7 +130,7 @@ describe("payment callback receipts", () => {
   it("fails closed when the payment has no provider account to verify with", async () => {
     mocks.findPaymentForCallback.mockResolvedValue({
       ...payment,
-      merchant_payment_provider_account_id: null,
+      provider_account_id: null,
     });
     const { receive, resolveGateway } = setup();
 

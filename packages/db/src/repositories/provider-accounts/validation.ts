@@ -4,7 +4,7 @@ export function assertExternalMerchantId(value: string): void {
   }
 }
 
-export function assertEncryptedPaymentProviderCredentials(value: Buffer): void {
+export function assertEncryptedProviderAccountCredentials(value: Buffer): void {
   if (!Buffer.isBuffer(value) || value.length === 0) {
     throw new RangeError("Encrypted payment provider credentials must be a nonempty buffer");
   }

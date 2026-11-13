@@ -2,7 +2,7 @@ import type { Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
 import { lockEligibleAccountForPayout } from "../accounts/eligibility.js";
 import { appendAuditLog } from "../audit-logs/commands.js";
-import { lockActiveMerchantPaymentProviderAccount } from "../merchant-payment-provider-accounts/queries.js";
+import { lockActiveProviderAccount } from "../provider-accounts/queries.js";
 import { findPaymentProviderSafeguardBalance } from "../safeguarding-accounts/queries.js";
 import { findLatestMerchantVerification } from "../verifications/identity/queries.js";
 import { findWalletTierLimits } from "../wallets/limits.js";
@@ -57,11 +57,8 @@ export async function claimPayoutForProcessing(
     wallet.payment_provider_id !== payout.payment_provider_id
   )
     throw new PayoutError("wallet_not_eligible");
-  const merchantProviderAccount = await lockActiveMerchantPaymentProviderAccount(trx, scope);
-  if (
-    !merchantProviderAccount ||
-    merchantProviderAccount.id !== payout.merchant_payment_provider_account_id
-  )
+  const providerAccount = await lockActiveProviderAccount(trx, scope);
+  if (!providerAccount || providerAccount.id !== payout.provider_account_id)
     throw new PayoutError("payment_provider_not_eligible");
   const identity = await findLatestMerchantVerification(trx, scope);
   if (

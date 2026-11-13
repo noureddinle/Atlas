@@ -1,10 +1,6 @@
 import type { Config } from "@software/config";
-import type { FieldEncryptor } from "@software/crypto";
 import type { AuthTokenPurpose, DatabaseTransaction } from "@software/db";
-import {
-  createEmailPublisher,
-  type JobQueue,
-} from "@software/infra";
+import type { EmailPublisher } from "@software/infra";
 
 export interface AuthEmailScheduler {
   prepare(): Promise<void>;
@@ -19,17 +15,10 @@ export interface AuthEmailScheduler {
   ): Promise<void>;
 }
 export function createAuthEmailScheduler(options: {
-  config: Config;
-  encryption: FieldEncryptor;
-  queue: Pick<JobQueue, "start" | "stop" | "send">;
-}) {
-  const { config } = options;
-
-  const publisher = createEmailPublisher({
-    queue: options.queue,
-    encryption: options.encryption,
-    ownsQueue: false,
-  });
+  config: Pick<Config, "NODE_ENV" | "WEB_ORIGIN" | "EMAIL_FROM">;
+  publisher: Pick<EmailPublisher, "prepare" | "enqueue">;
+}): AuthEmailScheduler {
+  const { config, publisher } = options;
   return {
     async prepare(): Promise<void> {
       if (!config.EMAIL_FROM) throw new Error("EMAIL_FROM must be configured");
@@ -60,6 +49,5 @@ export function createAuthEmailScheduler(options: {
         expiresAt: message.expiresAt.toISOString(),
       });
     },
-    close: publisher.close,
   };
 }

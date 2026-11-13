@@ -47,7 +47,7 @@ export async function recordConfirmedSettlement(
       payment.status !== "succeeded" ||
       payment.capture_transaction_id === null ||
       payment.wallet_id === null ||
-      payment.merchant_payment_provider_account_id === null ||
+      payment.provider_account_id === null ||
       payment.amount_refunded_minor !== 0n ||
       payment.payment_provider_id !== intent.payment_provider_id ||
       payment.currency !== intent.currency ||
@@ -69,11 +69,11 @@ export async function recordConfirmedSettlement(
   if (
     !first ||
     first.wallet_id === null ||
-    first.merchant_payment_provider_account_id === null ||
+    first.provider_account_id === null ||
     payments.some(
       (payment) =>
         payment.wallet_id !== first.wallet_id ||
-        payment.merchant_payment_provider_account_id !== first.merchant_payment_provider_account_id,
+        payment.provider_account_id !== first.provider_account_id,
     )
   )
     throw new SettlementError("payment_not_eligible");
@@ -95,7 +95,7 @@ export async function recordConfirmedSettlement(
       payment_provider_id: intent.payment_provider_id,
       mode: intent.mode,
       wallet_id: wallet.id,
-      merchant_payment_provider_account_id: first.merchant_payment_provider_account_id,
+      provider_account_id: first.provider_account_id,
       provider_reference: intent.provider_reference,
       confirmation_source: intent.confirmation_source,
       request_hash: intent.request_hash,

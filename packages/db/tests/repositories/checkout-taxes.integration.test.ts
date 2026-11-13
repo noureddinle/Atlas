@@ -65,7 +65,7 @@ describe.skipIf(!process.env.DATABASE_URL)("checkout and recurring VAT PostgreSQ
       .returning("id")
       .executeTakeFirstOrThrow();
     await trx
-      .insertInto("merchant_payment_provider_accounts")
+      .insertInto("provider_accounts")
       .values({
         ...scope,
         payment_provider_id: provider.id,

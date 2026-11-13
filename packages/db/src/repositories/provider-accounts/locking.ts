@@ -3,13 +3,13 @@ import type { Database } from "../../client/types.js";
 import { lockMerchantById } from "../merchants/queries.js";
 import { paymentProviderColumns } from "../payment-providers/columns.js";
 import { assertPaymentProviderId } from "../payment-providers/validation.js";
-import type { MerchantPaymentProviderScope } from "./types.js";
+import type { ProviderAccountScope } from "./types.js";
 
 // Consistent order: merchant, payment provider, account. SHARE allows other merchants
 // to use the payment provider while preventing configuration changes until commit.
-export async function lockMerchantPaymentProviderContext(
+export async function lockProviderAccountContext(
   trx: Transaction<Database>,
-  scope: MerchantPaymentProviderScope,
+  scope: ProviderAccountScope,
 ) {
   assertPaymentProviderId(scope.payment_provider_id);
   const merchant = await lockMerchantById(trx, scope.merchant_id);

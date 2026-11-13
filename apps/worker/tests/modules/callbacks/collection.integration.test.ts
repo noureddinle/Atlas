@@ -71,7 +71,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
         .returning("id")
         .executeTakeFirstOrThrow();
       await trx
-        .insertInto("merchant_payment_provider_accounts")
+        .insertInto("provider_accounts")
         .values({
           ...scope,
           payment_provider_id: provider.id,
@@ -368,7 +368,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
                 wallet_id: payment.wallet_id,
                 customer_id: invalid === "customer" ? randomUUID() : payment.customer_id,
                 payment_provider_id: payment.payment_provider_id,
-                merchant_payment_provider_account_id: payment.merchant_payment_provider_account_id,
+                provider_account_id: payment.provider_account_id,
                 amount_minor: invalid === "amount" ? 1201n : 1200n,
                 currency: "MAD",
                 order_ref: randomUUID(),

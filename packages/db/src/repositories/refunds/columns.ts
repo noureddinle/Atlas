@@ -8,7 +8,7 @@ export const refundColumns = [
   "currency",
   "payment_provider_id",
   "wallet_id",
-  "merchant_payment_provider_account_id",
+  "provider_account_id",
   "amount_minor",
   "status",
   "provider_refund_reference",
