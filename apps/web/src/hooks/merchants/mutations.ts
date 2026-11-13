@@ -1,17 +1,25 @@
-import type { MerchantResponse } from "@software/contract";
+import type { MerchantResponse, MerchantTaxSettingsResponse } from "@software/contract";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import {
   type CreateMerchantInput,
   createMerchant,
   type UpdateMerchantDraftInput,
   type UpdateMerchantProfileInput,
+  type UpdateMerchantTaxSettingsInput,
   updateMerchantDraft,
   updateMerchantProfile,
+  updateMerchantTaxSettings,
 } from "../../api/merchants.js";
-import type { MerchantScope, SessionScope } from "../../lib/scope.js";
+import type {
+  MerchantModeScope,
+  MerchantModeTarget,
+  MerchantScope,
+  SessionScope,
+} from "../../lib/scope.js";
 import {
   credentialFor,
   useApiContext,
+  useMerchantModeScope,
   useMerchantScope,
   useSessionScope,
 } from "../../lib/session-provider.js";
@@ -72,5 +80,32 @@ export function useUpdateMerchantDraft(merchantId: string | null | undefined) {
         idempotencyKey,
       ),
     onSuccess: (data, { scope }) => storeMerchant(queryClient, scope, data),
+  });
+}
+
+export function useUpdateMerchantTaxSettings(target: MerchantModeTarget | null | undefined) {
+  const context = useApiContext();
+  const queryClient = useQueryClient();
+
+  return useSubmission<
+    MerchantModeScope,
+    UpdateMerchantTaxSettingsInput,
+    MerchantTaxSettingsResponse
+  >({
+    scope: useMerchantModeScope(target),
+    mutationFn: ({ scope, input, idempotencyKey }) =>
+      updateMerchantTaxSettings(
+        context.client,
+        credentialFor(context, scope),
+        scope,
+        input,
+        idempotencyKey,
+      ),
+    onSuccess: (data, { scope }) => {
+      const queryKey = merchantKeys.taxSettings(scope);
+      // Cancel an older read before storing the confirmed write.
+      void queryClient.cancelQueries({ queryKey, exact: true });
+      queryClient.setQueryData(queryKey, data);
+    },
   });
 }

@@ -1,3 +1,5 @@
+import type { MerchantTaxSettings, TaxRate } from "@software/contract";
+
 export const ids = {
   merchantA: "6f0c3c52-1d3a-4c5e-9a3f-1b2c3d4e5f60",
   merchantB: "7a1d4d63-2e4b-4d6f-8b40-2c3d4e5f6071",
@@ -7,6 +9,8 @@ export const ids = {
   sessionTwo: "a1b2c3d4-0002-4000-8000-000000000002",
   user: "b1c2d3e4-0003-4000-8000-000000000003",
   job: "c1d2e3f4-0004-4000-8000-000000000004",
+  taxRateA: "d1e2f3a4-0005-4000-8000-000000000005",
+  taxRateB: "d1e2f3a4-0006-4000-8000-000000000006",
 } as const;
 
 export const tokens = {
@@ -15,6 +19,30 @@ export const tokens = {
 } as const;
 
 const at = "2026-11-13T10:00:00.000Z";
+
+export function taxRate(id: string, merchantId: string, mode: "test" | "live" = "test"): TaxRate {
+  return {
+    id,
+    merchantId,
+    mode,
+    displayName: "TVA",
+    description: null,
+    percentage: "20.00",
+    inclusive: false,
+    country: "MA",
+    active: true,
+    createdAt: at,
+    updatedAt: at,
+  };
+}
+
+export function merchantTaxSettings(
+  merchantId: string,
+  mode: "test" | "live" = "test",
+  defaultTaxRateId: string | null = ids.taxRateA,
+): MerchantTaxSettings {
+  return { merchantId, mode, defaultTaxRateId };
+}
 
 export function product(id: string, merchantId: string, mode: "test" | "live" = "test") {
   return {

@@ -1,5 +1,10 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getMerchant, listMerchants, type MerchantListQuery } from "../../api/merchants.js";
+import {
+  getMerchant,
+  getMerchantTaxSettings,
+  listMerchants,
+  type MerchantListQuery,
+} from "../../api/merchants.js";
 import {
   cursorInfiniteOptions,
   useScopedInfiniteQuery,
@@ -7,11 +12,18 @@ import {
   withCursor,
 } from "../../lib/queries.js";
 import { freshness } from "../../lib/query-client.js";
-import { keepPreviousWithin, type MerchantScope, type SessionScope } from "../../lib/scope.js";
+import {
+  keepPreviousWithin,
+  type MerchantModeScope,
+  type MerchantModeTarget,
+  type MerchantScope,
+  type SessionScope,
+} from "../../lib/scope.js";
 import {
   type ApiContextValue,
   credentialFor,
   useApiContext,
+  useMerchantModeScope,
   useMerchantScope,
   useSessionScope,
 } from "../../lib/session-provider.js";
@@ -78,4 +90,34 @@ export function useMerchant(merchantId: string | null | undefined) {
   const context = useApiContext();
   const scope = useMerchantScope(merchantId);
   return useScopedQuery(scope, (s) => merchantOptions(context, s), ["merchants", "detail"]);
+}
+
+export function merchantTaxSettingsOptions(
+  context: ApiContextValue,
+  scope: MerchantModeScope,
+) {
+  return queryOptions({
+    queryKey: merchantKeys.taxSettings(scope),
+    queryFn: ({ signal }) =>
+      getMerchantTaxSettings(
+        context.client,
+        credentialFor(context, scope),
+        scope,
+        { signal },
+      ),
+    ...freshness.configuration,
+  });
+}
+
+export function useMerchantTaxSettings(
+  target: MerchantModeTarget | null | undefined,
+) {
+  const context = useApiContext();
+  const scope = useMerchantModeScope(target);
+
+  return useScopedQuery(
+    scope,
+    (s) => merchantTaxSettingsOptions(context, s),
+    ["merchants", "tax-settings"],
+  );
 }

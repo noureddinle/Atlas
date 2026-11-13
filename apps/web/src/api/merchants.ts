@@ -1,4 +1,8 @@
-import { type MerchantParams, merchantsContract } from "@software/contract";
+import {
+  type MerchantModeParams,
+  type MerchantParams,
+  merchantsContract,
+} from "@software/contract";
 import type { ApiClient, AuthCredential, RequestOptions, RouteBody, RouteQuery } from "./client.js";
 
 export type MerchantListQuery = RouteQuery<typeof merchantsContract.list>;
@@ -57,6 +61,37 @@ export function updateMerchantDraft(
   idempotencyKey: string,
 ) {
   return client.request(merchantsContract.updateDraft, {
+    auth,
+    params: target,
+    body,
+    idempotencyKey,
+  });
+}
+
+export type UpdateMerchantTaxSettingsInput =
+  RouteBody<typeof merchantsContract.updateTaxSettings>;
+
+export function getMerchantTaxSettings(
+  client: ApiClient,
+  auth: AuthCredential,
+  target: MerchantModeParams,
+  options: RequestOptions = {},
+) {
+  return client.request(merchantsContract.getTaxSettings, {
+    auth,
+    params: target,
+    ...options,
+  });
+}
+
+export function updateMerchantTaxSettings(
+  client: ApiClient,
+  auth: AuthCredential,
+  target: MerchantModeParams,
+  body: UpdateMerchantTaxSettingsInput,
+  idempotencyKey: string,
+) {
+  return client.request(merchantsContract.updateTaxSettings, {
     auth,
     params: target,
     body,
