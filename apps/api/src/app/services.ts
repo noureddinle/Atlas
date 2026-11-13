@@ -32,6 +32,7 @@ import { createSubscriptionsService } from "../modules/subscriptions/index.js";
 import { createUsersService } from "../modules/users/index.js";
 import { createWalletsService } from "../modules/wallets/index.js";
 import { createWebhooksService } from "../modules/webhooks/index.js";
+import { createTaxRatesService } from "../modules/tax-rates/index.js";
 import type { AppRuntime } from "./runtime.js";
 
 // Access middleware needs these services before any routes are registered.
@@ -124,6 +125,7 @@ export function createAppServices(
     config: paymentLinksConfig,
     checkout: checkoutService,
   });
+  const taxRatesService = createTaxRatesService({ db });
 
   return {
     authService,
@@ -137,6 +139,7 @@ export function createAppServices(
     customersService,
     productsService,
     plansService,
+    taxRatesService,
     pricesService,
     invoicesService,
     subscriptionsService,

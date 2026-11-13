@@ -47,7 +47,7 @@ describe("account naming compatibility", () => {
         actor: "system:api",
         action,
         target: `${kind}:10101010-1010-4010-8010-101010101010`,
-        metadata: {},
+        data: {},
         ip: null,
         created_at: new Date("2026-11-13T00:00:00Z"),
       };
