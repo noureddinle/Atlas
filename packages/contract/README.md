@@ -122,3 +122,6 @@ These schemas do not implement runtime billing. Tax-rate and merchant/invoice
 persistence is provided by migration 0036; checkout/link/subscription configuration
 storage, API mappers/services, worker integration, and runtime route registration
 must be implemented before enabling those new flows.
+Invoice and subscription API adapters currently reject explicit rate settings
+with `service_unavailable` rather than silently discarding them. Manual invoice
+inputs and metadata-only subscription updates retain their existing mappings.

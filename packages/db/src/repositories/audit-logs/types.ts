@@ -32,6 +32,7 @@ export type AuditTarget =
         | "product"
         | "plan"
         | "price"
+        | "tax_rate"
         | "invoice"
         | "subscription"
         | "user"

@@ -33,10 +33,6 @@ function disabledKey(label: readonly string[]): QueryKey {
   return ["disabled", ...label];
 }
 
-/**
- * Runs `build(args)` once every required scope part and identifier exists;
- * until then the query is disabled and holds no data.
- */
 export function useScopedQuery<TArgs, TData>(
   args: TArgs | null,
   build: (args: TArgs) => ScopedQueryOptions<TData>,
@@ -64,18 +60,12 @@ export function useScopedInfiniteQuery<TArgs, TPage>(
   );
 }
 
-/** Adds the server-issued cursor without inventing offsets; the first page has none. */
 export function withCursor<TQuery extends object>(query: TQuery, cursor: string | null) {
   return cursor === null ? query : { ...query, cursor };
 }
 
-/**
- * Infinite list following the API's `{ items, nextCursor }` contract. Pages
- * continue while `nextCursor` is a string and stop when it is null.
- */
 export function cursorInfiniteOptions<TPage extends CursorPage, TKey extends QueryKey>(options: {
   queryKey: TKey;
-  /** Prefix that bounds placeholder reuse, normally the resource's infinite-list key. */
   placeholderScope: QueryKey;
   staleTime: number;
   fetchPage: (cursor: string | null, signal: AbortSignal) => Promise<TPage>;

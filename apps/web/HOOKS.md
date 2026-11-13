@@ -48,6 +48,20 @@ Entity types such as `Product` and `ProductResponse` come from the contract. The
 web app defines no DTOs of its own, and it never imports server packages (`db`,
 `crypto`, `config`, `gateways`).
 
+Use the current feature names when consuming this layer:
+
+- Accounts and their verification flows use `api/accounts.ts` and
+  `hooks/accounts/index.ts`. Account responses contain `account`; payout inputs,
+  payout responses, and assistant payout proposals identify it with `accountId`.
+- Checkout sessions and approved redirect origins share `api/checkout.ts` and
+  `hooks/checkout/index.ts`. Origin implementations use the `origins-*` files
+  inside that hook folder. Existing checkout URLs and operation IDs are unchanged;
+  session and origin cache keys remain separate and mode-scoped.
+- API credentials keep `api/api-keys.ts` and `hooks/api-keys/index.ts`.
+
+The [rename and compatibility guide](../../docs/accounts-and-checkout.md) describes
+the database migration and the historical formats retained by the backend.
+
 Every endpoint function calls `client.request(route, input)`. The input type is
 derived from the route, so the compiler enforces the following:
 
@@ -465,6 +479,8 @@ implemented, so no client function exists to call a route that would 404:
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Auth MFA and email change | `authVerifyLoginMfa`, `authMfaStatus`, `authStartMfaEnrollment`, `authConfirmMfaEnrollment`, `authDisableMfa`, `authRegenerateRecoveryCodes`, `authRequestEmailChange`, `authConfirmEmailChange` |
 | Subscriptions             | `subscriptionsInvoices` (`GET {mm}/subscriptions/:subscriptionId/invoices`)                                                                                                                      |
+| Merchant tax defaults     | `merchantsGetTaxSettings`, `merchantsUpdateTaxSettings`                                                                                                                                          |
+| Tax rates                 | `taxRatesCreate`, `taxRatesList`, `taxRatesGet`, `taxRatesUpdate`                                                                                                                                |
 | Identity verification     | `verificationsStart`, `verificationsList`, `verificationsGet` (bank-account verifications are mounted and covered)                                                                               |
 | Merchant events           | `eventsList`, `eventsGet`                                                                                                                                                                        |
 | Invitations               | `invitationsCreate`, `invitationsList`, `invitationsGet`, `invitationsRevoke`, `invitationsResend`, `invitationsAccept`                                                                          |
@@ -523,6 +539,8 @@ Tests live in `apps/web/tests/`. They cover:
 - logout and late-response races;
 - session, merchant and mode isolation, and placeholders;
 - captured mutation scope, invalidation and `resubmit()` key reuse;
+- renamed account and payout payloads, account default invalidation, and checkout
+  origin updates through the combined checkout exports;
 - cursor pagination;
 - assistant polling termination;
 - the voice socket lifecycle and PCM encoding.

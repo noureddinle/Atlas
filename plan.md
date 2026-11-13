@@ -15,12 +15,16 @@ which is included by its TypeScript configuration.
 
 Use this structure:
 
+```text
 apps/web/src/
   api/
     client.ts
     errors.ts
     auth.ts
     merchants.ts
+    accounts.ts
+    api-keys.ts
+    checkout.ts
     products.ts
     plans.ts
     prices.ts
@@ -30,6 +34,9 @@ apps/web/src/
   hooks/
     auth/
     merchants/
+    accounts/
+    api-keys/
+    checkout/
     products/
       keys.ts
       queries.ts
@@ -45,8 +52,10 @@ apps/web/src/
 
   app/
     providers.tsx
+```
 
 File ownership:
+
 - api/client.ts: shared HTTP transport.
 - api/errors.ts: typed transport, API, and response-validation errors.
 - api/<module>.ts: React-independent, typed endpoint functions.
@@ -59,6 +68,20 @@ File ownership:
 Create additional files only when responsibilities justify them. Keep endpoint
 functions together in one module file initially; split larger modules by clear
 responsibility when necessary.
+
+Follow the agreed feature names and ownership throughout the implementation:
+
+- Keep `api-keys` for merchant API credentials.
+- Use `api/accounts.ts`, `hooks/accounts/`, `accountsContract`, `accountId`,
+  and `{ account: ... }` for payout destinations and their verification flows.
+  Payout requests, quotes, responses, and assistant proposals also use `accountId`.
+- Checkout sessions and approved redirect origins share `api/checkout.ts`,
+  `hooks/checkout/`, and `checkoutContract`. Import origin hooks through the
+  checkout barrel; do not recreate a separate checkout-origins feature module.
+  Keep separate cache keys for sessions and origins and retain mode scoping.
+- Existing checkout URLs and operation IDs retain their current spelling.
+  Historical queue, encryption, event, and audit formats are handled by the
+  backend compatibility boundaries documented in `docs/accounts-and-checkout.md`.
 
 2. Scope and coverage
 
@@ -90,6 +113,7 @@ Do not import database, infrastructure, server crypto, or service secrets into
 the browser.
 
 Implement a small fetch-based client supporting:
+
 - A validated public API base URL using existing Vite environment conventions.
 - Explicit authentication context for authenticated operations.
 - Correct path encoding and query-string serialization.
@@ -125,6 +149,7 @@ Handle MFA challenges and one-time secret responses deliberately; do not turn
 them into reusable cached reads.
 
 On logout or session replacement:
+
 - Cancel outstanding private reads.
 - Clear private cached data and credentials.
 - Prevent responses from an older session from updating the new session.
@@ -159,6 +184,7 @@ Use typed queryOptions/infiniteQueryOptions factories where appropriate so
 hooks and future route prefetching can share definitions.
 
 Provide:
+
 - List and detail queries.
 - Cursor pagination using actual nextCursor semantics.
 - Distinct keys for ordinary and infinite query results.
@@ -183,6 +209,7 @@ Hooks should return typed results and errors without imposing UI behavior.
 6. Assistant behavior
 
 Implement the existing public assistant endpoints:
+
 - Direct chat as a mutation.
 - Background job creation as a mutation.
 - Job retrieval as a scoped query.
@@ -217,6 +244,7 @@ abstractions. Update package manifests and pnpm-lock.yaml consistently.
 
 After the implementation, add focused tests using the repository's test tools.
 Prioritize:
+
 - Authorization and idempotency headers.
 - API errors and response-schema failures.
 - Cancellation.
@@ -240,6 +268,7 @@ affected-package checks when justified by the changes.
 8. Completion
 
 Add apps/web/HOOKS.md documenting:
+
 - Architecture and import boundaries.
 - Provider/environment setup.
 - Representative query and mutation usage.
@@ -248,6 +277,7 @@ Add apps/web/HOOKS.md documenting:
 - Unsupported endpoints and remaining integration gaps.
 
 Finish with a concise report of:
+
 - What was implemented and the main files changed.
 - Operation coverage and exclusions.
 - Exact checks run and their results.

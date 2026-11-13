@@ -110,4 +110,8 @@ export const auditActions = [
   "plan.updated",
   "plan.deactivated",
   "plan.reactivated",
+  "tax_rate.created",
+  "tax_rate.updated",
+  "tax_rate.deactivated",
+  "tax_rate.reactivated",
 ] as const;

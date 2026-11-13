@@ -14,25 +14,20 @@ import {
   subscriptionsContract,
   UpdateSubscriptionBodySchema,
 } from "@software/contract";
-import type {
-  DatabaseClient,
-  SubscriptionTarget,
-} from "@software/db";
+import type { DatabaseClient, SubscriptionTarget } from "@software/db";
 import {
   cancelSubscription,
   createSubscription,
   findMerchantPriceById,
-  setSubscriptionCancellation,
   SubscriptionError,
+  setSubscriptionCancellation,
   updateSubscription,
 } from "@software/db";
 import { AppError } from "@software/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
-import {
-  authorizeMerchantWrite,
-  requireMerchantActor,
-} from "../../middleware/index.js";
+import { authorizeMerchantWrite, requireMerchantActor } from "../../middleware/index.js";
+import { assertSubscriptionTaxAvailable, toSubscriptionUpdateFields } from "./input.js";
 import { toSubscriptionDto } from "./mappers.js";
 import { calculateSubscriptionPeriod } from "./schedule.js";
 import { parseSubscriptionId } from "./validation.js";
@@ -51,16 +46,10 @@ function throwSubscriptionError(error: unknown): never {
         throw new AppError("not_found", "Subscription not found.");
 
       case "merchant_not_eligible":
-        throw new AppError(
-          "forbidden",
-          "Merchant cannot create subscriptions in this mode.",
-        );
+        throw new AppError("forbidden", "Merchant cannot create subscriptions in this mode.");
 
       case "customer_not_eligible":
-        throw new AppError(
-          "conflict",
-          "Customer is unavailable for this subscription.",
-        );
+        throw new AppError("conflict", "Customer is unavailable for this subscription.");
 
       case "price_not_eligible":
         throw new AppError(
@@ -79,9 +68,7 @@ function throwSubscriptionError(error: unknown): never {
   throw error;
 }
 
-export function createSubscriptionsWriteService({
-  db,
-}: SubscriptionsWriteServiceOptions) {
+export function createSubscriptionsWriteService({ db }: SubscriptionsWriteServiceOptions) {
   async function create(
     context: AuthContext | null,
     body: CreateSubscriptionBody,
@@ -91,14 +78,12 @@ export function createSubscriptionsWriteService({
     const parsed = CreateSubscriptionBodySchema.safeParse(body);
 
     if (!parsed.success) {
-      throw new AppError(
-        "validation_error",
-        "Invalid subscription details.",
-      );
+      throw new AppError("validation_error", "Invalid subscription details.");
     }
 
     const input = parsed.data;
     const route = subscriptionsContract.create;
+    assertSubscriptionTaxAvailable(input);
 
     try {
       return await executeIdempotently<SubscriptionResponse>({
@@ -112,8 +97,7 @@ export function createSubscriptionsWriteService({
         body: input,
         responseCode: 201,
         responseSchema: SubscriptionResponseSchema,
-        authorize: (trx) =>
-          authorizeMerchantWrite(trx, access, route.config.access),
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
           const price = await findMerchantPriceById(trx, {
@@ -130,12 +114,8 @@ export function createSubscriptionsWriteService({
             throw new SubscriptionError("price_not_eligible");
           }
 
-          const interval = BillingIntervalSchema.safeParse(
-            price.billing_interval,
-          );
-          const count = BillingIntervalCountSchema.safeParse(
-            price.interval_count,
-          );
+          const interval = BillingIntervalSchema.safeParse(price.billing_interval);
+          const count = BillingIntervalCountSchema.safeParse(price.interval_count);
 
           if (!interval.success || !count.success) {
             throw new SubscriptionError("price_not_eligible");
@@ -154,9 +134,7 @@ export function createSubscriptionsWriteService({
           }
 
           const billingAnchorAt =
-            input.billingAnchorAt === undefined
-              ? new Date()
-              : new Date(input.billingAnchorAt);
+            input.billingAnchorAt === undefined ? new Date() : new Date(input.billingAnchorAt);
 
           const period = calculateSubscriptionPeriod({
             billingAnchorAt,
@@ -202,14 +180,12 @@ export function createSubscriptionsWriteService({
     const parsed = UpdateSubscriptionBodySchema.safeParse(body);
 
     if (!parsed.success) {
-      throw new AppError(
-        "validation_error",
-        "Invalid subscription update.",
-      );
+      throw new AppError("validation_error", "Invalid subscription update.");
     }
 
     const input = parsed.data;
     const route = subscriptionsContract.update;
+    const fields = toSubscriptionUpdateFields(input);
 
     try {
       return await executeIdempotently<SubscriptionResponse>({
@@ -224,14 +200,13 @@ export function createSubscriptionsWriteService({
         body: input,
         responseCode: 200,
         responseSchema: SubscriptionResponseSchema,
-        authorize: (trx) =>
-          authorizeMerchantWrite(trx, access, route.config.access),
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
           const subscription = await updateSubscription(trx, {
             ...target,
             actor: access.actor,
-            metadata: input.metadata,
+            ...fields,
           });
 
           return {
@@ -269,8 +244,7 @@ export function createSubscriptionsWriteService({
         body: {},
         responseCode: 200,
         responseSchema: SubscriptionResponseSchema,
-        authorize: (trx) =>
-          authorizeMerchantWrite(trx, access, route.config.access),
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
           const subscription = await cancelSubscription(trx, {
@@ -299,14 +273,10 @@ export function createSubscriptionsWriteService({
       ...access.scope,
       subscription_id: parseSubscriptionId(subscriptionId),
     };
-    const parsed =
-      SetSubscriptionCancellationBodySchema.safeParse(body);
+    const parsed = SetSubscriptionCancellationBodySchema.safeParse(body);
 
     if (!parsed.success) {
-      throw new AppError(
-        "validation_error",
-        "Invalid subscription cancellation schedule.",
-      );
+      throw new AppError("validation_error", "Invalid subscription cancellation schedule.");
     }
 
     const input = parsed.data;
@@ -325,18 +295,14 @@ export function createSubscriptionsWriteService({
         body: input,
         responseCode: 200,
         responseSchema: SubscriptionResponseSchema,
-        authorize: (trx) =>
-          authorizeMerchantWrite(trx, access, route.config.access),
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
-          const subscription = await setSubscriptionCancellation(
-            trx,
-            {
-              ...target,
-              actor: access.actor,
-              cancel_at_period_end: input.cancelAtPeriodEnd,
-            },
-          );
+          const subscription = await setSubscriptionCancellation(trx, {
+            ...target,
+            actor: access.actor,
+            cancel_at_period_end: input.cancelAtPeriodEnd,
+          });
 
           return {
             subscription: toSubscriptionDto(subscription),
@@ -351,6 +317,4 @@ export function createSubscriptionsWriteService({
   return { create, update, cancel, setCancellation };
 }
 
-export type SubscriptionsWriteService = ReturnType<
-  typeof createSubscriptionsWriteService
->;
+export type SubscriptionsWriteService = ReturnType<typeof createSubscriptionsWriteService>;

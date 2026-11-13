@@ -11,8 +11,6 @@ import {
   serializeAuditTarget,
 } from "./validation.js";
 
-// Append in the same transaction as the state change. Auth services decide
-// the actor and merchant scope; neither comes from an untrusted request body.
 export function appendAuditLog(
   trx: Transaction<Database>,
   input: AppendAuditLogInput,

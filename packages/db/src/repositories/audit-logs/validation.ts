@@ -63,6 +63,7 @@ export function serializeAuditTarget(target: AuditTarget): string {
       "product",
       "plan",
       "price",
+      "tax_rate",
       "invoice",
       "subscription",
       "user",
