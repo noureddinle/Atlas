@@ -5,6 +5,7 @@ import type { IdempotencyResponseEncryption } from "../../idempotency/index.js";
 import type { ApiCrypto } from "../crypto/index.js";
 import { createCheckoutLinksService } from "./links.js";
 import { createCheckoutMerchantService } from "./merchant.js";
+import { createCheckoutOriginsReadService, createCheckoutOriginsWriteService } from "./origins.js";
 import { createCheckoutPaymentsService } from "./payments.js";
 import { createCheckoutPublicService } from "./public.js";
 
@@ -32,6 +33,8 @@ export interface CheckoutServiceOptions {
 
 export function createCheckoutService(options: CheckoutServiceOptions) {
   return {
+    ...createCheckoutOriginsReadService(options),
+    ...createCheckoutOriginsWriteService(options),
     ...createCheckoutMerchantService(options),
     ...createCheckoutPublicService(options),
     ...createCheckoutPaymentsService(options),

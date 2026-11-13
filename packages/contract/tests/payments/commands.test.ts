@@ -14,7 +14,7 @@ it("transports large centime amounts losslessly and rejects numeric money", () =
 });
 
 it("lets the service derive actor, merchant, mode, fees and settlement state", () => {
-  const payout = { walletId: id, bankAccountId: id, amountMinor: "100", currency: "MAD" };
+  const payout = { walletId: id, accountId: id, amountMinor: "100", currency: "MAD" };
   expect(RequestPayoutBodySchema.safeParse(payout).success).toBe(true);
   for (const extra of [
     { actor: "system" },

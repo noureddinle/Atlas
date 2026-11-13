@@ -8,7 +8,7 @@ export interface PayoutsServiceOptions {
     trx: DatabaseTransaction,
     input: PayoutScope & {
       wallet_id: string;
-      bank_account_id: string;
+      account_id: string;
       amount_minor: bigint;
       currency: "MAD";
     },

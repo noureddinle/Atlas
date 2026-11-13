@@ -7,7 +7,7 @@ import type {
 
 type PayoutResultBinding = Omit<PaymentProviderPayoutResultInput, "actor" | "request_id"> & {
   /** The adapter must verify the actual recipient against this stored account. */
-  bank_account_id: string;
+  account_id: string;
 };
 
 export type PayoutProviderResult = PayoutResultBinding &

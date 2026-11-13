@@ -1,35 +1,35 @@
-export { applyBankVerificationResult, createBankVerification } from "./commands.js";
-export { claimBankVerificationDispatch } from "./dispatch.js";
-export { BankVerificationConflictError } from "./errors.js";
+export { applyAccountVerificationResult, createAccountVerification } from "./commands.js";
+export { claimAccountVerificationDispatch } from "./dispatch.js";
+export { AccountVerificationConflictError } from "./errors.js";
 export {
-  findMerchantBankVerificationById,
-  listMerchantBankVerifications,
+  findMerchantAccountVerificationById,
+  listMerchantAccountVerifications,
 } from "./merchant-queries.js";
 export {
-  findBankVerificationById,
-  findBankVerificationByProviderReference,
-  findLatestBankVerification,
-  listBankVerifications,
-  lockBankVerificationById,
+  findAccountVerificationById,
+  findAccountVerificationByProviderReference,
+  findLatestAccountVerification,
+  listAccountVerifications,
+  lockAccountVerificationById,
 } from "./queries.js";
-export { createBankVerificationRequest } from "./requests.js";
-export { recordBankVerificationSubmission } from "./submissions.js";
+export { createAccountVerificationRequest } from "./requests.js";
+export { recordAccountVerificationSubmission } from "./submissions.js";
 export type {
-  ApplyBankVerificationResultInput,
-  BankVerification,
-  BankVerificationDispatchResult,
-  BankVerificationPage,
-  BankVerificationProviderReference,
-  BankVerificationScope,
-  BankVerificationSubmissionResult,
-  BankVerificationTarget,
-  CreateBankVerificationInput,
-  CreateBankVerificationRequestInput,
-  ListBankVerificationsInput,
-  ListMerchantBankVerificationsInput,
-  MerchantBankVerification,
-  MerchantBankVerificationPage,
-  MerchantBankVerificationScope,
-  MerchantBankVerificationTarget,
-  RecordBankVerificationSubmissionInput,
+  AccountVerification,
+  AccountVerificationDispatchResult,
+  AccountVerificationPage,
+  AccountVerificationProviderReference,
+  AccountVerificationScope,
+  AccountVerificationSubmissionResult,
+  AccountVerificationTarget,
+  ApplyAccountVerificationResultInput,
+  CreateAccountVerificationInput,
+  CreateAccountVerificationRequestInput,
+  ListAccountVerificationsInput,
+  ListMerchantAccountVerificationsInput,
+  MerchantAccountVerification,
+  MerchantAccountVerificationPage,
+  MerchantAccountVerificationScope,
+  MerchantAccountVerificationTarget,
+  RecordAccountVerificationSubmissionInput,
 } from "./types.js";

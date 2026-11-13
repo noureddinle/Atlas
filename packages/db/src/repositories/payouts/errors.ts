@@ -7,7 +7,7 @@ const messages = {
   wallet_not_eligible: "Wallet cannot request a payout",
   payment_provider_not_eligible: "Wallet payment provider account is not available",
   verification_required: "Current payment provider verification does not support the wallet tier",
-  bank_not_eligible: "Payout bank account is not verified for this payment provider and mode",
+  account_not_eligible: "Payout bank account is not verified for this payment provider and mode",
   limits_invalid: "Payout limits are missing or invalid",
   single_transaction_limit: "Payout total exceeds the configured single-transaction limit",
   account_configuration: "Payout ledger accounts are missing or inconsistent",

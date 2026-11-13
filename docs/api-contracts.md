@@ -5,42 +5,41 @@ The catalogue includes implemented modules and declared interfaces awaiting API
 wiring. Fastify mounts implemented routes in `apps/api/src/app/routes.ts`; adding a
 contract does not mount an endpoint. Consumers import from the package root.
 
-| Feature              | HTTP operations |
-| -------------------- | --------------- |
-| `api-keys`           | 6               |
-| `assistant`          | 3               |
-| `audit-logs`         | 1               |
-| `auth`               | 18              |
-| `bank-accounts`      | 5               |
-| `bank-verifications` | 3               |
-| `checkout`           | 6               |
-| `checkout-origins`   | 4               |
-| `customers`          | 6               |
-| `echo`               | 1               |
-| `events`             | 2               |
-| `health`             | 2               |
-| `invitations`        | 6               |
-| `invoices`           | 12              |
-| `ledger`             | 3               |
-| `memberships`        | 5               |
-| `merchants`          | 7               |
-| `payment-callbacks`  | 1               |
-| `payment-links`      | 6               |
-| `payments`           | 4               |
-| `payouts`            | 5               |
-| `plans`              | 5               |
-| `prices`             | 5               |
-| `products`           | 5               |
-| `refunds`            | 4               |
-| `sessions`           | 2               |
-| `settlements`        | 3               |
-| `subscriptions`      | 7               |
-| `tax-rates`          | 4               |
-| `users`              | 2               |
-| `verifications`      | 3               |
-| `voice`              | 1               |
-| `wallets`            | 4               |
-| `webhooks`           | 9               |
+| Feature                 | HTTP operations |
+| ----------------------- | --------------- |
+| `api-keys`              | 6               |
+| `assistant`             | 3               |
+| `audit-logs`            | 1               |
+| `auth`                  | 18              |
+| `accounts`              | 5               |
+| `account-verifications` | 3               |
+| `checkout`              | 10              |
+| `customers`             | 6               |
+| `echo`                  | 1               |
+| `events`                | 2               |
+| `health`                | 2               |
+| `invitations`           | 6               |
+| `invoices`              | 12              |
+| `ledger`                | 3               |
+| `memberships`           | 5               |
+| `merchants`             | 7               |
+| `payment-callbacks`     | 1               |
+| `payment-links`         | 6               |
+| `payments`              | 4               |
+| `payouts`               | 5               |
+| `plans`                 | 5               |
+| `prices`                | 5               |
+| `products`              | 5               |
+| `refunds`               | 4               |
+| `sessions`              | 2               |
+| `settlements`           | 3               |
+| `subscriptions`         | 7               |
+| `tax-rates`             | 4               |
+| `users`                 | 2               |
+| `verifications`         | 3               |
+| `voice`                 | 1               |
+| `wallets`               | 4               |
+| `webhooks`              | 9               |
 
 ## File ownership
 
@@ -53,11 +52,18 @@ imports from `@software/contract`; the root barrel preserves each contract's con
 Zod types and precise request/reply inference. Imports use the package root.
 
 Verification code is grouped under `verifications/` in both `packages/contract/src`
-and `packages/db/src/repositories`. The `bank-accounts/` subfolder owns bank-account
+and `packages/db/src/repositories`. The `accounts/` subfolder owns bank-account
 checks, and `identity/` owns merchant identity checks. Each verification root barrel
 exports both flows through the package root, so consumers continue to import from
-`@software/contract` and `@software/db`. Public bank and identity symbols stay distinct;
+`@software/contract` and `@software/db`. Public account and identity symbols stay distinct;
 the catalogue retains separate groups for their HTTP operations.
+
+Checkout sessions and redirect origins share `checkout/` contracts, one API
+registration, and one repository entry point. Their existing HTTP paths and
+distinct database tables are preserved. Accounts use `/accounts`, `accountId`,
+and `{ account: ... }` consistently, including verification and payout consumers.
+See [migration 0037 and compatibility details](accounts-and-checkout.md) before
+deploying the renamed code.
 
 `common/` owns identifiers, dates, strings, modes, pagination, catalogue/billing
 primitives, technical metadata, authorization and idempotency headers, access

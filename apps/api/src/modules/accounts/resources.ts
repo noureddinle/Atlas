@@ -1,16 +1,13 @@
 import {
-  type BankAccount,
-  type BankAccountTarget,
+  type Account,
+  type AccountTarget,
   type DatabaseClient,
-  findBankAccountById,
+  findAccountById,
 } from "@software/db";
 import { AppError } from "@software/shared";
 
-export async function loadAccount(
-  db: DatabaseClient,
-  target: BankAccountTarget,
-): Promise<BankAccount> {
-  const account = await findBankAccountById(db, target);
+export async function loadAccount(db: DatabaseClient, target: AccountTarget): Promise<Account> {
+  const account = await findAccountById(db, target);
 
   if (!account) {
     throw new AppError("not_found", "Bank account not found.");

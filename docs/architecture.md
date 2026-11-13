@@ -66,7 +66,7 @@ Development and demos use synthetic data only.
 
 ## Build order after repository foundations
 
-1. Partner verification results and bank-verification metadata, replacing the
+1. Partner verification results and account-verification metadata, replacing the
    former document-based KYC plan.
 2. API-key permissions/expiry and audit repositories.
 3. Wallet provisioning, ledger posting, payouts and daily reconciliation.

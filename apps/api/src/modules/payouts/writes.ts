@@ -9,7 +9,7 @@ import {
 import {
   cancelPayoutRequest,
   type DatabaseTransaction,
-  findEligibleBankAccountForPayout,
+  findEligibleAccountForPayout,
   findPayoutByIdempotencyKey,
   findWalletById,
   PayoutError,
@@ -53,17 +53,17 @@ export function createPayoutsWriteService({
     });
     if (wallet?.status !== "active" || wallet.payment_provider_id === null)
       throw new PayoutError("wallet_not_eligible");
-    const bank = await findEligibleBankAccountForPayout(trx, {
+    const bank = await findEligibleAccountForPayout(trx, {
       ...scope,
       payment_provider_id: wallet.payment_provider_id,
-      bank_account_id: input.bankAccountId,
+      account_id: input.accountId,
     });
-    if (!bank) throw new PayoutError("bank_not_eligible");
+    if (!bank) throw new PayoutError("account_not_eligible");
     const amount = BigInt(input.amountMinor);
     const fee = await quoteFee(trx, {
       ...scope,
       wallet_id: wallet.id,
-      bank_account_id: bank.id,
+      account_id: bank.id,
       amount_minor: amount,
       currency: input.currency,
     });
@@ -131,7 +131,7 @@ export function createPayoutsWriteService({
             ...scope,
             actor,
             wallet_id: input.walletId,
-            bank_account_id: input.bankAccountId,
+            account_id: input.accountId,
             currency: input.currency,
             amount_minor: BigInt(input.amountMinor),
             fee_minor: fee,

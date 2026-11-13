@@ -10,7 +10,8 @@ export const JOB_NAMES = {
   processPayment: "process-payment",
   processPayout: "process-payout",
   processRefund: "process-refund",
-  processBankVerification: "process-bank-verification",
+  // Durable queue name: changing it would strand previously queued jobs.
+  processAccountVerification: "process-bank-verification",
   importSettlement: "import-settlement",
   reconcileProvider: "reconcile-provider",
   processAssistantJob: "process-assistant-job",

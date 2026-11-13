@@ -10,8 +10,8 @@ import {
   type JobDefinition,
   type JobHandler,
   type JobQueue,
+  processAccountVerificationJob,
   processAssistantJob,
-  processBankVerificationJob,
   processPaymentCallbacksJob,
   processPaymentJob,
   processPayoutJob,
@@ -158,7 +158,9 @@ export function createWorkerModules({
   if (processing.verifications) {
     const service = createVerificationsService({ ...processing.verifications, db });
     modules.push(
-      worker(processBankVerificationJob, (queue) => createVerificationsHandler({ service, queue })),
+      worker(processAccountVerificationJob, (queue) =>
+        createVerificationsHandler({ service, queue }),
+      ),
     );
   }
   if (processing.settlements) {

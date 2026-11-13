@@ -11,7 +11,7 @@ export const PayoutSchema = z.strictObject({
   id: UuidSchema,
   merchantId: UuidSchema,
   walletId: UuidSchema,
-  bankAccountId: UuidSchema,
+  accountId: UuidSchema,
   mode: EnvironmentModeSchema,
   status: PayoutStatusSchema,
   amountMinor: PositiveMinorAmountSchema,

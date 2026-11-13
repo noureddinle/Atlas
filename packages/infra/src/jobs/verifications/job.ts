@@ -2,11 +2,11 @@ import type { JobPayload } from "@software/contract";
 import { JOB_NAMES, JobPayloadSchemas } from "@software/contract";
 import { defineJob } from "../../queue/definition.js";
 
-export const processBankVerificationJob = defineJob<
-  JobPayload<typeof JOB_NAMES.processBankVerification>
+export const processAccountVerificationJob = defineJob<
+  JobPayload<typeof JOB_NAMES.processAccountVerification>
 >({
-  name: JOB_NAMES.processBankVerification,
-  parse: (value) => JobPayloadSchemas[JOB_NAMES.processBankVerification].parse(value),
+  name: JOB_NAMES.processAccountVerification,
+  parse: (value) => JobPayloadSchemas[JOB_NAMES.processAccountVerification].parse(value),
   queue: {
     retryLimit: 5,
     retryDelaySeconds: 5,

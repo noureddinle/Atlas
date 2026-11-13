@@ -478,6 +478,71 @@ it("registers the checkout routes with strict schemas and private response heade
   }
 });
 
+it("registers origin operations through the checkout plugin and rejects unknown update fields", async () => {
+  const f = fixture();
+  const origin = {
+    id,
+    merchantId: id,
+    mode: "test" as const,
+    origin: "https://shop.example",
+    active: true,
+    createdAt: "2026-11-13T00:00:00Z",
+    updatedAt: "2026-11-13T00:00:00Z",
+  };
+  const create = vi.spyOn(f.service, "createOrigin").mockResolvedValue({ checkoutOrigin: origin });
+  const list = vi
+    .spyOn(f.service, "listOrigins")
+    .mockResolvedValue({ items: [origin], nextCursor: null });
+  const get = vi.spyOn(f.service, "getOrigin").mockResolvedValue({ checkoutOrigin: origin });
+  const update = vi
+    .spyOn(f.service, "updateOrigin")
+    .mockResolvedValue({ checkoutOrigin: { ...origin, active: false } });
+  const app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
+  configureValidation(app);
+  app.setErrorHandler(apiErrorHandler);
+  app.decorateRequest("auth", null);
+  await app.register(checkoutRoutes, { service: f.service });
+  const url = `/v1/merchants/${id}/test/checkout-origins`;
+  const headers = { authorization: "Bearer synthetic-session", "idempotency-key": "origin-key" };
+  try {
+    expect(
+      (await app.inject({ method: "POST", url, headers, payload: { origin: origin.origin } }))
+        .statusCode,
+    ).toBe(201);
+    expect(create).toHaveBeenCalledWith(null, { origin: origin.origin }, "origin-key");
+    expect((await app.inject({ method: "GET", url, headers })).statusCode).toBe(200);
+    expect(list).toHaveBeenCalledWith(null, {});
+    expect((await app.inject({ method: "GET", url: `${url}/${id}`, headers })).statusCode).toBe(
+      200,
+    );
+    expect(get).toHaveBeenCalledWith(null, id);
+    expect(
+      (
+        await app.inject({
+          method: "PATCH",
+          url: `${url}/${id}`,
+          headers,
+          payload: { active: false },
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(update).toHaveBeenCalledWith(null, id, { active: false }, "origin-key");
+    expect(
+      (
+        await app.inject({
+          method: "PATCH",
+          url: `${url}/${id}`,
+          headers,
+          payload: { active: true, origin: "https://other.example" },
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(update).toHaveBeenCalledTimes(1);
+  } finally {
+    await app.close();
+  }
+});
+
 it("keeps capability tokens out of automatic request logs", async () => {
   const f = fixture();
   const logs: string[] = [];

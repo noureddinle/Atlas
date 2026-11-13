@@ -119,7 +119,7 @@ class ToolSession:
                 balance = self._balances.get(parsed_payout.walletId.lower())
                 if balance is None or balance.wallet.status != "active":
                     raise ToolFailure("read_active_wallet_balance_first")
-                if parsed_payout.bankAccountId.lower() not in self._destinations:
+                if parsed_payout.accountId.lower() not in self._destinations:
                     raise ToolFailure("read_verified_payout_destination_first")
                 if int(parsed_payout.amountMinor) > int(balance.balance.availableMinor):
                     raise ToolFailure("amount_exceeds_available_balance")
@@ -180,7 +180,7 @@ class ToolSession:
             ):
                 raise ToolFailure("invalid_response")
             self._destinations = {
-                item.bankAccountId.lower() for item in result.items if item.verified
+                item.accountId.lower() for item in result.items if item.verified
             }
 
     def _add_action(self, action: Action) -> dict[str, Any]:

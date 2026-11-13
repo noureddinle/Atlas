@@ -1,11 +1,10 @@
+import { accountsContract } from "../accounts/routes.js";
 import { apiKeysContract } from "../api-keys/routes.js";
 import { assistantContract } from "../assistant/routes.js";
 import { auditLogsContract } from "../audit-logs/routes.js";
 import { authContract } from "../auth/routes.js";
-import { bankAccountsContract } from "../bank-accounts/routes.js";
 import { paymentCallbacksContract } from "../callbacks/routes.js";
 import { checkoutContract } from "../checkout/routes.js";
-import { checkoutOriginsContract } from "../checkout-origins/index.js";
 import type { ContractGroup, HttpContract } from "../common/http.js";
 import { customersContract } from "../customers/routes.js";
 import { echoContract } from "../echo/routes.js";
@@ -28,7 +27,7 @@ import { settlementsContract } from "../settlements/routes.js";
 import { subscriptionsContract } from "../subscriptions/index.js";
 import { taxRatesContract } from "../tax-rates/routes.js";
 import { usersContract } from "../users/routes.js";
-import { bankVerificationsContract } from "../verifications/bank-accounts/routes.js";
+import { accountVerificationsContract } from "../verifications/accounts/routes.js";
 import { verificationsContract } from "../verifications/identity/routes.js";
 import { voiceContract } from "../voice/routes.js";
 import { walletsContract } from "../wallets/routes.js";
@@ -49,8 +48,8 @@ export const featureContracts: Readonly<Record<string, ContractGroup>> = {
   subscriptions: subscriptionsContract,
   "tax-rates": taxRatesContract,
   verifications: verificationsContract,
-  "bank-accounts": bankAccountsContract,
-  "bank-verifications": bankVerificationsContract,
+  accounts: accountsContract,
+  "account-verifications": accountVerificationsContract,
   wallets: walletsContract,
   ledger: ledgerContract,
   payments: paymentsContract,
@@ -67,7 +66,6 @@ export const featureContracts: Readonly<Record<string, ContractGroup>> = {
   voice: voiceContract,
   invitations: invitationsContract,
   "payment-callbacks": paymentCallbacksContract,
-  "checkout-origins": checkoutOriginsContract,
 };
 export const apiContracts: readonly (
   | HttpContract
@@ -84,8 +82,8 @@ export const apiContracts: readonly (
   ...Object.values(customersContract),
   ...Object.values(membershipsContract),
   ...Object.values(verificationsContract),
-  ...Object.values(bankAccountsContract),
-  ...Object.values(bankVerificationsContract),
+  ...Object.values(accountsContract),
+  ...Object.values(accountVerificationsContract),
   ...Object.values(walletsContract),
   ...Object.values(ledgerContract),
   ...Object.values(paymentsContract),
@@ -102,7 +100,6 @@ export const apiContracts: readonly (
   ...Object.values(voiceContract),
   ...Object.values(invitationsContract),
   ...Object.values(paymentCallbacksContract),
-  ...Object.values(checkoutOriginsContract),
   ...Object.values(productsContract),
   ...Object.values(plansContract),
   ...Object.values(pricesContract),

@@ -85,3 +85,67 @@ export function payCheckout(
     idempotencyKey,
   });
 }
+
+export type CheckoutOriginListQuery = RouteQuery<typeof checkoutContract.listOrigins>;
+export type CreateCheckoutOriginInput = RouteBody<typeof checkoutContract.createOrigin>;
+export type UpdateCheckoutOriginInput = RouteBody<typeof checkoutContract.updateOrigin>;
+
+export function listCheckoutOrigins(
+  client: ApiClient,
+  auth: AuthCredential,
+  target: MerchantModeParams,
+  query: CheckoutOriginListQuery = {},
+  options: RequestOptions = {},
+) {
+  return client.request(checkoutContract.listOrigins, {
+    auth,
+    params: target,
+    query,
+    ...options,
+  });
+}
+
+export function getCheckoutOrigin(
+  client: ApiClient,
+  auth: AuthCredential,
+  target: MerchantModeParams,
+  checkoutOriginId: string,
+  options: RequestOptions = {},
+) {
+  return client.request(checkoutContract.getOrigin, {
+    auth,
+    params: { ...target, checkoutOriginId },
+    ...options,
+  });
+}
+
+export function createCheckoutOrigin(
+  client: ApiClient,
+  auth: AuthCredential,
+  target: MerchantModeParams,
+  body: CreateCheckoutOriginInput,
+  idempotencyKey: string,
+) {
+  return client.request(checkoutContract.createOrigin, {
+    auth,
+    params: target,
+    body,
+    idempotencyKey,
+  });
+}
+
+export function updateCheckoutOrigin(
+  client: ApiClient,
+  auth: AuthCredential,
+  target: MerchantModeParams,
+  checkoutOriginId: string,
+  body: UpdateCheckoutOriginInput,
+  idempotencyKey: string,
+) {
+  return client.request(checkoutContract.updateOrigin, {
+    auth,
+    params: { ...target, checkoutOriginId },
+    body,
+    idempotencyKey,
+  });
+}

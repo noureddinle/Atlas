@@ -33,7 +33,7 @@ export function preparePayoutIntent(input: RequestPayoutInput) {
   const intent = {
     ...scope,
     wallet_id: normalizeLedgerUuid(input.wallet_id),
-    bank_account_id: normalizeLedgerUuid(input.bank_account_id),
+    account_id: normalizeLedgerUuid(input.account_id),
     currency: input.currency,
     amount_minor: input.amount_minor,
     fee_minor: input.fee_minor,
@@ -48,7 +48,8 @@ export function preparePayoutIntent(input: RequestPayoutInput) {
         merchant_id: intent.merchant_id,
         mode: intent.mode,
         wallet_id: intent.wallet_id,
-        bank_account_id: intent.bank_account_id,
+        // This serialized key is part of previously persisted request hashes.
+        bank_account_id: intent.account_id,
         currency: intent.currency,
         amount_minor: intent.amount_minor.toString(),
         fee_minor: intent.fee_minor.toString(),

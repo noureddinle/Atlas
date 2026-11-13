@@ -65,7 +65,7 @@ class PaymentResult(Contract):
 
 class Payout(MerchantRecord):
     walletId: Identifier
-    bankAccountId: Identifier
+    accountId: Identifier
     status: Literal["requested", "processing", "paid", "failed", "canceled"]
     amountMinor: PositiveAmount
     feeMinor: MinorAmount
@@ -96,7 +96,7 @@ class SettlementResult(Contract):
 
 
 class PayoutDestination(Contract):
-    bankAccountId: Identifier
+    accountId: Identifier
     label: str = Field(min_length=1, max_length=120)
     currency: Literal["MAD"]
     verified: bool

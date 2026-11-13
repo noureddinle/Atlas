@@ -1,30 +1,28 @@
 import {
+  type AccountVerificationCollectionParams,
+  type AccountVerificationListResponse,
+  type AccountVerificationParams,
+  type AccountVerificationResponse,
   type AuthenticatedMutationHeaders,
-  type BankVerificationCollectionParams,
-  type BankVerificationListResponse,
-  type BankVerificationParams,
-  type BankVerificationResponse,
   IDEMPOTENCY_KEY_HEADER,
   type PaginationQuery,
-  type StartBankVerificationBody,
+  type StartAccountVerificationBody,
 } from "@software/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { VerificationsService } from "./service.js";
 
-export function createVerificationsHandlers(
-  service: VerificationsService,
-) {
+export function createVerificationsHandlers(service: VerificationsService) {
   async function start(
     request: FastifyRequest<{
-      Params: BankVerificationCollectionParams;
-      Body: StartBankVerificationBody;
+      Params: AccountVerificationCollectionParams;
+      Body: StartAccountVerificationBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
     reply: FastifyReply,
-  ): Promise<BankVerificationResponse> {
+  ): Promise<AccountVerificationResponse> {
     const response = await service.start(
       request.auth,
-      request.params.bankAccountId,
+      request.params.accountId,
       request.body,
       request.headers[IDEMPOTENCY_KEY_HEADER],
     );
@@ -35,32 +33,22 @@ export function createVerificationsHandlers(
 
   async function list(
     request: FastifyRequest<{
-      Params: BankVerificationCollectionParams;
+      Params: AccountVerificationCollectionParams;
       Querystring: PaginationQuery;
     }>,
-  ): Promise<BankVerificationListResponse> {
-    return service.list(
-      request.auth,
-      request.params.bankAccountId,
-      request.query,
-    );
+  ): Promise<AccountVerificationListResponse> {
+    return service.list(request.auth, request.params.accountId, request.query);
   }
 
   async function get(
     request: FastifyRequest<{
-      Params: BankVerificationParams;
+      Params: AccountVerificationParams;
     }>,
-  ): Promise<BankVerificationResponse> {
-    return service.get(
-      request.auth,
-      request.params.bankAccountId,
-      request.params.verificationId,
-    );
+  ): Promise<AccountVerificationResponse> {
+    return service.get(request.auth, request.params.accountId, request.params.verificationId);
   }
 
   return { start, list, get };
 }
 
-export type VerificationsHandlers = ReturnType<
-  typeof createVerificationsHandlers
->;
+export type VerificationsHandlers = ReturnType<typeof createVerificationsHandlers>;

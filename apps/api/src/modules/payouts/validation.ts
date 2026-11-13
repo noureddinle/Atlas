@@ -30,7 +30,7 @@ export function parsePayoutQuote(query: PayoutQuoteQuery): PayoutQuoteQuery {
   return {
     ...parsed.data,
     walletId: parsed.data.walletId.toLowerCase(),
-    bankAccountId: parsed.data.bankAccountId.toLowerCase(),
+    accountId: parsed.data.accountId.toLowerCase(),
   };
 }
 
@@ -42,7 +42,7 @@ export function parsePayoutRequest(body: RequestPayoutBody): RequestPayoutBody {
   return {
     ...parsed.data,
     walletId: parsed.data.walletId.toLowerCase(),
-    bankAccountId: parsed.data.bankAccountId.toLowerCase(),
+    accountId: parsed.data.accountId.toLowerCase(),
   };
 }
 

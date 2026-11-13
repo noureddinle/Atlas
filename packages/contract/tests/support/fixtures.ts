@@ -49,7 +49,7 @@ export const verification = {
   createdAt: timestamp,
   updatedAt: timestamp,
 };
-export const bankAccount = {
+export const account = {
   id,
   merchantId: id,
   holderName: "Synthetic Seller",
@@ -102,7 +102,7 @@ export const payout = {
   id,
   merchantId: id,
   walletId: id,
-  bankAccountId: id,
+  accountId: id,
   mode: "test",
   status: "requested",
   amountMinor: "1",

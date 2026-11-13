@@ -27,6 +27,48 @@ describe("assistant job encryption", () => {
     expect(answer).not.toContain(result.reply);
     await expect(encryption.decryptResult(binding, answer)).resolves.toEqual(result);
   });
+  it("reads historical payout proposals using the current account name", async () => {
+    const accountId = randomUUID();
+    const walletId = randomUUID();
+    const previous = {
+      reply: "Review this payout",
+      citations: [],
+      actions: [
+        {
+          type: "payout_proposal",
+          requiresConfirmation: true,
+          walletId,
+          bankAccountId: accountId,
+          amountMinor: "100",
+        },
+      ],
+    };
+    const ciphertext = await field.encrypt(JSON.stringify(previous), {
+      context: "assistant_job",
+      aad: [
+        "assistant-job",
+        "v1",
+        binding.merchantId,
+        binding.mode,
+        binding.assistantJobId,
+        binding.userId,
+        binding.sessionId,
+        "result",
+      ].join(":"),
+    });
+    await expect(encryption.decryptResult(binding, ciphertext)).resolves.toEqual({
+      ...previous,
+      actions: [
+        {
+          type: "payout_proposal",
+          requiresConfirmation: true,
+          walletId,
+          accountId,
+          amountMinor: "100",
+        },
+      ],
+    });
+  });
   it.each(["merchantId", "assistantJobId", "userId", "sessionId"] as const)(
     "binds ciphertext to %s",
     async (key) => {

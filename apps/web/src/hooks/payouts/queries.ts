@@ -95,11 +95,10 @@ export function payoutOptions(
 function completeQuote(
   draft: Partial<PayoutQuoteQuery> | null | undefined,
 ): PayoutQuoteQuery | null {
-  if (!draft?.walletId || !draft.bankAccountId || !draft.amountMinor || !draft.currency)
-    return null;
+  if (!draft?.walletId || !draft.accountId || !draft.amountMinor || !draft.currency) return null;
   return {
     walletId: draft.walletId,
-    bankAccountId: draft.bankAccountId,
+    accountId: draft.accountId,
     amountMinor: draft.amountMinor,
     currency: draft.currency,
   };

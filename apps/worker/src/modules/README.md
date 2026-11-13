@@ -23,19 +23,19 @@ come from `@software/infra`; database mutations come from `@software/db`.
 
 ## Supported workflows
 
-| Module         | Work                                                                                      |
-| -------------- | ----------------------------------------------------------------------------------------- |
+| Module         | Work                                                                                          |
+| -------------- | --------------------------------------------------------------------------------------------- |
 | assistant      | Run private background requests through FastAPI with fresh grants, fenced leases and recovery |
-| emails         | Decrypt, enforce expiry, send with the stable email idempotency key, clear plaintext      |
-| callbacks      | Claim authenticated inbox snapshots, apply outcomes, publish outbox snapshots             |
-| outbox         | Create delivery rows and mark events published atomically                                 |
-| webhooks       | Lease deliveries, sign requests, send through the public HTTPS sender, record results     |
-| payments       | Claim payment admission, commit, submit once or recover the same provider instruction     |
-| payouts        | Claim a reserved request, submit/recover, record authenticated outcomes and outbox events |
-| refunds        | Claim a reserved refund, submit/recover, record payment refund accounting and public events |
-| verifications  | Claim bank verification dispatch, submit/recover, persist references and outcomes         |
-| settlements    | Fetch an authenticated report, bind its scope, record ledger settlement and an event      |
-| reconciliation | Fetch an authenticated statement, record an immutable bounded ledger comparison           |
+| emails         | Decrypt, enforce expiry, send with the stable email idempotency key, clear plaintext          |
+| callbacks      | Claim authenticated inbox snapshots, apply outcomes, publish outbox snapshots                 |
+| outbox         | Create delivery rows and mark events published atomically                                     |
+| webhooks       | Lease deliveries, sign requests, send through the public HTTPS sender, record results         |
+| payments       | Claim payment admission, commit, submit once or recover the same provider instruction         |
+| payouts        | Claim a reserved request, submit/recover, record authenticated outcomes and outbox events     |
+| refunds        | Claim a reserved refund, submit/recover, record payment refund accounting and public events   |
+| verifications  | Claim bank verification dispatch, submit/recover, persist references and outcomes             |
+| settlements    | Fetch an authenticated report, bind its scope, record ledger settlement and an event          |
+| reconciliation | Fetch an authenticated statement, record an immutable bounded ledger comparison               |
 
 ## Runtime composition
 
@@ -69,7 +69,7 @@ and recipient identity, use the supplied provider idempotency key, and honor abo
 First submission occurs after the durable claim commits. An uncertain retry performs
 recovery; it never invents a new key or assumes a timeout means failure.
 
-Pending payout, refund and bank-verification acknowledgments schedule another lookup after
+Pending payout, refund and account-verification acknowledgments schedule another lookup after
 30 seconds. Unknown recovery results use the queue's bounded retries and dead-letter
 review. Recovery preserves financial holds. Only definitive authenticated payout
 and refund failures release reservations through the repository's accounting commands.

@@ -1,15 +1,15 @@
 import {
-  type BankAccountListResponse,
-  type BankAccountResponse,
-  bankAccountsContract,
-  type ListBankAccountsQuery,
-  ListBankAccountsQuerySchema,
+  type AccountListResponse,
+  type AccountResponse,
+  accountsContract,
+  type ListAccountsQuery,
+  ListAccountsQuerySchema,
 } from "@software/contract";
-import { type DatabaseClient, findBankAccountById, listMerchantBankAccounts } from "@software/db";
+import { type DatabaseClient, findAccountById, listMerchantAccounts } from "@software/db";
 import { AppError } from "@software/shared";
 import type { AuthContext } from "../../middleware/index.js";
 import { requireActor } from "./access.js";
-import { toBankAccountDto } from "./mappers.js";
+import { toAccountDto } from "./mappers.js";
 import { loadAccount } from "./resources.js";
 import { parseAccountId } from "./validation.js";
 
@@ -20,11 +20,11 @@ export interface AccountsReadServiceOptions {
 export function createAccountsReadService({ db }: AccountsReadServiceOptions) {
   async function list(
     context: AuthContext | null,
-    query: ListBankAccountsQuery,
-  ): Promise<BankAccountListResponse> {
-    const actor = requireActor(context, bankAccountsContract.list.config.access);
+    query: ListAccountsQuery,
+  ): Promise<AccountListResponse> {
+    const actor = requireActor(context, accountsContract.list.config.access);
 
-    const parsed = ListBankAccountsQuerySchema.safeParse(query);
+    const parsed = ListAccountsQuerySchema.safeParse(query);
 
     if (!parsed.success) {
       throw new AppError("validation_error", "Invalid bank account filters.");
@@ -37,36 +37,36 @@ export function createAccountsReadService({ db }: AccountsReadServiceOptions) {
 
     if (
       cursor !== undefined &&
-      !(await findBankAccountById(db, {
+      !(await findAccountById(db, {
         merchant_id: actor.merchantId,
-        bank_account_id: cursor,
+        account_id: cursor,
       }))
     ) {
       throw new AppError("validation_error", "Invalid bank account cursor.");
     }
 
-    const page = await listMerchantBankAccounts(db, {
+    const page = await listMerchantAccounts(db, {
       merchant_id: actor.merchantId,
       include_disabled: parsed.data.includeDisabled === "true",
       limit: Number(parsed.data.limit ?? "50"),
-      ...(cursor === undefined ? {} : { after_bank_account_id: cursor }),
+      ...(cursor === undefined ? {} : { after_account_id: cursor }),
     });
 
     return {
-      items: page.items.map(toBankAccountDto),
+      items: page.items.map(toAccountDto),
       nextCursor: page.next_cursor,
     };
   }
 
-  async function get(context: AuthContext | null, accountId: string): Promise<BankAccountResponse> {
-    const actor = requireActor(context, bankAccountsContract.get.config.access);
+  async function get(context: AuthContext | null, accountId: string): Promise<AccountResponse> {
+    const actor = requireActor(context, accountsContract.get.config.access);
 
     const account = await loadAccount(db, {
       merchant_id: actor.merchantId,
-      bank_account_id: parseAccountId(accountId, "Invalid bank account identifier."),
+      account_id: parseAccountId(accountId, "Invalid bank account identifier."),
     });
 
-    return { bankAccount: toBankAccountDto(account) };
+    return { account: toAccountDto(account) };
   }
 
   return { list, get };

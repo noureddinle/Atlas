@@ -1,23 +1,23 @@
 import { sql, type Transaction } from "kysely";
 import type { Database } from "../../../client/types.js";
-import { bankVerificationColumns } from "./columns.js";
-import { BankVerificationConflictError } from "./errors.js";
-import { lockBankVerificationById } from "./queries.js";
+import { accountVerificationColumns } from "./columns.js";
+import { AccountVerificationConflictError } from "./errors.js";
+import { lockAccountVerificationById } from "./queries.js";
 import type {
-  BankVerificationSubmissionResult,
-  RecordBankVerificationSubmissionInput,
+  AccountVerificationSubmissionResult,
+  RecordAccountVerificationSubmissionInput,
 } from "./types.js";
-import { assertBankVerificationReference } from "./validation.js";
+import { assertAccountVerificationReference } from "./validation.js";
 
 // Trusted gateway responses or recovery results only.
 // Propagate errors so the caller rolls back the transaction.
-export async function recordBankVerificationSubmission(
+export async function recordAccountVerificationSubmission(
   trx: Transaction<Database>,
-  input: RecordBankVerificationSubmissionInput,
-): Promise<BankVerificationSubmissionResult | undefined> {
-  assertBankVerificationReference(input.provider_reference);
+  input: RecordAccountVerificationSubmissionInput,
+): Promise<AccountVerificationSubmissionResult | undefined> {
+  assertAccountVerificationReference(input.provider_reference);
 
-  const existing = await lockBankVerificationById(trx, input);
+  const existing = await lockAccountVerificationById(trx, input);
 
   if (
     !existing ||
@@ -29,7 +29,7 @@ export async function recordBankVerificationSubmission(
 
   if (existing.provider_reference !== null) {
     if (existing.provider_reference !== input.provider_reference) {
-      throw new BankVerificationConflictError();
+      throw new AccountVerificationConflictError();
     }
 
     return { verification: existing, replayed: true };
@@ -39,14 +39,14 @@ export async function recordBankVerificationSubmission(
 
   try {
     const verification = await trx
-      .updateTable("bank_account_verifications")
+      .updateTable("account_verifications")
       .set({
         provider_reference: input.provider_reference,
         updated_at: sql<Date>`statement_timestamp()`,
       })
       .where("id", "=", existing.id)
       .where("merchant_id", "=", input.merchant_id)
-      .where("bank_account_id", "=", input.bank_account_id)
+      .where("account_id", "=", input.account_id)
       .where("payment_provider_id", "=", input.payment_provider_id)
       .where("mode", "=", input.mode)
       .where(
@@ -57,7 +57,7 @@ export async function recordBankVerificationSubmission(
       .where("dispatch_started_at", "is not", null)
       .where("provider_reference", "is", null)
       .where("status", "=", "pending")
-      .returning(bankVerificationColumns)
+      .returning(accountVerificationColumns)
       .executeTakeFirstOrThrow();
 
     return { verification, replayed: false };
@@ -68,9 +68,9 @@ export async function recordBankVerificationSubmission(
       "code" in error &&
       error.code === "23505" &&
       "constraint" in error &&
-      error.constraint === "bank_account_verifications_provider_reference_key"
+      error.constraint === "account_verifications_provider_reference_key"
     ) {
-      throw new BankVerificationConflictError();
+      throw new AccountVerificationConflictError();
     }
 
     throw error;

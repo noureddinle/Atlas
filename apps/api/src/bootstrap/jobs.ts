@@ -2,8 +2,8 @@ import type { Config } from "@software/config";
 import {
   emailJob,
   JobQueue,
+  processAccountVerificationJob,
   processAssistantJob,
-  processBankVerificationJob,
   processPaymentCallbacksJob,
   processPaymentJob,
   processPayoutJob,
@@ -23,7 +23,7 @@ export function createApiJobQueue(config: Pick<Config, "DATABASE_URL">): JobQueu
       processPaymentJob,
       processPayoutJob,
       processRefundJob,
-      processBankVerificationJob,
+      processAccountVerificationJob,
       publishOutboxJob,
     ],
   });

@@ -1,24 +1,24 @@
-export { createBankAccount, disableBankAccount, setDefaultBankAccount } from "./commands.js";
-export { findBankAccountCredentialsById } from "./credentials.js";
+export { createAccount, disableAccount, setDefaultAccount } from "./commands.js";
+export { findAccountCredentialsById } from "./credentials.js";
 export {
-  findEligibleBankAccountForPayout,
-  findEligibleDefaultBankAccountForPayout,
-  lockEligibleBankAccountForPayout,
+  findEligibleAccountForPayout,
+  findEligibleDefaultAccountForPayout,
+  lockEligibleAccountForPayout,
 } from "./eligibility.js";
 export {
-  findBankAccountById,
-  findDefaultBankAccount,
-  listMerchantBankAccounts,
-  lockBankAccountById,
+  findAccountById,
+  findDefaultAccount,
+  listMerchantAccounts,
+  lockAccountById,
 } from "./queries.js";
 export type {
-  BankAccount,
-  BankAccountCredentials,
-  BankAccountPage,
-  BankAccountTarget,
+  Account,
+  AccountCredentials,
+  AccountPage,
+  AccountTarget,
   BankPayoutScope,
   BankPayoutTarget,
-  CreateBankAccountInput,
-  EligibleBankAccount,
-  ListMerchantBankAccountsInput,
+  CreateAccountInput,
+  EligibleAccount,
+  ListMerchantAccountsInput,
 } from "./types.js";

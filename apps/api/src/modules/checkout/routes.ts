@@ -12,6 +12,10 @@ export const checkoutRoutes: FastifyPluginAsyncZod<CheckoutRoutesOptions> = asyn
   { service },
 ) => {
   const handlers = createCheckoutHandlers(service);
+  app.route({ ...checkoutContract.createOrigin, handler: handlers.createOrigin });
+  app.route({ ...checkoutContract.listOrigins, handler: handlers.listOrigins });
+  app.route({ ...checkoutContract.getOrigin, handler: handlers.getOrigin });
+  app.route({ ...checkoutContract.updateOrigin, handler: handlers.updateOrigin });
   app.route({ ...checkoutContract.create, handler: handlers.create });
   app.route({ ...checkoutContract.list, handler: handlers.list });
   app.route({ ...checkoutContract.get, handler: handlers.get });

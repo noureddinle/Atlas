@@ -1,42 +1,42 @@
 import type { Selectable } from "kysely";
 import type { Database } from "../../client/types.js";
-import type { bankAccountColumns } from "./columns.js";
+import type { accountColumns } from "./columns.js";
 
-type BankAccountRow = Selectable<Database["bank_accounts"]>;
+type AccountRow = Selectable<Database["accounts"]>;
 
-export type BankAccount = Pick<BankAccountRow, (typeof bankAccountColumns)[number]>;
+export type Account = Pick<AccountRow, (typeof accountColumns)[number]>;
 
-export type BankAccountCredentials = BankAccount & Pick<BankAccountRow, "rib_encrypted">;
+export type AccountCredentials = Account & Pick<AccountRow, "rib_encrypted">;
 
-export interface BankAccountTarget {
+export interface AccountTarget {
   merchant_id: string;
-  bank_account_id: string;
+  account_id: string;
 }
 
-export type CreateBankAccountInput = Pick<
-  BankAccountRow,
+export type CreateAccountInput = Pick<
+  AccountRow,
   "merchant_id" | "holder_name" | "rib_encrypted" | "rib_last4"
 > &
-  Partial<Pick<BankAccountRow, "id" | "bank_name">>;
+  Partial<Pick<AccountRow, "id" | "bank_name">>;
 
 export interface BankPayoutScope {
   merchant_id: string;
   payment_provider_id: number;
-  mode: Selectable<Database["bank_account_verifications"]>["mode"];
+  mode: Selectable<Database["account_verifications"]>["mode"];
 }
 
-export type BankPayoutTarget = BankPayoutScope & BankAccountTarget;
+export type BankPayoutTarget = BankPayoutScope & AccountTarget;
 
-export type EligibleBankAccount = BankAccount & { bank_verification_id: string };
+export type EligibleAccount = Account & { account_verification_id: string };
 
-export interface ListMerchantBankAccountsInput {
+export interface ListMerchantAccountsInput {
   merchant_id: string;
   include_disabled?: boolean;
   limit?: number;
-  after_bank_account_id?: string;
+  after_account_id?: string;
 }
 
-export interface BankAccountPage {
-  items: BankAccount[];
+export interface AccountPage {
+  items: Account[];
   next_cursor: string | null;
 }

@@ -1,28 +1,26 @@
 import {
+  type AccountListResponse,
+  type AccountParams,
+  type AccountResponse,
   type AuthenticatedMutationHeaders,
-  type BankAccountListResponse,
-  type BankAccountParams,
-  type BankAccountResponse,
-  type CreateBankAccountBody,
+  type CreateAccountBody,
   type EmptyBody,
   IDEMPOTENCY_KEY_HEADER,
-  type ListBankAccountsQuery,
+  type ListAccountsQuery,
   type MerchantParams,
 } from "@software/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { AccountsService } from "./service.js";
 
-export function createAccountsHandlers(
-  service: AccountsService,
-) {
+export function createAccountsHandlers(service: AccountsService) {
   async function create(
     request: FastifyRequest<{
       Params: MerchantParams;
-      Body: CreateBankAccountBody;
+      Body: CreateAccountBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
     reply: FastifyReply,
-  ): Promise<BankAccountResponse> {
+  ): Promise<AccountResponse> {
     const response = await service.create(
       request.auth,
       request.body,
@@ -36,45 +34,40 @@ export function createAccountsHandlers(
   async function list(
     request: FastifyRequest<{
       Params: MerchantParams;
-      Querystring: ListBankAccountsQuery;
+      Querystring: ListAccountsQuery;
     }>,
-  ): Promise<BankAccountListResponse> {
+  ): Promise<AccountListResponse> {
     return service.list(request.auth, request.query);
   }
 
-  async function get(
-    request: FastifyRequest<{ Params: BankAccountParams }>,
-  ): Promise<BankAccountResponse> {
-    return service.get(
-      request.auth,
-      request.params.bankAccountId,
-    );
+  async function get(request: FastifyRequest<{ Params: AccountParams }>): Promise<AccountResponse> {
+    return service.get(request.auth, request.params.accountId);
   }
 
   async function setDefault(
     request: FastifyRequest<{
-      Params: BankAccountParams;
+      Params: AccountParams;
       Body: EmptyBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
-  ): Promise<BankAccountResponse> {
+  ): Promise<AccountResponse> {
     return service.setDefault(
       request.auth,
-      request.params.bankAccountId,
+      request.params.accountId,
       request.headers[IDEMPOTENCY_KEY_HEADER],
     );
   }
 
   async function disable(
     request: FastifyRequest<{
-      Params: BankAccountParams;
+      Params: AccountParams;
       Body: EmptyBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
-  ): Promise<BankAccountResponse> {
+  ): Promise<AccountResponse> {
     return service.disable(
       request.auth,
-      request.params.bankAccountId,
+      request.params.accountId,
       request.headers[IDEMPOTENCY_KEY_HEADER],
     );
   }
@@ -82,6 +75,4 @@ export function createAccountsHandlers(
   return { create, list, get, setDefault, disable };
 }
 
-export type AccountsHandlers = ReturnType<
-  typeof createAccountsHandlers
->;
+export type AccountsHandlers = ReturnType<typeof createAccountsHandlers>;

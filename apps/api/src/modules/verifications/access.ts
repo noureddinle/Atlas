@@ -1,4 +1,4 @@
-import { bankVerificationsContract, MerchantModeParamsSchema } from "@software/contract";
+import { accountVerificationsContract, MerchantModeParamsSchema } from "@software/contract";
 import { AppError } from "@software/shared";
 import type { AuthContext } from "../../middleware/index.js";
 
@@ -8,7 +8,7 @@ export function requireActor(context: AuthContext | null) {
   }
 
   const { principal, merchant } = context;
-  const policy = bankVerificationsContract.start.config.access;
+  const policy = accountVerificationsContract.start.config.access;
 
   if (
     principal.kind !== "session" ||

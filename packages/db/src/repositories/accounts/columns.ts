@@ -1,6 +1,6 @@
 import type { Database } from "../../client/types.js";
 
-export const bankAccountColumns = [
+export const accountColumns = [
   "id",
   "merchant_id",
   "holder_name",
@@ -10,8 +10,8 @@ export const bankAccountColumns = [
   "disabled_at",
   "created_at",
   "updated_at",
-] as const satisfies readonly (keyof Database["bank_accounts"])[];
+] as const satisfies readonly (keyof Database["accounts"])[];
 
-export const qualifiedBankAccountColumns = bankAccountColumns.map(
-  (column) => `bank_accounts.${column}` as const,
+export const qualifiedAccountColumns = accountColumns.map(
+  (column) => `accounts.${column}` as const,
 );

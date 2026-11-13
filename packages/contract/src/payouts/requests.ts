@@ -8,7 +8,7 @@ export type PayoutParams = z.infer<typeof PayoutParamsSchema>;
 
 export const PayoutQuoteQuerySchema = z.strictObject({
   walletId: UuidSchema,
-  bankAccountId: UuidSchema,
+  accountId: UuidSchema,
   amountMinor: PositiveMinorAmountSchema,
   currency: CurrencySchema,
 });

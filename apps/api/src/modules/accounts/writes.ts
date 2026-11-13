@@ -1,26 +1,26 @@
 import { randomUUID } from "node:crypto";
 import {
-  type BankAccountResponse,
-  BankAccountResponseSchema,
-  bankAccountsContract,
-  type CreateBankAccountBody,
-  CreateBankAccountBodySchema,
+  type AccountResponse,
+  AccountResponseSchema,
+  accountsContract,
+  type CreateAccountBody,
+  CreateAccountBodySchema,
 } from "@software/contract";
 import type { FieldEncryptor } from "@software/crypto";
 import {
+  type AccountTarget,
   appendAuditLog,
-  type BankAccountTarget,
-  createBankAccount,
+  createAccount,
   type DatabaseClient,
-  disableBankAccount,
-  setDefaultBankAccount,
+  disableAccount,
+  setDefaultAccount,
 } from "@software/db";
 import { AppError } from "@software/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import { type AuthContext, lockMerchantAccess } from "../../middleware/index.js";
 import { requireActor } from "./access.js";
-import { bankAccountRibEncryptionOptions } from "./encryption.js";
-import { toBankAccountDto } from "./mappers.js";
+import { accountRibEncryptionOptions } from "./encryption.js";
+import { toAccountDto } from "./mappers.js";
 import { loadAccount } from "./resources.js";
 import { parseAccountId } from "./validation.js";
 
@@ -31,8 +31,8 @@ export interface AccountsWriteServiceOptions {
 
 type Mutation = "setDefault" | "disable";
 
-function parseCreateBody(body: CreateBankAccountBody): CreateBankAccountBody {
-  const parsed = CreateBankAccountBodySchema.safeParse(body);
+function parseCreateBody(body: CreateAccountBody): CreateAccountBody {
+  const parsed = CreateAccountBodySchema.safeParse(body);
 
   if (!parsed.success) {
     throw new AppError("validation_error", "Invalid bank account details.");
@@ -54,14 +54,14 @@ function parseCreateBody(body: CreateBankAccountBody): CreateBankAccountBody {
 export function createAccountsWriteService({ db, encryptor }: AccountsWriteServiceOptions) {
   async function create(
     context: AuthContext | null,
-    body: CreateBankAccountBody,
+    body: CreateAccountBody,
     key: string,
-  ): Promise<BankAccountResponse> {
-    const route = bankAccountsContract.create;
+  ): Promise<AccountResponse> {
+    const route = accountsContract.create;
     const actor = requireActor(context, route.config.access);
     const input = parseCreateBody(body);
 
-    return executeIdempotently<BankAccountResponse>({
+    return executeIdempotently<AccountResponse>({
       db,
       scope: { user_id: actor.userId },
       key,
@@ -69,7 +69,7 @@ export function createAccountsWriteService({ db, encryptor }: AccountsWriteServi
       path: route.url.replace(":merchantId", actor.merchantId),
       body: input,
       responseCode: 201,
-      responseSchema: BankAccountResponseSchema,
+      responseSchema: AccountResponseSchema,
 
       authorize: async (trx) => {
         await lockMerchantAccess(trx, actor.userId, actor.merchantId, route.config.access.roles);
@@ -80,13 +80,13 @@ export function createAccountsWriteService({ db, encryptor }: AccountsWriteServi
 
         const ciphertext = await encryptor.encrypt(
           input.rib,
-          bankAccountRibEncryptionOptions({
+          accountRibEncryptionOptions({
             merchant_id: actor.merchantId,
-            bank_account_id: accountId,
+            account_id: accountId,
           }),
         );
 
-        const account = await createBankAccount(trx, {
+        const account = await createAccount(trx, {
           id: accountId,
           merchant_id: actor.merchantId,
           holder_name: input.holderName,
@@ -102,11 +102,11 @@ export function createAccountsWriteService({ db, encryptor }: AccountsWriteServi
         await appendAuditLog(trx, {
           merchant_id: actor.merchantId,
           actor: { kind: "user", id: actor.userId },
-          action: "bank_account.created",
-          target: { kind: "bank_account", id: account.id },
+          action: "account.created",
+          target: { kind: "account", id: account.id },
         });
 
-        return { bankAccount: toBankAccountDto(account) };
+        return { account: toAccountDto(account) };
       },
     });
   }
@@ -116,26 +116,26 @@ export function createAccountsWriteService({ db, encryptor }: AccountsWriteServi
     context: AuthContext | null,
     accountId: string,
     key: string,
-  ): Promise<BankAccountResponse> {
-    const route = bankAccountsContract[operation];
+  ): Promise<AccountResponse> {
+    const route = accountsContract[operation];
     const actor = requireActor(context, route.config.access);
 
-    const target: BankAccountTarget = {
+    const target: AccountTarget = {
       merchant_id: actor.merchantId,
-      bank_account_id: parseAccountId(accountId, "Invalid bank account identifier."),
+      account_id: parseAccountId(accountId, "Invalid bank account identifier."),
     };
 
-    return executeIdempotently<BankAccountResponse>({
+    return executeIdempotently<AccountResponse>({
       db,
       scope: { user_id: actor.userId },
       key,
       method: route.method,
       path: route.url
         .replace(":merchantId", target.merchant_id)
-        .replace(":bankAccountId", target.bank_account_id),
+        .replace(":accountId", target.account_id),
       body: {},
       responseCode: 200,
-      responseSchema: BankAccountResponseSchema,
+      responseSchema: AccountResponseSchema,
 
       authorize: async (trx) => {
         await lockMerchantAccess(trx, actor.userId, target.merchant_id, route.config.access.roles);
@@ -150,16 +150,16 @@ export function createAccountsWriteService({ db, encryptor }: AccountsWriteServi
           }
 
           if (before.is_default) {
-            return { bankAccount: toBankAccountDto(before) };
+            return { account: toAccountDto(before) };
           }
         } else if (before.disabled_at !== null) {
-          return { bankAccount: toBankAccountDto(before) };
+          return { account: toAccountDto(before) };
         }
 
         const account =
           operation === "setDefault"
-            ? await setDefaultBankAccount(trx, target)
-            : await disableBankAccount(trx, target);
+            ? await setDefaultAccount(trx, target)
+            : await disableAccount(trx, target);
 
         if (!account) {
           throw new AppError("conflict", "The bank account changed. Refresh and try again.");
@@ -168,12 +168,11 @@ export function createAccountsWriteService({ db, encryptor }: AccountsWriteServi
         await appendAuditLog(trx, {
           merchant_id: target.merchant_id,
           actor: { kind: "user", id: actor.userId },
-          action:
-            operation === "setDefault" ? "bank_account.default_changed" : "bank_account.disabled",
-          target: { kind: "bank_account", id: account.id },
+          action: operation === "setDefault" ? "account.default_changed" : "account.disabled",
+          target: { kind: "account", id: account.id },
         });
 
-        return { bankAccount: toBankAccountDto(account) };
+        return { account: toAccountDto(account) };
       },
     });
   }

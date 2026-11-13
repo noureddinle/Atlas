@@ -1,15 +1,15 @@
-import type { ProcessBankVerificationPayload } from "@software/contract";
+import type { ProcessAccountVerificationPayload } from "@software/contract";
 import {
   appendAuditLog,
-  applyBankVerificationResult,
-  claimBankVerificationDispatch,
-  findBankVerificationById,
-  recordBankVerificationSubmission,
+  applyAccountVerificationResult,
+  claimAccountVerificationDispatch,
+  findAccountVerificationById,
+  recordAccountVerificationSubmission,
   withTransaction,
 } from "@software/db";
 import { VerificationProcessingError } from "./errors.js";
 import type {
-  BankVerificationDispatch,
+  AccountVerificationDispatch,
   VerificationProcessingOutcome,
   VerificationsServiceOptions,
 } from "./types.js";
@@ -24,24 +24,24 @@ export function createVerificationsProcessor({
   }
 
   async function process(
-    payload: ProcessBankVerificationPayload,
+    payload: ProcessAccountVerificationPayload,
     signal?: AbortSignal,
   ): Promise<VerificationProcessingOutcome> {
     signal?.throwIfAborted();
     const target = {
       merchant_id: payload.merchantId.toLowerCase(),
       mode: payload.mode,
-      bank_account_id: payload.bankAccountId.toLowerCase(),
+      account_id: payload.accountId.toLowerCase(),
       payment_provider_id: payload.paymentProviderId,
       verification_id: payload.verificationId.toLowerCase(),
     };
     const prepared = await withTransaction(db, async (trx) => {
       signal?.throwIfAborted();
-      const current = await findBankVerificationById(trx, target);
+      const current = await findAccountVerificationById(trx, target);
       if (!current) throw new VerificationProcessingError("verification_not_found");
       if (current.status !== "pending")
         return { kind: "already_final" as const, verificationId: current.id };
-      const claimed = await claimBankVerificationDispatch(trx, target);
+      const claimed = await claimAccountVerificationDispatch(trx, target);
       signal?.throwIfAborted();
       if (!claimed) throw new VerificationProcessingError("verification_unavailable");
       if (claimed.verification.status !== "pending") {
@@ -53,7 +53,7 @@ export function createVerificationsProcessor({
       ) {
         throw new VerificationProcessingError("legacy_metadata_missing");
       }
-      const dispatch: BankVerificationDispatch =
+      const dispatch: AccountVerificationDispatch =
         claimed.kind === "already_recorded"
           ? {
               kind: "recovery_required",
@@ -80,7 +80,7 @@ export function createVerificationsProcessor({
       result.verification_id !== verification.id ||
       result.merchant_id !== verification.merchant_id ||
       result.mode !== verification.mode ||
-      result.bank_account_id !== verification.bank_account_id ||
+      result.account_id !== verification.account_id ||
       result.payment_provider_id !== verification.payment_provider_id ||
       typeof result.provider_reference !== "string" ||
       result.provider_reference.trim().length === 0 ||
@@ -90,14 +90,14 @@ export function createVerificationsProcessor({
 
     return withTransaction(db, async (trx) => {
       signal?.throwIfAborted();
-      const submission = await recordBankVerificationSubmission(trx, {
+      const submission = await recordAccountVerificationSubmission(trx, {
         ...target,
         provider_reference: result.provider_reference,
       });
       if (!submission) throw new VerificationProcessingError("result_conflict");
       let recorded = submission.verification;
       if (result.status !== "pending") {
-        const applied = await applyBankVerificationResult(trx, {
+        const applied = await applyAccountVerificationResult(trx, {
           ...target,
           provider_reference: result.provider_reference,
           expected_status: recorded.status,
@@ -108,8 +108,8 @@ export function createVerificationsProcessor({
           await appendAuditLog(trx, {
             merchant_id: recorded.merchant_id,
             actor: { kind: "system", name: "scheduler" },
-            action: "bank_verification.result_applied",
-            target: { kind: "bank_verification", id: recorded.id },
+            action: "account_verification.result_applied",
+            target: { kind: "account_verification", id: recorded.id },
             metadata: { mode: recorded.mode },
           });
         }

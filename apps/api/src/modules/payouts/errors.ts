@@ -23,7 +23,7 @@ export function throwPayoutError(error: unknown): never {
         throw new AppError("forbidden", "Merchant verification is required for this wallet.");
       case "wallet_not_eligible":
         throw new AppError("conflict", "The wallet cannot request a payout.");
-      case "bank_not_eligible":
+      case "account_not_eligible":
         throw new AppError(
           "conflict",
           "The bank account is not eligible for this provider and mode.",

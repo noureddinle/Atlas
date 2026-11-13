@@ -1,28 +1,31 @@
 import { sql, type Transaction } from "kysely";
 import type { Database } from "../../../client/types.js";
-import { lockBankAccountById } from "../../accounts/queries.js";
-import { bankVerificationColumns } from "./columns.js";
-import { BankVerificationConflictError } from "./errors.js";
-import { findBankVerificationByProviderReference, lockBankVerificationById } from "./queries.js";
+import { lockAccountById } from "../../accounts/queries.js";
+import { accountVerificationColumns } from "./columns.js";
+import { AccountVerificationConflictError } from "./errors.js";
+import {
+  findAccountVerificationByProviderReference,
+  lockAccountVerificationById,
+} from "./queries.js";
 import type {
-  ApplyBankVerificationResultInput,
-  BankVerification,
-  CreateBankVerificationInput,
+  AccountVerification,
+  ApplyAccountVerificationResultInput,
+  CreateAccountVerificationInput,
 } from "./types.js";
-import { assertBankVerificationReference } from "./validation.js";
+import { assertAccountVerificationReference } from "./validation.js";
 
-export async function createBankVerification(
+export async function createAccountVerification(
   trx: Transaction<Database>,
-  input: CreateBankVerificationInput,
-): Promise<BankVerification | undefined> {
-  assertBankVerificationReference(input.provider_reference);
-  const account = await lockBankAccountById(trx, input);
+  input: CreateAccountVerificationInput,
+): Promise<AccountVerification | undefined> {
+  assertAccountVerificationReference(input.provider_reference);
+  const account = await lockAccountById(trx, input);
   if (!account || account.disabled_at !== null) return undefined;
   const created = await trx
-    .insertInto("bank_account_verifications")
+    .insertInto("account_verifications")
     .values({
       merchant_id: input.merchant_id,
-      bank_account_id: input.bank_account_id,
+      account_id: input.account_id,
       payment_provider_id: input.payment_provider_id,
       mode: input.mode,
       method: input.method,
@@ -34,33 +37,33 @@ export async function createBankVerification(
     .onConflict((conflict) =>
       conflict.columns(["payment_provider_id", "mode", "provider_reference"]).doNothing(),
     )
-    .returning(bankVerificationColumns)
+    .returning(accountVerificationColumns)
     .executeTakeFirst();
   if (created) return created;
 
-  const existing = await findBankVerificationByProviderReference(trx, input);
+  const existing = await findAccountVerificationByProviderReference(trx, input);
   if (
     !existing ||
     existing.merchant_id !== input.merchant_id ||
-    existing.bank_account_id !== input.bank_account_id ||
+    existing.account_id !== input.account_id ||
     existing.method !== input.method
   ) {
-    throw new BankVerificationConflictError();
+    throw new AccountVerificationConflictError();
   }
   return existing;
 }
 
 // Authenticated, normalized payment provider results only. Disabled-account callbacks
 // may complete history, but eligibility always requires an active account.
-export async function applyBankVerificationResult(
+export async function applyAccountVerificationResult(
   trx: Transaction<Database>,
-  input: ApplyBankVerificationResultInput,
-): Promise<BankVerification | undefined> {
-  assertBankVerificationReference(input.provider_reference);
+  input: ApplyAccountVerificationResultInput,
+): Promise<AccountVerification | undefined> {
+  assertAccountVerificationReference(input.provider_reference);
   if (input.status !== "verified" && input.status !== "rejected" && input.status !== "expired") {
     throw new RangeError("Payment provider bank result must be verified, rejected or expired");
   }
-  const existing = await lockBankVerificationById(trx, input);
+  const existing = await lockAccountVerificationById(trx, input);
   if (!existing || existing.provider_reference !== input.provider_reference) return undefined;
   if (existing.status === input.status) return existing;
   if (existing.status !== input.expected_status) return undefined;
@@ -71,15 +74,15 @@ export async function applyBankVerificationResult(
     return undefined;
   }
   return trx
-    .updateTable("bank_account_verifications")
+    .updateTable("account_verifications")
     .set({ status: input.status, updated_at: sql<Date>`statement_timestamp()` })
     .where("id", "=", input.verification_id)
     .where("merchant_id", "=", input.merchant_id)
-    .where("bank_account_id", "=", input.bank_account_id)
+    .where("account_id", "=", input.account_id)
     .where("payment_provider_id", "=", input.payment_provider_id)
     .where("mode", "=", input.mode)
     .where("provider_reference", "=", input.provider_reference)
     .where("status", "=", input.expected_status)
-    .returning(bankVerificationColumns)
+    .returning(accountVerificationColumns)
     .executeTakeFirst();
 }

@@ -1,23 +1,23 @@
 import {
-  type BankVerificationResponse,
-  BankVerificationResponseSchema,
-  bankVerificationsContract,
-  type StartBankVerificationBody,
-  StartBankVerificationBodySchema,
+  type AccountVerificationResponse,
+  AccountVerificationResponseSchema,
+  accountVerificationsContract,
+  type StartAccountVerificationBody,
+  StartAccountVerificationBodySchema,
   UuidSchema,
 } from "@software/contract";
 import {
   appendAuditLog,
-  createBankVerificationRequest,
-  findBankAccountById,
-  findLatestBankVerification,
+  createAccountVerificationRequest,
+  findAccountById,
+  findLatestAccountVerification,
   findPaymentProviderByCode,
 } from "@software/db";
 import { AppError } from "@software/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import { type AuthContext, lockMerchantAccess } from "../../middleware/index.js";
 import { requireActor } from "./access.js";
-import { toBankVerificationDto } from "./mappers.js";
+import { toAccountVerificationDto } from "./mappers.js";
 import type { VerificationsServiceOptions } from "./types.js";
 
 export type VerificationsWriteServiceOptions = Pick<
@@ -32,25 +32,25 @@ export function createVerificationsWriteService({
 }: VerificationsWriteServiceOptions) {
   async function start(
     context: AuthContext | null,
-    bankAccountId: string,
-    body: StartBankVerificationBody,
+    accountId: string,
+    body: StartAccountVerificationBody,
     key: string,
-  ): Promise<BankVerificationResponse> {
+  ): Promise<AccountVerificationResponse> {
     const actor = requireActor(context);
-    const accountId = UuidSchema.safeParse(bankAccountId);
-    const parsed = StartBankVerificationBodySchema.safeParse(body);
+    const parsedAccountId = UuidSchema.safeParse(accountId);
+    const parsed = StartAccountVerificationBodySchema.safeParse(body);
 
-    if (!accountId.success || !parsed.success) {
+    if (!parsedAccountId.success || !parsed.success) {
       throw new AppError("validation_error", "Invalid bank verification request.");
     }
 
-    const route = bankVerificationsContract.start;
+    const route = accountVerificationsContract.start;
     const target = {
       merchant_id: actor.merchantId,
-      bank_account_id: accountId.data.toLowerCase(),
+      account_id: parsedAccountId.data.toLowerCase(),
     };
 
-    return executeIdempotently<BankVerificationResponse>({
+    return executeIdempotently<AccountVerificationResponse>({
       db,
       scope: { user_id: actor.userId },
       key,
@@ -58,17 +58,17 @@ export function createVerificationsWriteService({
       path: route.url
         .replace(":merchantId", actor.merchantId)
         .replace(":mode", actor.mode)
-        .replace(":bankAccountId", target.bank_account_id),
+        .replace(":accountId", target.account_id),
       body: parsed.data,
       responseCode: 201,
-      responseSchema: BankVerificationResponseSchema,
+      responseSchema: AccountVerificationResponseSchema,
 
       authorize: async (trx) => {
         await lockMerchantAccess(trx, actor.userId, actor.merchantId, route.config.access.roles);
       },
 
       execute: async (trx) => {
-        const account = await findBankAccountById(trx, target);
+        const account = await findAccountById(trx, target);
 
         if (!account) {
           throw new AppError("not_found", "Bank account not found.");
@@ -112,7 +112,7 @@ export function createVerificationsWriteService({
           mode: actor.mode,
         };
 
-        const latest = await findLatestBankVerification(trx, scope);
+        const latest = await findLatestAccountVerification(trx, scope);
 
         if (latest?.status === "pending") {
           throw new AppError(
@@ -121,7 +121,7 @@ export function createVerificationsWriteService({
           );
         }
 
-        const verification = await createBankVerificationRequest(trx, {
+        const verification = await createAccountVerificationRequest(trx, {
           ...scope,
           method: parsed.data.method,
         });
@@ -141,13 +141,13 @@ export function createVerificationsWriteService({
         await appendAuditLog(trx, {
           merchant_id: actor.merchantId,
           actor: { kind: "user", id: actor.userId },
-          action: "bank_verification.created",
-          target: { kind: "bank_verification", id: verification.id },
+          action: "account_verification.created",
+          target: { kind: "account_verification", id: verification.id },
           metadata: { mode: actor.mode },
         });
 
         return {
-          verification: toBankVerificationDto(verification, provider.code),
+          verification: toAccountVerificationDto(verification, provider.code),
         };
       },
     });

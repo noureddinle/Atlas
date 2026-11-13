@@ -1,4 +1,4 @@
-import { BankVerificationConflictError } from "@software/db";
+import { AccountVerificationConflictError } from "@software/db";
 
 export class VerificationProcessingError extends Error {
   constructor(
@@ -15,7 +15,7 @@ export class VerificationProcessingError extends Error {
   }
 }
 export function describeVerificationFailure(error: unknown) {
-  if (error instanceof BankVerificationConflictError) {
+  if (error instanceof AccountVerificationConflictError) {
     return { permanent: true, code: "verification_reference_conflict" };
   }
   if (error instanceof VerificationProcessingError) {

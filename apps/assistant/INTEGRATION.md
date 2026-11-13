@@ -33,7 +33,7 @@ also has a 4000-character limit.
 The 200 response matches the public assistant contract exactly:
 
 ```json
-{"reply":"...","citations":[],"actions":[]}
+{ "reply": "...", "citations": [], "actions": [] }
 ```
 
 Fastify returns this through the existing
@@ -71,13 +71,16 @@ Content-Type: application/json
 ```
 
 ```json
-{"name":"get_wallet_balance","arguments":{"walletId":"33333333-3333-4333-8333-333333333333"}}
+{
+  "name": "get_wallet_balance",
+  "arguments": { "walletId": "33333333-3333-4333-8333-333333333333" }
+}
 ```
 
 Respond with status 200 and exactly:
 
 ```json
-{"name":"get_wallet_balance","result":{"wallet":{},"balance":{}}}
+{ "name": "get_wallet_balance", "result": { "wallet": {}, "balance": {} } }
 ```
 
 The empty objects above illustrate the envelope only. Actual objects must match
@@ -86,17 +89,17 @@ Money is always a decimal integer string. Responses are capped at 256 KiB.
 Pagination limits arrive as integers from 1 through 50, defaulting to 20;
 convert the limit to a string when calling existing query-based API services.
 
-| Name | Arguments | Result |
-| --- | --- | --- |
-| `list_wallets` | `{limit?, cursor?}` | Existing `WalletListResponse` |
-| `get_wallet_balance` | `{walletId}` | Existing `WalletBalanceResponse` |
-| `list_payments` | `{limit?, cursor?}` | Existing `PaymentListResponse` |
-| `get_payment` | `{paymentId}` | Existing `PaymentResponse` |
-| `list_payouts` | `{limit?, cursor?}` | Existing `PayoutListResponse` |
-| `get_payout` | `{payoutId}` | Existing `PayoutResponse` |
-| `list_settlements` | `{limit?, cursor?}` | Existing `SettlementListResponse` |
-| `get_settlement` | `{settlementId}` | Existing `SettlementResponse` |
-| `list_payout_destinations` | `{}` | The restricted projection below |
+| Name                       | Arguments           | Result                            |
+| -------------------------- | ------------------- | --------------------------------- |
+| `list_wallets`             | `{limit?, cursor?}` | Existing `WalletListResponse`     |
+| `get_wallet_balance`       | `{walletId}`        | Existing `WalletBalanceResponse`  |
+| `list_payments`            | `{limit?, cursor?}` | Existing `PaymentListResponse`    |
+| `get_payment`              | `{paymentId}`       | Existing `PaymentResponse`        |
+| `list_payouts`             | `{limit?, cursor?}` | Existing `PayoutListResponse`     |
+| `get_payout`               | `{payoutId}`        | Existing `PayoutResponse`         |
+| `list_settlements`         | `{limit?, cursor?}` | Existing `SettlementListResponse` |
+| `get_settlement`           | `{settlementId}`    | Existing `SettlementResponse`     |
+| `list_payout_destinations` | `{}`                | The restricted projection below   |
 
 The payout-destination projection grounds proposals:
 
@@ -106,7 +109,7 @@ The payout-destination projection grounds proposals:
   "mode": "test",
   "items": [
     {
-      "bankAccountId": "44444444-4444-4444-8444-444444444444",
+      "accountId": "44444444-4444-4444-8444-444444444444",
       "label": "Main payout destination",
       "currency": "MAD",
       "verified": true

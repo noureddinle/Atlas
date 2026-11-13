@@ -21,6 +21,14 @@ import { SettlementSchema } from "../settlements/schemas.js";
 export const EventTypeSchema = z.enum(merchantEventTypes);
 export type EventType = z.infer<typeof EventTypeSchema>;
 
+// Stored events are immutable. Deliver historical payout snapshots without
+// changing the payload for an event ID that may already have been delivered.
+const { id, merchantId, walletId, accountId, ...payoutStateFields } = PayoutSchema.shape;
+const PayoutEventSnapshotSchema = z.union([
+  PayoutSchema,
+  z.strictObject({ id, merchantId, walletId, bankAccountId: accountId, ...payoutStateFields }),
+]);
+
 const eventFields = {
   id: UuidSchema,
   merchantId: UuidSchema,
@@ -43,7 +51,7 @@ export const MerchantEventSchema = z
     z.strictObject({
       ...eventFields,
       type: z.enum(payoutEventTypes),
-      data: z.strictObject({ payout: PayoutSchema }),
+      data: z.strictObject({ payout: PayoutEventSnapshotSchema }),
     }),
     z.strictObject({
       ...eventFields,

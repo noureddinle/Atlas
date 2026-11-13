@@ -1,14 +1,13 @@
 import type { EncryptOptions } from "@software/crypto";
-import type { BankAccountTarget } from "@software/db";
+import type { AccountTarget } from "@software/db";
 
-export function bankAccountRibEncryptionOptions(
-  target: BankAccountTarget,
-): EncryptOptions {
+export function accountRibEncryptionOptions(target: AccountTarget): EncryptOptions {
   const merchantId = target.merchant_id.toLowerCase();
-  const accountId = target.bank_account_id.toLowerCase();
+  const accountId = target.account_id.toLowerCase();
 
   return {
     context: "rib",
+    // Keep the authenticated binding of existing encrypted RIBs after renaming.
     aad: `bank_account:${merchantId}:${accountId}`,
   };
 }

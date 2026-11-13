@@ -1,21 +1,21 @@
 import {
-  type BankVerificationListResponse,
-  type BankVerificationResponse,
+  type AccountVerificationListResponse,
+  type AccountVerificationResponse,
   type PaginationQuery,
   PaginationQuerySchema,
   UuidSchema,
 } from "@software/contract";
 import {
   type DatabaseClient,
-  findBankAccountById,
-  findMerchantBankVerificationById,
-  listMerchantBankVerifications,
-  type MerchantBankVerificationScope,
+  findAccountById,
+  findMerchantAccountVerificationById,
+  listMerchantAccountVerifications,
+  type MerchantAccountVerificationScope,
 } from "@software/db";
 import { AppError } from "@software/shared";
 import type { AuthContext } from "../../middleware/index.js";
 import { requireActor } from "./access.js";
-import { toBankVerificationDto } from "./mappers.js";
+import { toAccountVerificationDto } from "./mappers.js";
 
 export interface VerificationsReadServiceOptions {
   db: DatabaseClient;
@@ -33,31 +33,31 @@ function parseIdentifier(value: string, message: string): string {
 
 function readScope(
   context: AuthContext | null,
-  bankAccountId: string,
-): MerchantBankVerificationScope {
+  accountId: string,
+): MerchantAccountVerificationScope {
   const actor = requireActor(context);
 
   return {
     merchant_id: actor.merchantId,
     mode: actor.mode,
-    bank_account_id: parseIdentifier(bankAccountId, "Invalid bank account identifier."),
+    account_id: parseIdentifier(accountId, "Invalid bank account identifier."),
   };
 }
 
 export function createVerificationsReadService({ db }: VerificationsReadServiceOptions) {
   async function list(
     context: AuthContext | null,
-    bankAccountId: string,
+    accountId: string,
     query: PaginationQuery,
-  ): Promise<BankVerificationListResponse> {
-    const scope = readScope(context, bankAccountId);
+  ): Promise<AccountVerificationListResponse> {
+    const scope = readScope(context, accountId);
     const parsed = PaginationQuerySchema.safeParse(query);
 
     if (!parsed.success) {
       throw new AppError("validation_error", "Invalid pagination parameters.");
     }
 
-    if (!(await findBankAccountById(db, scope))) {
+    if (!(await findAccountById(db, scope))) {
       throw new AppError("not_found", "Bank account not found.");
     }
 
@@ -68,7 +68,7 @@ export function createVerificationsReadService({ db }: VerificationsReadServiceO
 
     if (
       cursor !== undefined &&
-      !(await findMerchantBankVerificationById(db, {
+      !(await findMerchantAccountVerificationById(db, {
         ...scope,
         verification_id: cursor,
       }))
@@ -76,7 +76,7 @@ export function createVerificationsReadService({ db }: VerificationsReadServiceO
       throw new AppError("validation_error", "Invalid bank verification cursor.");
     }
 
-    const page = await listMerchantBankVerifications(db, {
+    const page = await listMerchantAccountVerifications(db, {
       ...scope,
       limit: Number(parsed.data.limit ?? "50"),
       ...(cursor === undefined ? {} : { after_verification_id: cursor }),
@@ -84,7 +84,7 @@ export function createVerificationsReadService({ db }: VerificationsReadServiceO
 
     return {
       items: page.items.map((verification) =>
-        toBankVerificationDto(verification, verification.payment_provider_code),
+        toAccountVerificationDto(verification, verification.payment_provider_code),
       ),
       nextCursor: page.next_cursor,
     };
@@ -92,12 +92,12 @@ export function createVerificationsReadService({ db }: VerificationsReadServiceO
 
   async function get(
     context: AuthContext | null,
-    bankAccountId: string,
+    accountId: string,
     verificationId: string,
-  ): Promise<BankVerificationResponse> {
-    const scope = readScope(context, bankAccountId);
+  ): Promise<AccountVerificationResponse> {
+    const scope = readScope(context, accountId);
 
-    const verification = await findMerchantBankVerificationById(db, {
+    const verification = await findMerchantAccountVerificationById(db, {
       ...scope,
       verification_id: parseIdentifier(verificationId, "Invalid bank verification identifier."),
     });
@@ -107,7 +107,7 @@ export function createVerificationsReadService({ db }: VerificationsReadServiceO
     }
 
     return {
-      verification: toBankVerificationDto(verification, verification.payment_provider_code),
+      verification: toAccountVerificationDto(verification, verification.payment_provider_code),
     };
   }
 

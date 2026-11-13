@@ -1,6 +1,6 @@
 import type { Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
-import { lockEligibleBankAccountForPayout } from "../accounts/eligibility.js";
+import { lockEligibleAccountForPayout } from "../accounts/eligibility.js";
 import { appendAuditLog } from "../audit-logs/commands.js";
 import { lockActiveMerchantPaymentProviderAccount } from "../merchant-payment-provider-accounts/queries.js";
 import { findPaymentProviderSafeguardBalance } from "../safeguarding-accounts/queries.js";
@@ -47,7 +47,7 @@ export async function claimPayoutForProcessing(
     ...command,
     payment_provider_id: payout.payment_provider_id,
     wallet_id: payout.wallet_id,
-    bank_account_id: payout.bank_account_id,
+    account_id: payout.account_id,
     currency: payout.currency,
   };
   const wallet = await lockWalletById(trx, scope);
@@ -71,9 +71,9 @@ export async function claimPayoutForProcessing(
     tierRank[identity.level] < tierRank[wallet.tier]
   )
     throw new PayoutError("verification_required");
-  const bank = await lockEligibleBankAccountForPayout(trx, scope);
-  if (!bank || bank.bank_verification_id !== payout.bank_verification_id)
-    throw new PayoutError("bank_not_eligible");
+  const bank = await lockEligibleAccountForPayout(trx, scope);
+  if (!bank || bank.account_verification_id !== payout.account_verification_id)
+    throw new PayoutError("account_not_eligible");
   const limits = await findWalletTierLimits(trx, wallet.tier);
   if (!limits || limits.max_single_txn_minor <= 0n) throw new PayoutError("limits_invalid");
   if (payout.amount_minor + payout.fee_minor > limits.max_single_txn_minor)

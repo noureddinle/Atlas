@@ -7,7 +7,7 @@ import { assistantRoutes } from "../modules/assistant/index.js";
 import { auditLogsRoutes } from "../modules/audit-logs/index.js";
 import { authRoutes } from "../modules/auth/index.js";
 import { paymentCallbacksRoutes } from "../modules/callbacks/index.js";
-import { checkoutOriginsRoutes, checkoutRoutes } from "../modules/checkout/index.js";
+import { checkoutRoutes } from "../modules/checkout/index.js";
 import { customersRoutes } from "../modules/customers/index.js";
 import { invoicesRoutes } from "../modules/invoices/index.js";
 import { ledgerRoutes } from "../modules/ledger/index.js";
@@ -57,7 +57,6 @@ export async function registerAppRoutes(
   await app.register(pricesRoutes, { service: services.pricesService });
   await app.register(invoicesRoutes, { service: services.invoicesService });
   await app.register(subscriptionsRoutes, { service: services.subscriptionsService });
-  await app.register(checkoutOriginsRoutes, { service: services.checkoutOriginsService });
   await app.register(walletsRoutes, { service: services.walletsService });
   await app.register(ledgerRoutes, { service: services.ledgerService });
   await app.register(settlementsRoutes, { service: services.settlementsService });

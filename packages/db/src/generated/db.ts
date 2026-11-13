@@ -5,6 +5,8 @@
 
 import type { ColumnType } from "kysely";
 
+export type AccountVerificationMethod = "name_check" | "test_transfer";
+
 export type AlertStatus = "dismissed" | "escalated" | "open" | "reviewing";
 
 export type ApiKeyPermission = "checkout:read" | "checkout:write" | "payment_links:read" | "payment_links:write" | "payments:read" | "payments:write" | "payouts:read" | "payouts:write" | "refunds:read" | "refunds:write" | "wallets:read" | "webhooks:read" | "webhooks:write";
@@ -18,8 +20,6 @@ export type ArrayTypeImpl<T> = T extends ColumnType<infer S, infer I, infer U>
   : T[];
 
 export type AuthTokenPurpose = "email_verification" | "password_reset";
-
-export type BankVerificationMethod = "name_check" | "test_transfer";
 
 export type CheckoutStatus = "canceled" | "complete" | "expired" | "open" | "redirected";
 
@@ -78,6 +78,38 @@ export type WalletTier = "level_1" | "level_2" | "level_3";
 export interface AccountBalances {
   account_id: string;
   balance_minor: Generated<bigint>;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface Accounts {
+  bank_name: string | null;
+  created_at: Generated<Timestamp>;
+  disabled_at: Timestamp | null;
+  holder_name: string;
+  id: Generated<string>;
+  is_default: Generated<boolean>;
+  merchant_id: string;
+  rib_encrypted: Buffer;
+  rib_last4: string;
+  updated_at: Generated<Timestamp>;
+  /**
+   * @deprecated Legacy flag only. Payout eligibility requires a matching payment provider/mode account_verifications result and an active account.
+   */
+  verified: Generated<boolean>;
+}
+
+export interface AccountVerifications {
+  account_id: string;
+  created_at: Generated<Timestamp>;
+  dispatch_started_at: Timestamp | null;
+  id: Generated<string>;
+  merchant_id: string;
+  merchant_payment_provider_account_id: string | null;
+  method: AccountVerificationMethod;
+  mode: EnvMode;
+  payment_provider_id: number;
+  provider_reference: string | null;
+  status: Generated<VerificationStatus>;
   updated_at: Generated<Timestamp>;
 }
 
@@ -152,38 +184,6 @@ export interface AuthTokens {
   revoked_at: Timestamp | null;
   token_hash: Buffer;
   user_id: string;
-}
-
-export interface BankAccounts {
-  bank_name: string | null;
-  created_at: Generated<Timestamp>;
-  disabled_at: Timestamp | null;
-  holder_name: string;
-  id: Generated<string>;
-  is_default: Generated<boolean>;
-  merchant_id: string;
-  rib_encrypted: Buffer;
-  rib_last4: string;
-  updated_at: Generated<Timestamp>;
-  /**
-   * @deprecated Legacy flag only. Payout eligibility requires a matching payment provider/mode bank_account_verifications result and an active account.
-   */
-  verified: Generated<boolean>;
-}
-
-export interface BankAccountVerifications {
-  bank_account_id: string;
-  created_at: Generated<Timestamp>;
-  dispatch_started_at: Timestamp | null;
-  id: Generated<string>;
-  merchant_id: string;
-  merchant_payment_provider_account_id: string | null;
-  method: BankVerificationMethod;
-  mode: EnvMode;
-  payment_provider_id: number;
-  provider_reference: string | null;
-  status: Generated<VerificationStatus>;
-  updated_at: Generated<Timestamp>;
 }
 
 export interface CheckoutLineItems {
@@ -631,9 +631,9 @@ export interface Payments {
 }
 
 export interface Payouts {
+  account_id: string;
+  account_verification_id: string | null;
   amount_minor: bigint;
-  bank_account_id: string;
-  bank_verification_id: string | null;
   completion_transaction_id: string | null;
   currency: Generated<string>;
   failure_reason: string | null;
@@ -917,13 +917,13 @@ export interface WebhookEndpoints {
 
 export interface DB {
   account_balances: AccountBalances;
+  account_verifications: AccountVerifications;
+  accounts: Accounts;
   api_keys: ApiKeys;
   assistant_jobs: AssistantJobs;
   audit_logs: AuditLogs;
   auth_sessions: AuthSessions;
   auth_tokens: AuthTokens;
-  bank_account_verifications: BankAccountVerifications;
-  bank_accounts: BankAccounts;
   checkout_line_items: CheckoutLineItems;
   checkout_origins: CheckoutOrigins;
   checkout_sessions: CheckoutSessions;

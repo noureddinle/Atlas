@@ -46,9 +46,7 @@ export function parseCreateBody(body: CreateCheckoutSessionBody): CreateCheckout
 
   return {
     walletId: input.walletId.toLowerCase(),
-    ...(input.customerId === undefined
-      ? {}
-      : { customerId: input.customerId.toLowerCase() }),
+    ...(input.customerId === undefined ? {} : { customerId: input.customerId.toLowerCase() }),
     amountMinor: amount.toString(),
     currency: input.currency,
     successUrl: new URL(input.successUrl).href,
@@ -88,6 +86,16 @@ export function parseUuid(value: string, message: string): string {
 
   if (!parsed.success) {
     throw new AppError("validation_error", message);
+  }
+
+  return parsed.data.toLowerCase();
+}
+
+export function parseCheckoutOriginId(value: string): string {
+  const parsed = UuidSchema.safeParse(value);
+
+  if (!parsed.success) {
+    throw new AppError("validation_error", "Invalid checkout origin identifier.");
   }
 
   return parsed.data.toLowerCase();

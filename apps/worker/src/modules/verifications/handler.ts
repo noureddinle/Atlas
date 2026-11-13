@@ -1,6 +1,6 @@
-import type { ProcessBankVerificationPayload } from "@software/contract";
+import type { ProcessAccountVerificationPayload } from "@software/contract";
 import type { JobHandler, JobQueue } from "@software/infra";
-import { PermanentJobError, processBankVerificationJob } from "@software/infra";
+import { PermanentJobError, processAccountVerificationJob } from "@software/infra";
 import { describeVerificationFailure } from "./errors.js";
 import type { VerificationsService } from "./service.js";
 
@@ -11,14 +11,14 @@ export interface VerificationsHandlerOptions {
 export function createVerificationsHandler({
   service,
   queue,
-}: VerificationsHandlerOptions): JobHandler<ProcessBankVerificationPayload> {
+}: VerificationsHandlerOptions): JobHandler<ProcessAccountVerificationPayload> {
   return async (payload, context) => {
     context.signal.throwIfAborted();
     try {
       const result = await service.process(payload, context.signal);
       context.signal.throwIfAborted();
       if (result.status === "pending") {
-        const id = await queue.send(processBankVerificationJob, payload, { startAfter: 30 });
+        const id = await queue.send(processAccountVerificationJob, payload, { startAfter: 30 });
         if (id === null) throw new Error("Could not schedule bank verification recovery.");
       }
       context.signal.throwIfAborted();

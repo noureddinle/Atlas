@@ -1,29 +1,29 @@
 import type {
-  BankVerification,
-  BankVerificationDispatchResult,
-  BankVerificationTarget,
+  AccountVerification,
+  AccountVerificationDispatchResult,
+  AccountVerificationTarget,
   DatabaseClient,
 } from "@software/db";
 
-export type BankVerificationDispatch = Exclude<
-  BankVerificationDispatchResult,
+export type AccountVerificationDispatch = Exclude<
+  AccountVerificationDispatchResult,
   { kind: "already_recorded" }
 >;
-export interface BankVerificationProviderResult extends BankVerificationTarget {
+export interface AccountVerificationProviderResult extends AccountVerificationTarget {
   provider_reference: string;
-  status: BankVerification["status"];
+  status: AccountVerification["status"];
 }
 export interface VerificationsServiceOptions {
   db: DatabaseClient;
   /** Authenticated normalized results bound to the stored bank/provider identity. */
   submitVerification(
-    dispatch: BankVerificationDispatch,
+    dispatch: AccountVerificationDispatch,
     signal?: AbortSignal,
-  ): Promise<BankVerificationProviderResult>;
+  ): Promise<AccountVerificationProviderResult>;
   recoverVerification(
-    dispatch: BankVerificationDispatch,
+    dispatch: AccountVerificationDispatch,
     signal?: AbortSignal,
-  ): Promise<BankVerificationProviderResult | null>;
+  ): Promise<AccountVerificationProviderResult | null>;
 }
 export interface VerificationProcessingOutcome {
   verificationId: string;

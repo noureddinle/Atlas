@@ -70,8 +70,8 @@ markup are unchanged. `getAppRuntime()` creates exactly one `QueryClient`, one
 API client and one session store for the running app. Tests and future route
 loaders can call `createAppRuntime({ baseUrl, fetch })` to get their own.
 
-| Variable | Meaning |
-| --- | --- |
+| Variable            | Meaning                                                                                                                                                                                                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `VITE_API_BASE_URL` | Public Fastify API origin, optionally with a path prefix, e.g. `https://api.example.com`. In `vite` dev it defaults to `http://localhost:3000`. Production builds require it, and it must use HTTPS (loopback hosts excepted). Credentials, query strings and fragments are rejected. |
 
 Copy `apps/web/.env.example` to `apps/web/.env.local`. The URL is validated on
@@ -114,7 +114,7 @@ no refresh endpoint.
 - **Session replacement.** Logging in while signed in ends the previous session
   as `replaced` (the same cleanup as logout) and revokes it best-effort.
 - **Expiry.** A 401 ends the session only when it answers a request made with
-  the *current* credential. Each credential's 401 callback checks that it is
+  the _current_ credential. Each credential's 401 callback checks that it is
   still current, so a late 401 from an older session cannot sign out a newer
   one. A 403 (`forbidden`) never touches the session. Use `isForbiddenError`
   and `isUnauthorizedError` to tell them apart. `useSession()` reports
@@ -166,14 +166,14 @@ contain every input that affects the response:
 
 ## Queries
 
-| Policy (`lib/query-client.ts`) | `staleTime` | Used by |
-| --- | --- | --- |
-| `session` | 60 s | current session, current user, user sessions |
-| `configuration` | 5 min | products, plans, prices, API keys, webhook endpoints, checkout origins, bank accounts and bank verifications |
-| `records` | 30 s | merchants, members, customers, invoices, subscriptions, payment links, checkout sessions, audit logs, webhook deliveries, wallet limits |
-| `financial` | 0 | payments and events, refunds, payouts and quotes, settlements and lines, wallets and balances, ledger, invoice balance and payments, customer payments |
-| assistant jobs | 0 while active, `Infinity` once terminal | `useAssistantJob` |
-| public checkout and payment link | 0 | `usePublicCheckout`, `usePublicPaymentLink` |
+| Policy (`lib/query-client.ts`)   | `staleTime`                              | Used by                                                                                                                                                |
+| -------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `session`                        | 60 s                                     | current session, current user, user sessions                                                                                                           |
+| `configuration`                  | 5 min                                    | products, plans, prices, API keys, webhook endpoints, checkout origins, bank accounts and bank verifications                                           |
+| `records`                        | 30 s                                     | merchants, members, customers, invoices, subscriptions, payment links, checkout sessions, audit logs, webhook deliveries, wallet limits                |
+| `financial`                      | 0                                        | payments and events, refunds, payouts and quotes, settlements and lines, wallets and balances, ledger, invoice balance and payments, customer payments |
+| assistant jobs                   | 0 while active, `Infinity` once terminal | `useAssistantJob`                                                                                                                                      |
+| public checkout and payment link | 0                                        | `usePublicCheckout`, `usePublicPaymentLink`                                                                                                            |
 
 - **Retries.** Reads retry at most twice, and only for transient failures:
   - network errors;
@@ -323,153 +323,154 @@ covered. `{m}` = `/v1/merchants/:merchantId`, `{mm}` = `/v1/merchants/:merchantI
 All 29 cursor-paginated lists have both a single-page hook and a `useInfinite…`
 hook, and every read also exports its `…Options` factory.
 
-| Operation | Route | Client function | Hooks |
-| --- | --- | --- | --- |
-| `authRegister` | `POST /v1/auth/register` | `api/auth.ts` `register` | `useRegister` |
-| `authLogin` | `POST /v1/auth/login` | `api/auth.ts` `login` | `useLogin` |
-| `authCurrent` | `GET /v1/auth/session` | `api/auth.ts` `getCurrentSession` | `useCurrentSession` (also the 401 re-check inside `useChangePassword`) |
-| `authLogout` | `POST /v1/auth/logout` | `api/auth.ts` `logout` | `useLogout` (also best-effort revoke of a replaced session in `useLogin`) |
-| `authLogoutAll` | `POST /v1/auth/logout-all` | `api/auth.ts` `logoutAll` | `useLogoutAll` |
-| `authRequestPasswordReset` | `POST /v1/auth/password/reset-request` | `api/auth.ts` `requestPasswordReset` | `useRequestPasswordReset` |
-| `authResetPassword` | `POST /v1/auth/password/reset` | `api/auth.ts` `resetPassword` | `useResetPassword` |
-| `authChangePassword` | `POST /v1/auth/password/change` | `api/auth.ts` `changePassword` | `useChangePassword` |
-| `authRequestEmailVerification` | `POST /v1/auth/email/verification-request` | `api/auth.ts` `requestEmailVerification` | `useRequestEmailVerification` |
-| `authVerifyEmail` | `POST /v1/auth/email/verify` | `api/auth.ts` `verifyEmail` | `useVerifyEmail` |
-| `usersCurrent` | `GET /v1/users/me` | `api/users.ts` `getCurrentUser` | `useCurrentUser` |
-| `usersUpdateProfile` | `PATCH /v1/users/me` | `api/users.ts` `updateCurrentUser` | `useUpdateCurrentUser` |
-| `sessionsList` | `GET /v1/sessions` | `api/sessions.ts` `listUserSessions` | `useUserSessions`, `useInfiniteUserSessions` |
-| `sessionsRevoke` | `DELETE /v1/sessions/:sessionId` | `api/sessions.ts` `revokeUserSession` | `useRevokeUserSession` |
-| `merchantsCreate` | `POST /v1/merchants` | `api/merchants.ts` `createMerchant` | `useCreateMerchant` |
-| `merchantsList` | `GET /v1/merchants` | `api/merchants.ts` `listMerchants` | `useInfiniteMerchants`, `useMerchants` |
-| `merchantsGet` | `GET {m}` | `api/merchants.ts` `getMerchant` | `useMerchant` |
-| `merchantsUpdateProfile` | `PATCH {m}` | `api/merchants.ts` `updateMerchantProfile` | `useUpdateMerchantProfile` |
-| `merchantsUpdateDraft` | `PATCH {m}/draft` | `api/merchants.ts` `updateMerchantDraft` | `useUpdateMerchantDraft` |
-| `membershipsList` | `GET {m}/members` | `api/memberships.ts` `listMemberships` | `useInfiniteMemberships`, `useMemberships` |
-| `membershipsAdd` | `POST {m}/members` | `api/memberships.ts` `addMember` | `useAddMember` |
-| `membershipsGet` | `GET {m}/members/:userId` | `api/memberships.ts` `getMembership` | `useMembership` |
-| `membershipsChangeRole` | `PATCH {m}/members/:userId` | `api/memberships.ts` `changeMemberRole` | `useChangeMemberRole` |
-| `membershipsRemove` | `DELETE {m}/members/:userId` | `api/memberships.ts` `removeMember` | `useRemoveMember` |
-| `customersCreate` | `POST {mm}/customers` | `api/customers.ts` `createCustomer` | `useCreateCustomer` |
-| `customersList` | `GET {mm}/customers` | `api/customers.ts` `listCustomers` | `useCustomers`, `useInfiniteCustomers` |
-| `customersGet` | `GET {mm}/customers/:customerId` | `api/customers.ts` `getCustomer` | `useCustomer` |
-| `customersUpdate` | `PATCH {mm}/customers/:customerId` | `api/customers.ts` `updateCustomer` | `useUpdateCustomer` |
-| `customersAnonymize` | `POST {mm}/customers/:customerId/anonymize` | `api/customers.ts` `anonymizeCustomer` | `useAnonymizeCustomer` |
-| `customersPayments` | `GET {mm}/customers/:customerId/payments` | `api/customers.ts` `listCustomerPayments` | `useCustomerPayments`, `useInfiniteCustomerPayments` |
-| `productsCreate` | `POST {mm}/products` | `api/products.ts` `createProduct` | `useCreateProduct` |
-| `productsList` | `GET {mm}/products` | `api/products.ts` `listProducts` | `useInfiniteProducts`, `useProducts` |
-| `productsGet` | `GET {mm}/products/:productId` | `api/products.ts` `getProduct` | `useProduct` |
-| `productsUpdate` | `PATCH {mm}/products/:productId` | `api/products.ts` `updateProduct` | `useUpdateProduct` |
-| `productsChangeStatus` | `PATCH {mm}/products/:productId/status` | `api/products.ts` `changeProductStatus` | `useChangeProductStatus` |
-| `plansCreate` | `POST {mm}/products/:productId/plans` | `api/plans.ts` `createPlan` | `useCreatePlan` |
-| `plansList` | `GET {mm}/products/:productId/plans` | `api/plans.ts` `listPlans` | `useInfinitePlans`, `usePlans` |
-| `plansGet` | `GET {mm}/products/:productId/plans/:planId` | `api/plans.ts` `getPlan` | `usePlan` |
-| `plansUpdate` | `PATCH {mm}/products/:productId/plans/:planId` | `api/plans.ts` `updatePlan` | `useUpdatePlan` |
-| `plansChangeStatus` | `PATCH {mm}/products/:productId/plans/:planId/status` | `api/plans.ts` `changePlanStatus` | `useChangePlanStatus` |
-| `pricesCreate` | `POST {mm}/products/:productId/prices` | `api/prices.ts` `createPrice` | `useCreatePrice` |
-| `pricesList` | `GET {mm}/products/:productId/prices` | `api/prices.ts` `listPrices` | `useInfinitePrices`, `usePrices` |
-| `pricesGet` | `GET {mm}/products/:productId/prices/:priceId` | `api/prices.ts` `getPrice` | `usePrice` |
-| `pricesUpdate` | `PATCH {mm}/products/:productId/prices/:priceId` | `api/prices.ts` `updatePrice` | `useUpdatePrice` |
-| `pricesChangeStatus` | `PATCH {mm}/products/:productId/prices/:priceId/status` | `api/prices.ts` `changePriceStatus` | `useChangePriceStatus` |
-| `invoicesCreate` | `POST {mm}/invoices` | `api/invoices.ts` `createInvoice` | `useCreateInvoice` |
-| `invoicesList` | `GET {mm}/invoices` | `api/invoices.ts` `listInvoices` | `useInfiniteInvoices`, `useInvoices` |
-| `invoicesGet` | `GET {mm}/invoices/:invoiceId` | `api/invoices.ts` `getInvoice` | `useInvoice` |
-| `invoicesUpdate` | `PATCH {mm}/invoices/:invoiceId` | `api/invoices.ts` `updateInvoice` | `useUpdateInvoice` |
-| `invoicesUpdateMetadata` | `PATCH {mm}/invoices/:invoiceId/metadata` | `api/invoices.ts` `updateInvoiceMetadata` | `useUpdateInvoiceMetadata` |
-| `invoicesItems` | `GET {mm}/invoices/:invoiceId/items` | `api/invoices.ts` `listInvoiceItems` | `useInvoiceItems` |
-| `invoicesReplaceItems` | `PATCH {mm}/invoices/:invoiceId/items` | `api/invoices.ts` `replaceInvoiceItems` | `useReplaceInvoiceItems` |
-| `invoicesFinalize` | `POST {mm}/invoices/:invoiceId/finalize` | `api/invoices.ts` `finalizeInvoice` | `useFinalizeInvoice` |
-| `invoicesVoid` | `POST {mm}/invoices/:invoiceId/void` | `api/invoices.ts` `voidInvoice` | `useVoidInvoice` |
-| `invoicesMarkUncollectible` | `POST {mm}/invoices/:invoiceId/uncollectible` | `api/invoices.ts` `markInvoiceUncollectible` | `useMarkInvoiceUncollectible` |
-| `invoicesBalance` | `GET {mm}/invoices/:invoiceId/balance` | `api/invoices.ts` `getInvoiceBalance` | `useInvoiceBalance` |
-| `invoicesPayments` | `GET {mm}/invoices/:invoiceId/payments` | `api/invoices.ts` `listInvoicePayments` | `useInfiniteInvoicePayments`, `useInvoicePayments` |
-| `subscriptionsCreate` | `POST {mm}/subscriptions` | `api/subscriptions.ts` `createSubscription` | `useCreateSubscription` |
-| `subscriptionsList` | `GET {mm}/subscriptions` | `api/subscriptions.ts` `listSubscriptions` | `useInfiniteSubscriptions`, `useSubscriptions` |
-| `subscriptionsGet` | `GET {mm}/subscriptions/:subscriptionId` | `api/subscriptions.ts` `getSubscription` | `useSubscription` |
-| `subscriptionsUpdate` | `PATCH {mm}/subscriptions/:subscriptionId` | `api/subscriptions.ts` `updateSubscription` | `useUpdateSubscription` |
-| `subscriptionsCancel` | `POST {mm}/subscriptions/:subscriptionId/cancel` | `api/subscriptions.ts` `cancelSubscription` | `useCancelSubscription` |
-| `subscriptionsSetCancellation` | `PATCH {mm}/subscriptions/:subscriptionId/cancellation` | `api/subscriptions.ts` `setSubscriptionCancellation` | `useSetSubscriptionCancellation` |
-| `bankAccountsCreate` | `POST {m}/bank-accounts` | `api/bank-accounts.ts` `createBankAccount` | `useCreateBankAccount` |
-| `bankAccountsList` | `GET {m}/bank-accounts` | `api/bank-accounts.ts` `listBankAccounts` | `useBankAccounts`, `useInfiniteBankAccounts` |
-| `bankAccountsGet` | `GET {m}/bank-accounts/:bankAccountId` | `api/bank-accounts.ts` `getBankAccount` | `useBankAccount` |
-| `bankAccountsSetDefault` | `POST {m}/bank-accounts/:bankAccountId/default` | `api/bank-accounts.ts` `setDefaultBankAccount` | `useSetDefaultBankAccount` |
-| `bankAccountsDisable` | `POST {m}/bank-accounts/:bankAccountId/disable` | `api/bank-accounts.ts` `disableBankAccount` | `useDisableBankAccount` |
-| `bankVerificationsStart` | `POST {mm}/bank-accounts/:bankAccountId/verifications` | `api/bank-accounts.ts` `startBankVerification` | `useStartBankVerification` |
-| `bankVerificationsList` | `GET {mm}/bank-accounts/:bankAccountId/verifications` | `api/bank-accounts.ts` `listBankVerifications` | `useBankVerifications`, `useInfiniteBankVerifications` |
-| `bankVerificationsGet` | `GET {mm}/bank-accounts/:bankAccountId/verifications/:verificationId` | `api/bank-accounts.ts` `getBankVerification` | `useBankVerification` |
-| `walletsList` | `GET {mm}/wallets` | `api/wallets.ts` `listWallets` | `useInfiniteWallets`, `useWallets` |
-| `walletsGet` | `GET {mm}/wallets/:walletId` | `api/wallets.ts` `getWallet` | `useWallet` |
-| `walletsBalance` | `GET {mm}/wallets/:walletId/balance` | `api/wallets.ts` `getWalletBalance` | `useWalletBalance` |
-| `walletsLimits` | `GET {mm}/wallets/:walletId/limits` | `api/wallets.ts` `getWalletLimits` | `useWalletLimits` |
-| `ledgerList` | `GET {mm}/ledger/transactions` | `api/ledger.ts` `listLedgerTransactions` | `useInfiniteLedgerTransactions`, `useLedgerTransactions` |
-| `ledgerGet` | `GET {mm}/ledger/transactions/:transactionId` | `api/ledger.ts` `getLedgerTransaction` | `useLedgerTransaction` |
-| `ledgerWalletEntries` | `GET {mm}/wallets/:walletId/entries` | `api/ledger.ts` `listWalletEntries` | `useInfiniteWalletEntries`, `useWalletEntries` |
-| `paymentsCreate` | `POST {mm}/payments` | `api/payments.ts` `createPayment` | `useCreatePayment` |
-| `paymentsList` | `GET {mm}/payments` | `api/payments.ts` `listPayments` | `useInfinitePayments`, `usePayments` |
-| `paymentsGet` | `GET {mm}/payments/:paymentId` | `api/payments.ts` `getPayment` | `usePayment` |
-| `paymentsEvents` | `GET {mm}/payments/:paymentId/events` | `api/payments.ts` `listPaymentEvents` | `useInfinitePaymentEvents`, `usePaymentEvents` |
-| `refundsRequest` | `POST {mm}/refunds` | `api/refunds.ts` `requestRefund` | `useRequestRefund` |
-| `refundsList` | `GET {mm}/refunds` | `api/refunds.ts` `listRefunds` | `useInfiniteRefunds`, `useRefunds` |
-| `refundsGet` | `GET {mm}/refunds/:refundId` | `api/refunds.ts` `getRefund` | `useRefund` |
-| `refundsCancel` | `POST {mm}/refunds/:refundId/cancel` | `api/refunds.ts` `cancelRefund` | `useCancelRefund` |
-| `payoutsQuote` | `GET {mm}/payouts/quote` | `api/payouts.ts` `getPayoutQuote` | `usePayoutQuote` |
-| `payoutsRequest` | `POST {mm}/payouts` | `api/payouts.ts` `requestPayout` | `useRequestPayout` |
-| `payoutsList` | `GET {mm}/payouts` | `api/payouts.ts` `listPayouts` | `useInfinitePayouts`, `usePayouts` |
-| `payoutsGet` | `GET {mm}/payouts/:payoutId` | `api/payouts.ts` `getPayout` | `usePayout` |
-| `payoutsCancel` | `POST {mm}/payouts/:payoutId/cancel` | `api/payouts.ts` `cancelPayout` | `useCancelPayout` |
-| `settlementsList` | `GET {mm}/settlements` | `api/settlements.ts` `listSettlements` | `useInfiniteSettlements`, `useSettlements` |
-| `settlementsGet` | `GET {mm}/settlements/:settlementId` | `api/settlements.ts` `getSettlement` | `useSettlement` |
-| `settlementsLines` | `GET {mm}/settlements/:settlementId/lines` | `api/settlements.ts` `listSettlementLines` | `useInfiniteSettlementLines`, `useSettlementLines` |
-| `apiKeysCreate` | `POST {mm}/api-keys` | `api/api-keys.ts` `createApiKey` | `useCreateApiKey` |
-| `apiKeysList` | `GET {mm}/api-keys` | `api/api-keys.ts` `listApiKeys` | `useApiKeys`, `useInfiniteApiKeys` |
-| `apiKeysGet` | `GET {mm}/api-keys/:apiKeyId` | `api/api-keys.ts` `getApiKey` | `useApiKey` |
-| `apiKeysRename` | `PATCH {mm}/api-keys/:apiKeyId` | `api/api-keys.ts` `renameApiKey` | `useRenameApiKey` |
-| `apiKeysRevoke` | `POST {mm}/api-keys/:apiKeyId/revoke` | `api/api-keys.ts` `revokeApiKey` | `useRevokeApiKey` |
-| `apiKeysRotate` | `POST {mm}/api-keys/:apiKeyId/rotate` | `api/api-keys.ts` `rotateApiKey` | `useRotateApiKey` |
-| `paymentLinksCreate` | `POST {mm}/payment-links` | `api/payment-links.ts` `createPaymentLink` | `useCreatePaymentLink` |
-| `paymentLinksList` | `GET {mm}/payment-links` | `api/payment-links.ts` `listPaymentLinks` | `useInfinitePaymentLinks`, `usePaymentLinks` |
-| `paymentLinksGet` | `GET {mm}/payment-links/:paymentLinkId` | `api/payment-links.ts` `getPaymentLink` | `usePaymentLink` |
-| `paymentLinksUpdate` | `PATCH {mm}/payment-links/:paymentLinkId` | `api/payment-links.ts` `updatePaymentLink` | `useUpdatePaymentLink` |
-| `paymentLinksPublicGet` | `GET /v1/public/payment-links/:slug` | `api/payment-links.ts` `getPublicPaymentLink` | `usePublicPaymentLink` |
-| `paymentLinksOpenCheckout` | `POST /v1/public/payment-links/:slug/checkout` | `api/payment-links.ts` `openPaymentLinkCheckout` | `useOpenPaymentLinkCheckout` |
-| `checkoutCreate` | `POST {mm}/checkout-sessions` | `api/checkout.ts` `createCheckoutSession` | `useCreateCheckoutSession` |
-| `checkoutList` | `GET {mm}/checkout-sessions` | `api/checkout.ts` `listCheckoutSessions` | `useCheckoutSessions`, `useInfiniteCheckoutSessions` |
-| `checkoutGet` | `GET {mm}/checkout-sessions/:checkoutSessionId` | `api/checkout.ts` `getCheckoutSession` | `useCheckoutSession` |
-| `checkoutExpire` | `POST {mm}/checkout-sessions/:checkoutSessionId/expire` | `api/checkout.ts` `expireCheckoutSession` | `useExpireCheckoutSession` |
-| `checkoutPublicGet` | `GET /v1/public/checkout/:checkoutToken` | `api/checkout.ts` `getPublicCheckout` | `usePublicCheckout` |
-| `checkoutPay` | `POST /v1/public/checkout/:checkoutToken/pay` | `api/checkout.ts` `payCheckout` | `usePayCheckout` |
-| `webhooksCreate` | `POST {mm}/webhook-endpoints` | `api/webhooks.ts` `createWebhookEndpoint` | `useCreateWebhookEndpoint` |
-| `webhooksList` | `GET {mm}/webhook-endpoints` | `api/webhooks.ts` `listWebhookEndpoints` | `useInfiniteWebhookEndpoints`, `useWebhookEndpoints` |
-| `webhooksGet` | `GET {mm}/webhook-endpoints/:endpointId` | `api/webhooks.ts` `getWebhookEndpoint` | `useWebhookEndpoint` |
-| `webhooksUpdate` | `PATCH {mm}/webhook-endpoints/:endpointId` | `api/webhooks.ts` `updateWebhookEndpoint` | `useUpdateWebhookEndpoint` |
-| `webhooksRemove` | `DELETE {mm}/webhook-endpoints/:endpointId` | `api/webhooks.ts` `removeWebhookEndpoint` | `useRemoveWebhookEndpoint` |
-| `webhooksRotateSecret` | `POST {mm}/webhook-endpoints/:endpointId/rotate-secret` | `api/webhooks.ts` `rotateWebhookSecret` | `useRotateWebhookSecret` |
-| `webhooksDeliveries` | `GET {mm}/webhook-endpoints/:endpointId/deliveries` | `api/webhooks.ts` `listWebhookDeliveries` | `useInfiniteWebhookDeliveries`, `useWebhookDeliveries` |
-| `webhooksDelivery` | `GET {mm}/webhook-endpoints/:endpointId/deliveries/:deliveryId` | `api/webhooks.ts` `getWebhookDelivery` | `useWebhookDelivery` |
-| `webhooksRetry` | `POST {mm}/webhook-endpoints/:endpointId/deliveries/:deliveryId/retry` | `api/webhooks.ts` `retryWebhookDelivery` | `useRetryWebhookDelivery` |
-| `auditLogsList` | `GET {m}/audit-logs` | `api/audit-logs.ts` `listAuditLogs` | `useAuditLogs`, `useInfiniteAuditLogs` |
-| `assistantJobsCreate` | `POST {mm}/assistant/jobs` | `api/assistant.ts` `createAssistantJob` | `useCreateAssistantJob` |
-| `assistantJobsGet` | `GET {mm}/assistant/jobs/:assistantJobId` | `api/assistant.ts` `getAssistantJob` | `useAssistantJob` |
-| `assistantChat` | `POST {mm}/assistant/chat` | `api/assistant.ts` `chatWithAssistant` | `useAssistantChat` |
-| `voiceCreateToken` | `POST {mm}/assistant/voice-token` | `api/assistant.ts` `createVoiceToken` | `useAssistantVoice` |
-| `checkoutOriginsCreate` | `POST {mm}/checkout-origins` | `api/checkout-origins.ts` `createCheckoutOrigin` | `useCreateCheckoutOrigin` |
-| `checkoutOriginsList` | `GET {mm}/checkout-origins` | `api/checkout-origins.ts` `listCheckoutOrigins` | `useCheckoutOrigins`, `useInfiniteCheckoutOrigins` |
-| `checkoutOriginsGet` | `GET {mm}/checkout-origins/:checkoutOriginId` | `api/checkout-origins.ts` `getCheckoutOrigin` | `useCheckoutOrigin` |
-| `checkoutOriginsUpdate` | `PATCH {mm}/checkout-origins/:checkoutOriginId` | `api/checkout-origins.ts` `updateCheckoutOrigin` | `useUpdateCheckoutOrigin` |
+| Operation                      | Route                                                                  | Client function                                      | Hooks                                                                     |
+| ------------------------------ | ---------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------- |
+| `authRegister`                 | `POST /v1/auth/register`                                               | `api/auth.ts` `register`                             | `useRegister`                                                             |
+| `authLogin`                    | `POST /v1/auth/login`                                                  | `api/auth.ts` `login`                                | `useLogin`                                                                |
+| `authCurrent`                  | `GET /v1/auth/session`                                                 | `api/auth.ts` `getCurrentSession`                    | `useCurrentSession` (also the 401 re-check inside `useChangePassword`)    |
+| `authLogout`                   | `POST /v1/auth/logout`                                                 | `api/auth.ts` `logout`                               | `useLogout` (also best-effort revoke of a replaced session in `useLogin`) |
+| `authLogoutAll`                | `POST /v1/auth/logout-all`                                             | `api/auth.ts` `logoutAll`                            | `useLogoutAll`                                                            |
+| `authRequestPasswordReset`     | `POST /v1/auth/password/reset-request`                                 | `api/auth.ts` `requestPasswordReset`                 | `useRequestPasswordReset`                                                 |
+| `authResetPassword`            | `POST /v1/auth/password/reset`                                         | `api/auth.ts` `resetPassword`                        | `useResetPassword`                                                        |
+| `authChangePassword`           | `POST /v1/auth/password/change`                                        | `api/auth.ts` `changePassword`                       | `useChangePassword`                                                       |
+| `authRequestEmailVerification` | `POST /v1/auth/email/verification-request`                             | `api/auth.ts` `requestEmailVerification`             | `useRequestEmailVerification`                                             |
+| `authVerifyEmail`              | `POST /v1/auth/email/verify`                                           | `api/auth.ts` `verifyEmail`                          | `useVerifyEmail`                                                          |
+| `usersCurrent`                 | `GET /v1/users/me`                                                     | `api/users.ts` `getCurrentUser`                      | `useCurrentUser`                                                          |
+| `usersUpdateProfile`           | `PATCH /v1/users/me`                                                   | `api/users.ts` `updateCurrentUser`                   | `useUpdateCurrentUser`                                                    |
+| `sessionsList`                 | `GET /v1/sessions`                                                     | `api/sessions.ts` `listUserSessions`                 | `useUserSessions`, `useInfiniteUserSessions`                              |
+| `sessionsRevoke`               | `DELETE /v1/sessions/:sessionId`                                       | `api/sessions.ts` `revokeUserSession`                | `useRevokeUserSession`                                                    |
+| `merchantsCreate`              | `POST /v1/merchants`                                                   | `api/merchants.ts` `createMerchant`                  | `useCreateMerchant`                                                       |
+| `merchantsList`                | `GET /v1/merchants`                                                    | `api/merchants.ts` `listMerchants`                   | `useInfiniteMerchants`, `useMerchants`                                    |
+| `merchantsGet`                 | `GET {m}`                                                              | `api/merchants.ts` `getMerchant`                     | `useMerchant`                                                             |
+| `merchantsUpdateProfile`       | `PATCH {m}`                                                            | `api/merchants.ts` `updateMerchantProfile`           | `useUpdateMerchantProfile`                                                |
+| `merchantsUpdateDraft`         | `PATCH {m}/draft`                                                      | `api/merchants.ts` `updateMerchantDraft`             | `useUpdateMerchantDraft`                                                  |
+| `membershipsList`              | `GET {m}/members`                                                      | `api/memberships.ts` `listMemberships`               | `useInfiniteMemberships`, `useMemberships`                                |
+| `membershipsAdd`               | `POST {m}/members`                                                     | `api/memberships.ts` `addMember`                     | `useAddMember`                                                            |
+| `membershipsGet`               | `GET {m}/members/:userId`                                              | `api/memberships.ts` `getMembership`                 | `useMembership`                                                           |
+| `membershipsChangeRole`        | `PATCH {m}/members/:userId`                                            | `api/memberships.ts` `changeMemberRole`              | `useChangeMemberRole`                                                     |
+| `membershipsRemove`            | `DELETE {m}/members/:userId`                                           | `api/memberships.ts` `removeMember`                  | `useRemoveMember`                                                         |
+| `customersCreate`              | `POST {mm}/customers`                                                  | `api/customers.ts` `createCustomer`                  | `useCreateCustomer`                                                       |
+| `customersList`                | `GET {mm}/customers`                                                   | `api/customers.ts` `listCustomers`                   | `useCustomers`, `useInfiniteCustomers`                                    |
+| `customersGet`                 | `GET {mm}/customers/:customerId`                                       | `api/customers.ts` `getCustomer`                     | `useCustomer`                                                             |
+| `customersUpdate`              | `PATCH {mm}/customers/:customerId`                                     | `api/customers.ts` `updateCustomer`                  | `useUpdateCustomer`                                                       |
+| `customersAnonymize`           | `POST {mm}/customers/:customerId/anonymize`                            | `api/customers.ts` `anonymizeCustomer`               | `useAnonymizeCustomer`                                                    |
+| `customersPayments`            | `GET {mm}/customers/:customerId/payments`                              | `api/customers.ts` `listCustomerPayments`            | `useCustomerPayments`, `useInfiniteCustomerPayments`                      |
+| `productsCreate`               | `POST {mm}/products`                                                   | `api/products.ts` `createProduct`                    | `useCreateProduct`                                                        |
+| `productsList`                 | `GET {mm}/products`                                                    | `api/products.ts` `listProducts`                     | `useInfiniteProducts`, `useProducts`                                      |
+| `productsGet`                  | `GET {mm}/products/:productId`                                         | `api/products.ts` `getProduct`                       | `useProduct`                                                              |
+| `productsUpdate`               | `PATCH {mm}/products/:productId`                                       | `api/products.ts` `updateProduct`                    | `useUpdateProduct`                                                        |
+| `productsChangeStatus`         | `PATCH {mm}/products/:productId/status`                                | `api/products.ts` `changeProductStatus`              | `useChangeProductStatus`                                                  |
+| `plansCreate`                  | `POST {mm}/products/:productId/plans`                                  | `api/plans.ts` `createPlan`                          | `useCreatePlan`                                                           |
+| `plansList`                    | `GET {mm}/products/:productId/plans`                                   | `api/plans.ts` `listPlans`                           | `useInfinitePlans`, `usePlans`                                            |
+| `plansGet`                     | `GET {mm}/products/:productId/plans/:planId`                           | `api/plans.ts` `getPlan`                             | `usePlan`                                                                 |
+| `plansUpdate`                  | `PATCH {mm}/products/:productId/plans/:planId`                         | `api/plans.ts` `updatePlan`                          | `useUpdatePlan`                                                           |
+| `plansChangeStatus`            | `PATCH {mm}/products/:productId/plans/:planId/status`                  | `api/plans.ts` `changePlanStatus`                    | `useChangePlanStatus`                                                     |
+| `pricesCreate`                 | `POST {mm}/products/:productId/prices`                                 | `api/prices.ts` `createPrice`                        | `useCreatePrice`                                                          |
+| `pricesList`                   | `GET {mm}/products/:productId/prices`                                  | `api/prices.ts` `listPrices`                         | `useInfinitePrices`, `usePrices`                                          |
+| `pricesGet`                    | `GET {mm}/products/:productId/prices/:priceId`                         | `api/prices.ts` `getPrice`                           | `usePrice`                                                                |
+| `pricesUpdate`                 | `PATCH {mm}/products/:productId/prices/:priceId`                       | `api/prices.ts` `updatePrice`                        | `useUpdatePrice`                                                          |
+| `pricesChangeStatus`           | `PATCH {mm}/products/:productId/prices/:priceId/status`                | `api/prices.ts` `changePriceStatus`                  | `useChangePriceStatus`                                                    |
+| `invoicesCreate`               | `POST {mm}/invoices`                                                   | `api/invoices.ts` `createInvoice`                    | `useCreateInvoice`                                                        |
+| `invoicesList`                 | `GET {mm}/invoices`                                                    | `api/invoices.ts` `listInvoices`                     | `useInfiniteInvoices`, `useInvoices`                                      |
+| `invoicesGet`                  | `GET {mm}/invoices/:invoiceId`                                         | `api/invoices.ts` `getInvoice`                       | `useInvoice`                                                              |
+| `invoicesUpdate`               | `PATCH {mm}/invoices/:invoiceId`                                       | `api/invoices.ts` `updateInvoice`                    | `useUpdateInvoice`                                                        |
+| `invoicesUpdateMetadata`       | `PATCH {mm}/invoices/:invoiceId/metadata`                              | `api/invoices.ts` `updateInvoiceMetadata`            | `useUpdateInvoiceMetadata`                                                |
+| `invoicesItems`                | `GET {mm}/invoices/:invoiceId/items`                                   | `api/invoices.ts` `listInvoiceItems`                 | `useInvoiceItems`                                                         |
+| `invoicesReplaceItems`         | `PATCH {mm}/invoices/:invoiceId/items`                                 | `api/invoices.ts` `replaceInvoiceItems`              | `useReplaceInvoiceItems`                                                  |
+| `invoicesFinalize`             | `POST {mm}/invoices/:invoiceId/finalize`                               | `api/invoices.ts` `finalizeInvoice`                  | `useFinalizeInvoice`                                                      |
+| `invoicesVoid`                 | `POST {mm}/invoices/:invoiceId/void`                                   | `api/invoices.ts` `voidInvoice`                      | `useVoidInvoice`                                                          |
+| `invoicesMarkUncollectible`    | `POST {mm}/invoices/:invoiceId/uncollectible`                          | `api/invoices.ts` `markInvoiceUncollectible`         | `useMarkInvoiceUncollectible`                                             |
+| `invoicesBalance`              | `GET {mm}/invoices/:invoiceId/balance`                                 | `api/invoices.ts` `getInvoiceBalance`                | `useInvoiceBalance`                                                       |
+| `invoicesPayments`             | `GET {mm}/invoices/:invoiceId/payments`                                | `api/invoices.ts` `listInvoicePayments`              | `useInfiniteInvoicePayments`, `useInvoicePayments`                        |
+| `subscriptionsCreate`          | `POST {mm}/subscriptions`                                              | `api/subscriptions.ts` `createSubscription`          | `useCreateSubscription`                                                   |
+| `subscriptionsList`            | `GET {mm}/subscriptions`                                               | `api/subscriptions.ts` `listSubscriptions`           | `useInfiniteSubscriptions`, `useSubscriptions`                            |
+| `subscriptionsGet`             | `GET {mm}/subscriptions/:subscriptionId`                               | `api/subscriptions.ts` `getSubscription`             | `useSubscription`                                                         |
+| `subscriptionsUpdate`          | `PATCH {mm}/subscriptions/:subscriptionId`                             | `api/subscriptions.ts` `updateSubscription`          | `useUpdateSubscription`                                                   |
+| `subscriptionsCancel`          | `POST {mm}/subscriptions/:subscriptionId/cancel`                       | `api/subscriptions.ts` `cancelSubscription`          | `useCancelSubscription`                                                   |
+| `subscriptionsSetCancellation` | `PATCH {mm}/subscriptions/:subscriptionId/cancellation`                | `api/subscriptions.ts` `setSubscriptionCancellation` | `useSetSubscriptionCancellation`                                          |
+| `accountsCreate`               | `POST {m}/accounts`                                                    | `api/accounts.ts` `createAccount`                    | `useCreateAccount`                                                        |
+| `accountsList`                 | `GET {m}/accounts`                                                     | `api/accounts.ts` `listAccounts`                     | `useAccounts`, `useInfiniteAccounts`                                      |
+| `accountsGet`                  | `GET {m}/accounts/:accountId`                                          | `api/accounts.ts` `getAccount`                       | `useAccount`                                                              |
+| `accountsSetDefault`           | `POST {m}/accounts/:accountId/default`                                 | `api/accounts.ts` `setDefaultAccount`                | `useSetDefaultAccount`                                                    |
+| `accountsDisable`              | `POST {m}/accounts/:accountId/disable`                                 | `api/accounts.ts` `disableAccount`                   | `useDisableAccount`                                                       |
+| `accountVerificationsStart`    | `POST {mm}/accounts/:accountId/verifications`                          | `api/accounts.ts` `startAccountVerification`         | `useStartAccountVerification`                                             |
+| `accountVerificationsList`     | `GET {mm}/accounts/:accountId/verifications`                           | `api/accounts.ts` `listAccountVerifications`         | `useAccountVerifications`, `useInfiniteAccountVerifications`              |
+| `accountVerificationsGet`      | `GET {mm}/accounts/:accountId/verifications/:verificationId`           | `api/accounts.ts` `getAccountVerification`           | `useAccountVerification`                                                  |
+| `walletsList`                  | `GET {mm}/wallets`                                                     | `api/wallets.ts` `listWallets`                       | `useInfiniteWallets`, `useWallets`                                        |
+| `walletsGet`                   | `GET {mm}/wallets/:walletId`                                           | `api/wallets.ts` `getWallet`                         | `useWallet`                                                               |
+| `walletsBalance`               | `GET {mm}/wallets/:walletId/balance`                                   | `api/wallets.ts` `getWalletBalance`                  | `useWalletBalance`                                                        |
+| `walletsLimits`                | `GET {mm}/wallets/:walletId/limits`                                    | `api/wallets.ts` `getWalletLimits`                   | `useWalletLimits`                                                         |
+| `ledgerList`                   | `GET {mm}/ledger/transactions`                                         | `api/ledger.ts` `listLedgerTransactions`             | `useInfiniteLedgerTransactions`, `useLedgerTransactions`                  |
+| `ledgerGet`                    | `GET {mm}/ledger/transactions/:transactionId`                          | `api/ledger.ts` `getLedgerTransaction`               | `useLedgerTransaction`                                                    |
+| `ledgerWalletEntries`          | `GET {mm}/wallets/:walletId/entries`                                   | `api/ledger.ts` `listWalletEntries`                  | `useInfiniteWalletEntries`, `useWalletEntries`                            |
+| `paymentsCreate`               | `POST {mm}/payments`                                                   | `api/payments.ts` `createPayment`                    | `useCreatePayment`                                                        |
+| `paymentsList`                 | `GET {mm}/payments`                                                    | `api/payments.ts` `listPayments`                     | `useInfinitePayments`, `usePayments`                                      |
+| `paymentsGet`                  | `GET {mm}/payments/:paymentId`                                         | `api/payments.ts` `getPayment`                       | `usePayment`                                                              |
+| `paymentsEvents`               | `GET {mm}/payments/:paymentId/events`                                  | `api/payments.ts` `listPaymentEvents`                | `useInfinitePaymentEvents`, `usePaymentEvents`                            |
+| `refundsRequest`               | `POST {mm}/refunds`                                                    | `api/refunds.ts` `requestRefund`                     | `useRequestRefund`                                                        |
+| `refundsList`                  | `GET {mm}/refunds`                                                     | `api/refunds.ts` `listRefunds`                       | `useInfiniteRefunds`, `useRefunds`                                        |
+| `refundsGet`                   | `GET {mm}/refunds/:refundId`                                           | `api/refunds.ts` `getRefund`                         | `useRefund`                                                               |
+| `refundsCancel`                | `POST {mm}/refunds/:refundId/cancel`                                   | `api/refunds.ts` `cancelRefund`                      | `useCancelRefund`                                                         |
+| `payoutsQuote`                 | `GET {mm}/payouts/quote`                                               | `api/payouts.ts` `getPayoutQuote`                    | `usePayoutQuote`                                                          |
+| `payoutsRequest`               | `POST {mm}/payouts`                                                    | `api/payouts.ts` `requestPayout`                     | `useRequestPayout`                                                        |
+| `payoutsList`                  | `GET {mm}/payouts`                                                     | `api/payouts.ts` `listPayouts`                       | `useInfinitePayouts`, `usePayouts`                                        |
+| `payoutsGet`                   | `GET {mm}/payouts/:payoutId`                                           | `api/payouts.ts` `getPayout`                         | `usePayout`                                                               |
+| `payoutsCancel`                | `POST {mm}/payouts/:payoutId/cancel`                                   | `api/payouts.ts` `cancelPayout`                      | `useCancelPayout`                                                         |
+| `settlementsList`              | `GET {mm}/settlements`                                                 | `api/settlements.ts` `listSettlements`               | `useInfiniteSettlements`, `useSettlements`                                |
+| `settlementsGet`               | `GET {mm}/settlements/:settlementId`                                   | `api/settlements.ts` `getSettlement`                 | `useSettlement`                                                           |
+| `settlementsLines`             | `GET {mm}/settlements/:settlementId/lines`                             | `api/settlements.ts` `listSettlementLines`           | `useInfiniteSettlementLines`, `useSettlementLines`                        |
+| `apiKeysCreate`                | `POST {mm}/api-keys`                                                   | `api/api-keys.ts` `createApiKey`                     | `useCreateApiKey`                                                         |
+| `apiKeysList`                  | `GET {mm}/api-keys`                                                    | `api/api-keys.ts` `listApiKeys`                      | `useApiKeys`, `useInfiniteApiKeys`                                        |
+| `apiKeysGet`                   | `GET {mm}/api-keys/:apiKeyId`                                          | `api/api-keys.ts` `getApiKey`                        | `useApiKey`                                                               |
+| `apiKeysRename`                | `PATCH {mm}/api-keys/:apiKeyId`                                        | `api/api-keys.ts` `renameApiKey`                     | `useRenameApiKey`                                                         |
+| `apiKeysRevoke`                | `POST {mm}/api-keys/:apiKeyId/revoke`                                  | `api/api-keys.ts` `revokeApiKey`                     | `useRevokeApiKey`                                                         |
+| `apiKeysRotate`                | `POST {mm}/api-keys/:apiKeyId/rotate`                                  | `api/api-keys.ts` `rotateApiKey`                     | `useRotateApiKey`                                                         |
+| `paymentLinksCreate`           | `POST {mm}/payment-links`                                              | `api/payment-links.ts` `createPaymentLink`           | `useCreatePaymentLink`                                                    |
+| `paymentLinksList`             | `GET {mm}/payment-links`                                               | `api/payment-links.ts` `listPaymentLinks`            | `useInfinitePaymentLinks`, `usePaymentLinks`                              |
+| `paymentLinksGet`              | `GET {mm}/payment-links/:paymentLinkId`                                | `api/payment-links.ts` `getPaymentLink`              | `usePaymentLink`                                                          |
+| `paymentLinksUpdate`           | `PATCH {mm}/payment-links/:paymentLinkId`                              | `api/payment-links.ts` `updatePaymentLink`           | `useUpdatePaymentLink`                                                    |
+| `paymentLinksPublicGet`        | `GET /v1/public/payment-links/:slug`                                   | `api/payment-links.ts` `getPublicPaymentLink`        | `usePublicPaymentLink`                                                    |
+| `paymentLinksOpenCheckout`     | `POST /v1/public/payment-links/:slug/checkout`                         | `api/payment-links.ts` `openPaymentLinkCheckout`     | `useOpenPaymentLinkCheckout`                                              |
+| `checkoutCreate`               | `POST {mm}/checkout-sessions`                                          | `api/checkout.ts` `createCheckoutSession`            | `useCreateCheckoutSession`                                                |
+| `checkoutList`                 | `GET {mm}/checkout-sessions`                                           | `api/checkout.ts` `listCheckoutSessions`             | `useCheckoutSessions`, `useInfiniteCheckoutSessions`                      |
+| `checkoutGet`                  | `GET {mm}/checkout-sessions/:checkoutSessionId`                        | `api/checkout.ts` `getCheckoutSession`               | `useCheckoutSession`                                                      |
+| `checkoutExpire`               | `POST {mm}/checkout-sessions/:checkoutSessionId/expire`                | `api/checkout.ts` `expireCheckoutSession`            | `useExpireCheckoutSession`                                                |
+| `checkoutPublicGet`            | `GET /v1/public/checkout/:checkoutToken`                               | `api/checkout.ts` `getPublicCheckout`                | `usePublicCheckout`                                                       |
+| `checkoutPay`                  | `POST /v1/public/checkout/:checkoutToken/pay`                          | `api/checkout.ts` `payCheckout`                      | `usePayCheckout`                                                          |
+| `webhooksCreate`               | `POST {mm}/webhook-endpoints`                                          | `api/webhooks.ts` `createWebhookEndpoint`            | `useCreateWebhookEndpoint`                                                |
+| `webhooksList`                 | `GET {mm}/webhook-endpoints`                                           | `api/webhooks.ts` `listWebhookEndpoints`             | `useInfiniteWebhookEndpoints`, `useWebhookEndpoints`                      |
+| `webhooksGet`                  | `GET {mm}/webhook-endpoints/:endpointId`                               | `api/webhooks.ts` `getWebhookEndpoint`               | `useWebhookEndpoint`                                                      |
+| `webhooksUpdate`               | `PATCH {mm}/webhook-endpoints/:endpointId`                             | `api/webhooks.ts` `updateWebhookEndpoint`            | `useUpdateWebhookEndpoint`                                                |
+| `webhooksRemove`               | `DELETE {mm}/webhook-endpoints/:endpointId`                            | `api/webhooks.ts` `removeWebhookEndpoint`            | `useRemoveWebhookEndpoint`                                                |
+| `webhooksRotateSecret`         | `POST {mm}/webhook-endpoints/:endpointId/rotate-secret`                | `api/webhooks.ts` `rotateWebhookSecret`              | `useRotateWebhookSecret`                                                  |
+| `webhooksDeliveries`           | `GET {mm}/webhook-endpoints/:endpointId/deliveries`                    | `api/webhooks.ts` `listWebhookDeliveries`            | `useInfiniteWebhookDeliveries`, `useWebhookDeliveries`                    |
+| `webhooksDelivery`             | `GET {mm}/webhook-endpoints/:endpointId/deliveries/:deliveryId`        | `api/webhooks.ts` `getWebhookDelivery`               | `useWebhookDelivery`                                                      |
+| `webhooksRetry`                | `POST {mm}/webhook-endpoints/:endpointId/deliveries/:deliveryId/retry` | `api/webhooks.ts` `retryWebhookDelivery`             | `useRetryWebhookDelivery`                                                 |
+| `auditLogsList`                | `GET {m}/audit-logs`                                                   | `api/audit-logs.ts` `listAuditLogs`                  | `useAuditLogs`, `useInfiniteAuditLogs`                                    |
+| `assistantJobsCreate`          | `POST {mm}/assistant/jobs`                                             | `api/assistant.ts` `createAssistantJob`              | `useCreateAssistantJob`                                                   |
+| `assistantJobsGet`             | `GET {mm}/assistant/jobs/:assistantJobId`                              | `api/assistant.ts` `getAssistantJob`                 | `useAssistantJob`                                                         |
+| `assistantChat`                | `POST {mm}/assistant/chat`                                             | `api/assistant.ts` `chatWithAssistant`               | `useAssistantChat`                                                        |
+| `voiceCreateToken`             | `POST {mm}/assistant/voice-token`                                      | `api/assistant.ts` `createVoiceToken`                | `useAssistantVoice`                                                       |
+| `checkoutOriginsCreate`        | `POST {mm}/checkout-origins`                                           | `api/checkout.ts` `createCheckoutOrigin`             | `useCreateCheckoutOrigin`                                                 |
+| `checkoutOriginsList`          | `GET {mm}/checkout-origins`                                            | `api/checkout.ts` `listCheckoutOrigins`              | `useCheckoutOrigins`, `useInfiniteCheckoutOrigins`                        |
+| `checkoutOriginsGet`           | `GET {mm}/checkout-origins/:checkoutOriginId`                          | `api/checkout.ts` `getCheckoutOrigin`                | `useCheckoutOrigin`                                                       |
+| `checkoutOriginsUpdate`        | `PATCH {mm}/checkout-origins/:checkoutOriginId`                        | `api/checkout.ts` `updateCheckoutOrigin`             | `useUpdateCheckoutOrigin`                                                 |
 
 ## Unsupported endpoints and integration gaps
 
 **Declared in `@software/contract` but not mounted by the API.** These were not
 implemented, so no client function exists to call a route that would 404:
 
-| Feature | Operations |
-| --- | --- |
+| Feature                   | Operations                                                                                                                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Auth MFA and email change | `authVerifyLoginMfa`, `authMfaStatus`, `authStartMfaEnrollment`, `authConfirmMfaEnrollment`, `authDisableMfa`, `authRegenerateRecoveryCodes`, `authRequestEmailChange`, `authConfirmEmailChange` |
-| Subscriptions | `subscriptionsInvoices` (`GET {mm}/subscriptions/:subscriptionId/invoices`) |
-| Identity verification | `verificationsStart`, `verificationsList`, `verificationsGet` (bank-account verifications are mounted and covered) |
-| Merchant events | `eventsList`, `eventsGet` |
-| Invitations | `invitationsCreate`, `invitationsList`, `invitationsGet`, `invitationsRevoke`, `invitationsResend`, `invitationsAccept` |
+| Subscriptions             | `subscriptionsInvoices` (`GET {mm}/subscriptions/:subscriptionId/invoices`)                                                                                                                      |
+| Identity verification     | `verificationsStart`, `verificationsList`, `verificationsGet` (bank-account verifications are mounted and covered)                                                                               |
+| Merchant events           | `eventsList`, `eventsGet`                                                                                                                                                                        |
+| Invitations               | `invitationsCreate`, `invitationsList`, `invitationsGet`, `invitationsRevoke`, `invitationsResend`, `invitationsAccept`                                                                          |
 
 **Deliberately excluded** because they are not browser operations:
+
 - `POST /v1/callbacks/payments/:paymentId` (payment provider callbacks);
 - `/health`, `/health/db` and `/v1/_echo`;
 - `POST /internal/assistant/tools`;

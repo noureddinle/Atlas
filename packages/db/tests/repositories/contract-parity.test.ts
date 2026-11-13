@@ -7,7 +7,7 @@ import {
   WebhookSubscriptionSchema,
 } from "@software/contract";
 import { expect, it } from "vitest";
-import { assertCreateCheckoutInput } from "../../src/repositories/checkout-sessions/validation.js";
+import { assertCreateCheckoutInput } from "../../src/repositories/checkout/validation.js";
 import { isOutboxEventType, outboxEventTypes } from "../../src/repositories/outbox/event-types.js";
 import {
   assertPaymentLinkSlug,

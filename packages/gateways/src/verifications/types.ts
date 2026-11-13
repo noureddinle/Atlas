@@ -1,17 +1,17 @@
-export type BankVerificationMode = "test" | "live";
+export type AccountVerificationMode = "test" | "live";
 
-export type BankVerificationMethod = "name_check" | "test_transfer";
+export type AccountVerificationMethod = "name_check" | "test_transfer";
 
-export type BankVerificationStatus = "pending" | "verified" | "rejected" | "expired";
+export type AccountVerificationStatus = "pending" | "verified" | "rejected" | "expired";
 
-export interface StartBankVerificationInput {
+export interface StartAccountVerificationInput {
   /** Persisted operation key; reuse it for every retry. */
   idempotencyKey: string;
 
   /** Payment provider-issued merchant ID from stored configuration. */
   externalMerchantId: string;
 
-  method: BankVerificationMethod;
+  method: AccountVerificationMethod;
 
   /** Transient plaintext for the payment provider call; never store in jobs or logs. */
   account: {
@@ -20,15 +20,17 @@ export interface StartBankVerificationInput {
   };
 }
 
-export interface BankVerificationResult {
+export interface AccountVerificationResult {
   providerReference: string;
-  status: BankVerificationStatus;
+  status: AccountVerificationStatus;
 }
 
-export interface BankVerificationGateway {
+export interface AccountVerificationGateway {
   readonly paymentProviderCode: string;
-  readonly mode: BankVerificationMode;
-  readonly supportedMethods: readonly BankVerificationMethod[];
+  readonly mode: AccountVerificationMode;
+  readonly supportedMethods: readonly AccountVerificationMethod[];
 
-  startBankVerification(input: StartBankVerificationInput): Promise<BankVerificationResult>;
+  startAccountVerification(
+    input: StartAccountVerificationInput,
+  ): Promise<AccountVerificationResult>;
 }

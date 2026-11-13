@@ -1,91 +1,91 @@
 import { type Kysely, sql, type Transaction } from "kysely";
 import type { Database } from "../../../client/types.js";
-import { lockBankAccountById } from "../../accounts/queries.js";
-import { bankVerificationColumns } from "./columns.js";
+import { lockAccountById } from "../../accounts/queries.js";
+import { accountVerificationColumns } from "./columns.js";
 import type {
-  BankVerification,
-  BankVerificationPage,
-  BankVerificationProviderReference,
-  BankVerificationScope,
-  BankVerificationTarget,
-  ListBankVerificationsInput,
+  AccountVerification,
+  AccountVerificationPage,
+  AccountVerificationProviderReference,
+  AccountVerificationScope,
+  AccountVerificationTarget,
+  ListAccountVerificationsInput,
 } from "./types.js";
-import { assertBankVerificationReference } from "./validation.js";
+import { assertAccountVerificationReference } from "./validation.js";
 
-function scopedBankVerifications(db: Kysely<Database>, scope: BankVerificationScope) {
+function scopedAccountVerifications(db: Kysely<Database>, scope: AccountVerificationScope) {
   return db
-    .selectFrom("bank_account_verifications")
-    .select(bankVerificationColumns)
-    .where("bank_account_id", "=", scope.bank_account_id)
+    .selectFrom("account_verifications")
+    .select(accountVerificationColumns)
+    .where("account_id", "=", scope.account_id)
     .where("merchant_id", "=", scope.merchant_id)
     .where("payment_provider_id", "=", scope.payment_provider_id)
     .where("mode", "=", scope.mode);
 }
 
-export function findBankVerificationById(
+export function findAccountVerificationById(
   db: Kysely<Database>,
-  input: BankVerificationTarget,
-): Promise<BankVerification | undefined> {
-  return scopedBankVerifications(db, input)
+  input: AccountVerificationTarget,
+): Promise<AccountVerification | undefined> {
+  return scopedAccountVerifications(db, input)
     .where("id", "=", input.verification_id)
     .executeTakeFirst();
 }
 
 // Trusted gateway callback routing only. Provider references stay out of UI
 // account projections and the assistant's tool interface.
-export function findBankVerificationByProviderReference(
+export function findAccountVerificationByProviderReference(
   db: Kysely<Database>,
-  input: BankVerificationProviderReference,
-): Promise<BankVerification | undefined> {
-  assertBankVerificationReference(input.provider_reference);
+  input: AccountVerificationProviderReference,
+): Promise<AccountVerification | undefined> {
+  assertAccountVerificationReference(input.provider_reference);
   return db
-    .selectFrom("bank_account_verifications")
-    .select(bankVerificationColumns)
+    .selectFrom("account_verifications")
+    .select(accountVerificationColumns)
     .where("payment_provider_id", "=", input.payment_provider_id)
     .where("mode", "=", input.mode)
     .where("provider_reference", "=", input.provider_reference)
     .executeTakeFirst();
 }
 
-export function findLatestBankVerification(
+export function findLatestAccountVerification(
   db: Kysely<Database>,
-  scope: BankVerificationScope,
-): Promise<BankVerification | undefined> {
-  return scopedBankVerifications(db, scope)
+  scope: AccountVerificationScope,
+): Promise<AccountVerification | undefined> {
+  return scopedAccountVerifications(db, scope)
     .orderBy("created_at", "desc")
     .orderBy("id", "desc")
     .executeTakeFirst();
 }
 
-export async function lockBankVerificationById(
+export async function lockAccountVerificationById(
   trx: Transaction<Database>,
-  input: BankVerificationTarget,
-): Promise<BankVerification | undefined> {
-  if (!(await lockBankAccountById(trx, input))) return undefined;
-  return scopedBankVerifications(trx, input)
+  input: AccountVerificationTarget,
+): Promise<AccountVerification | undefined> {
+  if (!(await lockAccountById(trx, input))) return undefined;
+  return scopedAccountVerifications(trx, input)
     .where("id", "=", input.verification_id)
     .forUpdate()
     .executeTakeFirst();
 }
 
-export async function listBankVerifications(
+export async function listAccountVerifications(
   db: Kysely<Database>,
-  input: ListBankVerificationsInput,
-): Promise<BankVerificationPage> {
+  input: ListAccountVerificationsInput,
+): Promise<AccountVerificationPage> {
   const limit = input.limit ?? 50;
   if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
     throw new RangeError("Bank verification page limit must be between 1 and 100");
   }
-  let query = scopedBankVerifications(db, input)
+  let query = scopedAccountVerifications(db, input)
     .orderBy("created_at", "desc")
     .orderBy("id", "desc")
     .limit(limit + 1);
   if (input.after_verification_id !== undefined) {
     query = query.where(sql<boolean>`
-      (bank_account_verifications.created_at, bank_account_verifications.id) < (
-        SELECT cursor.created_at, cursor.id FROM public.bank_account_verifications AS cursor
+      (account_verifications.created_at, account_verifications.id) < (
+        SELECT cursor.created_at, cursor.id FROM public.account_verifications AS cursor
         WHERE cursor.id = ${input.after_verification_id}::uuid
-          AND cursor.bank_account_id = ${input.bank_account_id}::uuid
+          AND cursor.account_id = ${input.account_id}::uuid
           AND cursor.merchant_id = ${input.merchant_id}::uuid
           AND cursor.payment_provider_id = ${input.payment_provider_id}
           AND cursor.mode = ${input.mode}::public.env_mode

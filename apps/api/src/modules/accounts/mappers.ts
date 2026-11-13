@@ -1,13 +1,8 @@
-import {
-  type BankAccount as BankAccountDto,
-  BankAccountSchema,
-} from "@software/contract";
-import type { BankAccount } from "@software/db";
+import { type Account as AccountDto, AccountSchema } from "@software/contract";
+import type { Account } from "@software/db";
 
-export function toBankAccountDto(
-  account: BankAccount,
-): BankAccountDto {
-  return BankAccountSchema.parse({
+export function toAccountDto(account: Account): AccountDto {
+  return AccountSchema.parse({
     id: account.id,
     merchantId: account.merchant_id,
     holderName: account.holder_name,

@@ -1,6 +1,6 @@
 import { sql, type Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
-import { findEligibleDefaultBankAccountForPayout } from "../accounts/eligibility.js";
+import { findEligibleDefaultAccountForPayout } from "../accounts/eligibility.js";
 import { ensureWalletLedgerAccounts } from "../ledger-accounts/provisioning.js";
 import { lockActiveMerchantPaymentProviderAccount } from "../merchant-payment-provider-accounts/queries.js";
 import { findLatestMerchantVerification } from "../verifications/identity/queries.js";
@@ -43,7 +43,7 @@ export async function provisionWallet(
   ) {
     throw new WalletLimitConfigurationError();
   }
-  if (limits.requires_verified_rib && !(await findEligibleDefaultBankAccountForPayout(trx, input)))
+  if (limits.requires_verified_rib && !(await findEligibleDefaultAccountForPayout(trx, input)))
     return undefined;
 
   const wallet = await trx

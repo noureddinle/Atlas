@@ -1,82 +1,85 @@
 import type { Selectable } from "kysely";
 import type { Database } from "../../../client/types.js";
 
-export type BankVerification = Selectable<Database["bank_account_verifications"]>;
+export type AccountVerification = Selectable<Database["account_verifications"]>;
 
-export type BankVerificationScope = Pick<
-  BankVerification,
-  "bank_account_id" | "merchant_id" | "payment_provider_id" | "mode"
+export type AccountVerificationScope = Pick<
+  AccountVerification,
+  "account_id" | "merchant_id" | "payment_provider_id" | "mode"
 >;
 
-export interface BankVerificationTarget extends BankVerificationScope {
+export interface AccountVerificationTarget extends AccountVerificationScope {
   verification_id: string;
 }
 
-export type BankVerificationProviderReference = Pick<
-  BankVerification,
+export type AccountVerificationProviderReference = Pick<
+  AccountVerification,
   "payment_provider_id" | "mode"
 > & {
   provider_reference: string;
 };
 
-export type CreateBankVerificationInput = BankVerificationScope &
-  Pick<BankVerification, "method"> & { provider_reference: string };
+export type CreateAccountVerificationInput = AccountVerificationScope &
+  Pick<AccountVerification, "method"> & { provider_reference: string };
 
-export type CreateBankVerificationRequestInput = BankVerificationScope &
-  Pick<BankVerification, "method">;
+export type CreateAccountVerificationRequestInput = AccountVerificationScope &
+  Pick<AccountVerification, "method">;
 
-export type BankVerificationDispatchResult =
+export type AccountVerificationDispatchResult =
   | {
       kind: "claimed" | "recovery_required";
-      verification: BankVerification;
+      verification: AccountVerification;
       provider_idempotency_key: string;
     }
   | {
       kind: "already_recorded";
-      verification: BankVerification;
+      verification: AccountVerification;
     };
 
-export type ApplyBankVerificationResultInput = BankVerificationTarget & {
+export type ApplyAccountVerificationResultInput = AccountVerificationTarget & {
   provider_reference: string;
-  expected_status: BankVerification["status"];
-  status: Exclude<BankVerification["status"], "pending">;
+  expected_status: AccountVerification["status"];
+  status: Exclude<AccountVerification["status"], "pending">;
 };
 
-export interface ListBankVerificationsInput extends BankVerificationScope {
+export interface ListAccountVerificationsInput extends AccountVerificationScope {
   limit?: number;
   after_verification_id?: string;
 }
 
-export interface BankVerificationPage {
-  items: BankVerification[];
+export interface AccountVerificationPage {
+  items: AccountVerification[];
   next_cursor: string | null;
 }
 
-export interface RecordBankVerificationSubmissionInput extends BankVerificationTarget {
+export interface RecordAccountVerificationSubmissionInput extends AccountVerificationTarget {
   provider_reference: string;
 }
 
-export interface BankVerificationSubmissionResult {
-  verification: BankVerification;
+export interface AccountVerificationSubmissionResult {
+  verification: AccountVerification;
   replayed: boolean;
 }
 
-export type MerchantBankVerificationScope = Omit<BankVerificationScope, "payment_provider_id">;
+export type MerchantAccountVerificationScope = Omit<
+  AccountVerificationScope,
+  "payment_provider_id"
+>;
 
-export interface MerchantBankVerificationTarget extends MerchantBankVerificationScope {
+export interface MerchantAccountVerificationTarget extends MerchantAccountVerificationScope {
   verification_id: string;
 }
 
-export type MerchantBankVerification = BankVerification & {
+export type MerchantAccountVerification = AccountVerification & {
   payment_provider_code: string;
 };
 
-export interface ListMerchantBankVerificationsInput extends MerchantBankVerificationScope {
+export interface ListMerchantAccountVerificationsInput extends MerchantAccountVerificationScope {
   limit?: number;
   after_verification_id?: string;
 }
 
-export interface MerchantBankVerificationPage {
-  items: MerchantBankVerification[];
+export interface MerchantAccountVerificationPage {
+  items: MerchantAccountVerification[];
   next_cursor: string | null;
 }

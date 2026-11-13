@@ -59,7 +59,7 @@ export function createPayoutsProcessor({ db, submitPayout, recoverPayout }: Payo
       result.merchant_id !== claim.payout.merchant_id ||
       result.mode !== claim.payout.mode ||
       result.payment_provider_id !== claim.payout.payment_provider_id ||
-      result.bank_account_id !== claim.payout.bank_account_id ||
+      result.account_id !== claim.payout.account_id ||
       result.amount_minor !== claim.payout.amount_minor ||
       result.currency !== claim.payout.currency ||
       !["pending", "paid", "failed"].includes(result.status)

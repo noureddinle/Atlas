@@ -22,7 +22,7 @@ export const AssistantActionCardSchema = z.discriminatedUnion("type", [
     type: z.literal("payout_proposal"),
     requiresConfirmation: z.literal(true),
     walletId: UuidSchema,
-    bankAccountId: UuidSchema,
+    accountId: UuidSchema,
     amountMinor: PositiveMinorAmountSchema,
   }),
 ]);

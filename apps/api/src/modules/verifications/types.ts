@@ -1,6 +1,6 @@
 import type { MerchantModeParams } from "@software/contract";
-import type { BankVerificationTarget, DatabaseClient, DatabaseTransaction } from "@software/db";
-import type { BankVerificationGateway } from "@software/gateways";
+import type { AccountVerificationTarget, DatabaseClient, DatabaseTransaction } from "@software/db";
+import type { AccountVerificationGateway } from "@software/gateways";
 
 export interface VerificationsServiceOptions {
   db: DatabaseClient;
@@ -9,8 +9,9 @@ export interface VerificationsServiceOptions {
     trx: DatabaseTransaction,
     scope: MerchantModeParams,
   ): Promise<
-    Pick<BankVerificationGateway, "paymentProviderCode" | "mode" | "supportedMethods"> | undefined
+    | Pick<AccountVerificationGateway, "paymentProviderCode" | "mode" | "supportedMethods">
+    | undefined
   >;
 
-  enqueueDispatch(trx: DatabaseTransaction, target: BankVerificationTarget): Promise<void>;
+  enqueueDispatch(trx: DatabaseTransaction, target: AccountVerificationTarget): Promise<void>;
 }

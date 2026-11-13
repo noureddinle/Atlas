@@ -1,5 +1,5 @@
 import type { DatabaseClient } from "@software/db";
-import { type JobQueue, processBankVerificationJob } from "@software/infra";
+import { type JobQueue, processAccountVerificationJob } from "@software/infra";
 import { AppError } from "@software/shared";
 import {
   createVerificationsService,
@@ -22,12 +22,12 @@ export function createConfiguredVerificationsService({
     resolveProvider,
     async enqueueDispatch(trx, target) {
       const id = await queue.send(
-        processBankVerificationJob,
+        processAccountVerificationJob,
         {
-          version: 1,
+          version: 2,
           merchantId: target.merchant_id,
           mode: target.mode,
-          bankAccountId: target.bank_account_id,
+          accountId: target.account_id,
           paymentProviderId: target.payment_provider_id,
           verificationId: target.verification_id,
         },

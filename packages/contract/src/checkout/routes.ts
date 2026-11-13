@@ -15,12 +15,18 @@ import {
   requestErrorResponses,
 } from "../common/responses.js";
 import {
+  CheckoutOriginParamsSchema,
   CheckoutSessionParamsSchema,
+  CreateCheckoutOriginBodySchema,
   CreateCheckoutSessionBodySchema,
+  ListCheckoutOriginsQuerySchema,
   PayCheckoutBodySchema,
   PublicCheckoutParamsSchema,
+  UpdateCheckoutOriginBodySchema,
 } from "./requests.js";
 import {
+  CheckoutOriginListResponseSchema,
+  CheckoutOriginResponseSchema,
   CheckoutSessionListResponseSchema,
   CheckoutSessionResponseSchema,
   CreateCheckoutSessionResponseSchema,
@@ -158,6 +164,103 @@ export const checkoutContract = {
         ...conflictErrorResponses,
         ...gatewayErrorResponses,
         200: PayCheckoutResponseSchema,
+      },
+    },
+  },
+  createOrigin: {
+    method: "POST",
+    url: "/v1/merchants/:merchantId/:mode/checkout-origins",
+    config: {
+      access: {
+        kind: "merchant",
+        verifiedEmail: true,
+        roles: ["owner", "admin"],
+      },
+    },
+    schema: {
+      operationId: "checkoutOriginsCreate",
+      tags: ["checkout"],
+      summary: "Approve a checkout return origin",
+      security: [{ sessionBearer: [] }],
+      headers: AuthenticatedMutationHeadersSchema,
+      params: MerchantModeParamsSchema,
+      body: CreateCheckoutOriginBodySchema,
+      response: {
+        ...authenticatedErrorResponses,
+        ...conflictErrorResponses,
+        201: CheckoutOriginResponseSchema,
+      },
+    },
+  },
+  listOrigins: {
+    method: "GET",
+    url: "/v1/merchants/:merchantId/:mode/checkout-origins",
+    config: {
+      access: {
+        kind: "merchant",
+        verifiedEmail: true,
+        roles: ["owner", "admin", "developer", "viewer"],
+      },
+    },
+    schema: {
+      operationId: "checkoutOriginsList",
+      tags: ["checkout"],
+      summary: "List checkout return origins",
+      security: [{ sessionBearer: [] }],
+      headers: AuthorizationHeadersSchema,
+      params: MerchantModeParamsSchema,
+      querystring: ListCheckoutOriginsQuerySchema,
+      response: {
+        ...authenticatedErrorResponses,
+        200: CheckoutOriginListResponseSchema,
+      },
+    },
+  },
+  getOrigin: {
+    method: "GET",
+    url: "/v1/merchants/:merchantId/:mode/checkout-origins/:checkoutOriginId",
+    config: {
+      access: {
+        kind: "merchant",
+        verifiedEmail: true,
+        roles: ["owner", "admin", "developer", "viewer"],
+      },
+    },
+    schema: {
+      operationId: "checkoutOriginsGet",
+      tags: ["checkout"],
+      summary: "Get a checkout return origin",
+      security: [{ sessionBearer: [] }],
+      headers: AuthorizationHeadersSchema,
+      params: CheckoutOriginParamsSchema,
+      response: {
+        ...authenticatedErrorResponses,
+        200: CheckoutOriginResponseSchema,
+      },
+    },
+  },
+  updateOrigin: {
+    method: "PATCH",
+    url: "/v1/merchants/:merchantId/:mode/checkout-origins/:checkoutOriginId",
+    config: {
+      access: {
+        kind: "merchant",
+        verifiedEmail: true,
+        roles: ["owner", "admin"],
+      },
+    },
+    schema: {
+      operationId: "checkoutOriginsUpdate",
+      tags: ["checkout"],
+      summary: "Activate or deactivate a checkout return origin",
+      security: [{ sessionBearer: [] }],
+      headers: AuthenticatedMutationHeadersSchema,
+      params: CheckoutOriginParamsSchema,
+      body: UpdateCheckoutOriginBodySchema,
+      response: {
+        ...authenticatedErrorResponses,
+        ...conflictErrorResponses,
+        200: CheckoutOriginResponseSchema,
       },
     },
   },

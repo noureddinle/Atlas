@@ -34,7 +34,7 @@ import {
   lockCheckoutSessionForPayment,
   prepareCheckoutPayment,
   recordCheckoutPaymentRedirect,
-} from "../../src/repositories/checkout-sessions/index.js";
+} from "../../src/repositories/checkout/index.js";
 import {
   beginIdempotentRequest,
   completeIdempotentRequest,

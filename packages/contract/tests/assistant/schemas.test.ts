@@ -25,7 +25,7 @@ it("requires user confirmation on every proposed money action", () => {
     type: "payout_proposal",
     requiresConfirmation: true,
     walletId: id,
-    bankAccountId: id,
+    accountId: id,
     amountMinor: "100",
   };
   expect(AssistantActionCardSchema.parse(card)).toEqual(card);

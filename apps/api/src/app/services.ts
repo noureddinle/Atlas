@@ -18,7 +18,6 @@ import { createApiKeysService } from "../modules/api-keys/index.js";
 import { createAuditLogsService } from "../modules/audit-logs/index.js";
 import { createAuthService } from "../modules/auth/index.js";
 import { createPaymentCallbacksService } from "../modules/callbacks/index.js";
-import { createCheckoutOriginsService } from "../modules/checkout/index.js";
 import { createCustomersService } from "../modules/customers/index.js";
 import { createInvoicesService } from "../modules/invoices/index.js";
 import { createLedgerService } from "../modules/ledger/index.js";
@@ -99,7 +98,6 @@ export function createAppServices(
   const pricesService = createPricesService({ db, cache });
   const invoicesService = createInvoicesService({ db, crypto });
   const subscriptionsService = createSubscriptionsService({ db });
-  const checkoutOriginsService = createCheckoutOriginsService({ db });
   const walletsService = createWalletsService({ db });
   const ledgerService = createLedgerService({ db });
   const settlementsService = createSettlementsService({ db });
@@ -142,7 +140,6 @@ export function createAppServices(
     pricesService,
     invoicesService,
     subscriptionsService,
-    checkoutOriginsService,
     walletsService,
     ledgerService,
     settlementsService,

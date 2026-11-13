@@ -5,9 +5,9 @@ initiation and public payment-link checkout creation. Handlers translate HTTP
 inputs; routes reuse `@software/contract`.
 Database access stays in `@software/db`; provider I/O stays in `@software/gateways`.
 
-`origins/` manages the merchant's approved checkout return domains. The checkout
-module's `index.ts` exports both session and origin routes and service factories;
-`app/routes.ts` registers them using the existing contracts. Origin approval and
+`origins.ts` manages the merchant's approved checkout return domains. Sessions and
+origins share `routes.ts`, `handlers.ts`, and the `createCheckoutService` factory;
+`app/routes.ts` registers `checkoutRoutes` once using `checkoutContract`. Origin approval and
 activation require an owner/admin session, while checkout creation also supports
 developers and API keys with `checkout:write`.
 
@@ -63,6 +63,6 @@ again before payment preparation.
 The worker implements callback outcomes and downstream accounting workflows.
 Real provider adapters remain separately configured. The bundled CMI adapter is
 synthetic and never authenticates success. Browser redirects never confirm a
-payment or move balances. This module implements the six `checkoutContract`
-routes, the four `checkoutOriginsContract` routes and the internal
+payment or move balances. This module implements all ten `checkoutContract`
+routes and the internal
 `openPaymentLink` service operation.

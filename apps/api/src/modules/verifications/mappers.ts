@@ -1,16 +1,16 @@
 import {
-  type BankVerification as BankVerificationDto,
-  BankVerificationSchema,
+  type AccountVerification as AccountVerificationDto,
+  AccountVerificationSchema,
 } from "@software/contract";
-import type { BankVerification } from "@software/db";
+import type { AccountVerification } from "@software/db";
 
-export function toBankVerificationDto(
-  verification: BankVerification,
+export function toAccountVerificationDto(
+  verification: AccountVerification,
   paymentProviderCode: string,
-): BankVerificationDto {
-  return BankVerificationSchema.parse({
+): AccountVerificationDto {
+  return AccountVerificationSchema.parse({
     id: verification.id,
-    bankAccountId: verification.bank_account_id,
+    accountId: verification.account_id,
     merchantId: verification.merchant_id,
     mode: verification.mode,
     paymentProviderCode,

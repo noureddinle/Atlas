@@ -28,7 +28,7 @@ export async function cancelPayoutRequest(
   if (
     existing.reservation_transaction_id === null ||
     existing.payment_provider_id === null ||
-    existing.bank_verification_id === null
+    existing.account_verification_id === null
   ) {
     throw new PayoutError("legacy_metadata_missing");
   }

@@ -55,8 +55,8 @@ export function serializeAuditTarget(target: AuditTarget): string {
   if (
     ![
       "merchant_payment_provider_account",
-      "bank_account",
-      "bank_verification",
+      "account",
+      "account_verification",
       "api_key",
       "merchant",
       "customer",

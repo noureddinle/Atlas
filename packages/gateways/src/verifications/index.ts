@@ -1,8 +1,8 @@
 export type {
-  BankVerificationGateway,
-  BankVerificationMethod,
-  BankVerificationMode,
-  BankVerificationResult,
-  BankVerificationStatus,
-  StartBankVerificationInput,
+  AccountVerificationGateway,
+  AccountVerificationMethod,
+  AccountVerificationMode,
+  AccountVerificationResult,
+  AccountVerificationStatus,
+  StartAccountVerificationInput,
 } from "./types.js";

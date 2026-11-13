@@ -111,7 +111,7 @@ class PayoutProposal(Contract):
     type: Literal["payout_proposal"] = "payout_proposal"
     requiresConfirmation: Literal[True] = True
     walletId: Identifier
-    bankAccountId: Identifier
+    accountId: Identifier
     amountMinor: PositiveAmount
 
 

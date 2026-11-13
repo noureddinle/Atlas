@@ -1,1 +1,1 @@
-export { processBankVerificationJob } from "./job.js";
+export { processAccountVerificationJob } from "./job.js";

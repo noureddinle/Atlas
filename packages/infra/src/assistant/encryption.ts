@@ -16,6 +16,33 @@ export interface AssistantJobBinding extends AssistantGrantScope {
   assistantJobId: string;
 }
 
+// Historical encrypted results retain their original bytes. Normalize the
+// previous payout field only when reading, then validate the complete result.
+function parseStoredResult(value: unknown): AssistantChatResponse {
+  if (value === null || typeof value !== "object" || !("actions" in value)) {
+    return AssistantChatResponseSchema.parse(value);
+  }
+  const actions = value.actions;
+  if (!Array.isArray(actions)) return AssistantChatResponseSchema.parse(value);
+  return AssistantChatResponseSchema.parse({
+    ...value,
+    actions: actions.map((action: unknown) => {
+      if (
+        action === null ||
+        typeof action !== "object" ||
+        !("type" in action) ||
+        action.type !== "payout_proposal" ||
+        !("bankAccountId" in action) ||
+        "accountId" in action
+      ) {
+        return action;
+      }
+      const { bankAccountId, ...fields } = action;
+      return { ...fields, accountId: bankAccountId };
+    }),
+  });
+}
+
 function options(input: AssistantJobBinding, field: "request" | "result") {
   const binding = AssistantGrantScopeSchema.extend({ assistantJobId: UuidSchema }).parse(input);
   return {
@@ -72,7 +99,7 @@ export function createAssistantJobEncryption(
     encryptResult: (input: AssistantJobBinding, value: AssistantChatResponse) =>
       encrypt(input, "result", AssistantChatResponseSchema.parse(value)),
     decryptResult: (input: AssistantJobBinding, value: string) =>
-      decrypt(input, "result", value, AssistantChatResponseSchema),
+      decrypt(input, "result", value, { parse: parseStoredResult }),
   };
 }
 

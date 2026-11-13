@@ -1,6 +1,6 @@
 import type { Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
-import { lockEligibleBankAccountForPayout } from "../accounts/eligibility.js";
+import { lockEligibleAccountForPayout } from "../accounts/eligibility.js";
 import { appendAuditLog } from "../audit-logs/commands.js";
 import { postLedgerTransaction } from "../ledger/posting.js";
 import { listWalletLedgerAccounts } from "../ledger-accounts/queries.js";
@@ -39,7 +39,7 @@ export async function requestPayout(
     if (
       !payout ||
       payout.wallet_id !== intent.wallet_id ||
-      payout.bank_account_id !== intent.bank_account_id ||
+      payout.account_id !== intent.account_id ||
       payout.currency !== intent.currency ||
       payout.amount_minor !== intent.amount_minor ||
       payout.fee_minor !== intent.fee_minor
@@ -71,8 +71,8 @@ export async function requestPayout(
   if (!limits || limits.max_single_txn_minor <= 0n) throw new PayoutError("limits_invalid");
   const total = intent.amount_minor + intent.fee_minor;
   if (total > limits.max_single_txn_minor) throw new PayoutError("single_transaction_limit");
-  const bank = await lockEligibleBankAccountForPayout(trx, paymentProviderScope);
-  if (!bank) throw new PayoutError("bank_not_eligible");
+  const bank = await lockEligibleAccountForPayout(trx, paymentProviderScope);
+  if (!bank) throw new PayoutError("account_not_eligible");
   const accounts = await listWalletLedgerAccounts(trx, { ...intent, wallet_id: wallet.id });
   const available = accounts.find((account) => account.type === "merchant_available");
   const reserved = accounts.find((account) => account.type === "merchant_reserved");
@@ -83,7 +83,7 @@ export async function requestPayout(
     .values({
       merchant_id: intent.merchant_id,
       wallet_id: wallet.id,
-      bank_account_id: bank.id,
+      account_id: bank.id,
       mode: intent.mode,
       currency: intent.currency,
       amount_minor: intent.amount_minor,
@@ -92,7 +92,7 @@ export async function requestPayout(
       request_hash: intent.request_hash,
       payment_provider_id: wallet.payment_provider_id,
       merchant_payment_provider_account_id: merchantProviderAccount.id,
-      bank_verification_id: bank.bank_verification_id,
+      account_verification_id: bank.account_verification_id,
       status: "requested",
     })
     .returning("id")
@@ -136,7 +136,7 @@ export async function requestPayout(
     target: { kind: "payout", id: payout.id },
     metadata: {
       mode: intent.mode,
-      verification_id: bank.bank_verification_id,
+      verification_id: bank.account_verification_id,
       ...(intent.request_id === undefined ? {} : { request_id: intent.request_id }),
     },
   });
