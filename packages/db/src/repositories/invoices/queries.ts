@@ -13,7 +13,7 @@ import type {
   FindSubscriptionInvoiceInput,
   Invoice,
   InvoiceBalance,
-  InvoiceItem,
+  InvoiceItemWithTax,
   InvoicePage,
   InvoicePaymentPage,
   InvoicePrivate,
@@ -119,16 +119,75 @@ export async function findSubscriptionInvoice(
 export async function listInvoiceItems(
   db: Kysely<Database>,
   input: InvoiceTarget,
-): Promise<InvoiceItem[]> {
+): Promise<InvoiceItemWithTax[]> {
   const scope = billingScope(input);
-  return db
+  const rows = await db
     .selectFrom("invoice_items")
-    .select(invoiceItemColumns)
-    .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
-    .where("invoice_id", "=", billingUuid(input.invoice_id))
-    .orderBy("position", "asc")
+    .leftJoin("invoice_item_taxes as tax", (join) =>
+      join
+        .onRef("tax.invoice_item_id", "=", "invoice_items.id")
+        .onRef("tax.merchant_id", "=", "invoice_items.merchant_id")
+        .onRef("tax.mode", "=", "invoice_items.mode"),
+    )
+    .select(invoiceItemColumns.map((column) => `invoice_items.${column}` as const))
+    .select([
+      "tax.tax_rate_id as snapshot_rate_id",
+      "tax.display_name as snapshot_name",
+      "tax.country as snapshot_country",
+      "tax.percentage as snapshot_percentage",
+      "tax.inclusive as snapshot_inclusive",
+      "tax.taxable_amount_minor as snapshot_base",
+      "tax.amount_minor as snapshot_amount",
+      "tax.created_at as snapshot_created_at",
+    ])
+    .where("invoice_items.merchant_id", "=", scope.merchant_id)
+    .where("invoice_items.mode", "=", scope.mode)
+    .where("invoice_items.invoice_id", "=", billingUuid(input.invoice_id))
+    .orderBy("invoice_items.position", "asc")
     .execute();
+  return rows.map(
+    ({
+      snapshot_rate_id,
+      snapshot_name,
+      snapshot_country,
+      snapshot_percentage,
+      snapshot_inclusive,
+      snapshot_base,
+      snapshot_amount,
+      snapshot_created_at,
+      ...item
+    }) => {
+      if (snapshot_rate_id === null) return { ...item, tax: null };
+      if (
+        snapshot_name === null ||
+        snapshot_country === null ||
+        snapshot_percentage === null ||
+        snapshot_inclusive === null ||
+        snapshot_base === null ||
+        snapshot_amount === null ||
+        snapshot_created_at === null
+      )
+        throw new Error("Incomplete invoice tax snapshot");
+      return {
+        ...item,
+        tax: {
+          invoice_item_id: item.id,
+          invoice_id: item.invoice_id,
+          merchant_id: item.merchant_id,
+          mode: item.mode,
+          currency: item.currency,
+          tax_rate_id: snapshot_rate_id,
+          display_name: snapshot_name,
+          country: snapshot_country,
+          percentage: snapshot_percentage,
+          inclusive: snapshot_inclusive,
+          taxable_amount_minor: snapshot_base,
+          amount_minor: snapshot_amount,
+          created_at: snapshot_created_at,
+        },
+      };
+    },
+  );
 }
 
 export async function listInvoicePayments(

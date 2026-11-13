@@ -2,12 +2,16 @@ import {
   type CreateMerchantBody,
   type Merchant as MerchantDto,
   MerchantSchema,
+  type MerchantTaxSettings as MerchantTaxSettingsDto,
+  MerchantTaxSettingsSchema,
   type UpdateMerchantDraftBody,
   type UpdateMerchantProfileBody,
 } from "@software/contract";
+
 import type {
   CreateMerchantInput,
   Merchant,
+  MerchantTaxSettings,
   UpdateMerchantDraftInput,
   UpdateMerchantProfileInput,
 } from "@software/db";
@@ -20,6 +24,10 @@ export function toMerchantDto(merchant: Merchant): MerchantDto {
     legalName: merchant.legal_name,
     displayName: merchant.display_name,
     ice: merchant.ice,
+    identifiantFiscal: merchant.identifiant_fiscal,
+    vatStatus: merchant.vat_status,
+    vatExemptionReason: merchant.vat_exemption_reason,
+    vatExemptionReference: merchant.vat_exemption_reference,
     rcNumber: merchant.rc_number,
     aeNumber: merchant.ae_number,
     activity: merchant.activity,
@@ -31,9 +39,7 @@ export function toMerchantDto(merchant: Merchant): MerchantDto {
   });
 }
 
-export function toCreateMerchantInput(
-  input: CreateMerchantBody,
-): CreateMerchantInput {
+export function toCreateMerchantInput(input: CreateMerchantBody): CreateMerchantInput {
   return {
     type: input.type,
     legal_name: input.legalName,
@@ -68,12 +74,21 @@ export function toMerchantProfileChanges(
     changes.logo_url = input.logoUrl;
   }
 
+  const taxProfile = input.taxProfile;
+
+  if (taxProfile !== undefined) {
+    changes.tax_profile = {
+      identifiant_fiscal: taxProfile.identifiantFiscal,
+      vat_status: taxProfile.vatStatus,
+      vat_exemption_reason: taxProfile.vatExemptionReason,
+      vat_exemption_reference: taxProfile.vatExemptionReference,
+    };
+  }
+
   return changes;
 }
 
-export function toMerchantDraftChanges(
-  input: UpdateMerchantDraftBody,
-): UpdateMerchantDraftInput {
+export function toMerchantDraftChanges(input: UpdateMerchantDraftBody): UpdateMerchantDraftInput {
   const changes: UpdateMerchantDraftInput = {};
 
   if (input.legalName !== undefined) {
@@ -93,4 +108,12 @@ export function toMerchantDraftChanges(
   }
 
   return changes;
+}
+
+export function toMerchantTaxSettingsDto(settings: MerchantTaxSettings): MerchantTaxSettingsDto {
+  return MerchantTaxSettingsSchema.parse({
+    merchantId: settings.merchant_id,
+    mode: settings.mode,
+    defaultTaxRateId: settings.default_tax_rate_id,
+  });
 }

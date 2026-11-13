@@ -1,9 +1,11 @@
 import type { Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
 import { billingAuditContext, MAX_BILLING_AMOUNT } from "../shared/billing.js";
-import { invoiceColumns } from "./columns.js";
-import { auditInvoice, lockInvoiceContext, requireDraft } from "./context.js";
+import { invoiceItemColumns, invoicePrivateColumns } from "./columns.js";
+import { auditInvoice, lockInvoiceContext, publicInvoice, requireDraft } from "./context.js";
 import { InvoiceError } from "./errors.js";
+import { deleteInvoiceTaxSnapshots, insertInvoiceTaxSnapshots } from "./tax-snapshots.js";
+import { buildInvoiceTaxPlan, type CalculatedInvoiceItem } from "./taxes.js";
 import type {
   Invoice,
   InvoiceItemInput,
@@ -19,6 +21,8 @@ export interface PreparedInvoiceItem {
   quantity: number;
   unit_amount_minor: bigint;
   position: number;
+  tax_rate_override: boolean;
+  tax_rate_id: string | null;
 }
 
 export async function prepareInvoiceItems(
@@ -51,31 +55,15 @@ export async function prepareInvoiceItems(
       quantity: item.quantity,
       unit_amount_minor: amount,
       position: index + 1,
+      tax_rate_override: item.tax_rate_id !== undefined,
+      tax_rate_id: item.tax_rate_id ?? null,
     };
   });
 }
 
-export function invoiceSubtotal(
-  items: readonly PreparedInvoiceItem[],
-  discount: bigint,
-  tax: bigint,
-): bigint {
-  const subtotal = items.reduce(
-    (sum, item) => sum + item.unit_amount_minor * BigInt(item.quantity),
-    0n,
-  );
-  if (
-    subtotal > MAX_BILLING_AMOUNT ||
-    discount > subtotal ||
-    subtotal - discount + tax > MAX_BILLING_AMOUNT
-  )
-    throw new InvoiceError("invalid_totals");
-  return subtotal;
-}
-
 export function assertSubscriptionInvoiceItems(
   invoice: Invoice,
-  items: readonly PreparedInvoiceItem[],
+  items: readonly Pick<PreparedInvoiceItem, "price_id" | "quantity">[],
 ): void {
   if (invoice.subscription_id === null) return;
   const quantity = items
@@ -88,13 +76,13 @@ export function assertSubscriptionInvoiceItems(
 export async function insertInvoiceItems(
   trx: Transaction<Database>,
   invoice: InvoicePrivate,
-  items: readonly PreparedInvoiceItem[],
+  items: readonly CalculatedInvoiceItem[],
 ): Promise<void> {
   if (items.length === 0) return;
-  await trx
+  const inserted = await trx
     .insertInto("invoice_items")
     .values(
-      items.map((item) => ({
+      items.map(({ tax: _tax, ...item }) => ({
         ...item,
         invoice_id: invoice.id,
         merchant_id: invoice.merchant_id,
@@ -102,7 +90,9 @@ export async function insertInvoiceItems(
         currency: invoice.currency,
       })),
     )
+    .returning(invoiceItemColumns)
     .execute();
+  await insertInvoiceTaxSnapshots(trx, invoice, inserted, items);
 }
 
 export async function replaceInvoiceItems(
@@ -115,22 +105,23 @@ export async function replaceInvoiceItems(
   requireDraft(current);
   const items = await prepareInvoiceItems(trx, current, input.items);
   assertSubscriptionInvoiceItems(current, items);
-  const subtotal = invoiceSubtotal(items, current.discount_minor, current.tax_minor);
+  const plan = await buildInvoiceTaxPlan(trx, current, items, {}, current);
+  await deleteInvoiceTaxSnapshots(trx, current);
   await trx
     .deleteFrom("invoice_items")
     .where("invoice_id", "=", current.id)
     .where("merchant_id", "=", current.merchant_id)
     .where("mode", "=", current.mode)
     .execute();
-  await insertInvoiceItems(trx, current, items);
   const invoice = await trx
     .updateTable("invoices")
-    .set({ subtotal_minor: subtotal })
+    .set(plan.fields)
     .where("id", "=", current.id)
     .where("merchant_id", "=", current.merchant_id)
     .where("mode", "=", current.mode)
-    .returning(invoiceColumns)
+    .returning(invoicePrivateColumns)
     .executeTakeFirstOrThrow();
+  await insertInvoiceItems(trx, invoice, plan.items);
   await auditInvoice(trx, invoice, "invoice.items_replaced", input);
-  return invoice;
+  return publicInvoice(invoice);
 }

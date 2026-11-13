@@ -18,6 +18,7 @@ describe("invoice request adapters", () => {
       metadata: { reference: "invoice" },
     });
     expect(toInvoiceDraftFields(create)).toEqual({
+      tax_calculation: "manual",
       tax_minor: 9007199254740993n,
       discount_minor: 1n,
       number: null,
@@ -37,7 +38,7 @@ describe("invoice request adapters", () => {
     ]);
   });
 
-  it("rejects calculated document settings instead of silently creating a manual invoice", () => {
+  it("preserves calculated document settings and explicit default opt-out", () => {
     for (const taxSettings of [
       { taxCalculation: "rates" },
       { defaultTaxRateId: id },
@@ -48,19 +49,29 @@ describe("invoice request adapters", () => {
         currency: "MAD",
         ...taxSettings,
       });
-      expect(() => toInvoiceDraftFields(body)).toThrow(
-        expect.objectContaining({ code: "service_unavailable" }),
+      expect(toInvoiceDraftFields(body)).toEqual(
+        "taxCalculation" in taxSettings
+          ? { tax_calculation: "rates" }
+          : { default_tax_rate_id: taxSettings.defaultTaxRateId },
       );
     }
   });
 
-  it("rejects line overrides, including explicit opt-out, instead of discarding them", () => {
+  it("preserves line overrides, including explicit opt-out", () => {
     for (const taxRateId of [id, null]) {
-      expect(() =>
+      expect(
         toInvoiceItemInputs([
           { description: "Item", quantity: 1, unitAmountMinor: "100", taxRateId },
         ]),
-      ).toThrow(expect.objectContaining({ code: "service_unavailable" }));
+      ).toEqual([
+        {
+          description: "Item",
+          quantity: 1,
+          unit_amount_minor: 100n,
+          price_id: null,
+          tax_rate_id: taxRateId,
+        },
+      ]);
     }
   });
 });

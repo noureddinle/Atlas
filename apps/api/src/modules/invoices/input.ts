@@ -4,17 +4,17 @@ import type {
   UpdateInvoiceDraftBody,
 } from "@software/contract";
 import type { InvoiceDraftFields, InvoiceItemInput } from "@software/db";
-import { AppError } from "@software/shared";
 
 export function toInvoiceDraftFields(
   input: CreateInvoiceBody | UpdateInvoiceDraftBody,
 ): Omit<InvoiceDraftFields, "billing_details_encrypted"> {
-  // Contracts describe rate-based billing before its repository integration.
-  // Never acknowledge a tax selection that this adapter would discard.
-  if (input.taxCalculation === "rates" || input.defaultTaxRateId !== undefined) {
-    throw new AppError("service_unavailable", "Rate-based invoice taxation is not available yet.");
-  }
   return {
+    ...(input.taxCalculation === undefined ? {} : { tax_calculation: input.taxCalculation }),
+    ...(input.defaultTaxRateId === undefined
+      ? {}
+      : {
+          default_tax_rate_id: input.defaultTaxRateId?.toLowerCase() ?? null,
+        }),
     ...(input.number === undefined ? {} : { number: input.number }),
     ...(input.discountMinor === undefined ? {} : { discount_minor: BigInt(input.discountMinor) }),
     ...(input.taxMinor === undefined ? {} : { tax_minor: BigInt(input.taxMinor) }),
@@ -40,11 +40,15 @@ export function toInvoiceDraftFields(
 
 export function toInvoiceItemInputs(items: readonly InvoiceItemInputDto[]): InvoiceItemInput[] {
   return items.map((item): InvoiceItemInput => {
-    if (item.taxRateId !== undefined) {
-      throw new AppError("service_unavailable", "Invoice line tax rates are not available yet.");
-    }
+    const taxSelection =
+      item.taxRateId === undefined
+        ? {}
+        : {
+            tax_rate_id: item.taxRateId?.toLowerCase() ?? null,
+          };
     if (typeof item.priceId === "string") {
       return {
+        ...taxSelection,
         price_id: item.priceId.toLowerCase(),
         description: item.description,
         quantity: item.quantity,
@@ -52,6 +56,7 @@ export function toInvoiceItemInputs(items: readonly InvoiceItemInputDto[]): Invo
     }
 
     return {
+      ...taxSelection,
       price_id: null,
       description: item.description,
       quantity: item.quantity,

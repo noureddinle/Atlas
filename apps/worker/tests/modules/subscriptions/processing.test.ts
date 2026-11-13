@@ -1,9 +1,4 @@
-import type {
-  DatabaseTransaction,
-  Invoice,
-  Price,
-  Subscription,
-} from "@software/db";
+import type { DatabaseTransaction, Invoice, Price, Subscription } from "@software/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createSubscriptionsProcessor } from "../../../src/modules/subscriptions/processing.js";
 
@@ -35,8 +30,7 @@ vi.mock("../../../src/modules/subscriptions/invoice.js", () => ({
   }),
 }));
 
-const id = (value: number) =>
-  `00000000-0000-4000-8000-${value.toString().padStart(12, "0")}`;
+const id = (value: number) => `00000000-0000-4000-8000-${value.toString().padStart(12, "0")}`;
 
 const anchor = new Date("2025-12-31T10:00:00.000Z");
 const start = new Date("2026-01-31T10:00:00.000Z");
@@ -95,10 +89,7 @@ const target = {
   subscription_id: subscription.id,
 };
 
-function invoiceFor(
-  current: Subscription,
-  overrides: Partial<Invoice> = {},
-): Invoice {
+function invoiceFor(current: Subscription, overrides: Partial<Invoice> = {}): Invoice {
   return {
     id: id(6),
     merchant_id: current.merchant_id,
@@ -110,6 +101,10 @@ function invoiceFor(
     subtotal_minor: 1000n,
     discount_minor: 0n,
     tax_minor: 0n,
+    tax_calculation: "manual",
+    default_tax_rate_id: null,
+    issuer_vat_status: null,
+    inclusive_tax_minor: 0n,
     total_minor: 1000n,
     period_start: current.current_period_start,
     period_end: current.current_period_end,
@@ -129,7 +124,7 @@ function invoiceFor(
 
 function createProcessor() {
   return createSubscriptionsProcessor({
-    encryption: { encrypt: vi.fn() },
+    encryption: { encrypt: vi.fn(), decrypt: vi.fn() },
     prepareInvoiceDetails: vi.fn(),
   });
 }

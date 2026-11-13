@@ -1,29 +1,27 @@
-import type { InvoiceResponse } from "@software/contract";
-import {
-  InvoiceResponseSchema,
-  invoicesContract,
-} from "@software/contract";
-import type {
-  DatabaseClient,
-  InvoiceTarget,
-} from "@software/db";
+import type { InvoiceResponse, MerchantTaxProfile } from "@software/contract";
+import { invoicesContract, MerchantTaxProfileSchema } from "@software/contract";
+import type { DatabaseClient, InvoiceTarget } from "@software/db";
 import {
   finalizeInvoice,
+  findMerchantById,
+  InvoiceError,
+  lockInvoiceContext,
   markInvoiceUncollectible,
+  updateInvoiceDraft,
   voidInvoice,
 } from "@software/db";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
-import {
-  authorizeMerchantWrite,
-  requireMerchantActor,
-} from "../../middleware/index.js";
+import { authorizeMerchantWrite, requireMerchantActor } from "../../middleware/index.js";
+import type { InvoiceEncryption } from "./encryption.js";
 import { throwInvoiceError } from "./errors.js";
 import { toInvoiceDto } from "./mappers.js";
+import { InvoiceMutationResponseSchema } from "./responses.js";
 import { parseInvoiceId } from "./validation.js";
 
 export interface InvoicesDocumentServiceOptions {
   db: DatabaseClient;
+  encryption: Pick<InvoiceEncryption, "encryptDetails" | "decryptDetails">;
 }
 
 const documentCommands = {
@@ -34,9 +32,7 @@ const documentCommands = {
 
 type DocumentOperation = keyof typeof documentCommands;
 
-export function createInvoicesDocumentService({
-  db,
-}: InvoicesDocumentServiceOptions) {
+export function createInvoicesDocumentService({ db, encryption }: InvoicesDocumentServiceOptions) {
   async function transition(
     operation: DocumentOperation,
     context: AuthContext | null,
@@ -62,14 +58,46 @@ export function createInvoicesDocumentService({
           .replace(":invoiceId", target.invoice_id),
         body: {},
         responseCode: 200,
-        responseSchema: InvoiceResponseSchema,
-        authorize: (trx) =>
-          authorizeMerchantWrite(trx, access, route.config.access),
+        responseSchema: InvoiceMutationResponseSchema,
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
+          let issuerTaxProfile: MerchantTaxProfile | undefined;
+          if (operation === "finalize") {
+            const current = await lockInvoiceContext(trx, target, true);
+            if (current.status === "draft" && current.tax_calculation === "rates") {
+              const merchant = await findMerchantById(trx, target.merchant_id);
+              if (!merchant) throw new InvoiceError("merchant_not_found");
+              if (merchant.vat_status === "unknown") throw new InvoiceError("vat_status_unknown");
+              issuerTaxProfile = MerchantTaxProfileSchema.parse({
+                identifiantFiscal: merchant.identifiant_fiscal,
+                vatStatus: merchant.vat_status,
+                vatExemptionReason: merchant.vat_exemption_reason,
+                vatExemptionReference: merchant.vat_exemption_reference,
+              });
+              const details = await encryption.decryptDetails(current);
+              if (details === null) throw new InvoiceError("invoice_not_issuable");
+              const ciphertext = await encryption.encryptDetails(target, {
+                ...details,
+                issuer: {
+                  ...details.issuer,
+                  name: merchant.legal_name,
+                  ice: merchant.ice,
+                  taxId: merchant.identifiant_fiscal,
+                  taxProfile: issuerTaxProfile,
+                },
+              });
+              await updateInvoiceDraft(trx, {
+                ...target,
+                actor: access.actor,
+                billing_details_encrypted: ciphertext,
+              });
+            }
+          }
           const invoice = await documentCommands[operation](trx, {
             ...target,
             actor: access.actor,
+            ...(issuerTaxProfile === undefined ? {} : { issuer_tax_profile: issuerTaxProfile }),
           });
 
           return { invoice: toInvoiceDto(invoice) };
@@ -89,11 +117,7 @@ export function createInvoicesDocumentService({
       return transition("finalize", context, invoiceId, key);
     },
 
-    void(
-      context: AuthContext | null,
-      invoiceId: string,
-      key: string,
-    ): Promise<InvoiceResponse> {
+    void(context: AuthContext | null, invoiceId: string, key: string): Promise<InvoiceResponse> {
       return transition("void", context, invoiceId, key);
     },
 
@@ -102,16 +126,9 @@ export function createInvoicesDocumentService({
       invoiceId: string,
       key: string,
     ): Promise<InvoiceResponse> {
-      return transition(
-        "markUncollectible",
-        context,
-        invoiceId,
-        key,
-      );
+      return transition("markUncollectible", context, invoiceId, key);
     },
   };
 }
 
-export type InvoicesDocumentService = ReturnType<
-  typeof createInvoicesDocumentService
->;
+export type InvoicesDocumentService = ReturnType<typeof createInvoicesDocumentService>;

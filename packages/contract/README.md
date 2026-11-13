@@ -118,10 +118,15 @@ the encrypted billing details. Historical manual snapshots remain readable.
 Invoice totals subtract already-included VAT; line snapshots validate scope,
 selection, discount allocation, and exact half-up amounts using integer arithmetic.
 
-These schemas do not implement runtime billing. Tax-rate and merchant/invoice
-persistence is provided by migration 0036; checkout/link/subscription configuration
-storage, API mappers/services, worker integration, and runtime route registration
-must be implemented before enabling those new flows.
-Invoice and subscription API adapters currently reject explicit rate settings
-with `service_unavailable` rather than silently discarding them. Manual invoice
-inputs and metadata-only subscription updates retain their existing mappings.
+Tax-rate CRUD, merchant VAT profiles and per-mode tax defaults are implemented in
+the database and API. Invoices support calculated taxation, proportional discount
+allocation, frozen line snapshots and encrypted issuer fiscal snapshots at issue.
+Reads retain historical snapshots after rates are archived or merchant settings
+change. These flows use migration 0036 without additional schema changes.
+
+Checkout, payment-link and subscription tax configuration persistence and runtime
+calculation remain separate work. The subscription API still rejects explicit tax
+settings with `service_unavailable`; metadata-only updates and the existing manual
+renewal flow remain supported. The worker can safely issue an existing calculated
+subscription draft, including refreshing its encrypted fiscal snapshot, but does
+not yet store calculated tax configuration on subscriptions for future renewals.

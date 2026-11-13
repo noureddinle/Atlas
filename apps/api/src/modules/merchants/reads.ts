@@ -1,15 +1,27 @@
 import {
   type MerchantListResponse,
   type MerchantResponse,
+  type MerchantTaxSettingsResponse,
   merchantsContract,
   type PaginationQuery,
   PaginationQuerySchema,
   UuidSchema,
 } from "@software/contract";
-import { type DatabaseClient, listUserMerchants } from "@software/db";
+
+import { type DatabaseClient, findMerchantTaxSettings, listUserMerchants } from "@software/db";
+
 import { AppError } from "@software/shared";
-import { requireMerchantAccess, requireVerifiedUser } from "../../middleware/index.js";
-import { toMerchantDto } from "./mappers.js";
+
+import {
+  type AuthContext,
+  authorizeMerchantRead,
+  requireMerchantAccess,
+  requireMerchantActor,
+  requireVerifiedUser,
+} from "../../middleware/index.js";
+
+import { toMerchantDto, toMerchantTaxSettingsDto } from "./mappers.js";
+
 import { parseMerchantId } from "./validation.js";
 
 export interface MerchantsReadServiceOptions {
@@ -59,7 +71,24 @@ export function createMerchantsReadService({ db }: MerchantsReadServiceOptions) 
     return { merchant: toMerchantDto(merchant) };
   }
 
-  return { list, get };
+  async function getTaxSettings(context: AuthContext | null): Promise<MerchantTaxSettingsResponse> {
+    const access = requireMerchantActor(context);
+
+    await authorizeMerchantRead(db, access, merchantsContract.getTaxSettings.config.access);
+
+    const settings = await findMerchantTaxSettings(db, access.scope);
+
+    return {
+      taxSettings: toMerchantTaxSettingsDto(
+        settings ?? {
+          ...access.scope,
+          default_tax_rate_id: null,
+        },
+      ),
+    };
+  }
+
+  return { list, get, getTaxSettings };
 }
 
 export type MerchantsReadService = ReturnType<typeof createMerchantsReadService>;

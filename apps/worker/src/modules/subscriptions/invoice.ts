@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { type MerchantTaxProfile, MerchantTaxProfileSchema } from "@software/contract";
 import {
   allocateInvoiceNumber,
   createSubscriptionInvoice,
@@ -14,7 +15,7 @@ import {
   type UpdateInvoiceDraftInput,
   updateInvoiceDraft,
 } from "@software/db";
-import { encryptInvoiceBillingDetails } from "./encryption.js";
+import { decryptInvoiceBillingDetails, encryptInvoiceBillingDetails } from "./encryption.js";
 import type { SubscriptionsServiceOptions } from "./types.js";
 
 export interface SubscriptionInvoiceIssueResult {
@@ -44,7 +45,8 @@ export function createSubscriptionInvoiceIssuer({
       mode: expected.mode,
     };
 
-    if (!(await lockMerchantById(trx, scope.merchant_id))) {
+    const merchant = await lockMerchantById(trx, scope.merchant_id);
+    if (!merchant) {
       throw new InvoiceError("merchant_not_found");
     }
 
@@ -56,10 +58,8 @@ export function createSubscriptionInvoiceIssuer({
     if (
       !subscription ||
       !["pending", "active", "past_due"].includes(subscription.status) ||
-      subscription.current_period_start.getTime() !==
-        expected.current_period_start.getTime() ||
-      subscription.current_period_end.getTime() !==
-        expected.current_period_end.getTime() ||
+      subscription.current_period_start.getTime() !== expected.current_period_start.getTime() ||
+      subscription.current_period_end.getTime() !== expected.current_period_end.getTime() ||
       subscription.price_id !== expected.price_id ||
       subscription.quantity !== expected.quantity
     ) {
@@ -80,8 +80,7 @@ export function createSubscriptionInvoiceIssuer({
       existing &&
       (existing.customer_id !== subscription.customer_id ||
         existing.currency !== subscription.currency ||
-        existing.period_end?.getTime() !==
-          subscription.current_period_end.getTime() ||
+        existing.period_end?.getTime() !== subscription.current_period_end.getTime() ||
         existing.subscription_price_id !== subscription.price_id ||
         existing.subscription_quantity !== subscription.quantity)
     ) {
@@ -99,25 +98,46 @@ export function createSubscriptionInvoiceIssuer({
       invoice_id: existing?.id ?? randomUUID(),
     };
     const actor = { kind: "system", name: "scheduler" } as const;
+    let issuerTaxProfile: MerchantTaxProfile | undefined;
 
     if (existing) {
       const draft = await lockInvoiceContext(trx, target, true);
-      const changes: Pick<
-        UpdateInvoiceDraftInput,
-        "number" | "billing_details_encrypted"
-      > = {};
+      const changes: Pick<UpdateInvoiceDraftInput, "number" | "billing_details_encrypted"> = {};
 
       if (draft.number === null) {
         changes.number = await allocateInvoiceNumber(trx, scope);
       }
 
-      if (draft.billing_details_encrypted === null) {
-        const details = await prepareInvoiceDetails(trx, subscription, signal);
-
+      if (draft.billing_details_encrypted === null || draft.tax_calculation === "rates") {
+        const billingDetails =
+          draft.billing_details_encrypted === null
+            ? (await prepareInvoiceDetails(trx, subscription, signal)).billingDetails
+            : await decryptInvoiceBillingDetails(
+                encryption,
+                target,
+                draft.billing_details_encrypted,
+                signal,
+              );
+        if (draft.tax_calculation === "rates") {
+          if (merchant.vat_status === "unknown") throw new InvoiceError("vat_status_unknown");
+          issuerTaxProfile = MerchantTaxProfileSchema.parse({
+            identifiantFiscal: merchant.identifiant_fiscal,
+            vatStatus: merchant.vat_status,
+            vatExemptionReason: merchant.vat_exemption_reason,
+            vatExemptionReference: merchant.vat_exemption_reference,
+          });
+          billingDetails.issuer = {
+            ...billingDetails.issuer,
+            name: merchant.legal_name,
+            ice: merchant.ice,
+            taxId: merchant.identifiant_fiscal,
+            taxProfile: issuerTaxProfile,
+          };
+        }
         changes.billing_details_encrypted = await encryptInvoiceBillingDetails(
           encryption,
           target,
-          details.billingDetails,
+          billingDetails,
           signal,
         );
       }
@@ -153,7 +173,11 @@ export function createSubscriptionInvoiceIssuer({
 
     signal?.throwIfAborted();
 
-    const invoice = await finalizeInvoice(trx, { ...target, actor });
+    const invoice = await finalizeInvoice(trx, {
+      ...target,
+      actor,
+      ...(issuerTaxProfile === undefined ? {} : { issuer_tax_profile: issuerTaxProfile }),
+    });
 
     signal?.throwIfAborted();
 

@@ -37,4 +37,14 @@ export const merchantsRoutes: FastifyPluginAsyncZod<MerchantsRoutesOptions> = as
     ...merchantsContract.updateDraft,
     handler: handlers.updateDraft,
   });
+
+  app.route({
+    ...merchantsContract.getTaxSettings,
+    handler: handlers.getTaxSettings,
+  });
+
+  app.route({
+    ...merchantsContract.updateTaxSettings,
+    handler: handlers.updateTaxSettings,
+  });
 };

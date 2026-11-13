@@ -3,11 +3,14 @@ import {
   type CreateMerchantBody,
   IDEMPOTENCY_KEY_HEADER,
   type MerchantListResponse,
+  type MerchantModeParams,
   type MerchantParams,
   type MerchantResponse,
+  type MerchantTaxSettingsResponse,
   type PaginationQuery,
   type UpdateMerchantDraftBody,
   type UpdateMerchantProfileBody,
+  type UpdateMerchantTaxSettingsBody,
 } from "@software/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { requireSessionPrincipal } from "../../middleware/index.js";
@@ -85,7 +88,37 @@ export function createMerchantsHandlers(service: MerchantsService) {
     );
   }
 
-  return { create, list, get, updateProfile, updateDraft };
+  async function getTaxSettings(
+    request: FastifyRequest<{
+      Params: MerchantModeParams;
+    }>,
+  ): Promise<MerchantTaxSettingsResponse> {
+    return service.getTaxSettings(request.auth);
+  }
+
+  async function updateTaxSettings(
+    request: FastifyRequest<{
+      Params: MerchantModeParams;
+      Body: UpdateMerchantTaxSettingsBody;
+      Headers: AuthenticatedMutationHeaders;
+    }>,
+  ): Promise<MerchantTaxSettingsResponse> {
+    return service.updateTaxSettings(
+      request.auth,
+      request.body,
+      request.headers[IDEMPOTENCY_KEY_HEADER],
+    );
+  }
+
+  return {
+    create,
+    list,
+    get,
+    updateProfile,
+    updateDraft,
+    getTaxSettings,
+    updateTaxSettings,
+  };
 }
 
 export type MerchantsHandlers = ReturnType<typeof createMerchantsHandlers>;

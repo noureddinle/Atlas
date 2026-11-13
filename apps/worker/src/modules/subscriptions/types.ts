@@ -1,10 +1,6 @@
 import type { InvoiceBillingDetails } from "@software/contract";
 import type { FieldEncryptor } from "@software/crypto";
-import type {
-  DatabaseClient,
-  DatabaseTransaction,
-  Subscription,
-} from "@software/db";
+import type { DatabaseClient, DatabaseTransaction, Subscription } from "@software/db";
 
 export interface SubscriptionInvoiceDetails {
   description: string;
@@ -16,7 +12,7 @@ export interface SubscriptionInvoiceDetails {
 
 export interface SubscriptionsServiceOptions {
   db: DatabaseClient;
-  encryption: Pick<FieldEncryptor, "encrypt">;
+  encryption: Pick<FieldEncryptor, "encrypt" | "decrypt">;
   batchSize?: number;
 
   /** Read billing data and calculate totals in the coordinator's transaction. */

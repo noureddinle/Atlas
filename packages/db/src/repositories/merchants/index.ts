@@ -4,12 +4,19 @@ export {
   updateMerchantDraft,
   updateMerchantProfile,
 } from "./commands.js";
+
 export {
   findMerchantById,
   findMerchantForUser,
   listUserMerchants,
   lockMerchantById,
 } from "./queries.js";
+
+export {
+  findMerchantTaxSettings,
+  updateMerchantTaxSettings,
+} from "./tax-settings.js";
+
 export type {
   ChangeMerchantStatusInput,
   CreateMerchantInput,
@@ -18,6 +25,10 @@ export type {
   MerchantForUser,
   MerchantPage,
   MerchantStatus,
+  MerchantTaxProfileInput,
+  MerchantTaxSettings,
+  MerchantTaxSettingsScope,
   UpdateMerchantDraftInput,
   UpdateMerchantProfileInput,
+  UpdateMerchantTaxSettingsInput,
 } from "./types.js";

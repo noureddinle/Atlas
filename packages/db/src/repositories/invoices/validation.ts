@@ -24,6 +24,25 @@ export function normalizeInvoiceDraftFields(
   input: InvoiceDraftFields,
 ): Updateable<Database["invoices"]> {
   const fields: Updateable<Database["invoices"]> = {};
+  if (input.tax_calculation !== undefined) {
+    if (input.tax_calculation !== "manual" && input.tax_calculation !== "rates") {
+      throw new RangeError("Invoice tax calculation must be manual or rates");
+    }
+    fields.tax_calculation = input.tax_calculation;
+  }
+  if (input.default_tax_rate_id !== undefined) {
+    fields.default_tax_rate_id =
+      input.default_tax_rate_id === null ? null : billingUuid(input.default_tax_rate_id);
+  }
+  if (
+    input.tax_minor !== undefined &&
+    (input.tax_calculation === "rates" || input.default_tax_rate_id !== undefined)
+  ) {
+    throw new RangeError("Manual tax amounts cannot be combined with tax rate selections");
+  }
+  if (input.tax_calculation === "manual" && input.default_tax_rate_id !== undefined) {
+    throw new RangeError("Tax rate selections require rate-based calculation");
+  }
   if (input.number !== undefined) {
     if (input.number !== null) assertBillingText(input.number, "Invoice number", 64, true);
     fields.number = input.number;
@@ -61,10 +80,17 @@ export function normalizeInvoiceItems(items: readonly InvoiceItemInput[]): Invoi
   return items.map((item) => {
     assertBillingText(item.description, "Invoice item description", 4000);
     assertBillingQuantity(item.quantity);
+    const taxSelection =
+      item.tax_rate_id === undefined
+        ? {}
+        : {
+            tax_rate_id: item.tax_rate_id === null ? null : billingUuid(item.tax_rate_id),
+          };
     if (item.price_id != null) {
       if (item.unit_amount_minor !== undefined)
         throw new RangeError("Priced invoice items derive their amount from the stored price");
       return {
+        ...taxSelection,
         description: item.description,
         quantity: item.quantity,
         price_id: billingUuid(item.price_id),
@@ -72,6 +98,7 @@ export function normalizeInvoiceItems(items: readonly InvoiceItemInput[]): Invoi
     }
     assertBillingAmount(item.unit_amount_minor, "Invoice unit amount");
     return {
+      ...taxSelection,
       description: item.description,
       quantity: item.quantity,
       price_id: null,

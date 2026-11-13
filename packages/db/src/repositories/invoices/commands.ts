@@ -6,7 +6,6 @@ import {
   billingCurrency,
   billingScope,
   billingUuid,
-  MAX_BILLING_AMOUNT,
 } from "../shared/billing.js";
 import { invoiceColumns, invoicePrivateColumns } from "./columns.js";
 import {
@@ -21,9 +20,11 @@ import { InvoiceError } from "./errors.js";
 import {
   assertSubscriptionInvoiceItems,
   insertInvoiceItems,
-  invoiceSubtotal,
   prepareInvoiceItems,
 } from "./items.js";
+import { listInvoiceItems } from "./queries.js";
+import { applyInvoiceTaxPlan } from "./tax-snapshots.js";
+import { buildInvoiceTaxPlan } from "./taxes.js";
 import type {
   CreateInvoiceInput,
   Invoice,
@@ -46,7 +47,7 @@ export async function insertInvoiceDraft(
   billingAuditContext(input);
   await requireInvoiceCustomer(trx, scope, customerId);
   const items = await prepareInvoiceItems(trx, { ...scope, currency }, input.items ?? []);
-  const subtotal = invoiceSubtotal(items, input.discount_minor ?? 0n, input.tax_minor ?? 0n);
+  const plan = await buildInvoiceTaxPlan(trx, scope, items, input);
   const invoice = await trx
     .insertInto("invoices")
     .values({
@@ -56,7 +57,7 @@ export async function insertInvoiceDraft(
       customer_id: customerId,
       currency,
       subscription_id: subscriptionId ?? null,
-      subtotal_minor: subtotal,
+      ...plan.fields,
       status: "draft",
     })
     .onConflict((conflict) => conflict.doNothing())
@@ -64,7 +65,7 @@ export async function insertInvoiceDraft(
     .executeTakeFirst();
   if (!invoice) throw new InvoiceError("invoice_conflict");
   assertSubscriptionInvoiceItems(invoice, items);
-  await insertInvoiceItems(trx, invoice, items);
+  await insertInvoiceItems(trx, invoice, plan.items);
   await auditInvoice(trx, invoice, "invoice.created", input);
   return publicInvoice(invoice);
 }
@@ -99,23 +100,27 @@ export async function updateInvoiceDraft(
       input.period.end.getTime() !== current.period_end?.getTime())
   )
     throw new InvoiceError("subscription_terms_mismatch");
-  const discount = input.discount_minor ?? current.discount_minor;
-  const tax = input.tax_minor ?? current.tax_minor;
-  if (
-    discount > current.subtotal_minor ||
-    current.subtotal_minor - discount + tax > MAX_BILLING_AMOUNT
-  )
-    throw new InvoiceError("invalid_totals");
   let invoice: Invoice;
   try {
-    invoice = await trx
-      .updateTable("invoices")
-      .set(fields)
-      .where("id", "=", current.id)
-      .where("merchant_id", "=", current.merchant_id)
-      .where("mode", "=", current.mode)
-      .returning(invoiceColumns)
-      .executeTakeFirstOrThrow();
+    const taxChanged =
+      input.discount_minor !== undefined ||
+      input.tax_minor !== undefined ||
+      input.tax_calculation !== undefined ||
+      input.default_tax_rate_id !== undefined;
+    if (taxChanged) {
+      const items = await listInvoiceItems(trx, input);
+      const plan = await buildInvoiceTaxPlan(trx, current, items, input, current);
+      invoice = publicInvoice(await applyInvoiceTaxPlan(trx, current, plan, fields));
+    } else {
+      invoice = await trx
+        .updateTable("invoices")
+        .set(fields)
+        .where("id", "=", current.id)
+        .where("merchant_id", "=", current.merchant_id)
+        .where("mode", "=", current.mode)
+        .returning(invoiceColumns)
+        .executeTakeFirstOrThrow();
+    }
   } catch (error) {
     if (
       error !== null &&

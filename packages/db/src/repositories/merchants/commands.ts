@@ -1,4 +1,5 @@
-import { sql, type Transaction } from "kysely";
+import { MerchantTaxProfileSchema } from "@software/contract";
+import { sql, type Transaction, type Updateable } from "kysely";
 import type { Database } from "../../client/types.js";
 import { merchantColumns } from "./columns.js";
 import { lockMerchantById } from "./queries.js";
@@ -10,12 +11,47 @@ import type {
   UpdateMerchantProfileInput,
 } from "./types.js";
 
-function profileChanges(input: UpdateMerchantProfileInput): UpdateMerchantProfileInput {
-  const changes: UpdateMerchantProfileInput = {};
-  if (input.display_name !== undefined) changes.display_name = input.display_name;
-  if (input.activity !== undefined) changes.activity = input.activity;
-  if (input.city !== undefined) changes.city = input.city;
-  if (input.logo_url !== undefined) changes.logo_url = input.logo_url;
+function profileChanges(input: UpdateMerchantProfileInput): Updateable<Database["merchants"]> {
+  const changes: Updateable<Database["merchants"]> = {};
+
+  if (input.display_name !== undefined) {
+    changes.display_name = input.display_name;
+  }
+
+  if (input.activity !== undefined) {
+    changes.activity = input.activity;
+  }
+
+  if (input.city !== undefined) {
+    changes.city = input.city;
+  }
+
+  if (input.logo_url !== undefined) {
+    changes.logo_url = input.logo_url;
+  }
+
+  const taxProfile = input.tax_profile;
+
+  if (taxProfile !== undefined) {
+    const parsed = MerchantTaxProfileSchema.safeParse({
+      identifiantFiscal: taxProfile?.identifiant_fiscal,
+      vatStatus: taxProfile?.vat_status,
+      vatExemptionReason: taxProfile?.vat_exemption_reason,
+      vatExemptionReference: taxProfile?.vat_exemption_reference,
+    });
+
+    if (!parsed.success) {
+      throw new RangeError("Invalid merchant VAT profile");
+    }
+
+    const profile = parsed.data;
+
+    changes.identifiant_fiscal = profile.identifiantFiscal;
+    changes.vat_status = profile.vatStatus;
+    changes.vat_exemption_reason = profile.vatExemptionReason;
+    changes.vat_exemption_reference = profile.vatExemptionReference;
+  }
+
   return changes;
 }
 
@@ -68,9 +104,9 @@ export async function updateMerchantDraft(
   input: UpdateMerchantDraftInput,
 ): Promise<Merchant | undefined> {
   const merchant = await lockMerchantById(trx, merchantId);
-  if (!merchant || merchant.status !== "draft") return undefined;
+  if (merchant?.status !== "draft") return undefined;
 
-  const changes: UpdateMerchantDraftInput = profileChanges(input);
+  const changes = profileChanges(input);
   if (input.legal_name !== undefined) changes.legal_name = input.legal_name;
   if (input.ice !== undefined) changes.ice = input.ice;
   if (input.rc_number !== undefined) changes.rc_number = input.rc_number;

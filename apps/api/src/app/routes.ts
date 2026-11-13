@@ -23,12 +23,12 @@ import { refundsRoutes } from "../modules/refunds/index.js";
 import { sessionsRoutes } from "../modules/sessions/index.js";
 import { settlementsRoutes } from "../modules/settlements/index.js";
 import { subscriptionsRoutes } from "../modules/subscriptions/index.js";
+import { taxRatesRoutes } from "../modules/tax-rates/index.js";
 import { usersRoutes } from "../modules/users/index.js";
 import { verificationsRoutes } from "../modules/verifications/index.js";
 import { walletsRoutes } from "../modules/wallets/index.js";
 import { webhooksRoutes } from "../modules/webhooks/index.js";
 import { echoRoutes, healthRoutes } from "../routes/index.js";
-import { taxRatesRoutes } from "../modules/tax-rates/routes.js";
 import type { AppServices } from "./services.js";
 
 export async function registerBaseRoutes(app: FastifyInstance, db: DatabaseClient): Promise<void> {

@@ -1,7 +1,10 @@
+export { activateSubscriptionFromInvoice } from "./activation.js";
 export { createInvoice, updateInvoiceDraft, updateInvoiceMetadata } from "./commands.js";
+export { lockInvoiceContext } from "./context.js";
 export { finalizeInvoice, markInvoiceUncollectible, voidInvoice } from "./documents.js";
 export { InvoiceError } from "./errors.js";
 export { replaceInvoiceItems } from "./items.js";
+export { allocateInvoiceNumber } from "./numbering.js";
 export { recordInvoicePayment } from "./payments.js";
 export {
   findInvoiceById,
@@ -14,9 +17,6 @@ export {
   lockInvoiceById,
 } from "./queries.js";
 export { createSubscriptionInvoice } from "./subscriptions.js";
-export { lockInvoiceContext } from "./context.js";
-export { allocateInvoiceNumber } from "./numbering.js";
-export { activateSubscriptionFromInvoice } from "./activation.js";
 export type {
   CreateInvoiceInput,
   CreateSubscriptionInvoiceInput,
@@ -27,6 +27,8 @@ export type {
   InvoiceDraftFields,
   InvoiceItem,
   InvoiceItemInput,
+  InvoiceItemTax,
+  InvoiceItemWithTax,
   InvoicePage,
   InvoicePayment,
   InvoicePaymentPage,

@@ -1,3 +1,4 @@
+import type { MerchantTaxProfile, TaxCalculation } from "@software/contract";
 import type { Selectable } from "kysely";
 import type { Database } from "../../client/types.js";
 import type { JsonObject } from "../../generated/db.js";
@@ -5,6 +6,7 @@ import type { BillingAuditInput, BillingScope } from "../shared/billing.js";
 import type {
   invoiceColumns,
   invoiceItemColumns,
+  invoiceItemTaxColumns,
   invoicePaymentColumns,
   invoicePrivateColumns,
 } from "./columns.js";
@@ -16,6 +18,11 @@ export type InvoiceItem = Pick<
   Selectable<Database["invoice_items"]>,
   (typeof invoiceItemColumns)[number]
 >;
+export type InvoiceItemTax = Pick<
+  Selectable<Database["invoice_item_taxes"]>,
+  (typeof invoiceItemTaxColumns)[number]
+>;
+export type InvoiceItemWithTax = InvoiceItem & { tax: InvoiceItemTax | null };
 export type InvoicePayment = Pick<
   Selectable<Database["invoice_payments"]>,
   (typeof invoicePaymentColumns)[number]
@@ -34,12 +41,16 @@ export interface InvoicePeriod {
 export type InvoiceItemInput = {
   description: string;
   quantity: number;
+
+  tax_rate_id?: string | null;
 } & (
   | { price_id: string; unit_amount_minor?: never }
   | { price_id?: null; unit_amount_minor: bigint }
 );
 
 export interface InvoiceDraftFields {
+  tax_calculation?: TaxCalculation;
+  default_tax_rate_id?: string | null;
   number?: string | null;
   billing_details_encrypted?: string | null;
   discount_minor?: bigint;
@@ -65,7 +76,10 @@ export interface UpdateInvoiceDraftInput
 export interface ReplaceInvoiceItemsInput extends InvoiceTarget, BillingAuditInput {
   items: readonly InvoiceItemInput[];
 }
-export interface InvoiceDocumentInput extends InvoiceTarget, BillingAuditInput {}
+export interface InvoiceDocumentInput extends InvoiceTarget, BillingAuditInput {
+  /** Required when issuing calculated invoices; checked against the locked merchant. */
+  issuer_tax_profile?: MerchantTaxProfile;
+}
 export interface UpdateInvoiceMetadataInput extends InvoiceTarget, BillingAuditInput {
   metadata: JsonObject;
 }

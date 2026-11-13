@@ -11,6 +11,13 @@ const messages = {
   invoice_not_collectible: "Only an open invoice can become uncollectible",
   price_not_eligible: "Invoice price does not exist in this currency and context",
   invalid_totals: "Invoice totals exceed supported bounds or conflict with its lines",
+  invalid_tax_configuration:
+    "Manual tax amounts and modes cannot be combined with calculated tax selections",
+  tax_rate_not_eligible: "Invoice tax rates must be active and belong to its merchant and mode",
+  vat_status_unknown: "Configure the merchant VAT profile before calculating invoice tax",
+  vat_not_registered: "Only VAT-registered merchants can select invoice tax rates",
+  billing_snapshot_mismatch:
+    "The issuer fiscal snapshot must match the merchant VAT profile at issuance",
   subscription_not_billable: "Subscription is unavailable or its billing period has changed",
   subscription_terms_mismatch: "Invoice lines must preserve the subscription price and quantity",
   payment_not_eligible: "Invoice receipt requires a matching unrefunded managed capture",

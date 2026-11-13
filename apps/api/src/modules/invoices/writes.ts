@@ -8,17 +8,12 @@ import type {
 } from "@software/contract";
 import {
   CreateInvoiceBodySchema,
-  InvoiceResponseSchema,
   invoicesContract,
   ReplaceInvoiceItemsBodySchema,
   UpdateInvoiceDraftBodySchema,
   UpdateInvoiceMetadataBodySchema,
 } from "@software/contract";
-import type {
-  DatabaseClient,
-  InvoiceDraftFields,
-  InvoiceTarget,
-} from "@software/db";
+import type { DatabaseClient, InvoiceDraftFields, InvoiceTarget } from "@software/db";
 import {
   createInvoice,
   replaceInvoiceItems,
@@ -28,17 +23,12 @@ import {
 import { AppError } from "@software/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
-import {
-  authorizeMerchantWrite,
-  requireMerchantActor,
-} from "../../middleware/index.js";
+import { authorizeMerchantWrite, requireMerchantActor } from "../../middleware/index.js";
 import type { InvoiceEncryption } from "./encryption.js";
 import { throwInvoiceError } from "./errors.js";
-import {
-  toInvoiceDraftFields,
-  toInvoiceItemInputs,
-} from "./input.js";
+import { toInvoiceDraftFields, toInvoiceItemInputs } from "./input.js";
 import { toInvoiceDto } from "./mappers.js";
+import { InvoiceMutationResponseSchema } from "./responses.js";
 import { parseInvoiceId } from "./validation.js";
 
 export interface InvoicesWriteServiceOptions {
@@ -46,10 +36,7 @@ export interface InvoicesWriteServiceOptions {
   encryption: Pick<InvoiceEncryption, "encryptDetails">;
 }
 
-export function createInvoicesWriteService({
-  db,
-  encryption,
-}: InvoicesWriteServiceOptions) {
+export function createInvoicesWriteService({ db, encryption }: InvoicesWriteServiceOptions) {
   async function create(
     context: AuthContext | null,
     body: CreateInvoiceBody,
@@ -59,10 +46,7 @@ export function createInvoicesWriteService({
     const parsed = CreateInvoiceBodySchema.safeParse(body);
 
     if (!parsed.success) {
-      throw new AppError(
-        "validation_error",
-        "Invalid invoice details.",
-      );
+      throw new AppError("validation_error", "Invalid invoice details.");
     }
 
     const input = parsed.data;
@@ -79,9 +63,8 @@ export function createInvoicesWriteService({
           .replace(":mode", access.scope.mode),
         body: input,
         responseCode: 201,
-        responseSchema: InvoiceResponseSchema,
-        authorize: (trx) =>
-          authorizeMerchantWrite(trx, access, route.config.access),
+        responseSchema: InvoiceMutationResponseSchema,
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
           const target: InvoiceTarget = {
@@ -89,15 +72,13 @@ export function createInvoicesWriteService({
             invoice_id: randomUUID(),
           };
 
-          const fields: InvoiceDraftFields =
-            toInvoiceDraftFields(input);
+          const fields: InvoiceDraftFields = toInvoiceDraftFields(input);
 
           if (input.billingDetails !== undefined) {
-            fields.billing_details_encrypted =
-              await encryption.encryptDetails(
-                target,
-                input.billingDetails,
-              );
+            fields.billing_details_encrypted = await encryption.encryptDetails(
+              target,
+              input.billingDetails,
+            );
           }
 
           const invoice = await createInvoice(trx, {
@@ -107,9 +88,7 @@ export function createInvoicesWriteService({
             customer_id: input.customerId.toLowerCase(),
             currency: input.currency,
             ...fields,
-            ...(input.items === undefined
-              ? {}
-              : { items: toInvoiceItemInputs(input.items) }),
+            ...(input.items === undefined ? {} : { items: toInvoiceItemInputs(input.items) }),
           });
 
           return { invoice: toInvoiceDto(invoice) };
@@ -134,10 +113,7 @@ export function createInvoicesWriteService({
     const parsed = UpdateInvoiceDraftBodySchema.safeParse(body);
 
     if (!parsed.success) {
-      throw new AppError(
-        "validation_error",
-        "Invalid invoice draft update.",
-      );
+      throw new AppError("validation_error", "Invalid invoice draft update.");
     }
 
     const input = parsed.data;
@@ -155,20 +131,17 @@ export function createInvoicesWriteService({
           .replace(":invoiceId", target.invoice_id),
         body: input,
         responseCode: 200,
-        responseSchema: InvoiceResponseSchema,
-        authorize: (trx) =>
-          authorizeMerchantWrite(trx, access, route.config.access),
+        responseSchema: InvoiceMutationResponseSchema,
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
-          const fields: InvoiceDraftFields =
-            toInvoiceDraftFields(input);
+          const fields: InvoiceDraftFields = toInvoiceDraftFields(input);
 
           if (input.billingDetails !== undefined) {
-            fields.billing_details_encrypted =
-              await encryption.encryptDetails(
-                target,
-                input.billingDetails,
-              );
+            fields.billing_details_encrypted = await encryption.encryptDetails(
+              target,
+              input.billingDetails,
+            );
           }
 
           const invoice = await updateInvoiceDraft(trx, {
@@ -196,14 +169,10 @@ export function createInvoicesWriteService({
       ...access.scope,
       invoice_id: parseInvoiceId(invoiceId),
     };
-    const parsed =
-      UpdateInvoiceMetadataBodySchema.safeParse(body);
+    const parsed = UpdateInvoiceMetadataBodySchema.safeParse(body);
 
     if (!parsed.success) {
-      throw new AppError(
-        "validation_error",
-        "Invalid invoice metadata.",
-      );
+      throw new AppError("validation_error", "Invalid invoice metadata.");
     }
 
     const input = parsed.data;
@@ -221,9 +190,8 @@ export function createInvoicesWriteService({
           .replace(":invoiceId", target.invoice_id),
         body: input,
         responseCode: 200,
-        responseSchema: InvoiceResponseSchema,
-        authorize: (trx) =>
-          authorizeMerchantWrite(trx, access, route.config.access),
+        responseSchema: InvoiceMutationResponseSchema,
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
           const invoice = await updateInvoiceMetadata(trx, {
@@ -251,14 +219,10 @@ export function createInvoicesWriteService({
       ...access.scope,
       invoice_id: parseInvoiceId(invoiceId),
     };
-    const parsed =
-      ReplaceInvoiceItemsBodySchema.safeParse(body);
+    const parsed = ReplaceInvoiceItemsBodySchema.safeParse(body);
 
     if (!parsed.success) {
-      throw new AppError(
-        "validation_error",
-        "Invalid invoice line items.",
-      );
+      throw new AppError("validation_error", "Invalid invoice line items.");
     }
 
     const input = parsed.data;
@@ -276,9 +240,8 @@ export function createInvoicesWriteService({
           .replace(":invoiceId", target.invoice_id),
         body: input,
         responseCode: 200,
-        responseSchema: InvoiceResponseSchema,
-        authorize: (trx) =>
-          authorizeMerchantWrite(trx, access, route.config.access),
+        responseSchema: InvoiceMutationResponseSchema,
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
           const invoice = await replaceInvoiceItems(trx, {
@@ -298,6 +261,4 @@ export function createInvoicesWriteService({
   return { create, update, updateMetadata, replaceItems };
 }
 
-export type InvoicesWriteService = ReturnType<
-  typeof createInvoicesWriteService
->;
+export type InvoicesWriteService = ReturnType<typeof createInvoicesWriteService>;

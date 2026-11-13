@@ -2,12 +2,15 @@ import {
   type CreateMerchantBody,
   CreateMerchantBodySchema,
   type MerchantResponse,
-  MerchantResponseSchema,
+  type MerchantTaxSettingsResponse,
+  MerchantTaxSettingsResponseSchema,
   merchantsContract,
   type UpdateMerchantDraftBody,
   UpdateMerchantDraftBodySchema,
   type UpdateMerchantProfileBody,
   UpdateMerchantProfileBodySchema,
+  type UpdateMerchantTaxSettingsBody,
+  UpdateMerchantTaxSettingsBodySchema,
 } from "@software/contract";
 import {
   addMerchantMember,
@@ -16,16 +19,26 @@ import {
   type DatabaseClient,
   updateMerchantDraft,
   updateMerchantProfile,
+  updateMerchantTaxSettings,
 } from "@software/db";
 import { AppError } from "@software/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
-import { lockMerchantAccess, lockVerifiedUser } from "../../middleware/index.js";
+import {
+  type AuthContext,
+  authorizeMerchantWrite,
+  lockMerchantAccess,
+  lockVerifiedUser,
+  requireMerchantActor,
+} from "../../middleware/index.js";
+import { throwTaxRateError } from "../tax-rates/index.js";
 import {
   toCreateMerchantInput,
   toMerchantDraftChanges,
   toMerchantDto,
   toMerchantProfileChanges,
+  toMerchantTaxSettingsDto,
 } from "./mappers.js";
+import { MerchantMutationResponseSchema } from "./responses.js";
 import { parseMerchantId, requireChanges } from "./validation.js";
 
 export interface MerchantsWriteServiceOptions {
@@ -52,7 +65,7 @@ export function createMerchantsWriteService({ db }: MerchantsWriteServiceOptions
       path: merchantsContract.create.url,
       body: parsed.data,
       responseCode: 201,
-      responseSchema: MerchantResponseSchema,
+      responseSchema: MerchantMutationResponseSchema,
 
       authorize: async (trx) => {
         await lockVerifiedUser(trx, userId);
@@ -118,7 +131,7 @@ export function createMerchantsWriteService({ db }: MerchantsWriteServiceOptions
       path: merchantsContract.updateProfile.url.replace(":merchantId", targetId),
       body: parsed.data,
       responseCode: 200,
-      responseSchema: MerchantResponseSchema,
+      responseSchema: MerchantMutationResponseSchema,
 
       authorize: async (trx) => {
         await lockMerchantAccess(
@@ -172,7 +185,7 @@ export function createMerchantsWriteService({ db }: MerchantsWriteServiceOptions
       path: merchantsContract.updateDraft.url.replace(":merchantId", targetId),
       body: parsed.data,
       responseCode: 200,
-      responseSchema: MerchantResponseSchema,
+      responseSchema: MerchantMutationResponseSchema,
 
       authorize: async (trx) => {
         await lockMerchantAccess(
@@ -205,7 +218,71 @@ export function createMerchantsWriteService({ db }: MerchantsWriteServiceOptions
     });
   }
 
-  return { create, updateProfile, updateDraft };
+  async function updateTaxSettings(
+    context: AuthContext | null,
+    body: UpdateMerchantTaxSettingsBody,
+    key: string,
+  ): Promise<MerchantTaxSettingsResponse> {
+    const access = requireMerchantActor(context);
+    const parsed = UpdateMerchantTaxSettingsBodySchema.safeParse(body);
+
+    if (!parsed.success) {
+      throw new AppError("validation_error", "Invalid merchant tax settings.");
+    }
+
+    const input = parsed.data;
+    const route = merchantsContract.updateTaxSettings;
+
+    try {
+      return await executeIdempotently<MerchantTaxSettingsResponse>({
+        db,
+        scope: access.scope,
+        key,
+        method: route.method,
+        path: route.url
+          .replace(":merchantId", access.scope.merchant_id)
+          .replace(":mode", access.scope.mode),
+        body: input,
+        responseCode: 200,
+        responseSchema: MerchantTaxSettingsResponseSchema,
+
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
+
+        execute: async (trx) => {
+          const settings = await updateMerchantTaxSettings(trx, {
+            ...access.scope,
+            default_tax_rate_id: input.defaultTaxRateId,
+          });
+
+          await appendAuditLog(trx, {
+            merchant_id: settings.merchant_id,
+            actor: access.actor,
+            action: "merchant.updated",
+            target: {
+              kind: "merchant",
+              id: settings.merchant_id,
+            },
+            metadata: {
+              mode: settings.mode,
+            },
+          });
+
+          return {
+            taxSettings: toMerchantTaxSettingsDto(settings),
+          };
+        },
+      });
+    } catch (error) {
+      throwTaxRateError(error);
+    }
+  }
+
+  return {
+    create,
+    updateProfile,
+    updateDraft,
+    updateTaxSettings,
+  };
 }
 
 export type MerchantsWriteService = ReturnType<typeof createMerchantsWriteService>;

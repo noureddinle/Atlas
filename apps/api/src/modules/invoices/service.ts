@@ -10,21 +10,18 @@ export interface InvoicesServiceOptions {
   crypto: Pick<ApiCrypto, "fieldEncryptor">;
 }
 
-export function createInvoicesService({
-  db,
-  crypto,
-}: InvoicesServiceOptions) {
+export function createInvoicesService({ db, crypto }: InvoicesServiceOptions) {
   const encryption = createInvoiceEncryption({
     encryptor: crypto.fieldEncryptor,
   });
 
   const reads = createInvoicesReadService({ db, encryption });
   const writes = createInvoicesWriteService({ db, encryption });
-  const documents = createInvoicesDocumentService({ db });
+  const documents = createInvoicesDocumentService({ db, encryption });
 
   return {
     create: writes.create,
-    list: reads.list, 
+    list: reads.list,
     get: reads.get,
     update: writes.update,
     updateMetadata: writes.updateMetadata,
@@ -38,6 +35,4 @@ export function createInvoicesService({
   };
 }
 
-export type InvoicesService = ReturnType<
-  typeof createInvoicesService
->;
+export type InvoicesService = ReturnType<typeof createInvoicesService>;

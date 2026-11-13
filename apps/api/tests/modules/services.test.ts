@@ -55,7 +55,7 @@ const crypto = createApiCrypto({
   keyProvider: new LocalKeyProvider({ keys: { test: Buffer.alloc(32, 3) }, currentKeyId: "test" }),
 });
 
-// Method names and order match each service at HEAD before the refactor.
+// Public service methods, including additive merchant tax-settings operations.
 const services = [
   {
     module: "accounts",
@@ -122,7 +122,15 @@ const services = [
     module: "merchants",
     routes: merchantsRoutes,
     build: () => createMerchantsService({ db }),
-    methods: ["create", "list", "get", "updateProfile", "updateDraft"],
+    methods: [
+      "create",
+      "list",
+      "get",
+      "updateProfile",
+      "updateDraft",
+      "getTaxSettings",
+      "updateTaxSettings",
+    ],
   },
   {
     module: "payment-links",

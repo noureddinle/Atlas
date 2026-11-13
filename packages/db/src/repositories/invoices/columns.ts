@@ -8,9 +8,13 @@ export const invoiceColumns = [
   "currency",
   "number",
   "status",
+  "tax_calculation",
+  "default_tax_rate_id",
+  "issuer_vat_status",
   "subtotal_minor",
   "discount_minor",
   "tax_minor",
+  "inclusive_tax_minor",
   "total_minor",
   "period_start",
   "period_end",
@@ -43,8 +47,27 @@ export const invoiceItemColumns = [
   "quantity",
   "unit_amount_minor",
   "line_amount_minor",
+  "discount_minor",
+  "tax_rate_override",
+  "tax_rate_id",
   "created_at",
 ] as const satisfies readonly (keyof Database["invoice_items"])[];
+
+export const invoiceItemTaxColumns = [
+  "invoice_item_id",
+  "invoice_id",
+  "merchant_id",
+  "mode",
+  "currency",
+  "tax_rate_id",
+  "display_name",
+  "country",
+  "percentage",
+  "inclusive",
+  "taxable_amount_minor",
+  "amount_minor",
+  "created_at",
+] as const satisfies readonly (keyof Database["invoice_item_taxes"])[];
 
 export const invoicePaymentColumns = [
   "id",

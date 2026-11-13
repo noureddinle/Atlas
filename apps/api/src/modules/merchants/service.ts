@@ -16,6 +16,8 @@ export function createMerchantsService({ db }: MerchantsServiceOptions) {
     get: reads.get,
     updateProfile: writes.updateProfile,
     updateDraft: writes.updateDraft,
+    getTaxSettings: reads.getTaxSettings,
+    updateTaxSettings: writes.updateTaxSettings,
   };
 }
 

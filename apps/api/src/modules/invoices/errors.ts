@@ -2,6 +2,9 @@ import { InvoiceError } from "@software/db";
 import { AppError } from "@software/shared";
 
 export function throwInvoiceError(error: unknown): never {
+  if (error instanceof RangeError) {
+    throw new AppError("validation_error", error.message);
+  }
   if (error instanceof InvoiceError) {
     switch (error.code) {
       case "merchant_not_found":
@@ -11,13 +14,11 @@ export function throwInvoiceError(error: unknown): never {
         throw new AppError("not_found", "Invoice not found.");
 
       case "merchant_not_eligible":
-        throw new AppError(
-          "forbidden",
-          "Merchant cannot create or issue invoices in this mode.",
-        );
+        throw new AppError("forbidden", "Merchant cannot create or issue invoices in this mode.");
 
       case "invalid_due_date":
       case "invalid_totals":
+      case "invalid_tax_configuration":
         throw new AppError("validation_error", error.message);
 
       case "customer_not_eligible":
@@ -31,9 +32,13 @@ export function throwInvoiceError(error: unknown): never {
       case "subscription_terms_mismatch":
       case "payment_not_eligible":
       case "payment_conflict":
+      case "tax_rate_not_eligible":
+      case "vat_status_unknown":
+      case "vat_not_registered":
+      case "billing_snapshot_mismatch":
         throw new AppError("conflict", error.message);
     }
   }
 
   throw error;
-} 
+}
