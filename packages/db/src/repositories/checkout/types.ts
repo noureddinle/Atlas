@@ -2,6 +2,7 @@ import type { Selectable } from "kysely";
 import type { Database } from "../../client/types.js";
 import type { AuditActor } from "../audit-logs/types.js";
 import type { PaymentClaimResult } from "../payments/types.js";
+import type { TaxConfigurationInput } from "../tax-rates/configuration.js";
 import type {
   checkoutContactColumns,
   checkoutLineItemColumns,
@@ -17,14 +18,30 @@ export type CheckoutLineItem = Pick<
 >;
 export type CheckoutStatus = SessionRow["status"];
 export type CheckoutLocale = "fr" | "ar" | "ary" | "en";
+export type CheckoutLineTax = Pick<
+  Selectable<Database["checkout_line_item_taxes"]>,
+  | "tax_rate_id"
+  | "display_name"
+  | "country"
+  | "percentage"
+  | "inclusive"
+  | "taxable_amount_minor"
+  | "amount_minor"
+>;
+export type CheckoutLineItemWithTax = CheckoutLineItem & { tax: CheckoutLineTax | null };
 
 export type CheckoutSessionDetail = CheckoutSession &
   Pick<SessionRow, (typeof checkoutContactColumns)[number]> & {
-    line_items: CheckoutLineItem[];
+    line_items: CheckoutLineItemWithTax[];
   };
 
 /** What the hosted checkout page may show. No merchant metadata or internal IDs. */
 export interface PublicCheckoutSession {
+  subtotal_minor: bigint;
+  discount_minor: bigint;
+  tax_minor: bigint;
+  inclusive_tax_minor: bigint;
+  issuer_vat_status: string | null;
   id: string;
   mode: SessionRow["mode"];
   status: CheckoutStatus;
@@ -41,7 +58,9 @@ export interface PublicCheckoutSession {
   customer_name: string | null;
   merchant_display_name: string;
   merchant_logo_url: string | null;
-  line_items: Omit<CheckoutLineItem, "checkout_session_id">[];
+  line_items: (Pick<CheckoutLineItem, "name" | "quantity" | "unit_amount_minor" | "image_url"> & {
+    tax: CheckoutLineTax | null;
+  })[];
 }
 
 export interface CheckoutScope {
@@ -59,6 +78,7 @@ interface Audited {
 }
 
 export interface CheckoutLineItemInput {
+  tax_rate_id?: string | null;
   name: string;
   quantity: number;
   unit_amount_minor: bigint;
@@ -71,7 +91,7 @@ export interface CheckoutBrandingInput {
   logo_url?: string;
 }
 
-export interface CreateCheckoutSessionInput extends CheckoutScope, Audited {
+export interface CreateCheckoutSessionInput extends CheckoutScope, Audited, TaxConfigurationInput {
   public_token_hash: string;
   amount_minor: bigint;
   currency: "MAD";

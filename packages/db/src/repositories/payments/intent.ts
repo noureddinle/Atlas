@@ -40,23 +40,19 @@ export function preparePaymentIntent(input: CreatePaymentInput) {
   }
 
   const requestId =
-    input.request_id === undefined
-      ? undefined
-      : normalizeLedgerUuid(input.request_id);
+    input.request_id === undefined ? undefined : normalizeLedgerUuid(input.request_id);
 
   const intent = {
     ...scope,
     wallet_id: normalizeLedgerUuid(input.wallet_id),
+    ...(input.checkout_session_id === undefined
+      ? {}
+      : { checkout_session_id: normalizeLedgerUuid(input.checkout_session_id) }),
     amount_minor: input.amount_minor,
     currency: input.currency,
     payment_link_id:
-      input.payment_link_id === undefined
-        ? null
-        : normalizeLedgerUuid(input.payment_link_id),
-    customer_id:
-      input.customer_id === undefined
-        ? null
-        : normalizeLedgerUuid(input.customer_id),
+      input.payment_link_id === undefined ? null : normalizeLedgerUuid(input.payment_link_id),
+    customer_id: input.customer_id === undefined ? null : normalizeLedgerUuid(input.customer_id),
     idempotency_key: paymentIdempotencyKey(scope, input.idempotency_key),
     actor: normalizeLedgerActor(input.actor),
     ...(requestId === undefined ? {} : { request_id: requestId }),
@@ -72,10 +68,11 @@ export function preparePaymentIntent(input: CreatePaymentInput) {
         amount_minor: intent.amount_minor.toString(),
         currency: intent.currency,
         payment_link_id: intent.payment_link_id,
-
-        ...(intent.customer_id === null
+        ...(intent.checkout_session_id === undefined
           ? {}
-          : { customer_id: intent.customer_id }),
+          : { checkout_session_id: intent.checkout_session_id }),
+
+        ...(intent.customer_id === null ? {} : { customer_id: intent.customer_id }),
       }),
     )
     .digest("hex");

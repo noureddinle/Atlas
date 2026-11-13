@@ -1,4 +1,5 @@
 const messages = {
+  quote_amount_mismatch: "Checkout amount must equal its calculated line items total",
   customer_conflict: "Customer details differ from the payment already in progress",
   merchant_not_found: "Checkout merchant does not exist",
   merchant_not_eligible: "Merchant cannot create checkout sessions in this mode",

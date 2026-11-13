@@ -22,10 +22,12 @@ import {
   type PaymentLinkTarget,
   reactivatePaymentLink,
   renamePaymentLink,
+  updatePaymentLinkTaxSettings,
 } from "@software/db";
 import { AppError } from "@software/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
+import { throwTaxRateError, toTaxConfigurationInput } from "../tax-rates/index.js";
 import { authorizeWrite, requireAccess } from "./access.js";
 import type { PaymentLinkDtoMapper } from "./mappers.js";
 import { loadPaymentLink } from "./resources.js";
@@ -72,7 +74,7 @@ function throwLinkError(error: unknown): never {
     }
   }
 
-  throw error;
+  throwTaxRateError(error);
 }
 
 export function createPaymentLinksWriteService({
@@ -95,7 +97,6 @@ export function createPaymentLinksWriteService({
     ) {
       throw new AppError("validation_error", "Invalid payment link details or amount.");
     }
-
     const input: CreatePaymentLinkBody = {
       ...parsed.data,
       title: parsed.data.title.trim(),
@@ -129,6 +130,7 @@ export function createPaymentLinksWriteService({
             title: input.title,
             amount_minor: input.amountMinor === null ? null : BigInt(input.amountMinor),
             currency: input.currency,
+            ...toTaxConfigurationInput(input),
             ...(input.expiresAt === undefined ? {} : { expires_at: new Date(input.expiresAt) }),
           });
 
@@ -158,8 +160,13 @@ export function createPaymentLinksWriteService({
     if (!parsed.success) {
       throw new AppError("validation_error", "Invalid payment link update.");
     }
-
     const input: UpdatePaymentLinkBody = {
+      ...(parsed.data.taxCalculation === undefined
+        ? {}
+        : { taxCalculation: parsed.data.taxCalculation }),
+      ...(parsed.data.defaultTaxRateId === undefined
+        ? {}
+        : { defaultTaxRateId: parsed.data.defaultTaxRateId?.toLowerCase() ?? null }),
       ...(parsed.data.title === undefined ? {} : { title: parsed.data.title.trim() }),
       ...(parsed.data.active === undefined ? {} : { active: parsed.data.active }),
       ...(parsed.data.expiresAt === undefined
@@ -197,6 +204,13 @@ export function createPaymentLinksWriteService({
             ...target,
             actor: access.actor,
           };
+
+          if (input.taxCalculation !== undefined || input.defaultTaxRateId !== undefined) {
+            link = await updatePaymentLinkTaxSettings(trx, {
+              ...auditedTarget,
+              ...toTaxConfigurationInput(input),
+            });
+          }
 
           if (input.expiresAt !== undefined) {
             link = await changePaymentLinkExpiry(trx, {

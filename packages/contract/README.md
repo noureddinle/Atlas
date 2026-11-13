@@ -124,9 +124,17 @@ allocation, frozen line snapshots and encrypted issuer fiscal snapshots at issue
 Reads retain historical snapshots after rates are archived or merchant settings
 change. These flows use migration 0036 without additional schema changes.
 
-Checkout, payment-link and subscription tax configuration persistence and runtime
-calculation remain separate work. The subscription API still rejects explicit tax
-settings with `service_unavailable`; metadata-only updates and the existing manual
-renewal flow remain supported. The worker can safely issue an existing calculated
-subscription draft, including refreshing its encrypted fiscal snapshot, but does
-not yet store calculated tax configuration on subscriptions for future renewals.
+Migration 0038 stores checkout quotes and the resolved tax configuration on payment
+links and subscriptions. New quotes calculate tax per line and persist frozen
+snapshots, including zero rates. Checkout `amountMinor` is the payable total;
+payment-link amounts are quoted prices before any exclusive tax. Public checkout
+responses include the frozen totals and safe line-tax details. Collection uses
+the saved payable amount even after a rate is archived.
+
+Link and subscription defaults are copied once on activation. Omitted PATCH
+fields preserve configuration and metadata; explicit null clears a default.
+Renewals use the subscription's stored default and validate active rates before
+issuing each new invoice. The worker freezes current issuer fiscal details in
+the encrypted billing snapshot. Existing issued invoices and checkout quotes
+retain their original values. Pending subscriptions still activate after payment,
+and renewals wait for the preceding invoice to be paid.

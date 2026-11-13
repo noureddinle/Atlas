@@ -24,6 +24,10 @@ export function parseCreateBody(body: CreateCheckoutSessionBody): CreateCheckout
   }
 
   const input = parsed.data;
+  const hasTaxSelection =
+    input.defaultTaxRateId !== undefined ||
+    input.lineItems?.some((item) => item.taxRateId !== undefined) === true;
+
   const amount = parseMinor(input.amountMinor);
 
   const lineItems = input.lineItems?.map((item) => ({
@@ -31,6 +35,7 @@ export function parseCreateBody(body: CreateCheckoutSessionBody): CreateCheckout
     quantity: item.quantity,
     unitAmountMinor: parseMinor(item.unitAmountMinor).toString(),
     ...(item.imageUrl === undefined ? {} : { imageUrl: item.imageUrl }),
+    ...(item.taxRateId === undefined ? {} : { taxRateId: item.taxRateId?.toLowerCase() ?? null }),
   }));
 
   if (lineItems !== undefined) {
@@ -39,7 +44,7 @@ export function parseCreateBody(body: CreateCheckoutSessionBody): CreateCheckout
       0n,
     );
 
-    if (total !== amount) {
+    if (input.taxCalculation !== "rates" && !hasTaxSelection && total !== amount) {
       throw new AppError("validation_error", "Checkout amount must equal the line-item total.");
     }
   }
@@ -49,6 +54,10 @@ export function parseCreateBody(body: CreateCheckoutSessionBody): CreateCheckout
     ...(input.customerId === undefined ? {} : { customerId: input.customerId.toLowerCase() }),
     amountMinor: amount.toString(),
     currency: input.currency,
+    ...(input.taxCalculation === undefined ? {} : { taxCalculation: input.taxCalculation }),
+    ...(input.defaultTaxRateId === undefined
+      ? {}
+      : { defaultTaxRateId: input.defaultTaxRateId?.toLowerCase() ?? null }),
     successUrl: new URL(input.successUrl).href,
     cancelUrl: new URL(input.cancelUrl).href,
     ...(input.locale === undefined ? {} : { locale: input.locale }),

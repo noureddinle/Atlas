@@ -1,22 +1,12 @@
-import type { CreateSubscriptionBody, UpdateSubscriptionBody } from "@software/contract";
+import type { UpdateSubscriptionBody } from "@software/contract";
 import type { UpdateSubscriptionInput } from "@software/db";
-import { AppError } from "@software/shared";
-
-export function assertSubscriptionTaxAvailable(
-  input: Pick<CreateSubscriptionBody, "taxCalculation" | "defaultTaxRateId">,
-): void {
-  if (input.taxCalculation === "rates" || input.defaultTaxRateId !== undefined) {
-    throw new AppError("service_unavailable", "Subscription tax settings are not available yet.");
-  }
-}
+import { toTaxConfigurationInput } from "../tax-rates/index.js";
 
 export function toSubscriptionUpdateFields(
   input: UpdateSubscriptionBody,
-): Pick<UpdateSubscriptionInput, "metadata"> {
-  assertSubscriptionTaxAvailable(input);
-  if (input.metadata === undefined) {
-    throw new AppError("validation_error", "Provide subscription metadata.");
-  }
-  // Omission must never be converted to {}, which would erase stored metadata.
-  return { metadata: input.metadata };
+): Pick<UpdateSubscriptionInput, "metadata" | "tax_calculation" | "default_tax_rate_id"> {
+  return {
+    ...toTaxConfigurationInput(input),
+    ...(input.metadata === undefined ? {} : { metadata: input.metadata }),
+  };
 }

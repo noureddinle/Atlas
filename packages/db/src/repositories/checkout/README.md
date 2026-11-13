@@ -10,12 +10,28 @@ checks, audit records, and caller-owned transactions.
 
 ## Create
 
-`createCheckoutSession` takes a server-trusted amount (computed from the
-service's own catalogue, never the browser), optional line items whose total
-must equal it, an optional payment link of the same merchant, mode and
-currency (fixed amounts must match), HTTP(S) success/cancel URLs, branding
+`createCheckoutSession` takes a server-trusted payable amount (computed from the
+service's own catalogue, never the browser), optional line items, an optional
+payment link of the same merchant, mode and currency, HTTP(S) success/cancel URLs, branding
 (`color`, `logo_url` only), up to 20 metadata string pairs, optional customer
 prefill and a lifetime of 5 minutes to 24 hours. Up to 100 line items are supported.
+
+Manual checkout preserves the legacy line-total check. Calculated checkout
+requires lines, validates active scoped rates and the merchant VAT profile, and
+checks the supplied amount against the calculated payable total. Omitted line
+rates inherit the resolved default; null opts out. Half-up tax is calculated per
+line using bigint centimes, including a snapshot for a selected zero rate.
+
+`calculateCheckoutQuote` calculates a server-side payable total inside the same
+transaction, for example when opening a link whose amount is the quoted base
+price. Fixed link amounts match the quote subtotal; exclusive tax increases the
+payable total. The link's stored tax configuration controls its new quotes.
+
+Migration 0038 seals quote totals, lines and tax snapshots when their creation
+transaction commits. Reads and payments use those snapshots after rate archival
+or fiscal-profile changes. Payment collection binds to the checkout ID and saved
+payable total. Invoice collection uses the invoice's frozen payable amount and
+does not calculate VAT again.
 
 The public URL token is never stored: pass its SHA-256 digest as
 `public_token_hash` (packages/crypto `createSecretToken`) and look the session

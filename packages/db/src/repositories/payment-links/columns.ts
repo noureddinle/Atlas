@@ -7,6 +7,8 @@ export const paymentLinkColumns = [
   "slug",
   "title",
   "amount_minor",
+  "tax_calculation",
+  "default_tax_rate_id",
   "currency",
   "active",
   "expires_at",

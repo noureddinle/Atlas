@@ -4,6 +4,7 @@ export {
   deactivatePaymentLink,
   reactivatePaymentLink,
   renamePaymentLink,
+  updatePaymentLinkTaxSettings,
 } from "./commands.js";
 
 export { PaymentLinkError } from "./errors.js";
@@ -26,4 +27,5 @@ export type {
   PaymentLinkTarget,
   PublicPaymentLink,
   RenamePaymentLinkInput,
+  UpdatePaymentLinkTaxSettingsInput,
 } from "./types.js";

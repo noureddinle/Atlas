@@ -23,6 +23,15 @@ export const CheckoutTokenSchema = z
   .regex(/^[A-Za-z0-9_-]+$/);
 export type CheckoutToken = z.infer<typeof CheckoutTokenSchema>;
 
+// Optional for replaying responses saved before quote totals were exposed.
+const checkoutTotals = {
+  subtotalMinor: MinorAmountSchema.optional(),
+  discountMinor: MinorAmountSchema.optional(),
+  taxMinor: MinorAmountSchema.optional(),
+  inclusiveTaxMinor: MinorAmountSchema.optional(),
+  issuerVatStatus: z.enum(["registered", "exempt", "out_of_scope"]).nullable().optional(),
+};
+
 export const CheckoutLineItemSchema = z.strictObject({
   name: DisplayNameSchema,
   quantity: z.number().int().min(1).max(MAX_CHECKOUT_ITEM_QUANTITY),
@@ -33,6 +42,7 @@ export const CheckoutLineItemSchema = z.strictObject({
 export type CheckoutLineItem = z.infer<typeof CheckoutLineItemSchema>;
 
 export const CheckoutSessionSchema = TaxConfigurationSchema.safeExtend({
+  ...checkoutTotals,
   id: UuidSchema,
   merchantId: UuidSchema,
   mode: EnvironmentModeSchema,
@@ -50,6 +60,7 @@ export const CheckoutSessionSchema = TaxConfigurationSchema.safeExtend({
 export type CheckoutSession = z.infer<typeof CheckoutSessionSchema>;
 
 export const PublicCheckoutSessionSchema = z.strictObject({
+  ...checkoutTotals,
   status: CheckoutStatusSchema,
   merchantDisplayName: DisplayNameSchema,
   amountMinor: PositiveMinorAmountSchema,

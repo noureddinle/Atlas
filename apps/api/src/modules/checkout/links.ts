@@ -9,6 +9,7 @@ import {
 } from "@software/contract";
 import { sha256 } from "@software/crypto";
 import {
+  calculateCheckoutQuote,
   createCheckoutSession,
   findPublicPaymentLinkBySlug,
   findWalletByScope,
@@ -127,18 +128,28 @@ export function createCheckoutLinksService({
           assertRedirectOrigins(origins, [successUrl.data, cancelUrl.data]);
 
           const secret = createCheckoutToken();
-          const session = await createCheckoutSession(trx, {
+          const quoteInput = {
             ...scope,
+            amount_minor: amount,
+            tax_calculation:
+              currentLink.tax_calculation === "rates" ? ("rates" as const) : ("manual" as const),
+            ...(currentLink.tax_calculation === "rates"
+              ? { default_tax_rate_id: currentLink.default_tax_rate_id }
+              : {}),
+            line_items: [{ name: currentLink.title, quantity: 1, unit_amount_minor: amount }],
+          };
+          const quote = await calculateCheckoutQuote(trx, quoteInput);
+          const session = await createCheckoutSession(trx, {
+            ...quoteInput,
             actor: { kind: "system", name: "api" },
             wallet_id: wallet.id,
             payment_link_id: currentLink.id,
             public_token_hash: secret.hash,
-            amount_minor: amount,
+            amount_minor: quote.fields.amount_minor,
             currency: "MAD",
             success_url: successUrl.data,
             cancel_url: cancelUrl.data,
             ...(input.locale === undefined ? {} : { locale: input.locale }),
-            line_items: [{ name: currentLink.title, quantity: 1, unit_amount_minor: amount }],
           });
           return { url: checkoutUrl(secret.token), expiresAt: session.expires_at.toISOString() };
         },

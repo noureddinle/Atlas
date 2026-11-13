@@ -10,7 +10,20 @@ optional expiry between now and one year (checked against database time).
 Suspended or rejected merchants cannot create links; live mode requires an
 approved merchant. Slug, amount and currency are immutable: payments reference
 the link by `(id, merchant, mode, currency)` and customers may already hold the
-URL. Only the title can change (`renamePaymentLink`).
+URL. Title, expiry, active status and future tax settings can change through
+their respective commands.
+
+`tax_calculation: "rates"` or an explicit `default_tax_rate_id` activates calculated
+tax. Creation copies an omitted default from the merchant's settings for this
+mode. `updatePaymentLinkTaxSettings` preserves omitted settings and treats null
+as an explicit opt-out. Calculated links cannot switch back to manual tax.
+Changes are audited as `payment_link.tax_settings_updated` and affect new quotes.
+
+A link's amount is its quoted price. Exclusive VAT is added when creating the
+checkout; inclusive VAT is extracted. New quotes validate active rates. Payment
+collection checks the immutable checkout total and link subtotal, so archived
+rates and later configuration changes do not reprice an existing quote. Direct
+payment creation for a calculated link requires a validated checkout binding.
 
 `deactivatePaymentLink` stops new payments immediately (payment creation locks
 the link `FOR SHARE` and rechecks active, expiry and amount). Existing payments

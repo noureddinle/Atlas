@@ -1334,6 +1334,7 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
             mode: "test",
             amount_minor: 1000n,
             public_token: "e".repeat(64),
+            subtotal_minor: 1000n,
           })
           .returning("id")
           .executeTakeFirstOrThrow();

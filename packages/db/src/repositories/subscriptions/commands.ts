@@ -2,6 +2,7 @@ import type { Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
 import { assertBillingMetadata, billingAuditContext } from "../shared/billing.js";
 import { assertValidDate } from "../shared/validation.js";
+import { resolveTaxConfiguration } from "../tax-rates/configuration.js";
 import { subscriptionColumns } from "./columns.js";
 import {
   auditSubscription,
@@ -26,11 +27,12 @@ export async function createSubscription(
 ): Promise<Subscription> {
   const values = normalizeCreateSubscription(input);
   await lockSubscriptionMerchant(trx, values, true);
+  const taxes = await resolveTaxConfiguration(trx, values, input);
   await requireSubscriptionCustomer(trx, values, values.customer_id);
   await lockRecurringPrice(trx, values, values.price_id, values.currency);
   const subscription = await trx
     .insertInto("subscriptions")
-    .values({ ...values, status: "pending" })
+    .values({ ...values, ...taxes, status: "pending" })
     .returning(subscriptionColumns)
     .executeTakeFirstOrThrow();
   await auditSubscription(trx, subscription, "subscription.created", input);
@@ -42,9 +44,18 @@ export async function updateSubscription(
   input: UpdateSubscriptionInput,
 ): Promise<Subscription> {
   billingAuditContext(input);
-  assertBillingMetadata(input.metadata);
+  if (input.metadata !== undefined) assertBillingMetadata(input.metadata);
+  const hasTaxUpdate =
+    input.tax_calculation !== undefined || input.default_tax_rate_id !== undefined;
+  if (input.metadata === undefined && !hasTaxUpdate)
+    throw new RangeError("Provide a subscription field to update");
+  if (hasTaxUpdate) await lockSubscriptionMerchant(trx, input, true);
   const current = await lockSubscriptionContext(trx, input);
-  const subscription = await saveSubscription(trx, current, { metadata: input.metadata });
+  const taxes = hasTaxUpdate ? await resolveTaxConfiguration(trx, current, input, current) : {};
+  const subscription = await saveSubscription(trx, current, {
+    ...taxes,
+    ...(input.metadata === undefined ? {} : { metadata: input.metadata }),
+  });
   await auditSubscription(trx, subscription, "subscription.updated", input);
   return subscription;
 }

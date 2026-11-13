@@ -8,7 +8,7 @@ import {
   checkoutSessionColumns,
 } from "./columns.js";
 import type {
-  CheckoutLineItem,
+  CheckoutLineItemWithTax,
   CheckoutScope,
   CheckoutSession,
   CheckoutSessionDetail,
@@ -18,13 +18,65 @@ import type {
   PublicCheckoutSession,
 } from "./types.js";
 
-function lineItems(db: Kysely<Database>, sessionId: string): Promise<CheckoutLineItem[]> {
-  return db
+async function lineItems(
+  db: Kysely<Database>,
+  sessionId: string,
+): Promise<CheckoutLineItemWithTax[]> {
+  const rows = await db
     .selectFrom("checkout_line_items")
-    .select(checkoutLineItemColumns)
-    .where("checkout_session_id", "=", sessionId)
-    .orderBy("id", "asc")
+    .leftJoin(
+      "checkout_line_item_taxes as tax",
+      "tax.checkout_line_item_id",
+      "checkout_line_items.id",
+    )
+    .select(checkoutLineItemColumns.map((column) => `checkout_line_items.${column}` as const))
+    .select([
+      "tax.tax_rate_id as snapshot_id",
+      "tax.display_name as snapshot_name",
+      "tax.country as snapshot_country",
+      "tax.percentage as snapshot_percentage",
+      "tax.inclusive as snapshot_inclusive",
+      "tax.taxable_amount_minor as snapshot_base",
+      "tax.amount_minor as snapshot_amount",
+    ])
+    .where("checkout_line_items.checkout_session_id", "=", sessionId)
+    .orderBy("checkout_line_items.id", "asc")
     .execute();
+  return rows.map(
+    ({
+      snapshot_id,
+      snapshot_name,
+      snapshot_country,
+      snapshot_percentage,
+      snapshot_inclusive,
+      snapshot_base,
+      snapshot_amount,
+      ...item
+    }) => {
+      if (snapshot_id === null) return { ...item, tax: null };
+      if (
+        snapshot_name === null ||
+        snapshot_country === null ||
+        snapshot_percentage === null ||
+        snapshot_inclusive === null ||
+        snapshot_base === null ||
+        snapshot_amount === null
+      )
+        throw new Error("Incomplete checkout tax snapshot");
+      return {
+        ...item,
+        tax: {
+          tax_rate_id: snapshot_id,
+          display_name: snapshot_name,
+          country: snapshot_country,
+          percentage: snapshot_percentage,
+          inclusive: snapshot_inclusive,
+          taxable_amount_minor: snapshot_base,
+          amount_minor: snapshot_amount,
+        },
+      };
+    },
+  );
 }
 
 // Merchant view of one session, including contact prefill and line items.
@@ -90,6 +142,11 @@ export async function findPublicCheckoutSessionByTokenHash(
       "checkout_sessions.mode",
       "checkout_sessions.status",
       "checkout_sessions.amount_minor",
+      "checkout_sessions.subtotal_minor",
+      "checkout_sessions.discount_minor",
+      "checkout_sessions.tax_minor",
+      "checkout_sessions.inclusive_tax_minor",
+      "checkout_sessions.issuer_vat_status",
       "checkout_sessions.currency",
       "checkout_sessions.locale",
       "checkout_sessions.success_url",
@@ -117,7 +174,13 @@ export async function findPublicCheckoutSessionByTokenHash(
   return {
     ...view,
     ...(payable ? {} : { customer_email: null, customer_phone: null, customer_name: null }),
-    line_items: items.map(({ checkout_session_id: _session, ...item }) => item),
+    line_items: items.map(({ name, quantity, unit_amount_minor, image_url, tax }) => ({
+      name,
+      quantity,
+      unit_amount_minor,
+      image_url,
+      tax,
+    })),
   };
 }
 

@@ -1,4 +1,6 @@
 const messages = {
+  invalid_tax_configuration:
+    "Tax selections require calculated tax; calculated documents cannot switch to manual tax",
   merchant_not_found: "Tax rate merchant does not exist",
   merchant_not_eligible: "Merchant cannot configure tax rates in this mode",
   tax_rate_not_found: "Tax rate does not exist in this merchant and mode",

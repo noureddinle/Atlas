@@ -38,6 +38,10 @@ export async function createSubscriptionInvoice(
     {
       ...scope,
       ...input,
+      tax_calculation: subscription.tax_calculation === "rates" ? "rates" : "manual",
+      ...(subscription.tax_calculation === "rates"
+        ? { default_tax_rate_id: subscription.default_tax_rate_id }
+        : {}),
       customer_id: subscription.customer_id,
       currency: subscription.currency,
       period: { start: subscription.current_period_start, end: subscription.current_period_end },

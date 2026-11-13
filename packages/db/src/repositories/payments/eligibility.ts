@@ -13,15 +13,14 @@ export async function lockPaymentAcceptanceContext(
   input: PaymentScope & { wallet_id: string; currency: string; amount_minor: bigint },
 ) {
   const wallet = await lockWalletById(trx, input);
-  if (!wallet || wallet.status !== "active" || wallet.payment_provider_id === null)
+  if (wallet?.status !== "active" || wallet.payment_provider_id === null)
     throw new PaymentError("wallet_not_eligible");
   const scope = { ...input, payment_provider_id: wallet.payment_provider_id };
   const merchantProviderAccount = await lockActiveMerchantPaymentProviderAccount(trx, scope);
   if (!merchantProviderAccount) throw new PaymentError("payment_provider_not_eligible");
   const identity = await findLatestMerchantVerification(trx, scope);
   if (
-    !identity ||
-    identity.status !== "verified" ||
+    identity?.status !== "verified" ||
     identity.level === null ||
     tierRank[identity.level] < tierRank[wallet.tier]
   )
@@ -34,12 +33,19 @@ export async function lockPaymentAcceptanceContext(
 }
 export async function lockPaymentLink(
   trx: Transaction<Database>,
-  input: PaymentScope & { payment_link_id: string | null; currency: string; amount_minor: bigint },
+  input: PaymentScope & {
+    payment_link_id: string | null;
+    currency: string;
+    amount_minor: bigint;
+    checkout_session_id?: string;
+    payment_id?: string;
+    wallet_id: string;
+  },
 ): Promise<void> {
   if (input.payment_link_id === null) return;
   const link = await trx
     .selectFrom("payment_links")
-    .select(["id", "amount_minor"])
+    .select(["id", "amount_minor", "tax_calculation"])
     .where("id", "=", input.payment_link_id)
     .where("merchant_id", "=", input.merchant_id)
     .where("mode", "=", input.mode)
@@ -53,7 +59,47 @@ export async function lockPaymentLink(
     )
     .forShare()
     .executeTakeFirst();
-  if (!link || (link.amount_minor !== null && link.amount_minor !== input.amount_minor))
+  if (!link) throw new PaymentError("payment_link_not_eligible");
+  const checkoutId =
+    input.checkout_session_id ??
+    (input.payment_id === undefined
+      ? undefined
+      : (
+          await trx
+            .selectFrom("checkout_sessions")
+            .select("id")
+            .where("payment_id", "=", input.payment_id)
+            .where("merchant_id", "=", input.merchant_id)
+            .where("mode", "=", input.mode)
+            .executeTakeFirst()
+        )?.id);
+  if (checkoutId !== undefined) {
+    // Charge the committed quote, including tax. Catalogue/profile changes never reprice it.
+    const quote = await trx
+      .selectFrom("checkout_sessions")
+      .select(["subtotal_minor", "amount_minor"])
+      .where("id", "=", checkoutId)
+      .where("merchant_id", "=", input.merchant_id)
+      .where("mode", "=", input.mode)
+      .where("currency", "=", input.currency)
+      .where("wallet_id", "=", input.wallet_id)
+      .where("payment_link_id", "=", link.id)
+      .where("status", "in", ["open", "redirected"])
+      .where("expires_at", ">", sql<Date>`statement_timestamp()`)
+      .forUpdate()
+      .executeTakeFirst();
+    if (
+      !quote ||
+      quote.amount_minor !== input.amount_minor ||
+      (link.amount_minor !== null && link.amount_minor !== quote.subtotal_minor)
+    )
+      throw new PaymentError("payment_link_not_eligible");
+    return;
+  }
+  if (
+    link.tax_calculation === "rates" ||
+    (link.amount_minor !== null && link.amount_minor !== input.amount_minor)
+  )
     throw new PaymentError("payment_link_not_eligible");
 }
 

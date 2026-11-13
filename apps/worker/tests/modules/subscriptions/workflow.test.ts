@@ -36,10 +36,11 @@ const db = {} as DatabaseClient;
 const now = new Date("2026-11-12T10:00:00.000Z");
 const anchor = new Date("2026-11-01T10:00:00.000Z");
 const end = new Date("2026-12-01T10:00:00.000Z");
-const id = (value: number) =>
-  "00000000-0000-4000-8000-" + value.toString().padStart(12, "0");
+const id = (value: number) => "00000000-0000-4000-8000-" + value.toString().padStart(12, "0");
 
 const subscription: Subscription = {
+  tax_calculation: "manual",
+  default_tax_rate_id: null,
   id: id(3),
   merchant_id: id(1),
   mode: "test",
@@ -86,10 +87,7 @@ beforeEach(() => {
   boundaries.length = 0;
 
   mocks.withTransaction.mockImplementation(
-    async (
-      _db: DatabaseClient,
-      work: (trx: DatabaseTransaction) => Promise<unknown>,
-    ) => {
+    async (_db: DatabaseClient, work: (trx: DatabaseTransaction) => Promise<unknown>) => {
       const trx = {
         selectNoFrom: () => ({
           executeTakeFirstOrThrow: async () => ({ now }),
@@ -180,12 +178,7 @@ describe("subscription workflow with mocked transactions", () => {
       as_of: now,
       limit: 1,
     });
-    expect(mocks.process).toHaveBeenCalledWith(
-      transactions[0],
-      target,
-      now,
-      undefined,
-    );
+    expect(mocks.process).toHaveBeenCalledWith(transactions[0], target, now, undefined);
     expect(mocks.reschedule).not.toHaveBeenCalled();
     expect(boundaries).toEqual(["resolved:1"]);
   });
@@ -205,10 +198,7 @@ describe("subscription workflow with mocked transactions", () => {
 
     expect(transactions).toHaveLength(2);
     expect(transactions[1]).not.toBe(transactions[0]);
-    expect(mocks.merchant).toHaveBeenCalledWith(
-      transactions[1],
-      subscription.merchant_id,
-    );
+    expect(mocks.merchant).toHaveBeenCalledWith(transactions[1], subscription.merchant_id);
     expect(mocks.current).toHaveBeenCalledWith(transactions[1], target);
     expect(mocks.merchant).toHaveBeenCalledBefore(mocks.current);
     expect(mocks.reschedule).toHaveBeenCalledWith(transactions[1], {
@@ -266,9 +256,7 @@ describe("subscription workflow with mocked transactions", () => {
       throw reason;
     });
 
-    await expect(
-      createWorkflow().processNext(controller.signal),
-    ).rejects.toBe(reason);
+    await expect(createWorkflow().processNext(controller.signal)).rejects.toBe(reason);
 
     expect(mocks.withTransaction).toHaveBeenCalledTimes(1);
     expect(mocks.reschedule).not.toHaveBeenCalled();

@@ -18,6 +18,7 @@ import {
 import { AppError } from "@software/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
+import { toTaxConfigurationInput } from "../tax-rates/index.js";
 import { authorizeRead, authorizeWrite, requireActor } from "./access.js";
 import { throwCheckoutError } from "./errors.js";
 import { toCheckoutSessionDto } from "./mappers.js";
@@ -78,12 +79,11 @@ export function createCheckoutMerchantService({
             public_token_hash: secret.hash,
             amount_minor: BigInt(input.amountMinor),
             currency: input.currency,
+            ...toTaxConfigurationInput(input),
             success_url: input.successUrl,
             cancel_url: input.cancelUrl,
 
-            ...(input.customerId === undefined
-              ? {}
-              : { customer_id: input.customerId }),
+            ...(input.customerId === undefined ? {} : { customer_id: input.customerId }),
 
             ...(input.locale === undefined ? {} : { locale: input.locale }),
 
@@ -101,6 +101,7 @@ export function createCheckoutMerchantService({
                     quantity: item.quantity,
                     unit_amount_minor: BigInt(item.unitAmountMinor),
                     ...(item.imageUrl === undefined ? {} : { image_url: item.imageUrl }),
+                    ...(item.taxRateId === undefined ? {} : { tax_rate_id: item.taxRateId }),
                   })),
                 }),
           });

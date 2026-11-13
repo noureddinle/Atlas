@@ -27,7 +27,8 @@ import { AppError } from "@software/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
 import { authorizeMerchantWrite, requireMerchantActor } from "../../middleware/index.js";
-import { assertSubscriptionTaxAvailable, toSubscriptionUpdateFields } from "./input.js";
+import { throwTaxRateError, toTaxConfigurationInput } from "../tax-rates/index.js";
+import { toSubscriptionUpdateFields } from "./input.js";
 import { toSubscriptionDto } from "./mappers.js";
 import { calculateSubscriptionPeriod } from "./schedule.js";
 import { parseSubscriptionId } from "./validation.js";
@@ -65,7 +66,7 @@ function throwSubscriptionError(error: unknown): never {
     }
   }
 
-  throw error;
+  throwTaxRateError(error);
 }
 
 export function createSubscriptionsWriteService({ db }: SubscriptionsWriteServiceOptions) {
@@ -83,7 +84,6 @@ export function createSubscriptionsWriteService({ db }: SubscriptionsWriteServic
 
     const input = parsed.data;
     const route = subscriptionsContract.create;
-    assertSubscriptionTaxAvailable(input);
 
     try {
       return await executeIdempotently<SubscriptionResponse>({
@@ -106,8 +106,7 @@ export function createSubscriptionsWriteService({ db }: SubscriptionsWriteServic
           });
 
           if (
-            !price ||
-            !price.active ||
+            !price?.active ||
             price.pricing_type !== "recurring" ||
             price.currency !== input.currency
           ) {
@@ -148,6 +147,7 @@ export function createSubscriptionsWriteService({ db }: SubscriptionsWriteServic
             customer_id: input.customerId.toLowerCase(),
             price_id: price.id,
             currency: input.currency,
+            ...toTaxConfigurationInput(input),
             quantity,
             billing_anchor_at: billingAnchorAt,
             current_period_start: period.start,

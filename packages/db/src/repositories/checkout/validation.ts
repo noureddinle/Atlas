@@ -67,10 +67,7 @@ export function assertCreateCheckoutInput(input: CreateCheckoutSessionInput): vo
     throw new RangeError("Checkout amount must be positive BIGINT centimes");
   }
   if (input.line_items !== undefined) {
-    const total = assertLineItems(input.line_items);
-    if (input.line_items.length > 0 && total !== input.amount_minor) {
-      throw new RangeError("Checkout amount must equal the total of its line items");
-    }
+    assertLineItems(input.line_items);
   }
   if (input.locale !== undefined && !locales.includes(input.locale)) {
     throw new RangeError("Checkout locale must be one of fr, ar, ary, en");

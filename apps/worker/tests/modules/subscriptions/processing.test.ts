@@ -39,6 +39,8 @@ const nextEnd = new Date("2026-03-31T10:00:00.000Z");
 const trx = {} as DatabaseTransaction;
 
 const subscription: Subscription = {
+  tax_calculation: "manual",
+  default_tax_rate_id: null,
   id: id(5),
   merchant_id: id(1),
   mode: "test",

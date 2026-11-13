@@ -8,10 +8,8 @@ import {
   normalizeLedgerUuid,
 } from "../ledger/validation.js";
 import { lockMerchantById } from "../merchants/queries.js";
-import {
-  assertValidDate,
-  merchantMayOperate,
-} from "../shared/validation.js";
+import { assertValidDate, merchantMayOperate } from "../shared/validation.js";
+import { resolveTaxConfiguration } from "../tax-rates/configuration.js";
 import { paymentLinkColumns } from "./columns.js";
 import { PaymentLinkError } from "./errors.js";
 import type {
@@ -22,6 +20,7 @@ import type {
   PaymentLinkScope,
   PaymentLinkTarget,
   RenamePaymentLinkInput,
+  UpdatePaymentLinkTaxSettingsInput,
 } from "./types.js";
 import {
   assertCreatePaymentLinkInput,
@@ -76,6 +75,7 @@ export async function createPaymentLink(
     throw new PaymentLinkError("merchant_not_eligible");
 
   const expiresAt = input.expires_at ?? null;
+  const taxes = await resolveTaxConfiguration(trx, scope, input);
   if (expiresAt !== null) {
     const { valid } = await sql<{ valid: boolean }>`
       SELECT ${expiresAt}::timestamptz > statement_timestamp()
@@ -95,6 +95,7 @@ export async function createPaymentLink(
       slug: input.slug,
       title: input.title.trim(),
       amount_minor: input.amount_minor,
+      ...taxes,
       currency: input.currency,
       active: true,
       expires_at: expiresAt,
@@ -140,6 +141,34 @@ async function existingLink(trx: Transaction<Database>, where: ReturnType<typeof
     .forUpdate()
     .executeTakeFirst();
   if (!link) throw new PaymentLinkError("link_not_found");
+  return link;
+}
+
+/** Applies only to future quotes; existing checkout snapshots retain their original tax. */
+export async function updatePaymentLinkTaxSettings(
+  trx: Transaction<Database>,
+  input: UpdatePaymentLinkTaxSettingsInput,
+): Promise<PaymentLink> {
+  const where = target(input);
+  const info = audited(input);
+  const merchant = await lockMerchantById(trx, where.merchant_id);
+  if (!merchant) throw new PaymentLinkError("merchant_not_found");
+  if (!merchantMayOperate(merchant, where.mode))
+    throw new PaymentLinkError("merchant_not_eligible");
+  const current = await existingLink(trx, where);
+  const taxes = await resolveTaxConfiguration(trx, where, input, current);
+  if (
+    taxes.tax_calculation === current.tax_calculation &&
+    taxes.default_tax_rate_id === current.default_tax_rate_id
+  )
+    return current;
+  const link = await trx
+    .updateTable("payment_links")
+    .set(taxes)
+    .where("id", "=", current.id)
+    .returning(paymentLinkColumns)
+    .executeTakeFirstOrThrow();
+  await audit(trx, link, "payment_link.tax_settings_updated", info);
   return link;
 }
 
@@ -218,10 +247,7 @@ export async function changePaymentLinkExpiry(
 
   const current = await existingLink(trx, where);
 
-  if (
-    (current.expires_at?.getTime() ?? null) ===
-    (expiresAt?.getTime() ?? null)
-  ) {
+  if ((current.expires_at?.getTime() ?? null) === (expiresAt?.getTime() ?? null)) {
     return current;
   }
 

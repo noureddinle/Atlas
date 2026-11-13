@@ -188,11 +188,40 @@ export interface AuthTokens {
 
 export interface CheckoutLineItems {
   checkout_session_id: string;
+  currency: string;
+  discount_minor: Generated<bigint>;
   id: Generated<bigint>;
   image_url: string | null;
+  line_amount_minor: Generated<bigint | null>;
+  merchant_id: string;
+  mode: EnvMode;
   name: string;
   quantity: Generated<number>;
+  tax_rate_id: string | null;
+  /**
+   * False inherits the checkout default. True uses tax_rate_id; true with null explicitly selects no tax.
+   */
+  tax_rate_override: Generated<boolean>;
   unit_amount_minor: bigint;
+}
+
+export interface CheckoutLineItemTaxes {
+  amount_minor: bigint;
+  checkout_line_item_id: bigint;
+  checkout_session_id: string;
+  country: string;
+  created_at: Generated<Timestamp>;
+  currency: string;
+  display_name: string;
+  inclusive: boolean;
+  merchant_id: string;
+  mode: EnvMode;
+  percentage: Numeric;
+  tax_rate_id: string;
+  /**
+   * Discounted line amount excluding included VAT, expressed in currency minor units.
+   */
+  taxable_amount_minor: bigint;
 }
 
 export interface CheckoutOrigins {
@@ -212,6 +241,9 @@ export interface CheckoutOrigins {
 }
 
 export interface CheckoutSessions {
+  /**
+   * Frozen payable amount. Inclusive VAT is already contained in quoted prices and must not be added again.
+   */
   amount_minor: bigint;
   branding: Generated<Json>;
   cancel_url: string | null;
@@ -222,9 +254,19 @@ export interface CheckoutSessions {
   customer_id: string | null;
   customer_name: string | null;
   customer_phone: string | null;
+  /**
+   * Resolved tax selection for this checkout quote, independent of subsequent merchant default changes.
+   */
+  default_tax_rate_id: string | null;
+  discount_minor: Generated<bigint>;
   expires_at: Generated<Timestamp>;
   id: Generated<string>;
+  inclusive_tax_minor: Generated<bigint>;
   invoice_id: string | null;
+  /**
+   * Merchant VAT treatment frozen when the checkout quote is created.
+   */
+  issuer_vat_status: string | null;
   locale: Generated<string>;
   merchant_id: string;
   metadata: Generated<Json>;
@@ -236,8 +278,18 @@ export interface CheckoutSessions {
    */
   payment_redirect_encrypted: string | null;
   public_token: string;
+  /**
+   * Database-managed creation transaction. Line and tax assembly is restricted to this transaction; null seals historical quotes.
+   */
+  quote_xid: Generated<string | null>;
   status: Generated<CheckoutStatus>;
+  subtotal_minor: bigint;
   success_url: string | null;
+  tax_calculation: Generated<string>;
+  /**
+   * Total quoted VAT, including both inclusive and exclusive amounts.
+   */
+  tax_minor: Generated<bigint>;
   /**
    * Pinned destination wallet. Legacy unbound sessions must not submit payments.
    */
@@ -550,11 +602,16 @@ export interface PaymentLinks {
   amount_minor: bigint | null;
   created_at: Generated<Timestamp>;
   currency: Generated<string>;
+  /**
+   * Resolved tax selection for future checkouts. Null in rates mode explicitly selects no default tax.
+   */
+  default_tax_rate_id: string | null;
   expires_at: Timestamp | null;
   id: Generated<string>;
   merchant_id: string;
   mode: EnvMode;
   slug: string;
+  tax_calculation: Generated<string>;
   title: string;
 }
 
@@ -808,6 +865,10 @@ export interface Subscriptions {
   current_period_end: Timestamp;
   current_period_start: Timestamp;
   customer_id: string;
+  /**
+   * Resolved tax selection for future invoices. Updating it does not change existing invoices.
+   */
+  default_tax_rate_id: string | null;
   id: Generated<string>;
   merchant_id: string;
   metadata: Generated<Json>;
@@ -816,6 +877,7 @@ export interface Subscriptions {
   price_id: string;
   quantity: Generated<number>;
   status: Generated<string>;
+  tax_calculation: Generated<string>;
   updated_at: Generated<Timestamp>;
 }
 
@@ -924,6 +986,7 @@ export interface DB {
   audit_logs: AuditLogs;
   auth_sessions: AuthSessions;
   auth_tokens: AuthTokens;
+  checkout_line_item_taxes: CheckoutLineItemTaxes;
   checkout_line_items: CheckoutLineItems;
   checkout_origins: CheckoutOrigins;
   checkout_sessions: CheckoutSessions;

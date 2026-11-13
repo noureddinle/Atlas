@@ -42,6 +42,8 @@ function publicPaymentLinkQuery(db: Kysely<Database>, slug: string) {
       "payment_links.slug",
       "payment_links.title",
       "payment_links.amount_minor",
+      "payment_links.tax_calculation",
+      "payment_links.default_tax_rate_id",
       "payment_links.currency",
       "payment_links.expires_at",
       "merchants.display_name as merchant_display_name",

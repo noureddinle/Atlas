@@ -1,12 +1,8 @@
-import type {
-  Subscription as SubscriptionDto,
-} from "@software/contract";
+import type { Subscription as SubscriptionDto } from "@software/contract";
 import { SubscriptionSchema } from "@software/contract";
 import type { Subscription } from "@software/db";
 
-export function toSubscriptionDto(
-  subscription: Subscription,
-): SubscriptionDto {
+export function toSubscriptionDto(subscription: Subscription): SubscriptionDto {
   return SubscriptionSchema.parse({
     id: subscription.id,
     merchantId: subscription.merchant_id,
@@ -14,6 +10,8 @@ export function toSubscriptionDto(
     customerId: subscription.customer_id,
     priceId: subscription.price_id,
     currency: subscription.currency,
+    taxCalculation: subscription.tax_calculation,
+    defaultTaxRateId: subscription.default_tax_rate_id,
     quantity: subscription.quantity,
     status: subscription.status,
     billingAnchorAt: subscription.billing_anchor_at.toISOString(),

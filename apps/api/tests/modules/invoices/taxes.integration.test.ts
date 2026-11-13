@@ -196,9 +196,21 @@ describe.skipIf(!process.env.DATABASE_URL)("invoice VAT service PostgreSQL integ
         taxProfile: { identifiantFiscal: "IF-ACTUAL", vatStatus: "registered" },
       });
       expect(details?.recipient.name).toBe("Customer snapshot");
-      const audits = await trx.selectFrom("audit_logs").select("id").execute();
+      const audits = await trx
+        .selectFrom("audit_logs")
+        .select("id")
+        .where("merchant_id", "=", created.invoice.merchantId)
+        .orderBy("id")
+        .execute();
       expect(await invoices.finalize(context, created.invoice.id, key)).toEqual(issued);
-      expect(await trx.selectFrom("audit_logs").select("id").execute()).toEqual(audits);
+      expect(
+        await trx
+          .selectFrom("audit_logs")
+          .select("id")
+          .where("merchant_id", "=", created.invoice.merchantId)
+          .orderBy("id")
+          .execute(),
+      ).toEqual(audits);
       const items = await invoices.items(context, created.invoice.id);
       expect(items.items[0]?.tax).toMatchObject({
         displayName: "TVA",
@@ -213,7 +225,14 @@ describe.skipIf(!process.env.DATABASE_URL)("invoice VAT service PostgreSQL integ
       await expect(invoices.finalize(context, created.invoice.id, key)).rejects.toMatchObject({
         code: "forbidden",
       });
-      expect(await trx.selectFrom("audit_logs").select("id").execute()).toEqual(audits);
+      expect(
+        await trx
+          .selectFrom("audit_logs")
+          .select("id")
+          .where("merchant_id", "=", created.invoice.merchantId)
+          .orderBy("id")
+          .execute(),
+      ).toEqual(audits);
     });
   });
 
@@ -243,13 +262,25 @@ describe.skipIf(!process.env.DATABASE_URL)("invoice VAT service PostgreSQL integ
         actor: { kind: "system", name: "api" },
         active: false,
       });
-      const audits = await trx.selectFrom("audit_logs").select("id").execute();
+      const audits = await trx
+        .selectFrom("audit_logs")
+        .select("id")
+        .where("merchant_id", "=", created.invoice.merchantId)
+        .orderBy("id")
+        .execute();
       const requests = await trx.selectFrom("idempotency_keys").selectAll().execute();
       await expect(
         invoices.finalize(context, created.invoice.id, randomUUID()),
       ).rejects.toMatchObject({ code: "conflict" });
       expect(await findInvoicePrivateById(trx, target)).toEqual(before);
-      expect(await trx.selectFrom("audit_logs").select("id").execute()).toEqual(audits);
+      expect(
+        await trx
+          .selectFrom("audit_logs")
+          .select("id")
+          .where("merchant_id", "=", created.invoice.merchantId)
+          .orderBy("id")
+          .execute(),
+      ).toEqual(audits);
       expect(await trx.selectFrom("idempotency_keys").selectAll().execute()).toEqual(requests);
     });
   });

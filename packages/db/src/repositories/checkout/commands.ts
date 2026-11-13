@@ -13,6 +13,7 @@ import { lockWalletById } from "../wallets/queries.js";
 import { checkoutSessionColumns } from "./columns.js";
 import { CheckoutSessionError } from "./errors.js";
 import { findCheckoutSessionById } from "./queries.js";
+import { calculateCheckoutQuote } from "./taxes.js";
 import type {
   AttachCheckoutPaymentInput,
   CancelCheckoutSessionInput,
@@ -114,10 +115,11 @@ export async function createCheckoutSession(
     throw new CheckoutSessionError("wallet_not_eligible");
   }
 
+  let taxInput = input;
   if (paymentLinkId !== null) {
     const link = await trx
       .selectFrom("payment_links")
-      .select(["id", "amount_minor"])
+      .select(["id", "amount_minor", "tax_calculation", "default_tax_rate_id"])
       .where("id", "=", paymentLinkId)
       .where("merchant_id", "=", scope.merchant_id)
       .where("mode", "=", scope.mode)
@@ -126,10 +128,30 @@ export async function createCheckoutSession(
       .where((eb) => eb.or([eb("expires_at", "is", null), eb("expires_at", ">", now)]))
       .forShare()
       .executeTakeFirst();
-    if (!link || (link.amount_minor !== null && link.amount_minor !== input.amount_minor)) {
+    const lineSubtotal =
+      input.line_items?.reduce(
+        (sum, item) => sum + item.unit_amount_minor * BigInt(item.quantity),
+        0n,
+      ) ?? input.amount_minor;
+    if (
+      !link ||
+      (link.amount_minor !== null && link.amount_minor !== lineSubtotal) ||
+      input.line_items?.some((item) => item.tax_rate_id !== undefined)
+    ) {
       throw new CheckoutSessionError("payment_link_not_eligible");
     }
+    const { default_tax_rate_id: _default, ...base } = input;
+    taxInput = {
+      ...base,
+      tax_calculation: link.tax_calculation === "rates" ? "rates" : "manual",
+      ...(link.tax_calculation === "rates"
+        ? { default_tax_rate_id: link.default_tax_rate_id }
+        : {}),
+    };
   }
+  const quote = await calculateCheckoutQuote(trx, taxInput);
+  if (quote.fields.amount_minor !== input.amount_minor)
+    throw new CheckoutSessionError("quote_amount_mismatch");
 
   const branding: JsonObject = {};
   if (input.branding?.color !== undefined) branding.color = input.branding.color;
@@ -146,7 +168,7 @@ export async function createCheckoutSession(
       payment_link_id: paymentLinkId,
       customer_id: customerId,
       public_token: input.public_token_hash,
-      amount_minor: input.amount_minor,
+      ...quote.fields,
       currency: input.currency,
       locale: input.locale ?? "fr",
       customer_email: input.customer?.email ?? null,
@@ -164,19 +186,34 @@ export async function createCheckoutSession(
     .executeTakeFirst();
   if (!session) throw new CheckoutSessionError("token_conflict");
 
-  if (input.line_items !== undefined && input.line_items.length > 0) {
-    await trx
+  for (const item of quote.items) {
+    const line = await trx
       .insertInto("checkout_line_items")
-      .values(
-        input.line_items.map((item) => ({
+      .values({
+        checkout_session_id: session.id,
+        merchant_id: scope.merchant_id,
+        mode: scope.mode,
+        currency: input.currency,
+        name: item.name,
+        quantity: item.quantity,
+        unit_amount_minor: item.unit_amount_minor,
+        image_url: item.image_url ?? null,
+        tax_rate_override: item.tax_rate_override,
+        tax_rate_id: item.tax_rate_id,
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    if (item.tax)
+      await trx
+        .insertInto("checkout_line_item_taxes")
+        .values({
+          checkout_line_item_id: line.id,
           checkout_session_id: session.id,
-          name: item.name,
-          quantity: item.quantity,
-          unit_amount_minor: item.unit_amount_minor,
-          image_url: item.image_url ?? null,
-        })),
-      )
-      .execute();
+          ...scope,
+          currency: input.currency,
+          ...item.tax,
+        })
+        .execute();
   }
 
   await appendAuditLog(trx, {

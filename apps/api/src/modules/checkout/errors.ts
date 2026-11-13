@@ -5,6 +5,7 @@ import {
   PaymentIdempotencyConflictError,
 } from "@software/db";
 import { AppError } from "@software/shared";
+import { throwTaxRateError } from "../tax-rates/index.js";
 
 export function throwCheckoutError(error: unknown): never {
   if (error instanceof PaymentIdempotencyConflictError) {
@@ -16,6 +17,8 @@ export function throwCheckoutError(error: unknown): never {
 
   if (error instanceof CheckoutSessionError) {
     switch (error.code) {
+      case "quote_amount_mismatch":
+        throw new AppError("validation_error", error.message);
       case "merchant_not_found":
       case "session_not_found":
         throw new AppError("not_found", "Checkout resource not found.");
@@ -37,10 +40,7 @@ export function throwCheckoutError(error: unknown): never {
         throw new AppError("conflict", "Checkout session is no longer open.");
 
       case "customer_not_eligible":
-        throw new AppError(
-          "conflict",
-          "Customer is unavailable in this merchant and mode.",
-        );
+        throw new AppError("conflict", "Customer is unavailable in this merchant and mode.");
 
       case "customer_conflict":
         throw new AppError(
@@ -59,16 +59,10 @@ export function throwCheckoutError(error: unknown): never {
   if (error instanceof PaymentError) {
     switch (error.code) {
       case "verification_required":
-        throw new AppError(
-          "forbidden",
-          "Merchant verification is required for this wallet.",
-        );
+        throw new AppError("forbidden", "Merchant verification is required for this wallet.");
 
       case "customer_not_eligible":
-        throw new AppError(
-          "conflict",
-          "Customer is unavailable in this merchant and mode.",
-        );
+        throw new AppError("conflict", "Customer is unavailable in this merchant and mode.");
 
       case "wallet_not_eligible":
       case "payment_provider_not_eligible":
@@ -77,10 +71,7 @@ export function throwCheckoutError(error: unknown): never {
       case "monthly_incoming_limit":
       case "single_transaction_limit":
       case "not_processable":
-        throw new AppError(
-          "conflict",
-          "This checkout cannot accept a payment at present.",
-        );
+        throw new AppError("conflict", "This checkout cannot accept a payment at present.");
 
       default:
         throw new AppError("service_unavailable", "Payment processing is unavailable.");
@@ -99,5 +90,5 @@ export function throwCheckoutError(error: unknown): never {
     }
   }
 
-  throw error;
+  throwTaxRateError(error);
 }

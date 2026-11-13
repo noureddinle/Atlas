@@ -23,6 +23,7 @@ export const auditActions = [
   "subscription.cancellation_cleared",
   "subscription.period_advanced",
   "payment_link.created",
+  "payment_link.tax_settings_updated",
   "payment_link.renamed",
   "payment_link.deactivated",
   "payment_link.reactivated",

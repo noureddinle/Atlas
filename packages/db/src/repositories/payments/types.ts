@@ -17,6 +17,8 @@ export interface PaymentTarget extends PaymentScope {
   payment_id: string;
 }
 export interface CreatePaymentInput extends PaymentScope {
+  /** Internal checkout binding. Never accepted from a public payment request. */
+  checkout_session_id?: string;
   wallet_id: string;
   amount_minor: bigint;
   currency: "MAD";

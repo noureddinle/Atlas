@@ -1,14 +1,11 @@
-import { CreateSubscriptionBodySchema, UpdateSubscriptionBodySchema } from "@software/contract";
+import { UpdateSubscriptionBodySchema } from "@software/contract";
 import { describe, expect, it } from "vitest";
-import {
-  assertSubscriptionTaxAvailable,
-  toSubscriptionUpdateFields,
-} from "../../../src/modules/subscriptions/input.js";
+import { toSubscriptionUpdateFields } from "../../../src/modules/subscriptions/input.js";
+import { toTaxConfigurationInput } from "../../../src/modules/tax-rates/input.js";
 
 const id = "10101010-1010-4010-8010-101010101010";
-
 describe("subscription request adapters", () => {
-  it("preserves supplied metadata and only clears it when an empty object was supplied", () => {
+  it("only replaces metadata when supplied", () => {
     const metadata = { reference: "keep-this", amountMinor: "9007199254740993" };
     expect(toSubscriptionUpdateFields(UpdateSubscriptionBodySchema.parse({ metadata }))).toEqual({
       metadata,
@@ -16,38 +13,31 @@ describe("subscription request adapters", () => {
     expect(
       toSubscriptionUpdateFields(UpdateSubscriptionBodySchema.parse({ metadata: {} })),
     ).toEqual({ metadata: {} });
-    expect(() => toSubscriptionUpdateFields({})).toThrow(
-      expect.objectContaining({ code: "validation_error" }),
-    );
+    expect(UpdateSubscriptionBodySchema.safeParse({}).success).toBe(false);
   });
-
-  it("rejects unimplemented tax-only and mixed updates without discarding metadata", () => {
-    for (const taxSettings of [
-      { taxCalculation: "rates" },
-      { defaultTaxRateId: id },
-      { defaultTaxRateId: null },
-    ]) {
-      const body = UpdateSubscriptionBodySchema.parse(taxSettings);
-      expect(() => toSubscriptionUpdateFields(body)).toThrow(
-        expect.objectContaining({ code: "service_unavailable" }),
-      );
-      expect(() =>
-        toSubscriptionUpdateFields({ ...body, metadata: { reference: "keep-this" } }),
-      ).toThrow(expect.objectContaining({ code: "service_unavailable" }));
-    }
+  it("preserves omitted defaults and explicit null without resetting metadata", () => {
+    expect(
+      toSubscriptionUpdateFields(UpdateSubscriptionBodySchema.parse({ taxCalculation: "rates" })),
+    ).toEqual({ tax_calculation: "rates" });
+    expect(
+      toSubscriptionUpdateFields(UpdateSubscriptionBodySchema.parse({ defaultTaxRateId: null })),
+    ).toEqual({ default_tax_rate_id: null });
+    expect(
+      toSubscriptionUpdateFields(
+        UpdateSubscriptionBodySchema.parse({
+          defaultTaxRateId: id,
+          metadata: { reference: "keep-this" },
+        }),
+      ),
+    ).toEqual({ default_tax_rate_id: id, metadata: { reference: "keep-this" } });
   });
-
-  it("keeps manual subscription creation available while refusing unimplemented rate settings", () => {
-    const manual = CreateSubscriptionBodySchema.parse({
-      customerId: id,
-      priceId: id,
-      currency: "MAD",
-      taxCalculation: "manual",
+  it("keeps legacy requests unconfigured and normalizes selected rate IDs", () => {
+    expect(toTaxConfigurationInput({})).toEqual({});
+    expect(toTaxConfigurationInput({ taxCalculation: "manual" })).toEqual({
+      tax_calculation: "manual",
     });
-    expect(() => assertSubscriptionTaxAvailable(manual)).not.toThrow();
-    const calculated = CreateSubscriptionBodySchema.parse({ ...manual, taxCalculation: "rates" });
-    expect(() => assertSubscriptionTaxAvailable(calculated)).toThrow(
-      expect.objectContaining({ code: "service_unavailable" }),
-    );
+    expect(toTaxConfigurationInput({ defaultTaxRateId: id.toUpperCase() })).toEqual({
+      default_tax_rate_id: id,
+    });
   });
 });

@@ -154,6 +154,7 @@ export async function prepareCheckoutPayment(
     ...scope,
     actor,
     wallet_id: session.wallet_id,
+    ...(session.payment_link_id === null ? {} : { checkout_session_id: session.id }),
     amount_minor: session.amount_minor,
     currency: "MAD",
     idempotency_key: input.idempotency_key,

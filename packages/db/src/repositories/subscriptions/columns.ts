@@ -7,6 +7,8 @@ export const subscriptionColumns = [
   "customer_id",
   "price_id",
   "currency",
+  "tax_calculation",
+  "default_tax_rate_id",
   "quantity",
   "status",
   "billing_anchor_at",

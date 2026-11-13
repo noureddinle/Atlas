@@ -2,6 +2,7 @@ import type { Selectable } from "kysely";
 import type { Database } from "../../client/types.js";
 import type { JsonObject } from "../../generated/db.js";
 import type { BillingAuditInput, BillingScope } from "../shared/billing.js";
+import type { TaxConfigurationInput } from "../tax-rates/configuration.js";
 import type { subscriptionColumns } from "./columns.js";
 
 export type Subscription = Pick<
@@ -13,7 +14,10 @@ export interface SubscriptionScope extends BillingScope {}
 export interface SubscriptionTarget extends SubscriptionScope {
   subscription_id: string;
 }
-export interface CreateSubscriptionInput extends SubscriptionScope, BillingAuditInput {
+export interface CreateSubscriptionInput
+  extends SubscriptionScope,
+    BillingAuditInput,
+    TaxConfigurationInput {
   customer_id: string;
   price_id: string;
   currency: string;
@@ -24,11 +28,13 @@ export interface CreateSubscriptionInput extends SubscriptionScope, BillingAudit
   next_invoice_at: Date;
   metadata?: JsonObject;
 }
-export interface UpdateSubscriptionInput extends SubscriptionTarget, BillingAuditInput {
-  metadata: JsonObject;
+export interface UpdateSubscriptionInput
+  extends SubscriptionTarget,
+    BillingAuditInput,
+    TaxConfigurationInput {
+  metadata?: JsonObject;
 }
-export interface ChangeSubscriptionStatusInput
-  extends SubscriptionTarget, BillingAuditInput {
+export interface ChangeSubscriptionStatusInput extends SubscriptionTarget, BillingAuditInput {
   status: "pending" | "active" | "past_due" | "paused";
   next_invoice_at?: Date;
 }

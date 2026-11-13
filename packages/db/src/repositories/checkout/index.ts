@@ -38,12 +38,15 @@ export {
   findPublicCheckoutSessionByTokenHash,
   listMerchantCheckoutSessions,
 } from "./queries.js";
+export { calculateCheckoutQuote } from "./taxes.js";
 export type {
   AttachCheckoutPaymentInput,
   CancelCheckoutSessionInput,
   CheckoutBrandingInput,
   CheckoutLineItem,
   CheckoutLineItemInput,
+  CheckoutLineItemWithTax,
+  CheckoutLineTax,
   CheckoutLocale,
   CheckoutPaymentDispatch,
   CheckoutScope,

@@ -83,6 +83,14 @@ const paymentId = "00000000-0000-4000-8000-000000000002";
 const otherId = "00000000-0000-4000-8000-000000000003";
 const token = `checkout_${"x".repeat(43)}`;
 const session: CheckoutSession = {
+  invoice_id: null,
+  tax_calculation: "manual",
+  default_tax_rate_id: null,
+  issuer_vat_status: null,
+  subtotal_minor: 1000n,
+  discount_minor: 0n,
+  tax_minor: 0n,
+  inclusive_tax_minor: 0n,
   id,
   merchant_id: id,
   wallet_id: id,
@@ -416,6 +424,48 @@ describe("merchant checkout commands", () => {
         code: "validation_error",
       });
     expect(mocks.createSession).not.toHaveBeenCalled();
+  });
+
+  it("passes tax selections and quoted payable amounts through without losing explicit null", async () => {
+    const f = fixture();
+    const input = {
+      ...body,
+      amountMinor: "1200",
+      taxCalculation: "rates" as const,
+      defaultTaxRateId: id,
+      lineItems: [
+        { name: "Taxed", quantity: 1, unitAmountMinor: "1000" },
+        { name: "Opt out", quantity: 1, unitAmountMinor: "0", taxRateId: null },
+      ],
+    };
+    mocks.createSession.mockResolvedValueOnce({
+      ...session,
+      amount_minor: 1200n,
+      subtotal_minor: 1000n,
+      tax_calculation: "rates",
+      default_tax_rate_id: id,
+      issuer_vat_status: "registered",
+      tax_minor: 200n,
+    });
+    const result = await f.service.create(merchantContext, input, "tax-key");
+    expect(mocks.createSession.mock.calls[0]?.[1]).toMatchObject({
+      tax_calculation: "rates",
+      default_tax_rate_id: id,
+      amount_minor: 1200n,
+      line_items: [
+        { name: "Taxed", quantity: 1, unit_amount_minor: 1000n },
+        { name: "Opt out", quantity: 1, unit_amount_minor: 0n, tax_rate_id: null },
+      ],
+    });
+    expect(result.checkoutSession).toMatchObject({
+      amountMinor: "1200",
+      taxMinor: "200",
+      taxCalculation: "rates",
+      defaultTaxRateId: id,
+    });
+    await expect(
+      f.service.create(merchantContext, { ...input, defaultTaxRateId: null }, "tax-key"),
+    ).rejects.toMatchObject({ code: "idempotency_conflict" });
   });
 
   it("expires atomically and rechecks write access before replay", async () => {

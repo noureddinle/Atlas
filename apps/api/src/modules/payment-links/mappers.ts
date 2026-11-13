@@ -16,6 +16,8 @@ export function toPaymentLinkDto(link: PaymentLink, url: string): PaymentLinkDto
     title: link.title,
     amountMinor: link.amount_minor?.toString() ?? null,
     currency: link.currency,
+    taxCalculation: link.tax_calculation,
+    defaultTaxRateId: link.default_tax_rate_id,
     active: link.active,
     expiresAt: link.expires_at?.toISOString() ?? null,
     createdAt: link.created_at.toISOString(),
