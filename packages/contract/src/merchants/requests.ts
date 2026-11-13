@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { DisplayNameSchema, HttpsUrlSchema } from "../common/text.js";
-import { MerchantTypeSchema } from "./schemas.js";
+import {
+  MerchantTaxProfileSchema,
+  MerchantTaxSettingsSchema,
+  MerchantTypeSchema,
+} from "./schemas.js";
 
 export const CreateMerchantBodySchema = z.strictObject({
   type: MerchantTypeSchema,
@@ -24,8 +28,12 @@ export const UpdateMerchantProfileBodySchema = z
     activity: z.string().min(1).max(500).nullable().optional(),
     city: z.string().min(1).max(100).nullable().optional(),
     logoUrl: HttpsUrlSchema.nullable().optional(),
+    taxProfile: MerchantTaxProfileSchema.optional(),
   })
-  .refine((value) => Object.keys(value).length > 0, "Provide at least one profile field");
+  .refine(
+    (value) => Object.values(value).some((field) => field !== undefined),
+    "Provide at least one profile field",
+  );
 export type UpdateMerchantProfileBody = z.infer<typeof UpdateMerchantProfileBodySchema>;
 
 export const UpdateMerchantDraftBodySchema = z
@@ -41,3 +49,8 @@ export const UpdateMerchantDraftBodySchema = z
   })
   .refine((value) => Object.keys(value).length > 0, "Provide at least one legal identity field");
 export type UpdateMerchantDraftBody = z.infer<typeof UpdateMerchantDraftBodySchema>;
+
+export const UpdateMerchantTaxSettingsBodySchema = MerchantTaxSettingsSchema.pick({
+  defaultTaxRateId: true,
+});
+export type UpdateMerchantTaxSettingsBody = z.infer<typeof UpdateMerchantTaxSettingsBodySchema>;

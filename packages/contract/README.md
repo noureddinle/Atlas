@@ -20,8 +20,8 @@ export const routes: FastifyPluginAsyncZod = async (app) => {
 ```
 
 Use named imports from `@software/contract` by default. The root barrel preserves
-precise Fastify request/reply inference. Feature subpaths remain optional and expose
-the same symbols and types. The catalogue intentionally uses a common route type
+precise Fastify request/reply inference. Feature barrels organize those exports;
+external consumers use the package root. The catalogue intentionally uses a common route type
 for inspection; it does not register handlers.
 
 Money stays integer centime strings on the wire and `bigint` inside services.
@@ -32,7 +32,7 @@ belong in this package. Runtime handlers and OpenAPI export tooling live in `app
 
 `config.access` and OpenAPI security declarations document requirements; neither
 performs authentication or authorization. Future routes must enforce them. The
-running API still contains health/echo only. Payment provider outcomes and ledger mutations
+running API registers its implemented modules separately. Payment provider outcomes and ledger mutations
 are internal operations rather than merchant-facing endpoints.
 
 Read [the contract guide](../../docs/api-contracts.md) for the full endpoint inventory,
@@ -48,9 +48,9 @@ from that registry. Import these contracts through `@software/contract`.
 
 Subscription processing and checkout expiry use reference-free periodic wake-ups:
 
-| Job name | Schema | Inferred type |
-| --- | --- | --- |
-| `process-subscriptions` | `ProcessSubscriptionsPayloadSchema` | `ProcessSubscriptionsPayload` |
+| Job name                   | Schema                                | Inferred type                   |
+| -------------------------- | ------------------------------------- | ------------------------------- |
+| `process-subscriptions`    | `ProcessSubscriptionsPayloadSchema`   | `ProcessSubscriptionsPayload`   |
 | `expire-checkout-sessions` | `ExpireCheckoutSessionsPayloadSchema` | `ExpireCheckoutSessionsPayload` |
 
 Both accept exactly `{ version: 1 }`. Their workers discover due subscriptions,
@@ -66,3 +66,59 @@ pnpm --filter @software/api openapi:contracts
 
 The preview writes `apps/api/openapi.contracts.json`. The existing `openapi:export`
 command describes only implemented routes. Neither exporter needs a live database.
+
+## Merchant VAT
+
+`tax-rates/` owns reusable rate definitions, exact percentage strings, nullable
+rate selections, and frozen line tax values. A percentage of `"20.00"` means 20%;
+each line supports one VAT rate. Calculation fields are immutable; updates only
+change labels, descriptions, and active status.
+
+Merchant fiscal fields are validated together through `taxProfile` on the existing
+profile PATCH. Default rates use merchant/mode-scoped tax-settings GET/PATCH routes.
+The contracts declare access policies; handlers must enforce fresh authorization
+and required mutation idempotency.
+
+For invoice, checkout, link, and subscription inputs:
+
+- On creation or activation of rate-based calculation, an omitted document default
+  inherits the merchant default. An omitted selector on a replacement line inherits
+  its containing document's default. PATCH omissions preserve stored settings.
+- An explicit `null` disables tax; a UUID selects that rate in the current scope.
+- A zero-percent rate is still a selected rate and requires its own line snapshot;
+  explicit opt-out does not imply that the merchant is legally exempt.
+- `taxCalculation: "rates"` opts into calculation while inheriting an omitted default.
+- Providing a rate selector also opts into calculation. Omitting both calculation
+  mode and selectors preserves the legacy manual flow.
+- Manual invoice `taxMinor` remains supported for compatibility, but cannot be
+  mixed with rate-based mode or any rate selection, including explicit `null`.
+- Updates can opt into `rates`; reverting calculated documents to manual mode is
+  rejected. Services must also check the stored mode when applying draft patches
+  and line replacements.
+
+Resolve defaults into stored document configuration. Subscription configuration
+changes apply to future invoices; previously issued documents stay frozen.
+Archived rates cannot be newly assigned or used to issue a new invoice. Eligibility
+and merchant/mode ownership require transactional service/database checks.
+
+Calculated checkout requires quoted line items. Its `amountMinor` remains the
+expected payable total; the service must calculate and verify it before charging.
+Payment link amounts, including amounts submitted when opening a variable-price
+link, are quoted prices: exclusive tax is added when producing the checkout quote,
+and inclusive tax is extracted. Checkout collection for an existing invoice uses
+the invoice's frozen payable total and must not apply tax a second time.
+
+Merchant-facing checkout/link/subscription responses can omit tax configuration
+for legacy data. A response declaring `rates` must include its resolved
+`defaultTaxRateId`, including explicit `null`. Public checkout line items can carry
+frozen tax details; payer requests never accept tax overrides.
+
+Issued rate-based invoice details require a matching issuer fiscal snapshot in
+the encrypted billing details. Historical manual snapshots remain readable.
+Invoice totals subtract already-included VAT; line snapshots validate scope,
+selection, discount allocation, and exact half-up amounts using integer arithmetic.
+
+These schemas do not implement runtime billing. Tax-rate and merchant/invoice
+persistence is provided by migration 0036; checkout/link/subscription configuration
+storage, API mappers/services, worker integration, and runtime route registration
+must be implemented before enabling those new flows.

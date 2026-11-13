@@ -16,6 +16,7 @@ import {
   LocaleSchema,
   PhoneSchema,
 } from "../common/text.js";
+import { TaxCalculationSchema, TaxRateSelectionSchema } from "../tax-rates/schemas.js";
 import { CheckoutTokenSchema } from "./schemas.js";
 
 export const CheckoutSessionParamsSchema = MerchantModeParamsSchema.extend({
@@ -26,33 +27,56 @@ export type CheckoutSessionParams = z.infer<typeof CheckoutSessionParamsSchema>;
 export const PublicCheckoutParamsSchema = z.strictObject({ checkoutToken: CheckoutTokenSchema });
 export type PublicCheckoutParams = z.infer<typeof PublicCheckoutParamsSchema>;
 
-export const CreateCheckoutSessionBodySchema = z.strictObject({
-  walletId: UuidSchema,
-  customerId: UuidSchema.optional(),
-  amountMinor: PositiveMinorAmountSchema,
-  currency: CurrencySchema,
-  locale: LocaleSchema.optional(),
-  successUrl: HttpUrlSchema,
-  cancelUrl: HttpUrlSchema,
-  expiresInSeconds: z
-    .number()
-    .int()
-    .min(MIN_CHECKOUT_LIFETIME_SECONDS)
-    .max(MAX_CHECKOUT_LIFETIME_SECONDS)
-    .optional(),
-  lineItems: z
-    .array(
-      z.strictObject({
-        name: DisplayNameSchema,
-        quantity: z.number().int().min(1).max(MAX_CHECKOUT_ITEM_QUANTITY),
-        unitAmountMinor: MinorAmountSchema,
-        imageUrl: HttpsUrlSchema.optional(),
-      }),
-    )
-    .min(1)
-    .max(MAX_CHECKOUT_LINE_ITEMS)
-    .optional(),
-});
+export const CreateCheckoutSessionBodySchema = z
+  .strictObject({
+    walletId: UuidSchema,
+    customerId: UuidSchema.optional(),
+    amountMinor: PositiveMinorAmountSchema,
+    currency: CurrencySchema,
+    taxCalculation: TaxCalculationSchema.optional(),
+    defaultTaxRateId: TaxRateSelectionSchema.optional(),
+    locale: LocaleSchema.optional(),
+    successUrl: HttpUrlSchema,
+    cancelUrl: HttpUrlSchema,
+    expiresInSeconds: z
+      .number()
+      .int()
+      .min(MIN_CHECKOUT_LIFETIME_SECONDS)
+      .max(MAX_CHECKOUT_LIFETIME_SECONDS)
+      .optional(),
+    lineItems: z
+      .array(
+        z.strictObject({
+          name: DisplayNameSchema,
+          quantity: z.number().int().min(1).max(MAX_CHECKOUT_ITEM_QUANTITY),
+          unitAmountMinor: MinorAmountSchema,
+          imageUrl: HttpsUrlSchema.optional(),
+          taxRateId: TaxRateSelectionSchema.optional(),
+        }),
+      )
+      .min(1)
+      .max(MAX_CHECKOUT_LINE_ITEMS)
+      .optional(),
+  })
+  .superRefine((value, ctx) => {
+    const selection =
+      value.defaultTaxRateId !== undefined ||
+      value.lineItems?.some((item) => item.taxRateId !== undefined) === true;
+    if (value.taxCalculation === "manual" && selection) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["taxCalculation"],
+        message: "Tax rate selections require rate-based calculation",
+      });
+    }
+    if ((selection || value.taxCalculation === "rates") && value.lineItems === undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["lineItems"],
+        message: "Rate-based checkout requires quoted line items",
+      });
+    }
+  });
 export type CreateCheckoutSessionBody = z.infer<typeof CreateCheckoutSessionBodySchema>;
 
 export const PayCheckoutBodySchema = z.strictObject({

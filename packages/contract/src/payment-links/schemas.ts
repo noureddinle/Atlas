@@ -10,6 +10,7 @@ import { EnvironmentModeSchema } from "../common/environment.js";
 import { UuidSchema } from "../common/identifiers.js";
 import { CurrencySchema, PositiveMinorAmountSchema } from "../common/money.js";
 import { DisplayNameSchema, HttpsUrlSchema } from "../common/text.js";
+import { TaxConfigurationSchema } from "../tax-rates/schemas.js";
 
 export const PaymentLinkSlugSchema = z
   .string()
@@ -21,7 +22,7 @@ export type PaymentLinkSlug = z.infer<typeof PaymentLinkSlugSchema>;
 export const PaymentLinkTitleSchema = DisplayNameSchema.max(MAX_PAYMENT_LINK_TITLE_LENGTH);
 export type PaymentLinkTitle = z.infer<typeof PaymentLinkTitleSchema>;
 
-export const PaymentLinkSchema = z.strictObject({
+export const PaymentLinkSchema = TaxConfigurationSchema.safeExtend({
   id: UuidSchema,
   merchantId: UuidSchema,
   mode: EnvironmentModeSchema,

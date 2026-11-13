@@ -110,7 +110,7 @@ export const subscriptionsContract = {
     schema: {
       operationId: "subscriptionsUpdate",
       tags: ["subscriptions"],
-      summary: "Update subscription metadata",
+      summary: "Update subscription metadata or future invoice tax settings",
       security: [{ sessionBearer: [] }],
       headers: AuthenticatedMutationHeadersSchema,
       params: SubscriptionParamsSchema,

@@ -5,6 +5,7 @@ import { EnvironmentModeSchema } from "../common/environment.js";
 import { UuidSchema } from "../common/identifiers.js";
 import { CurrencySchema, MinorAmountSchema, PositiveMinorAmountSchema } from "../common/money.js";
 import { DisplayNameSchema, HttpsUrlSchema, LocaleSchema } from "../common/text.js";
+import { TaxConfigurationSchema, TaxLineSnapshotSchema } from "../tax-rates/schemas.js";
 
 export const CheckoutStatusSchema = z.enum([
   "open",
@@ -27,10 +28,11 @@ export const CheckoutLineItemSchema = z.strictObject({
   quantity: z.number().int().min(1).max(MAX_CHECKOUT_ITEM_QUANTITY),
   unitAmountMinor: MinorAmountSchema,
   imageUrl: HttpsUrlSchema.nullable(),
+  tax: TaxLineSnapshotSchema.nullable().optional(),
 });
 export type CheckoutLineItem = z.infer<typeof CheckoutLineItemSchema>;
 
-export const CheckoutSessionSchema = z.strictObject({
+export const CheckoutSessionSchema = TaxConfigurationSchema.safeExtend({
   id: UuidSchema,
   merchantId: UuidSchema,
   mode: EnvironmentModeSchema,

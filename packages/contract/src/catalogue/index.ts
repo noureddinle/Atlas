@@ -26,6 +26,7 @@ import { refundsContract } from "../refunds/routes.js";
 import { sessionsContract } from "../sessions/routes.js";
 import { settlementsContract } from "../settlements/routes.js";
 import { subscriptionsContract } from "../subscriptions/index.js";
+import { taxRatesContract } from "../tax-rates/routes.js";
 import { usersContract } from "../users/routes.js";
 import { bankVerificationsContract } from "../verifications/bank-accounts/routes.js";
 import { verificationsContract } from "../verifications/identity/routes.js";
@@ -46,6 +47,7 @@ export const featureContracts: Readonly<Record<string, ContractGroup>> = {
   prices: pricesContract,
   invoices: invoicesContract,
   subscriptions: subscriptionsContract,
+  "tax-rates": taxRatesContract,
   verifications: verificationsContract,
   "bank-accounts": bankAccountsContract,
   "bank-verifications": bankVerificationsContract,
@@ -106,4 +108,5 @@ export const apiContracts: readonly (
   ...Object.values(pricesContract),
   ...Object.values(invoicesContract),
   ...Object.values(subscriptionsContract),
+  ...Object.values(taxRatesContract),
 ];

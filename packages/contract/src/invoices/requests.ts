@@ -9,12 +9,14 @@ import {
   TimestampSchema,
   UuidSchema,
 } from "../common/index.js";
+import { TaxRateSelectionSchema } from "../tax-rates/schemas.js";
 import {
   InvoiceBillingDetailsSchema,
   InvoiceItemDescriptionSchema,
   InvoiceMetadataSchema,
   InvoiceNumberSchema,
   InvoiceStatusSchema,
+  InvoiceTaxCalculationSchema,
 } from "./schemas.js";
 
 export const MAX_INVOICE_ITEMS = 200;
@@ -26,6 +28,7 @@ export const InvoiceItemInputSchema = z.union([
     priceId: UuidSchema,
     quantity: BillingQuantitySchema,
     description: InvoiceItemDescriptionSchema,
+    taxRateId: TaxRateSelectionSchema.optional(),
   }),
   z
     .strictObject({
@@ -33,6 +36,7 @@ export const InvoiceItemInputSchema = z.union([
       quantity: BillingQuantitySchema,
       description: InvoiceItemDescriptionSchema,
       unitAmountMinor: BillingMinorAmountSchema,
+      taxRateId: TaxRateSelectionSchema.optional(),
     })
     .refine(
       (value) =>
@@ -51,22 +55,49 @@ const draftFields = {
   billingDetails: InvoiceBillingDetailsSchema.nullable().optional(),
   discountMinor: BillingMinorAmountSchema.optional(),
   taxMinor: BillingMinorAmountSchema.optional(),
+  taxCalculation: InvoiceTaxCalculationSchema.optional(),
+  defaultTaxRateId: TaxRateSelectionSchema.optional(),
   period: BillingPeriodSchema.nullable().optional(),
   dueAt: TimestampSchema.nullable().optional(),
   metadata: InvoiceMetadataSchema.optional(),
 };
-export const CreateInvoiceBodySchema = z.strictObject({
+const CreateInvoiceFieldsSchema = z.strictObject({
   customerId: UuidSchema,
   currency: CurrencySchema,
   ...draftFields,
   items: z.array(InvoiceItemInputSchema).max(MAX_INVOICE_ITEMS).optional(),
 });
+export const CreateInvoiceBodySchema = CreateInvoiceFieldsSchema.superRefine((value, ctx) => {
+  const selection =
+    value.defaultTaxRateId !== undefined ||
+    value.items?.some((item) => item.taxRateId !== undefined) === true;
+  if (value.taxMinor !== undefined && (value.taxCalculation === "rates" || selection)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["taxMinor"],
+      message: "Manual tax amounts cannot be combined with rate-based tax calculation",
+    });
+  }
+  if (value.taxCalculation === "manual" && selection) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["taxCalculation"],
+      message: "Tax rate selections require rate-based calculation",
+    });
+  }
+});
 export type CreateInvoiceBody = z.infer<typeof CreateInvoiceBodySchema>;
 export const UpdateInvoiceDraftBodySchema = z
-  .strictObject(draftFields)
+  .strictObject({ ...draftFields, taxCalculation: z.literal("rates").optional() })
   .refine(
     (value) => Object.values(value).some((field) => field !== undefined),
     "Provide at least one draft invoice field",
+  )
+  .refine(
+    (value) =>
+      value.taxMinor === undefined ||
+      (value.taxCalculation === undefined && value.defaultTaxRateId === undefined),
+    "Manual tax amounts cannot be combined with rate-based tax settings",
   );
 export type UpdateInvoiceDraftBody = z.infer<typeof UpdateInvoiceDraftBodySchema>;
 export const ReplaceInvoiceItemsBodySchema = z.strictObject({

@@ -5,41 +5,42 @@ The catalogue includes implemented modules and declared interfaces awaiting API
 wiring. Fastify mounts implemented routes in `apps/api/src/app/routes.ts`; adding a
 contract does not mount an endpoint. Consumers import from the package root.
 
-| Feature | HTTP operations |
-| --- | --- |
-| `api-keys` | 6 |
-| `assistant` | 3 |
-| `audit-logs` | 1 |
-| `auth` | 18 |
-| `bank-accounts` | 5 |
-| `bank-verifications` | 3 |
-| `checkout` | 6 |
-| `checkout-origins` | 4 |
-| `customers` | 6 |
-| `echo` | 1 |
-| `events` | 2 |
-| `health` | 2 |
-| `invitations` | 6 |
-| `invoices` | 12 |
-| `ledger` | 3 |
-| `memberships` | 5 |
-| `merchants` | 5 |
-| `payment-callbacks` | 1 |
-| `payment-links` | 6 |
-| `payments` | 4 |
-| `payouts` | 5 |
-| `plans` | 5 |
-| `prices` | 5 |
-| `products` | 5 |
-| `refunds` | 4 |
-| `sessions` | 2 |
-| `settlements` | 3 |
-| `subscriptions` | 7 |
-| `users` | 2 |
-| `verifications` | 3 |
-| `voice` | 1 |
-| `wallets` | 4 |
-| `webhooks` | 9 |
+| Feature              | HTTP operations |
+| -------------------- | --------------- |
+| `api-keys`           | 6               |
+| `assistant`          | 3               |
+| `audit-logs`         | 1               |
+| `auth`               | 18              |
+| `bank-accounts`      | 5               |
+| `bank-verifications` | 3               |
+| `checkout`           | 6               |
+| `checkout-origins`   | 4               |
+| `customers`          | 6               |
+| `echo`               | 1               |
+| `events`             | 2               |
+| `health`             | 2               |
+| `invitations`        | 6               |
+| `invoices`           | 12              |
+| `ledger`             | 3               |
+| `memberships`        | 5               |
+| `merchants`          | 7               |
+| `payment-callbacks`  | 1               |
+| `payment-links`      | 6               |
+| `payments`           | 4               |
+| `payouts`            | 5               |
+| `plans`              | 5               |
+| `prices`             | 5               |
+| `products`           | 5               |
+| `refunds`            | 4               |
+| `sessions`           | 2               |
+| `settlements`        | 3               |
+| `subscriptions`      | 7               |
+| `tax-rates`          | 4               |
+| `users`              | 2               |
+| `verifications`      | 3               |
+| `voice`              | 1               |
+| `wallets`            | 4               |
+| `webhooks`           | 9               |
 
 ## File ownership
 
@@ -66,8 +67,8 @@ belong to `gateways`; database rows and credentials never become API DTOs direct
 
 ## Catalogue and billing
 
-The `products`, `plans`, `prices`, `invoices`, and `subscriptions` groups
-currently declare contracts awaiting API handlers. Each uses merchant/mode path
+The `products`, `plans`, `prices`, `invoices`, `subscriptions`, and `tax-rates` groups
+declare contracts whose runtime registration belongs to the API. Each uses merchant/mode path
 scope, verified sessions, explicit membership roles, and required idempotency
 headers on mutations. These groups do not add API-key permissions.
 
@@ -76,6 +77,13 @@ admins, and developers; billing writes allow owners and admins. Reads also allow
 viewers. Amounts use decimal strings, with individual stored amounts bounded to
 BIGINT and aggregate invoice capture balances retaining arbitrary precision.
 The current public currency remains MAD.
+
+Tax rates are scoped by merchant/mode and expose exact decimal-string percentages.
+The existing merchant profile PATCH accepts a complete optional `taxProfile`;
+merchant tax-settings GET/PATCH reads or changes a default independently per mode.
+Only owners/admins change these defaults. See the [VAT wire conventions](../packages/contract/README.md#merchant-vat)
+for inheritance, explicit opt-out, legacy manual compatibility, issuer snapshots,
+checkout quote semantics, and remaining runtime integration requirements.
 
 Prices are either one-time or recurring. Recurring prices require an interval
 and count; one-time prices may reference a plan for lifetime offers. Amount,

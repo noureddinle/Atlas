@@ -7,6 +7,7 @@ import {
   technicalMetadataSchema,
   UuidSchema,
 } from "../common/index.js";
+import { TaxConfigurationSchema } from "../tax-rates/schemas.js";
 
 export const SubscriptionStatusSchema = z.enum([
   "pending",
@@ -17,26 +18,25 @@ export const SubscriptionStatusSchema = z.enum([
 ]);
 export type SubscriptionStatus = z.infer<typeof SubscriptionStatusSchema>;
 export const SubscriptionMetadataSchema = technicalMetadataSchema();
-export const SubscriptionSchema = z
-  .strictObject({
-    id: UuidSchema,
-    merchantId: UuidSchema,
-    mode: EnvironmentModeSchema,
-    customerId: UuidSchema,
-    priceId: UuidSchema,
-    currency: CurrencySchema,
-    quantity: BillingQuantitySchema,
-    status: SubscriptionStatusSchema,
-    billingAnchorAt: TimestampSchema,
-    currentPeriodStart: TimestampSchema,
-    currentPeriodEnd: TimestampSchema,
-    nextInvoiceAt: TimestampSchema.nullable(),
-    cancelAtPeriodEnd: z.boolean(),
-    canceledAt: TimestampSchema.nullable(),
-    metadata: SubscriptionMetadataSchema,
-    createdAt: TimestampSchema,
-    updatedAt: TimestampSchema,
-  })
+export const SubscriptionSchema = TaxConfigurationSchema.safeExtend({
+  id: UuidSchema,
+  merchantId: UuidSchema,
+  mode: EnvironmentModeSchema,
+  customerId: UuidSchema,
+  priceId: UuidSchema,
+  currency: CurrencySchema,
+  quantity: BillingQuantitySchema,
+  status: SubscriptionStatusSchema,
+  billingAnchorAt: TimestampSchema,
+  currentPeriodStart: TimestampSchema,
+  currentPeriodEnd: TimestampSchema,
+  nextInvoiceAt: TimestampSchema.nullable(),
+  cancelAtPeriodEnd: z.boolean(),
+  canceledAt: TimestampSchema.nullable(),
+  metadata: SubscriptionMetadataSchema,
+  createdAt: TimestampSchema,
+  updatedAt: TimestampSchema,
+})
   .refine(
     (value) =>
       Date.parse(value.billingAnchorAt) <= Date.parse(value.currentPeriodStart) &&

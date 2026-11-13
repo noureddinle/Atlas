@@ -4,14 +4,19 @@ import {
 } from "../common/headers.js";
 import type { ContractGroup } from "../common/http.js";
 import { PaginationQuerySchema } from "../common/pagination.js";
-import { MerchantParamsSchema } from "../common/params.js";
+import { MerchantModeParamsSchema, MerchantParamsSchema } from "../common/params.js";
 import { authenticatedErrorResponses, conflictErrorResponses } from "../common/responses.js";
 import {
   CreateMerchantBodySchema,
   UpdateMerchantDraftBodySchema,
   UpdateMerchantProfileBodySchema,
+  UpdateMerchantTaxSettingsBodySchema,
 } from "./requests.js";
-import { MerchantListResponseSchema, MerchantResponseSchema } from "./responses.js";
+import {
+  MerchantListResponseSchema,
+  MerchantResponseSchema,
+  MerchantTaxSettingsResponseSchema,
+} from "./responses.js";
 
 export const merchantsContract = {
   create: {
@@ -101,6 +106,55 @@ export const merchantsContract = {
         ...authenticatedErrorResponses,
         ...conflictErrorResponses,
         200: MerchantResponseSchema,
+      },
+    },
+  },
+  getTaxSettings: {
+    method: "GET",
+    url: "/v1/merchants/:merchantId/:mode/tax-settings",
+    config: {
+      access: {
+        kind: "merchant",
+        verifiedEmail: true,
+        roles: ["owner", "admin", "developer", "viewer"],
+      },
+    },
+    schema: {
+      operationId: "merchantsGetTaxSettings",
+      tags: ["merchants"],
+      summary: "Get merchant tax settings",
+      security: [{ sessionBearer: [] }],
+      headers: AuthorizationHeadersSchema,
+      params: MerchantModeParamsSchema,
+      response: {
+        ...authenticatedErrorResponses,
+        200: MerchantTaxSettingsResponseSchema,
+      },
+    },
+  },
+
+  updateTaxSettings: {
+    method: "PATCH",
+    url: "/v1/merchants/:merchantId/:mode/tax-settings",
+    config: {
+      access: {
+        kind: "merchant",
+        verifiedEmail: true,
+        roles: ["owner", "admin"],
+      },
+    },
+    schema: {
+      operationId: "merchantsUpdateTaxSettings",
+      tags: ["merchants"],
+      summary: "Update merchant tax settings",
+      security: [{ sessionBearer: [] }],
+      headers: AuthenticatedMutationHeadersSchema,
+      params: MerchantModeParamsSchema,
+      body: UpdateMerchantTaxSettingsBodySchema,
+      response: {
+        ...authenticatedErrorResponses,
+        ...conflictErrorResponses,
+        200: MerchantTaxSettingsResponseSchema,
       },
     },
   },

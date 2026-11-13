@@ -13,8 +13,19 @@ import {
   technicalMetadataSchema,
   UuidSchema,
 } from "../common/index.js";
+import { MerchantTaxProfileSchema, MerchantVatStatusSchema } from "../merchants/schemas.js";
+import {
+  TaxCalculationSchema,
+  TaxLineSnapshotSchema,
+  TaxRatePercentageSchema,
+} from "../tax-rates/schemas.js";
 
 export const InvoiceStatusSchema = z.enum(["draft", "open", "paid", "void", "uncollectible"]);
+export const InvoiceTaxCalculationSchema = TaxCalculationSchema;
+export type InvoiceTaxCalculation = z.infer<typeof InvoiceTaxCalculationSchema>;
+
+export const InvoiceIssuerVatStatusSchema = MerchantVatStatusSchema.exclude(["unknown"]);
+export type InvoiceIssuerVatStatus = z.infer<typeof InvoiceIssuerVatStatusSchema>;
 export type InvoiceStatus = z.infer<typeof InvoiceStatusSchema>;
 export const InvoiceMetadataSchema = technicalMetadataSchema();
 export const InvoiceNumberSchema = z
@@ -43,7 +54,10 @@ export const InvoiceBillingAddressSchema = z.strictObject({
   city: PartyTextSchema,
   region: PartyTextSchema.nullable().optional(),
   postalCode: PartyTextSchema.nullable().optional(),
-  country: z.string().regex(/^[A-Z]{2}$/),
+  country: z
+    .string()
+    .length(2)
+    .regex(/^[A-Z]{2}$/),
 });
 export type InvoiceBillingAddress = z.infer<typeof InvoiceBillingAddressSchema>;
 export const InvoicePartySchema = z.strictObject({
@@ -56,9 +70,16 @@ export const InvoicePartySchema = z.strictObject({
 });
 export type InvoiceParty = z.infer<typeof InvoicePartySchema>;
 
+/** Optional for historical manual invoices; mandatory on issued rate-based details. */
+export const InvoiceIssuerSchema = InvoicePartySchema.safeExtend({
+  ice: PartyTextSchema.max(32).nullable().optional(),
+  taxProfile: MerchantTaxProfileSchema.optional(),
+});
+export type InvoiceIssuer = z.infer<typeof InvoiceIssuerSchema>;
+
 /** Plaintext is validated here, then encrypted by the API as one issuer/recipient snapshot. */
 export const InvoiceBillingDetailsSchema = z.strictObject({
-  issuer: InvoicePartySchema,
+  issuer: InvoiceIssuerSchema,
   recipient: InvoicePartySchema,
 });
 export type InvoiceBillingDetails = z.infer<typeof InvoiceBillingDetailsSchema>;
@@ -76,6 +97,10 @@ export const InvoiceSchema = z
     discountMinor: BillingMinorAmountSchema,
     taxMinor: BillingMinorAmountSchema,
     totalMinor: BillingMinorAmountSchema,
+    taxCalculation: InvoiceTaxCalculationSchema,
+    defaultTaxRateId: UuidSchema.nullable(),
+    issuerVatStatus: InvoiceIssuerVatStatusSchema.nullable(),
+    inclusiveTaxMinor: BillingMinorAmountSchema,
     periodStart: TimestampSchema.nullable(),
     periodEnd: TimestampSchema.nullable(),
     dueAt: TimestampSchema.nullable(),
@@ -90,14 +115,42 @@ export const InvoiceSchema = z
     updatedAt: TimestampSchema,
   })
   .refine((value) => {
-    const amounts = [value.subtotalMinor, value.discountMinor, value.taxMinor, value.totalMinor];
+    const amounts = [
+      value.subtotalMinor,
+      value.discountMinor,
+      value.taxMinor,
+      value.inclusiveTaxMinor,
+      value.totalMinor,
+    ];
     if (!amounts.every((amount) => /^(0|[1-9][0-9]{0,18})$/.test(amount))) return false;
+
+    const subtotal = BigInt(value.subtotalMinor);
+    const discount = BigInt(value.discountMinor);
+    const tax = BigInt(value.taxMinor);
+    const inclusiveTax = BigInt(value.inclusiveTaxMinor);
+
     return (
-      BigInt(value.discountMinor) <= BigInt(value.subtotalMinor) &&
-      BigInt(value.subtotalMinor) - BigInt(value.discountMinor) + BigInt(value.taxMinor) ===
-        BigInt(value.totalMinor)
+      discount <= subtotal &&
+      inclusiveTax <= tax &&
+      subtotal - discount + tax - inclusiveTax === BigInt(value.totalMinor)
     );
-  }, "Invoice total must match its subtotal, discount and tax")
+  }, "Invoice total must match its subtotal, discount and inclusive/exclusive tax")
+  .refine((value) => {
+    if (value.taxCalculation === "manual") {
+      return (
+        value.defaultTaxRateId === null &&
+        value.issuerVatStatus === null &&
+        value.inclusiveTaxMinor === "0"
+      );
+    }
+
+    if (value.issuedAt !== null && value.issuerVatStatus === null) return false;
+
+    return (
+      value.issuerVatStatus === "registered" ||
+      (value.defaultTaxRateId === null && value.taxMinor === "0" && value.inclusiveTaxMinor === "0")
+    );
+  }, "Invoice tax fields must match its calculation mode and issuer VAT status")
   .refine((value) => {
     if (value.periodStart === null && value.periodEnd === null) return true;
     return (
@@ -129,26 +182,148 @@ export type Invoice = z.infer<typeof InvoiceSchema>;
 
 export const InvoiceDetailsSchema = InvoiceSchema.safeExtend({
   billingDetails: InvoiceBillingDetailsSchema.nullable(),
-}).refine(
-  (value) => value.issuedAt === null || value.billingDetails !== null,
-  "Issued invoice details require their billing snapshot",
-);
+})
+  .refine(
+    (value) => value.issuedAt === null || value.billingDetails !== null,
+    "Issued invoice details require their billing snapshot",
+  )
+  .superRefine((value, ctx) => {
+    if (value.taxCalculation !== "rates" || value.issuedAt === null) return;
+    const profile = value.billingDetails?.issuer.taxProfile;
+    if (profile === undefined || profile.vatStatus !== value.issuerVatStatus) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["billingDetails", "issuer", "taxProfile"],
+        message: "Issued rate-based invoices require their matching issuer fiscal snapshot",
+      });
+    }
+  });
 export type InvoiceDetails = z.infer<typeof InvoiceDetailsSchema>;
 
-export const InvoiceItemSchema = z.strictObject({
-  id: UuidSchema,
+export const InvoiceItemTaxSchema = TaxLineSnapshotSchema.safeExtend({
+  invoiceItemId: UuidSchema,
   invoiceId: UuidSchema,
   merchantId: UuidSchema,
   mode: EnvironmentModeSchema,
   currency: CurrencySchema,
-  priceId: UuidSchema.nullable(),
-  position: BillingQuantitySchema,
-  description: InvoiceItemDescriptionSchema,
-  quantity: BillingQuantitySchema,
-  unitAmountMinor: BillingMinorAmountSchema,
-  lineAmountMinor: BillingMinorAmountSchema,
   createdAt: TimestampSchema,
 });
+export type InvoiceItemTax = z.infer<typeof InvoiceItemTaxSchema>;
+
+export const InvoiceItemSchema = z
+  .strictObject({
+    id: UuidSchema,
+    invoiceId: UuidSchema,
+    merchantId: UuidSchema,
+    mode: EnvironmentModeSchema,
+    currency: CurrencySchema,
+    priceId: UuidSchema.nullable(),
+    position: BillingQuantitySchema,
+    description: InvoiceItemDescriptionSchema,
+    quantity: BillingQuantitySchema,
+    unitAmountMinor: BillingMinorAmountSchema,
+    lineAmountMinor: BillingMinorAmountSchema,
+    discountMinor: BillingMinorAmountSchema,
+    taxRateOverride: z.boolean(),
+    taxRateId: UuidSchema.nullable(),
+    tax: InvoiceItemTaxSchema.nullable(),
+    createdAt: TimestampSchema,
+  })
+  .superRefine((value, ctx) => {
+    const amounts = [
+      value.lineAmountMinor,
+      value.discountMinor,
+      ...(value.tax === null ? [] : [value.tax.taxableAmountMinor, value.tax.amountMinor]),
+    ];
+    if (!amounts.every((amount) => /^(0|[1-9][0-9]{0,18})$/.test(amount))) return;
+
+    const lineAmount = BigInt(value.lineAmountMinor);
+    const discount = BigInt(value.discountMinor);
+
+    if (
+      Number.isInteger(value.quantity) &&
+      /^(0|[1-9][0-9]{0,18})$/.test(value.unitAmountMinor) &&
+      BigInt(value.unitAmountMinor) * BigInt(value.quantity) !== lineAmount
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["lineAmountMinor"],
+        message: "Line amount must equal quantity multiplied by the unit amount",
+      });
+    }
+
+    if (discount > lineAmount) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["discountMinor"],
+        message: "Line discount must not exceed its amount",
+      });
+    }
+
+    if (!value.taxRateOverride && value.taxRateId !== null) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["taxRateId"],
+        message: "Inherited taxation must not specify an override rate",
+      });
+    }
+
+    if (
+      value.taxRateOverride &&
+      (value.taxRateId === null
+        ? value.tax !== null
+        : value.tax === null || value.tax.taxRateId !== value.taxRateId)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["tax"],
+        message: "Tax snapshot must match the explicit line tax selection",
+      });
+    }
+
+    if (value.tax === null) return;
+
+    const tax = value.tax;
+
+    if (
+      tax.invoiceItemId !== value.id ||
+      tax.invoiceId !== value.invoiceId ||
+      tax.merchantId !== value.merchantId ||
+      tax.mode !== value.mode ||
+      tax.currency !== value.currency
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["tax"],
+        message: "Tax snapshot must belong to this invoice item and scope",
+      });
+    }
+
+    const expectedBase = lineAmount - discount - (tax.inclusive ? BigInt(tax.amountMinor) : 0n);
+
+    if (BigInt(tax.taxableAmountMinor) !== expectedBase) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["tax", "taxableAmountMinor"],
+        message: "Taxable base must match the discounted line excluding included tax",
+      });
+    }
+
+    if (TaxRatePercentageSchema.safeParse(tax.percentage).success && discount <= lineAmount) {
+      const [whole, fraction = ""] = tax.percentage.split(".");
+      const basisPoints = BigInt(whole ?? "0") * 100n + BigInt(fraction.padEnd(2, "0"));
+      const denominator = tax.inclusive ? 10000n + basisPoints : 10000n;
+      const expectedTax =
+        (2n * (lineAmount - discount) * basisPoints + denominator) / (2n * denominator);
+      if (BigInt(tax.amountMinor) !== expectedTax) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["tax", "amountMinor"],
+          message: "Tax must equal the line's exact half-up calculation",
+        });
+      }
+    }
+  });
 export type InvoiceItem = z.infer<typeof InvoiceItemSchema>;
 
 export const InvoicePaymentSchema = z.strictObject({

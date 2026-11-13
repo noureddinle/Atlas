@@ -8,6 +8,7 @@ import {
   UuidSchema,
 } from "../common/index.js";
 import { InvoiceStatusSchema } from "../invoices/index.js";
+import { TaxCalculationSchema, TaxRateSelectionSchema } from "../tax-rates/schemas.js";
 import { SubscriptionMetadataSchema, SubscriptionStatusSchema } from "./schemas.js";
 
 export const SubscriptionParamsSchema = MerchantModeParamsSchema.extend({
@@ -15,18 +16,32 @@ export const SubscriptionParamsSchema = MerchantModeParamsSchema.extend({
 });
 export type SubscriptionParams = z.infer<typeof SubscriptionParamsSchema>;
 /** The service derives the first period and invoice schedule from the selected recurring price. */
-export const CreateSubscriptionBodySchema = z.strictObject({
-  customerId: UuidSchema,
-  priceId: UuidSchema,
-  currency: CurrencySchema,
-  quantity: BillingQuantitySchema.optional(),
-  billingAnchorAt: TimestampSchema.optional(),
-  metadata: SubscriptionMetadataSchema.optional(),
-});
+export const CreateSubscriptionBodySchema = z
+  .strictObject({
+    customerId: UuidSchema,
+    priceId: UuidSchema,
+    currency: CurrencySchema,
+    taxCalculation: TaxCalculationSchema.optional(),
+    defaultTaxRateId: TaxRateSelectionSchema.optional(),
+    quantity: BillingQuantitySchema.optional(),
+    billingAnchorAt: TimestampSchema.optional(),
+    metadata: SubscriptionMetadataSchema.optional(),
+  })
+  .refine(
+    (value) => value.taxCalculation !== "manual" || value.defaultTaxRateId === undefined,
+    "Tax rate selections require rate-based calculation",
+  );
 export type CreateSubscriptionBody = z.infer<typeof CreateSubscriptionBodySchema>;
-export const UpdateSubscriptionBodySchema = z.strictObject({
-  metadata: SubscriptionMetadataSchema,
-});
+export const UpdateSubscriptionBodySchema = z
+  .strictObject({
+    metadata: SubscriptionMetadataSchema.optional(),
+    taxCalculation: z.literal("rates").optional(),
+    defaultTaxRateId: TaxRateSelectionSchema.optional(),
+  })
+  .refine(
+    (value) => Object.values(value).some((field) => field !== undefined),
+    "Provide at least one subscription field",
+  );
 export type UpdateSubscriptionBody = z.infer<typeof UpdateSubscriptionBodySchema>;
 export const SetSubscriptionCancellationBodySchema = z.strictObject({
   cancelAtPeriodEnd: z.boolean(),
