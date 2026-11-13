@@ -57,6 +57,8 @@ export type MerchantType = "auto_entrepreneur" | "company";
 
 export type NormalSide = "credit" | "debit";
 
+export type Numeric = ColumnType<string, number | string, number | string>;
+
 export type PaymentStatus = "canceled" | "created" | "failed" | "partially_refunded" | "pending" | "refunded" | "succeeded";
 
 export type PayoutStatus = "canceled" | "failed" | "paid" | "processing" | "requested";
@@ -287,6 +289,10 @@ export interface InvoiceItems {
   created_at: Generated<Timestamp>;
   currency: string;
   description: string;
+  /**
+   * Allocated line discount. Rate-based invoices must reconcile these allocations with the invoice discount.
+   */
+  discount_minor: Generated<bigint>;
   id: Generated<string>;
   invoice_id: string;
   line_amount_minor: Generated<bigint | null>;
@@ -295,7 +301,31 @@ export interface InvoiceItems {
   position: number;
   price_id: string | null;
   quantity: number;
+  tax_rate_id: string | null;
+  /**
+   * False inherits the invoice default. True uses tax_rate_id; true with a null rate explicitly selects no tax.
+   */
+  tax_rate_override: Generated<boolean>;
   unit_amount_minor: bigint;
+}
+
+export interface InvoiceItemTaxes {
+  amount_minor: bigint;
+  country: string;
+  created_at: Generated<Timestamp>;
+  currency: string;
+  display_name: string;
+  inclusive: boolean;
+  invoice_id: string;
+  invoice_item_id: string;
+  merchant_id: string;
+  mode: EnvMode;
+  percentage: Numeric;
+  tax_rate_id: string;
+  /**
+   * Discounted taxable base excluding VAT, expressed in currency minor units.
+   */
+  taxable_amount_minor: bigint;
 }
 
 export interface InvoiceNumberCounters {
@@ -323,10 +353,22 @@ export interface Invoices {
   created_at: Generated<Timestamp>;
   currency: string;
   customer_id: string;
+  /**
+   * Document-level tax selection. Subsequent merchant default changes do not change this selection.
+   */
+  default_tax_rate_id: string | null;
   discount_minor: Generated<bigint>;
   due_at: Timestamp | null;
   id: Generated<string>;
+  /**
+   * Tax already included in quoted line amounts; excluded from the additional amount charged.
+   */
+  inclusive_tax_minor: Generated<bigint>;
   issued_at: Timestamp | null;
+  /**
+   * Issuer VAT treatment snapshot. Fiscal identifiers and exemption text belong in billing_details_encrypted.
+   */
+  issuer_vat_status: string | null;
   merchant_id: string;
   metadata: Generated<Json>;
   mode: EnvMode;
@@ -342,6 +384,13 @@ export interface Invoices {
   subscription_price_id: string | null;
   subscription_quantity: number | null;
   subtotal_minor: Generated<bigint>;
+  /**
+   * Manual preserves existing amount-based taxation; rates requires reconciled line tax snapshots.
+   */
+  tax_calculation: Generated<string>;
+  /**
+   * Total tax, including both inclusive and exclusive tax amounts.
+   */
   tax_minor: Generated<bigint>;
   total_minor: Generated<bigint | null>;
   updated_at: Generated<Timestamp>;
@@ -415,11 +464,35 @@ export interface Merchants {
   display_name: string;
   ice: string | null;
   id: Generated<string>;
+  identifiant_fiscal: string | null;
   legal_name: string;
   logo_url: string | null;
   rc_number: string | null;
   status: Generated<MerchantStatus>;
   type: MerchantType;
+  updated_at: Generated<Timestamp>;
+  /**
+   * Merchant-declared reason for exemption or treatment outside the scope of VAT.
+   */
+  vat_exemption_reason: string | null;
+  /**
+   * Optional legal reference supporting the declared VAT treatment.
+   */
+  vat_exemption_reference: string | null;
+  /**
+   * Explicit merchant VAT treatment. Unknown requires configuration before automatic tax calculation.
+   */
+  vat_status: Generated<string>;
+}
+
+export interface MerchantTaxSettings {
+  created_at: Generated<Timestamp>;
+  /**
+   * Only active rates may be newly assigned. Billing must revalidate eligibility when resolving this default.
+   */
+  default_tax_rate_id: string | null;
+  merchant_id: string;
+  mode: EnvMode;
   updated_at: Generated<Timestamp>;
 }
 
@@ -746,6 +819,29 @@ export interface Subscriptions {
   updated_at: Generated<Timestamp>;
 }
 
+export interface TaxRates {
+  /**
+   * Archive by setting false. Historical invoice tax snapshots remain unchanged.
+   */
+  active: Generated<boolean>;
+  country: Generated<string>;
+  created_at: Generated<Timestamp>;
+  description: string | null;
+  display_name: string;
+  id: Generated<string>;
+  /**
+   * Whether the configured price already includes this tax.
+   */
+  inclusive: Generated<boolean>;
+  merchant_id: string;
+  mode: EnvMode;
+  /**
+   * Exact percentage with at most two fractional decimal places; 20 means 20%.
+   */
+  percentage: Numeric;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface Users {
   created_at: Generated<Timestamp>;
   disabled_at: Timestamp | null;
@@ -834,6 +930,7 @@ export interface DB {
   customers: Customers;
   events: Events;
   idempotency_keys: IdempotencyKeys;
+  invoice_item_taxes: InvoiceItemTaxes;
   invoice_items: InvoiceItems;
   invoice_number_counters: InvoiceNumberCounters;
   invoice_payments: InvoicePayments;
@@ -843,6 +940,7 @@ export interface DB {
   ledger_transactions: LedgerTransactions;
   merchant_members: MerchantMembers;
   merchant_payment_provider_accounts: MerchantPaymentProviderAccounts;
+  merchant_tax_settings: MerchantTaxSettings;
   merchant_verifications: MerchantVerifications;
   merchants: Merchants;
   monitoring_alerts: MonitoringAlerts;
@@ -861,6 +959,7 @@ export interface DB {
   settlement_lines: SettlementLines;
   settlements: Settlements;
   subscriptions: Subscriptions;
+  tax_rates: TaxRates;
   users: Users;
   wallet_balances: WalletBalances;
   wallet_tier_limits: WalletTierLimits;

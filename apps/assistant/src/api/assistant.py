@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from pydantic import Field
 
 from src.assistant.contracts import (
@@ -11,7 +11,7 @@ from src.assistant.contracts import (
     Contract,
     Locale,
 )
-from src.assistant.engine import AssistantEngine
+from src.assistant.engine import AssistantEngine, AssistantWorkload
 from src.assistant.errors import AssistantAccessDenied, AssistantUnavailable
 from src.core.authentication import require_internal_secret
 from src.voice.token import VoiceTokenService
@@ -33,6 +33,10 @@ async def chat(
     body: ChatRequest,
     response: Response,
     assistant: Annotated[AssistantEngine, Depends(get_assistant)],
+    workload: Annotated[
+        AssistantWorkload,
+        Header(alias="X-Assistant-Workload"),
+    ] = "interactive",
 ) -> AssistantResponse:
     response.headers["Cache-Control"] = "no-store"
     try:
@@ -41,6 +45,7 @@ async def chat(
             message=body.message,
             locale=body.locale,
             history=body.history,
+            workload=workload,
         )
     except AssistantAccessDenied:
         raise HTTPException(status_code=403) from None

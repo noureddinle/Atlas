@@ -2,8 +2,8 @@ import asyncio
 import json
 import logging
 from collections.abc import AsyncGenerator, Sequence
-from contextlib import aclosing
-from typing import cast
+from contextlib import aclosing, asynccontextmanager
+from typing import Literal, cast
 
 from openai import OpenAIError
 from openai.types.chat import ChatCompletionMessageParam
@@ -27,7 +27,7 @@ from src.inference.gemma.client import GemmaClient
 
 
 logger = logging.getLogger(__name__)
-
+AssistantWorkload = Literal["interactive", "background"]
 
 class AssistantEngine:
     def __init__(
@@ -39,13 +39,43 @@ class AssistantEngine:
         max_tool_rounds: int = 6,
         max_tool_calls: int = 8,
         turn_timeout_seconds: float = 120.0,
+        max_concurrent_turns: int = 4,
+        max_background_turns: int = 1,
+        turn_admission_timeout_seconds: float = 5.0,
     ) -> None:
+        if (
+            not isinstance(max_concurrent_turns, int)
+            or isinstance(max_concurrent_turns, bool)
+            or not 1 <= max_concurrent_turns <= 32
+        ):
+            raise ValueError("max_concurrent_turns must be an integer from 1 to 32")
+
+        if (
+            not isinstance(max_background_turns, int)
+            or isinstance(max_background_turns, bool)
+            or not 0 <= max_background_turns < max_concurrent_turns
+        ):
+            raise ValueError(
+                "max_background_turns must be an integer from 0 "
+                "to max_concurrent_turns - 1"
+            )
+
+        if not 0 < turn_admission_timeout_seconds <= 10:
+            raise ValueError("turn_admission_timeout_seconds must be between 0 and 10")
+
         self._gemma = gemma
         self._api = api
         self._search = search
         self._max_tool_rounds = max_tool_rounds
         self._max_tool_calls = max_tool_calls
         self._turn_timeout_seconds = turn_timeout_seconds
+        self._turn_slots = asyncio.BoundedSemaphore(max_concurrent_turns)
+        self._background_slots = (
+            asyncio.BoundedSemaphore(max_background_turns)
+            if max_background_turns > 0
+            else None
+        )
+        self._turn_admission_timeout_seconds = turn_admission_timeout_seconds
 
     async def respond(
         self,
@@ -54,10 +84,15 @@ class AssistantEngine:
         message: str,
         locale: Locale,
         history: Sequence[HistoryMessage] = (),
+        workload: AssistantWorkload = "interactive",
     ) -> AssistantResponse:
         async with aclosing(
             self.stream_turn(
-                scope=scope, message=message, locale=locale, history=history
+                scope=scope,
+                message=message,
+                locale=locale,
+                history=history,
+                workload=workload,
             )
         ) as events:
             async for event in events:
@@ -65,7 +100,60 @@ class AssistantEngine:
                     return event.response
         raise AssistantUnavailable()
 
+    @asynccontextmanager
+    async def _turn_slot(
+        self, *, workload: AssistantWorkload
+    ) -> AsyncGenerator[None, None]:
+        if workload not in ("interactive", "background"):
+            raise ValueError("workload must be 'interactive' or 'background'")
+
+        background_slots = self._background_slots
+        background_acquired = False
+        turn_acquired = False
+
+        try:
+            try:
+                async with asyncio.timeout(self._turn_admission_timeout_seconds):
+                    if workload == "background":
+                        if background_slots is None:
+                            raise AssistantUnavailable()
+                        await background_slots.acquire()
+                        background_acquired = True
+
+                    await self._turn_slots.acquire()
+                    turn_acquired = True
+            except TimeoutError:
+                raise AssistantUnavailable() from None
+
+            yield
+        finally:
+            if turn_acquired:
+                self._turn_slots.release()
+            if background_acquired and background_slots is not None:
+                background_slots.release()
+
     async def stream_turn(
+        self,
+        *,
+        scope: AssistantScope,
+        message: str,
+        locale: Locale,
+        history: Sequence[HistoryMessage] = (),
+        workload: AssistantWorkload = "interactive",
+    ) -> AsyncGenerator[AssistantEvent, None]:
+        async with self._turn_slot(workload=workload):
+            async with aclosing(
+                self._generate_turn(
+                    scope=scope,
+                    message=message,
+                    locale=locale,
+                    history=history,
+                )
+            ) as events:
+                async for event in events:
+                    yield event
+
+    async def _generate_turn(
         self,
         *,
         scope: AssistantScope,

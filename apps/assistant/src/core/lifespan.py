@@ -111,6 +111,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
                 max_tool_rounds=settings.max_tool_rounds,
                 max_tool_calls=settings.max_tool_calls,
                 turn_timeout_seconds=settings.turn_timeout_seconds,
+                max_concurrent_turns=settings.max_concurrent_turns,
+                max_background_turns=settings.max_background_turns,
+                turn_admission_timeout_seconds=(
+                    settings.turn_admission_timeout_seconds
+                ),
             )
             app.state.settings = settings
             app.state.voice_settings = voice_settings

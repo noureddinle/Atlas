@@ -67,9 +67,28 @@ class Settings(BaseSettings):
     turn_timeout_seconds: float = Field(
         default=120.0,
         gt=0,
-        le=300,
+        le=120,
         allow_inf_nan=False,
         validation_alias="AI_TURN_TIMEOUT_SECONDS",
+    )
+    max_concurrent_turns: int = Field(
+        default=4,
+        ge=1,
+        le=32,
+        validation_alias="AI_MAX_CONCURRENT_TURNS",
+    )
+    max_background_turns: int = Field(
+        default=1,
+        ge=0,
+        le=31,
+        validation_alias="AI_MAX_BACKGROUND_TURNS",
+    )
+    turn_admission_timeout_seconds: float = Field(
+        default=5.0,
+        gt=0,
+        le=10,
+        allow_inf_nan=False,
+        validation_alias="AI_TURN_ADMISSION_TIMEOUT_SECONDS",
     )
     vllm_base_url: AnyHttpUrl = Field(
         validation_alias="VLLM_BASE_URL",
@@ -135,6 +154,11 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_runtime(self) -> Self:
+        if self.max_background_turns >= self.max_concurrent_turns:
+            raise ValueError(
+                "AI_MAX_BACKGROUND_TURNS must be smaller than "
+                "AI_MAX_CONCURRENT_TURNS to preserve interactive capacity."
+            )
         endpoints = (
             ("VLLM_BASE_URL", self.vllm_base_url),
             ("WHISPER_BASE_URL", self.whisper_base_url),
