@@ -6,7 +6,11 @@ import {
 } from "@software/shared";
 import { MAX_LEDGER_AMOUNT } from "../ledger/validation.js";
 import { assertHttpsUrl, assertHttpUrl, assertSha256Hex } from "../shared/validation.js";
-import type { CheckoutLineItemInput, CreateCheckoutSessionInput } from "./types.js";
+import type {
+  CheckoutLineItemInput,
+  CreateCheckoutSessionInput,
+  CreatePricedCheckoutSessionInput,
+} from "./types.js";
 
 export { MAX_CHECKOUT_LIFETIME_SECONDS, MIN_CHECKOUT_LIFETIME_SECONDS };
 
@@ -55,7 +59,9 @@ export function assertLineItems(items: readonly CheckoutLineItemInput[]): bigint
   return total;
 }
 
-export function assertCreateCheckoutInput(input: CreateCheckoutSessionInput): void {
+export function assertCreateCheckoutInput(
+  input: Omit<CreatePricedCheckoutSessionInput, "invoice_id">,
+): void {
   assertSha256Hex(input.public_token_hash, "Checkout token digest");
   if (input.currency !== "MAD")
     throw new RangeError("Checkout sessions currently support MAD only");

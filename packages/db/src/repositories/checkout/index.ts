@@ -58,6 +58,8 @@ export type {
   CheckoutTokenTarget,
   CheckoutTransitionResult,
   CreateCheckoutSessionInput,
+  CreateInvoiceCheckoutSessionInput,
+  CreatePricedCheckoutSessionInput,
   ExpireCheckoutSessionInput,
   ExpireCheckoutSessionsInput,
   ListCheckoutSessionsInput,

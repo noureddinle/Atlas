@@ -1,6 +1,7 @@
 import type { Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
 import { appendAuditLog } from "../audit-logs/commands.js";
+import { lockInvoiceForCollection } from "../invoices/collection.js";
 import { paymentColumns } from "./columns.js";
 import { lockPaymentAcceptanceContext, lockPaymentLink } from "./eligibility.js";
 import { PaymentError } from "./errors.js";
@@ -27,6 +28,15 @@ export async function claimPaymentForProcessing(
   if (existing.status === "pending" && existing.pending_at !== null)
     return { payment: existing, claimed: false, provider_idempotency_key: dispatchKey(existing) };
   if (existing.status !== "created") throw new PaymentError("not_processable");
+  if (existing.invoice_id !== null)
+    await lockInvoiceForCollection(trx, {
+      ...command,
+      invoice_id: existing.invoice_id,
+      amount_minor: existing.amount_minor,
+      customer_id: existing.customer_id,
+      currency: existing.currency,
+      exclude_payment_id: existing.id,
+    });
   const scope = {
     ...command,
     wallet_id: existing.wallet_id,

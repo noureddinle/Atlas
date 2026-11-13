@@ -49,6 +49,7 @@ export const CheckoutSessionSchema = TaxConfigurationSchema.safeExtend({
   status: CheckoutStatusSchema,
   paymentId: UuidSchema.nullable(),
   paymentLinkId: UuidSchema.nullable(),
+  invoiceId: UuidSchema.nullable().optional(),
   customerId: UuidSchema.nullable().optional(),
   amountMinor: PositiveMinorAmountSchema,
   currency: CurrencySchema,

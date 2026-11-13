@@ -19,6 +19,8 @@ export interface PaymentTarget extends PaymentScope {
 export interface CreatePaymentInput extends PaymentScope {
   /** Internal checkout binding. Never accepted from a public payment request. */
   checkout_session_id?: string;
+  /** Server-resolved invoice origin; checkout is required for new invoice payments. */
+  invoice_id?: string;
   wallet_id: string;
   amount_minor: bigint;
   currency: "MAD";

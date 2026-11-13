@@ -32,6 +32,9 @@ export function throwInvoiceError(error: unknown): never {
       case "subscription_terms_mismatch":
       case "payment_not_eligible":
       case "payment_conflict":
+      case "collection_balance_changed":
+      case "invoice_not_payable":
+      case "payment_in_progress":
       case "tax_rate_not_eligible":
       case "vat_status_unknown":
       case "vat_not_registered":

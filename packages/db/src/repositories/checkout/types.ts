@@ -91,15 +91,10 @@ export interface CheckoutBrandingInput {
   logo_url?: string;
 }
 
-export interface CreateCheckoutSessionInput extends CheckoutScope, Audited, TaxConfigurationInput {
+interface CheckoutCreationInput extends CheckoutScope, Audited {
   public_token_hash: string;
-  amount_minor: bigint;
-  currency: "MAD";
   locale?: CheckoutLocale;
-  payment_link_id?: string;
   wallet_id: string;
-  customer_id?: string;
-  line_items?: readonly CheckoutLineItemInput[];
   customer?: { email?: string; phone?: string; name?: string };
   success_url?: string;
   cancel_url?: string;
@@ -109,6 +104,32 @@ export interface CreateCheckoutSessionInput extends CheckoutScope, Audited, TaxC
   /** 5 minutes to 24 hours. Default 24 hours. */
   expires_in_seconds?: number;
 }
+
+export interface CreatePricedCheckoutSessionInput
+  extends CheckoutCreationInput,
+    TaxConfigurationInput {
+  invoice_id?: never;
+  amount_minor: bigint;
+  currency: "MAD";
+  payment_link_id?: string;
+  customer_id?: string;
+  line_items?: readonly CheckoutLineItemInput[];
+}
+
+export interface CreateInvoiceCheckoutSessionInput extends CheckoutCreationInput {
+  invoice_id: string;
+  amount_minor?: never;
+  currency?: never;
+  customer_id?: never;
+  payment_link_id?: never;
+  line_items?: never;
+  tax_calculation?: never;
+  default_tax_rate_id?: never;
+}
+
+export type CreateCheckoutSessionInput =
+  | CreatePricedCheckoutSessionInput
+  | CreateInvoiceCheckoutSessionInput;
 
 export interface AttachCheckoutPaymentInput extends CheckoutSessionTarget {
   payment_id: string;

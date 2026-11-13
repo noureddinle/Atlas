@@ -71,40 +71,42 @@ export function createCheckoutMerchantService({
 
         execute: async (trx) => {
           const secret = createCheckoutToken();
-
-          const session = await createCheckoutSession(trx, {
+          const common = {
             ...scope,
             actor,
             wallet_id: input.walletId,
             public_token_hash: secret.hash,
-            amount_minor: BigInt(input.amountMinor),
-            currency: input.currency,
-            ...toTaxConfigurationInput(input),
             success_url: input.successUrl,
             cancel_url: input.cancelUrl,
-
-            ...(input.customerId === undefined ? {} : { customer_id: input.customerId }),
-
             ...(input.locale === undefined ? {} : { locale: input.locale }),
-
             ...(input.expiresInSeconds === undefined
               ? {}
-              : {
-                  expires_in_seconds: input.expiresInSeconds,
-                }),
+              : { expires_in_seconds: input.expiresInSeconds }),
+          };
 
-            ...(input.lineItems === undefined
-              ? {}
-              : {
-                  line_items: input.lineItems.map((item) => ({
-                    name: item.name,
-                    quantity: item.quantity,
-                    unit_amount_minor: BigInt(item.unitAmountMinor),
-                    ...(item.imageUrl === undefined ? {} : { image_url: item.imageUrl }),
-                    ...(item.taxRateId === undefined ? {} : { tax_rate_id: item.taxRateId }),
-                  })),
-                }),
-          });
+          const session =
+            "invoiceId" in input
+              ? await createCheckoutSession(trx, { ...common, invoice_id: input.invoiceId })
+              : await createCheckoutSession(trx, {
+                  ...common,
+                  amount_minor: BigInt(input.amountMinor),
+                  currency: input.currency,
+                  ...toTaxConfigurationInput(input),
+
+                  ...(input.customerId === undefined ? {} : { customer_id: input.customerId }),
+
+                  ...(input.lineItems === undefined
+                    ? {}
+                    : {
+                        line_items: input.lineItems.map((item) => ({
+                          name: item.name,
+                          quantity: item.quantity,
+                          unit_amount_minor: BigInt(item.unitAmountMinor),
+                          ...(item.imageUrl === undefined ? {} : { image_url: item.imageUrl }),
+                          ...(item.taxRateId === undefined ? {} : { tax_rate_id: item.taxRateId }),
+                        })),
+                      }),
+                });
 
           return {
             checkoutSession: toCheckoutSessionDto(session),

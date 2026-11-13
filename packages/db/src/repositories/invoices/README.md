@@ -75,5 +75,11 @@ can use `findSubscriptionInvoice` to recover an existing non-void cycle invoice.
 
 Original capture receipts are append-only. Refunds and credit notes require
 their own flows and do not rewrite the invoice's original captured balance.
-Payment dispatch, capture integration, events, and collection workers are
-separate application work.
+Invoice-backed checkout collection uses the existing payment submission and
+callback workers. It resolves the original capture balance under invoice locks,
+pins the invoice/customer context, and collects the frozen payable amount without
+recalculating VAT. Admission and void guards are added by migration 0039.
+Pending/unknown provider outcomes block a competing payment and invoice voiding;
+failed/canceled attempts can be replaced. Authentic captures record receipts and
+activate subscriptions transactionally through the existing callback pipeline.
+Refund/credit-note collection policies remain separate flows.

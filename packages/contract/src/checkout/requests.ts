@@ -28,23 +28,27 @@ export type CheckoutSessionParams = z.infer<typeof CheckoutSessionParamsSchema>;
 export const PublicCheckoutParamsSchema = z.strictObject({ checkoutToken: CheckoutTokenSchema });
 export type PublicCheckoutParams = z.infer<typeof PublicCheckoutParamsSchema>;
 
-export const CreateCheckoutSessionBodySchema = z
+const checkoutCreateFields = {
+  walletId: UuidSchema,
+  locale: LocaleSchema.optional(),
+  successUrl: HttpUrlSchema,
+  cancelUrl: HttpUrlSchema,
+  expiresInSeconds: z
+    .number()
+    .int()
+    .min(MIN_CHECKOUT_LIFETIME_SECONDS)
+    .max(MAX_CHECKOUT_LIFETIME_SECONDS)
+    .optional(),
+};
+
+const CreatePricedCheckoutSessionBodySchema = z
   .strictObject({
-    walletId: UuidSchema,
+    ...checkoutCreateFields,
     customerId: UuidSchema.optional(),
     amountMinor: PositiveMinorAmountSchema,
     currency: CurrencySchema,
     taxCalculation: TaxCalculationSchema.optional(),
     defaultTaxRateId: TaxRateSelectionSchema.optional(),
-    locale: LocaleSchema.optional(),
-    successUrl: HttpUrlSchema,
-    cancelUrl: HttpUrlSchema,
-    expiresInSeconds: z
-      .number()
-      .int()
-      .min(MIN_CHECKOUT_LIFETIME_SECONDS)
-      .max(MAX_CHECKOUT_LIFETIME_SECONDS)
-      .optional(),
     lineItems: z
       .array(
         z.strictObject({
@@ -78,6 +82,19 @@ export const CreateCheckoutSessionBodySchema = z
       });
     }
   });
+
+/** The server resolves all financial and customer fields from the issued invoice. */
+export const CreateInvoiceCheckoutSessionBodySchema = z.strictObject({
+  ...checkoutCreateFields,
+  invoiceId: UuidSchema,
+});
+export type CreateInvoiceCheckoutSessionBody = z.infer<
+  typeof CreateInvoiceCheckoutSessionBodySchema
+>;
+export const CreateCheckoutSessionBodySchema = z.union([
+  CreateInvoiceCheckoutSessionBodySchema,
+  CreatePricedCheckoutSessionBodySchema,
+]);
 export type CreateCheckoutSessionBody = z.infer<typeof CreateCheckoutSessionBodySchema>;
 
 export const PayCheckoutBodySchema = z.strictObject({

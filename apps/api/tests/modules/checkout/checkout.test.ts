@@ -426,6 +426,36 @@ describe("merchant checkout commands", () => {
     expect(mocks.createSession).not.toHaveBeenCalled();
   });
 
+  it("creates invoice checkout with only the invoice reference and routing options", async () => {
+    const f = fixture();
+    const { amountMinor: _amount, currency: _currency, ...common } = body;
+    const invoiceBody = { ...common, invoiceId: otherId };
+    mocks.createSession.mockResolvedValue({
+      ...session,
+      invoice_id: otherId,
+      status: "open",
+      payment_id: null,
+    });
+    const created = await f.service.create(merchantContext, invoiceBody, "invoice-key");
+    expect(created.checkoutSession.invoiceId).toBe(otherId);
+    const input = mocks.createSession.mock.calls[0]?.[1];
+    expect(input).toMatchObject({ invoice_id: otherId, wallet_id: id });
+    for (const field of [
+      "amount_minor",
+      "currency",
+      "customer_id",
+      "line_items",
+      "tax_calculation",
+      "default_tax_rate_id",
+    ])
+      expect(input).not.toHaveProperty(field);
+    expect(await f.service.create(merchantContext, invoiceBody, "invoice-key")).toEqual(created);
+    expect(mocks.createSession).toHaveBeenCalledTimes(1);
+    await expect(
+      f.service.create(merchantContext, { ...invoiceBody, amountMinor: "1" }, "other-key"),
+    ).rejects.toMatchObject({ code: "validation_error" });
+  });
+
   it("passes tax selections and quoted payable amounts through without losing explicit null", async () => {
     const f = fixture();
     const input = {

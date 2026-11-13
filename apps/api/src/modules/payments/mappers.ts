@@ -13,6 +13,7 @@ export function toPaymentDto(payment: Payment): PaymentDto {
     walletId: payment.wallet_id,
     customerId: payment.customer_id,
     paymentLinkId: payment.payment_link_id,
+    invoiceId: payment.invoice_id,
     mode: payment.mode,
     status: payment.status,
     amountMinor: payment.amount_minor.toString(),

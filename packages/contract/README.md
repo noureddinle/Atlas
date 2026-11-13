@@ -138,3 +138,25 @@ issuing each new invoice. The worker freezes current issuer fiscal details in
 the encrypted billing snapshot. Existing issued invoices and checkout quotes
 retain their original values. Pending subscriptions still activate after payment,
 and renewals wait for the preceding invoice to be paid.
+
+## Invoice collection
+
+The existing checkout creation route also accepts `{ invoiceId, walletId,
+successUrl, cancelUrl }`, plus optional locale and expiry. Invoice collection
+rejects client-supplied amounts, currency, customer IDs, lines and tax settings.
+The server resolves an issued open/uncollectible invoice in the authenticated
+merchant/mode and quotes its remaining original capture balance. Zero-balance,
+paid, draft and void invoices cannot create a new collection.
+
+Checkout and payment responses expose their optional `invoiceId` for correlation.
+The checkout is manual because its payable amount already includes the invoice's
+frozen VAT. Archived rates and later merchant defaults do not reprice it. Existing
+checkout hooks accept this input through their contract-derived types.
+
+Only one unsettled payment may collect an invoice at a time. A failed/canceled
+payment permits a fresh attempt; pending/unknown outcomes must recover the same
+provider instruction. Stale quotes that exceed the remaining balance require a
+new checkout. Authenticated callback capture, invoice receipt, subscription
+activation, checkout completion and existing outbox events share one transaction.
+Migration 0039 guards invoice-backed admissions and prevents voiding while a
+payment may still succeed. This adds no tables or new queue jobs.

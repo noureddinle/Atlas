@@ -1,6 +1,7 @@
 import {
   CheckoutSessionError,
   CustomerError,
+  InvoiceError,
   PaymentError,
   PaymentIdempotencyConflictError,
 } from "@software/db";
@@ -8,6 +9,13 @@ import { AppError } from "@software/shared";
 import { throwTaxRateError } from "../tax-rates/index.js";
 
 export function throwCheckoutError(error: unknown): never {
+  if (error instanceof InvoiceError) {
+    if (error.code === "invoice_not_found" || error.code === "merchant_not_found")
+      throw new AppError("not_found", "Invoice not found.");
+    if (error.code === "merchant_not_eligible")
+      throw new AppError("forbidden", "Merchant cannot collect this invoice.");
+    throw new AppError("conflict", error.message);
+  }
   if (error instanceof PaymentIdempotencyConflictError) {
     throw new AppError(
       "idempotency_conflict",
@@ -67,6 +75,7 @@ export function throwCheckoutError(error: unknown): never {
       case "wallet_not_eligible":
       case "payment_provider_not_eligible":
       case "payment_link_not_eligible":
+      case "invoice_not_eligible":
       case "wallet_balance_limit":
       case "monthly_incoming_limit":
       case "single_transaction_limit":

@@ -1,4 +1,5 @@
 const messages = {
+  invoice_not_eligible: "Payment requires a matching payable invoice checkout",
   not_confirmable: "Only a claimed pending payment may receive a new outcome",
   account_configuration: "Payment wallet ledger accounts or balances are inconsistent",
   wallet_balance_limit: "Incoming payment admission exceeds wallet balance capacity",

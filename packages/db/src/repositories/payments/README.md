@@ -14,6 +14,16 @@ reference and one initial event/audit without moving money. Same-key financial
 intent replays the existing state, including after later eligibility changes;
 changed intent conflicts. Actor and trace IDs are excluded from the fingerprint.
 
+Invoice collection pins the server-resolved `invoice_id` and checkout reference
+in the request fingerprint. It requires a matching checkout/customer/wallet and
+the invoice's remaining original capture balance. Existing invoice IDs are never
+attached to a payment after creation. New admissions lock merchant, optional
+subscription, invoice and payment in that order; only one unsettled payment may
+collect an invoice. Pending claims recover their original provider instruction.
+Authentic callbacks record invoice receipts and subscription activation in the
+same transaction as capture and checkout completion. Migration 0039 also guards
+direct SQL admissions and invoice voiding during an unsettled payment.
+
 `claimPaymentForProcessing` rechecks wallet/payments/verification, payment link and
 single-transaction eligibility. Provision a scoped payment provider receivable through
 `@software/db` before claiming submissions.

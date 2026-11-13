@@ -12,6 +12,7 @@ import { batchLimit, merchantMayOperate } from "../shared/validation.js";
 import { lockWalletById } from "../wallets/queries.js";
 import { checkoutSessionColumns } from "./columns.js";
 import { CheckoutSessionError } from "./errors.js";
+import { lockCheckoutInvoice, resolveCheckoutCreation } from "./invoices.js";
 import { findCheckoutSessionById } from "./queries.js";
 import { calculateCheckoutQuote } from "./taxes.js";
 import type {
@@ -38,7 +39,8 @@ function target(input: CheckoutSessionTarget) {
   };
 }
 
-function lockSession(trx: Transaction<Database>, where: ReturnType<typeof target>) {
+async function lockSession(trx: Transaction<Database>, where: ReturnType<typeof target>) {
+  await lockCheckoutInvoice(trx, where);
   return trx
     .selectFrom("checkout_sessions")
     .select(checkoutSessionColumns)
@@ -62,6 +64,7 @@ function paymentStatus(trx: Transaction<Database>, paymentId: string) {
       "amount_minor",
       "currency",
       "payment_link_id",
+      "invoice_id",
       "status",
     ])
     .where("id", "=", paymentId)
@@ -71,9 +74,15 @@ function paymentStatus(trx: Transaction<Database>, paymentId: string) {
 
 export async function createCheckoutSession(
   trx: Transaction<Database>,
-  input: CreateCheckoutSessionInput,
+  request: CreateCheckoutSessionInput,
 ): Promise<CheckoutSessionDetail> {
-  const scope = normalizeLedgerScope(input);
+  const scope = normalizeLedgerScope(request);
+  const merchant = await lockMerchantById(trx, scope.merchant_id);
+  if (!merchant) throw new CheckoutSessionError("merchant_not_found");
+  if (!merchantMayOperate(merchant, scope.mode))
+    throw new CheckoutSessionError("merchant_not_eligible");
+
+  const input = await resolveCheckoutCreation(trx, request);
   const walletId = normalizeLedgerUuid(input.wallet_id);
   const customerId =
     input.customer_id === undefined ? null : normalizeLedgerUuid(input.customer_id);
@@ -83,11 +92,6 @@ export async function createCheckoutSession(
     input.request_id === undefined ? undefined : normalizeLedgerUuid(input.request_id);
   const paymentLinkId =
     input.payment_link_id === undefined ? null : normalizeLedgerUuid(input.payment_link_id);
-
-  const merchant = await lockMerchantById(trx, scope.merchant_id);
-  if (!merchant) throw new CheckoutSessionError("merchant_not_found");
-  if (!merchantMayOperate(merchant, scope.mode))
-    throw new CheckoutSessionError("merchant_not_eligible");
 
   if (customerId !== null) {
     const customer = await trx
@@ -166,6 +170,7 @@ export async function createCheckoutSession(
       mode: scope.mode,
       status: "open",
       payment_link_id: paymentLinkId,
+      invoice_id: input.invoice_id,
       customer_id: customerId,
       public_token: input.public_token_hash,
       ...quote.fields,
@@ -247,7 +252,11 @@ export async function attachCheckoutPayment(
   if (session.status === "redirected" && session.payment_id === paymentId) {
     const payment = await paymentStatus(trx, paymentId);
 
-    if (!payment || payment.customer_id !== session.customer_id) {
+    if (
+      !payment ||
+      payment.customer_id !== session.customer_id ||
+      payment.invoice_id !== session.invoice_id
+    ) {
       throw new CheckoutSessionError("payment_mismatch");
     }
 
@@ -273,6 +282,7 @@ export async function attachCheckoutPayment(
     payment.amount_minor !== session.amount_minor ||
     payment.currency !== session.currency ||
     payment.payment_link_id !== session.payment_link_id ||
+    payment.invoice_id !== session.invoice_id ||
     payment.customer_id !== session.customer_id ||
     (payment.status !== "created" && payment.status !== "pending")
   ) {

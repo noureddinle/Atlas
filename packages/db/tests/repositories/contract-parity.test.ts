@@ -58,6 +58,7 @@ it.each([1, 50, 100])(
       customerName: "n".repeat(200),
       customerPhone: "+1234567",
     });
+    if ("invoiceId" in body) throw new Error("Expected a standalone checkout fixture");
     expect(() =>
       assertCreateCheckoutInput({
         merchant_id: id,

@@ -15,6 +15,7 @@ export const PaymentSchema = z.strictObject({
   walletId: UuidSchema,
   customerId: UuidSchema.nullable().optional(),
   paymentLinkId: UuidSchema.nullable(),
+  invoiceId: UuidSchema.nullable().optional(),
   mode: EnvironmentModeSchema,
   status: PaymentStatusSchema,
   amountMinor: PositiveMinorAmountSchema,

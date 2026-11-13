@@ -1,5 +1,6 @@
 import { type Kysely, sql, type Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
+import { lockInvoiceContext } from "../invoices/context.js";
 import { normalizeLedgerScope, normalizeLedgerUuid } from "../ledger/validation.js";
 import { lockMerchantById } from "../merchants/queries.js";
 import { assertPaymentProviderId } from "../payment-providers/validation.js";
@@ -61,6 +62,12 @@ export async function lockPaymentById(
 ): Promise<Payment | undefined> {
   const scope = normalizeLedgerScope(input);
   if (!(await lockMerchantById(trx, scope.merchant_id))) return undefined;
+  const origin = await scopedPayments(trx, scope)
+    .select("invoice_id")
+    .where("id", "=", normalizeLedgerUuid(input.payment_id))
+    .executeTakeFirst();
+  if (origin?.invoice_id)
+    await lockInvoiceContext(trx, { ...scope, invoice_id: origin.invoice_id });
   return scopedPayments(trx, scope)
     .where("id", "=", normalizeLedgerUuid(input.payment_id))
     .forUpdate()

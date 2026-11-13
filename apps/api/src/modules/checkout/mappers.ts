@@ -35,6 +35,7 @@ export function toCheckoutSessionDto(session: CheckoutSession): CheckoutSessionD
     paymentId: session.payment_id,
     customerId: session.customer_id,
     paymentLinkId: session.payment_link_id,
+    invoiceId: session.invoice_id,
     amountMinor: session.amount_minor.toString(),
     taxCalculation: session.tax_calculation,
     defaultTaxRateId: session.default_tax_rate_id,

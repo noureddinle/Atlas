@@ -13,6 +13,7 @@ import { assertPrintableKey, assertSha256Hex, merchantMayOperate } from "../shar
 import { checkoutContactColumns, checkoutSessionColumns } from "./columns.js";
 import { attachCheckoutPayment } from "./commands.js";
 import { CheckoutSessionError } from "./errors.js";
+import { lockCheckoutInvoice } from "./invoices.js";
 import type {
   CheckoutPaymentDispatch,
   CheckoutTokenTarget,
@@ -33,6 +34,7 @@ export async function lockCheckoutSessionForPayment(
   if (!merchant) throw new CheckoutSessionError("session_not_found");
   if (!merchantMayOperate(merchant, scope.mode))
     throw new CheckoutSessionError("merchant_not_eligible");
+  await lockCheckoutInvoice(trx, { ...scope, checkout_session_id: id });
   const row = await trx
     .selectFrom("checkout_sessions")
     .select([...checkoutSessionColumns, ...checkoutContactColumns, "payment_redirect_encrypted"])
@@ -90,7 +92,11 @@ export async function prepareCheckoutPayment(
       payment_id: session.payment_id,
     });
 
-    if (!existing || existing.customer_id !== session.customer_id) {
+    if (
+      !existing ||
+      existing.customer_id !== session.customer_id ||
+      existing.invoice_id !== session.invoice_id
+    ) {
       throw new CheckoutSessionError("payment_mismatch");
     }
 
@@ -154,7 +160,10 @@ export async function prepareCheckoutPayment(
     ...scope,
     actor,
     wallet_id: session.wallet_id,
-    ...(session.payment_link_id === null ? {} : { checkout_session_id: session.id }),
+    ...(session.payment_link_id === null && session.invoice_id === null
+      ? {}
+      : { checkout_session_id: session.id }),
+    ...(session.invoice_id === null ? {} : { invoice_id: session.invoice_id }),
     amount_minor: session.amount_minor,
     currency: "MAD",
     idempotency_key: input.idempotency_key,

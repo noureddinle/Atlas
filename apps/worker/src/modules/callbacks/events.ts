@@ -40,6 +40,7 @@ export async function appendCallbackEvents(
           paymentId: session.payment_id,
           customerId: session.customer_id,
           paymentLinkId: session.payment_link_id,
+          invoiceId: session.invoice_id,
           amountMinor: session.amount_minor.toString(),
           currency: session.currency,
           locale: session.locale,

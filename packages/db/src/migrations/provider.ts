@@ -37,6 +37,7 @@ import * as assistantJobs from "./0035_assistant_jobs.js";
 import * as taxRates from "./0036_tax_rates.js";
 import * as accountsNaming from "./0037_accounts_naming.js";
 import * as billingTaxes from "./0038_billing_taxes.js";
+import * as invoiceCollection from "./0039_invoice_collection.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -79,6 +80,7 @@ export const migrationProvider: MigrationProvider = {
       "0036_tax_rates": taxRates,
       "0037_accounts_naming": accountsNaming,
       "0038_billing_taxes": billingTaxes,
+      "0039_invoice_collection": invoiceCollection,
     };
   },
 };

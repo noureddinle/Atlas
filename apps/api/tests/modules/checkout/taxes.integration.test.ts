@@ -2,11 +2,14 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { LocalKeyProvider, sha256 } from "@software/crypto";
 import {
   createDatabase,
+  createInvoice,
   createTaxRate,
   type DatabaseTransaction,
+  finalizeInvoice,
   findUserById,
   updateMerchantTaxSettings,
   updateTaxRate,
+  voidInvoice,
 } from "@software/db";
 import { sql } from "kysely";
 import { afterAll, describe, expect, it } from "vitest";
@@ -27,6 +30,81 @@ describe.skipIf(!process.env.DATABASE_URL)("checkout VAT services PostgreSQL", (
     }),
   });
   afterAll(() => db.destroy());
+
+  it("creates invoice-bound checkout from frozen totals with scoped, encrypted idempotent replay", async () =>
+    fixture(async ({ trx, checkout, context, walletId, customerId, rateId }) => {
+      const scope = { merchant_id: context.merchant?.merchantId ?? "", mode: "test" as const };
+      const actor = { kind: "system", name: "api" } as const;
+      const draft = await createInvoice(trx, {
+        ...scope,
+        actor,
+        id: randomUUID(),
+        customer_id: customerId,
+        currency: "MAD",
+        number: "INV-CHECKOUT",
+        billing_details_encrypted: "synthetic-snapshot",
+        tax_calculation: "rates",
+        default_tax_rate_id: rateId,
+        items: [{ description: "Service", quantity: 1, unit_amount_minor: 100n }],
+      });
+      await finalizeInvoice(trx, {
+        ...scope,
+        actor,
+        invoice_id: draft.id,
+        issuer_tax_profile: {
+          identifiantFiscal: "IF-TEST",
+          vatStatus: "registered",
+          vatExemptionReason: null,
+          vatExemptionReference: null,
+        },
+      });
+      await updateTaxRate(trx, { ...scope, actor, tax_rate_id: rateId, active: false });
+      const body = {
+        invoiceId: draft.id,
+        walletId,
+        successUrl: "https://shop.example/ok",
+        cancelUrl: "https://shop.example/cancel",
+      };
+      const key = randomUUID();
+      const created = await checkout.create(context, body, key);
+      expect(created.checkoutSession).toMatchObject({
+        invoiceId: draft.id,
+        customerId,
+        amountMinor: "120",
+        taxMinor: "0",
+        taxCalculation: "manual",
+      });
+      expect(await checkout.create(context, body, key)).toEqual(created);
+      const rows = await trx
+        .selectFrom("checkout_sessions")
+        .select("id")
+        .where("invoice_id", "=", draft.id)
+        .execute();
+      expect(rows).toHaveLength(1);
+      await expect(
+        checkout.create(context, { ...body, invoiceId: randomUUID() }, randomUUID()),
+      ).rejects.toMatchObject({ code: "not_found" });
+      await expect(
+        checkout.create(
+          { ...context, merchant: { merchantId: scope.merchant_id, mode: "live", role: "owner" } },
+          body,
+          randomUUID(),
+        ),
+      ).rejects.toMatchObject({ code: "not_found" });
+      await voidInvoice(trx, { ...scope, actor, invoice_id: draft.id });
+      await expect(checkout.create(context, body, randomUUID())).rejects.toMatchObject({
+        code: "conflict",
+      });
+      expect(await checkout.create(context, body, key)).toEqual(created);
+      await trx
+        .updateTable("merchant_members")
+        .set({ role: "viewer" })
+        .where("merchant_id", "=", scope.merchant_id)
+        .execute();
+      await expect(checkout.create(context, body, key)).rejects.toMatchObject({
+        code: "forbidden",
+      });
+    }));
 
   async function fixture(
     work: (input: {

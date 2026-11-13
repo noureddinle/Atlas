@@ -24,6 +24,14 @@ export function parseCreateBody(body: CreateCheckoutSessionBody): CreateCheckout
   }
 
   const input = parsed.data;
+  if ("invoiceId" in input)
+    return {
+      ...input,
+      invoiceId: input.invoiceId.toLowerCase(),
+      walletId: input.walletId.toLowerCase(),
+      successUrl: new URL(input.successUrl).href,
+      cancelUrl: new URL(input.cancelUrl).href,
+    };
   const hasTaxSelection =
     input.defaultTaxRateId !== undefined ||
     input.lineItems?.some((item) => item.taxRateId !== undefined) === true;

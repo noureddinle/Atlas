@@ -1,4 +1,7 @@
 const messages = {
+  invoice_not_payable: "Invoice must be issued and have a positive unpaid balance",
+  collection_balance_changed: "Invoice balance changed; create a new checkout",
+  payment_in_progress: "Invoice already has a payment that may still succeed",
   merchant_not_found: "Invoice merchant does not exist",
   merchant_not_eligible: "Merchant cannot create or issue invoices in this mode",
   customer_not_eligible: "Invoice customer is unavailable in this context",

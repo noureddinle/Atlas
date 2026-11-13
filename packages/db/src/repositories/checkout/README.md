@@ -33,6 +33,15 @@ or fiscal-profile changes. Payment collection binds to the checkout ID and saved
 payable total. Invoice collection uses the invoice's frozen payable amount and
 does not calculate VAT again.
 
+`CreateCheckoutSessionInput` also accepts an invoice-backed branch with
+`invoice_id`, wallet/token and normal routing options. Financial fields and the
+customer are resolved from the locked invoice; callers cannot override them.
+Creation locks merchant, optional subscription and invoice before the checkout.
+Payments persist the same invoice origin and validate the pinned customer,
+wallet, currency, amount and current remaining balance before submission.
+Multiple uncharged quotes may exist, but only one unsettled payment may collect
+the invoice. Invoice/checkout/payment origins remain immutable.
+
 The public URL token is never stored: pass its SHA-256 digest as
 `public_token_hash` (packages/crypto `createSecretToken`) and look the session
 up with `findPublicCheckoutSessionByTokenHash`, which omits metadata and

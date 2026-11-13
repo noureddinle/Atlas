@@ -45,6 +45,7 @@ export function preparePaymentIntent(input: CreatePaymentInput) {
   const intent = {
     ...scope,
     wallet_id: normalizeLedgerUuid(input.wallet_id),
+    invoice_id: input.invoice_id === undefined ? null : normalizeLedgerUuid(input.invoice_id),
     ...(input.checkout_session_id === undefined
       ? {}
       : { checkout_session_id: normalizeLedgerUuid(input.checkout_session_id) }),
@@ -68,6 +69,7 @@ export function preparePaymentIntent(input: CreatePaymentInput) {
         amount_minor: intent.amount_minor.toString(),
         currency: intent.currency,
         payment_link_id: intent.payment_link_id,
+        ...(intent.invoice_id === null ? {} : { invoice_id: intent.invoice_id }),
         ...(intent.checkout_session_id === undefined
           ? {}
           : { checkout_session_id: intent.checkout_session_id }),

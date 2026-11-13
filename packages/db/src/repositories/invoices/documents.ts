@@ -104,6 +104,7 @@ export async function voidInvoice(
     .where("invoice_id", "=", current.id)
     .executeTakeFirst();
   if (receipt) throw new InvoiceError("invoice_not_voidable");
+  if (await hasUnsettledInvoicePayment(trx, input)) throw new InvoiceError("payment_in_progress");
   const invoice = await setStatus(trx, current, "void");
   await auditInvoice(trx, invoice, "invoice.voided", input);
   return invoice;
@@ -121,3 +122,5 @@ export async function markInvoiceUncollectible(
   await auditInvoice(trx, invoice, "invoice.uncollectible", input);
   return invoice;
 }
+
+import { hasUnsettledInvoicePayment } from "./collection.js";
