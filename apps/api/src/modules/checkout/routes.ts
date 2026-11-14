@@ -11,7 +11,14 @@ export const checkoutRoutes: FastifyPluginAsyncZod<CheckoutRoutesOptions> = asyn
   app,
   { service },
 ) => {
-  const handlers = createCheckoutHandlers(service);
+  const shutdown = new AbortController();
+
+  app.addHook("preClose", async () => {
+    shutdown.abort(new Error("Checkout streams are shutting down"));
+  });
+
+  const handlers = createCheckoutHandlers(service, shutdown.signal);
+
   app.route({ ...checkoutContract.createOrigin, handler: handlers.createOrigin });
   app.route({ ...checkoutContract.listOrigins, handler: handlers.listOrigins });
   app.route({ ...checkoutContract.getOrigin, handler: handlers.getOrigin });
@@ -24,6 +31,21 @@ export const checkoutRoutes: FastifyPluginAsyncZod<CheckoutRoutesOptions> = asyn
     ...checkoutContract.publicGet,
     logSerializers: { req: () => ({ method: "GET", url: checkoutContract.publicGet.url }) },
     handler: handlers.publicGet,
+  });
+  app.route({
+    ...checkoutContract.publicStream,
+    config: {
+      ...checkoutContract.publicStream.config,
+      cacheControl: "no-store",
+      rateLimit: { bucket: "checkout:stream" },
+    },
+    logSerializers: {
+      req: () => ({
+        method: "GET",
+        url: checkoutContract.publicStream.url,
+      }),
+    },
+    handler: handlers.publicStream,
   });
   app.route({
     ...checkoutContract.pay,

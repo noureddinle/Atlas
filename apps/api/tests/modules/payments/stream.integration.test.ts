@@ -7,7 +7,6 @@ import {
   confirmPaymentFailed,
   confirmPaymentSucceeded,
   createApiKey,
-  createDatabase,
   createPayment,
   type Payment,
   provisionPaymentProviderReceivableAccount,
@@ -15,10 +14,9 @@ import {
 } from "@software/db";
 import { MemoryRateLimiter } from "@software/infra";
 import { sql } from "kysely";
-import { Migrator } from "kysely/migration";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { migrationProvider } from "../../../../../packages/db/src/migrations/provider.js";
 import { buildApp } from "../../../src/app/index.js";
+import { createIsolatedPostgres } from "../../support/postgres.js";
 
 // Opt-in: this connection needs CREATEDB. Only the uniquely named child database is migrated/dropped.
 const ADMIN_DATABASE_URL = process.env.PAYMENTS_TEST_ADMIN_DATABASE_URL;
@@ -40,14 +38,11 @@ vi.mock("../../../src/bootstrap/index.js", async (original) => {
 describe.skipIf(!ADMIN_DATABASE_URL)(
   "payment SSE with real PostgreSQL and API authentication",
   () => {
-    const databaseName = `payment_sse_${randomUUID().replaceAll("-", "")}`;
-    const adminUrl = new URL(
+    const postgres = createIsolatedPostgres(
       ADMIN_DATABASE_URL ?? "postgresql://synthetic:synthetic@127.0.0.1:1/postgres",
+      "payment_sse",
     );
-    const databaseUrl = new URL(adminUrl);
-    databaseUrl.pathname = `/${databaseName}`;
-    const admin = createDatabase({ DATABASE_URL: adminUrl.href });
-    const db = createDatabase({ DATABASE_URL: databaseUrl.href });
+    const { db } = postgres;
     const merchantIds = [randomUUID(), randomUUID()] as const;
     const userIds = [randomUUID(), randomUUID()] as const;
     const actor = { kind: "system", name: "api" } as const;
@@ -57,7 +52,6 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
       { merchant_id: merchantIds[1], mode: "test" as const },
     ];
     const wallets: string[] = [];
-    let created = false;
     let providerId: number;
     let app: Awaited<ReturnType<typeof buildApp>> | undefined;
     let hasher: ApiKeyHasher;
@@ -72,10 +66,7 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
     const headers = (token = ownerToken) => ({ authorization: `Bearer ${token}` });
 
     beforeAll(async () => {
-      await sql`CREATE DATABASE ${sql.id(databaseName)} WITH TEMPLATE template0`.execute(admin);
-      created = true;
-      const migration = await new Migrator({ db, provider: migrationProvider }).migrateToLatest();
-      if (migration.error) throw migration.error;
+      await postgres.start();
       for (const id of merchantIds) {
         await db
           .insertInto("merchants")
@@ -158,7 +149,7 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
         db,
         logger: false,
         config: getConfig({
-          DATABASE_URL: databaseUrl.href,
+          DATABASE_URL: postgres.databaseUrl,
           AI_SERVICE_URL: "http://127.0.0.1:1",
           AI_SERVICE_SECRET: "synthetic-assistant-internal-secret-value",
           ASSISTANT_TOOL_SIGNING_KEY: "c".repeat(64),
@@ -224,15 +215,7 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
 
     afterAll(async () => {
       const errors: unknown[] = [];
-      for (const close of [
-        () => app?.close(),
-        () => db.destroy(),
-        () =>
-          created
-            ? sql`DROP DATABASE ${sql.id(databaseName)} WITH (FORCE)`.execute(admin)
-            : undefined,
-        () => admin.destroy(),
-      ]) {
+      for (const close of [() => app?.close(), () => postgres.close()]) {
         try {
           await close();
         } catch (error) {

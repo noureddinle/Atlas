@@ -8,6 +8,7 @@ import { createCheckoutMerchantService } from "./merchant.js";
 import { createCheckoutOriginsReadService, createCheckoutOriginsWriteService } from "./origins.js";
 import { createCheckoutPaymentsService } from "./payments.js";
 import { createCheckoutPublicService } from "./public.js";
+import { createCheckoutStreamService } from "./stream.js";
 
 export interface CheckoutGatewayResolution {
   gateway: PaymentGateway;
@@ -32,11 +33,15 @@ export interface CheckoutServiceOptions {
 }
 
 export function createCheckoutService(options: CheckoutServiceOptions) {
+  const publicReads = createCheckoutPublicService(options);
+  const streams = createCheckoutStreamService(publicReads);
+
   return {
     ...createCheckoutOriginsReadService(options),
     ...createCheckoutOriginsWriteService(options),
     ...createCheckoutMerchantService(options),
-    ...createCheckoutPublicService(options),
+    ...publicReads,
+    ...streams,
     ...createCheckoutPaymentsService(options),
     ...createCheckoutLinksService(options),
   };

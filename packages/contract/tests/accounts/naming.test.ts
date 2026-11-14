@@ -18,7 +18,7 @@ describe("accounts and checkout ownership", () => {
   it("publishes one checkout group with unchanged origin paths and access policies", () => {
     expect(featureContracts.checkout).toBe(checkoutContract);
     expect(featureContracts).not.toHaveProperty("checkout-origins");
-    expect(Object.keys(checkoutContract)).toHaveLength(10);
+    expect(Object.keys(checkoutContract)).toHaveLength(11);
     for (const route of Object.values(checkoutContract)) {
       expect(apiContracts.filter((candidate) => candidate === route)).toHaveLength(1);
     }

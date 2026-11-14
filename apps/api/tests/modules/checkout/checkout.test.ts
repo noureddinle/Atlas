@@ -383,6 +383,42 @@ describe("checkout payment orchestration", () => {
     mocks.route.mockResolvedValueOnce(undefined);
     await expect(f.service.authenticate(token)).rejects.toMatchObject({ code: "unauthorized" });
   });
+
+  it("composes the token-bound public reader into streaming without invoking payment processing", async () => {
+    const f = fixture();
+    const controller = new AbortController();
+    const source = await f.service.publicStream(context, token, controller.signal);
+    const iterator = source[Symbol.asyncIterator]();
+    try {
+      const event = await iterator.next();
+      expect(event.value).toMatchObject({
+        type: "checkout.snapshot",
+        data: { checkoutSession: { status: "redirected", amountMinor: "1000" } },
+      });
+      expect(JSON.stringify(event.value)).not.toContain(token);
+      expect(JSON.stringify(event.value)).not.toContain("synthetic@example.invalid");
+      expect(mocks.view).toHaveBeenCalledWith(expect.anything(), sha256(token));
+      controller.abort();
+      expect((await iterator.next()).done).toBe(true);
+      expect(mocks.view).toHaveBeenCalledTimes(1);
+      expect(mocks.prepare).not.toHaveBeenCalled();
+      expect(f.create).not.toHaveBeenCalled();
+      expect(f.recover).not.toHaveBeenCalled();
+    } finally {
+      controller.abort();
+      await iterator.return?.();
+    }
+  });
+
+  it("rejects an unavailable checkout through the composed stream before returning an iterator", async () => {
+    const f = fixture();
+    mocks.view.mockResolvedValueOnce(undefined);
+    await expect(
+      f.service.publicStream(context, token, new AbortController().signal),
+    ).rejects.toMatchObject({ code: "unauthorized" });
+    expect(mocks.prepare).not.toHaveBeenCalled();
+    expect(f.create).not.toHaveBeenCalled();
+  });
 });
 
 describe("merchant checkout commands", () => {

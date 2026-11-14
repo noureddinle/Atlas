@@ -18,13 +18,15 @@ import {
   type PayCheckoutResponse,
   type PublicCheckoutParams,
   type PublicCheckoutSessionResponse,
+  type PublicCheckoutStreamEvent,
   type PublicMutationHeaders,
   type UpdateCheckoutOriginBody,
 } from "@software/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { sendSseEvents } from "../../http/sse.js";
 import type { CheckoutService } from "./service.js";
 
-export function createCheckoutHandlers(service: CheckoutService) {
+export function createCheckoutHandlers(service: CheckoutService, shutdownSignal?: AbortSignal) {
   async function create(
     request: FastifyRequest<{
       Params: MerchantModeParams;
@@ -78,6 +80,23 @@ export function createCheckoutHandlers(service: CheckoutService) {
     reply.header("Cache-Control", "no-store");
     reply.header("Referrer-Policy", "no-referrer");
     return service.publicGet(request.auth ?? null, request.params.checkoutToken);
+  }
+  async function publicStream(
+    request: FastifyRequest<{ Params: PublicCheckoutParams }>,
+    reply: FastifyReply,
+  ): Promise<void> {
+    reply.header("Cache-Control", "no-store");
+    reply.header("Referrer-Policy", "no-referrer");
+
+    return sendSseEvents<PublicCheckoutStreamEvent>(request, reply, {
+      open: (signal) =>
+        service.publicStream(request.auth ?? null, request.params.checkoutToken, signal),
+      failure: {
+        type: "checkout.stream.error",
+        data: { code: "stream_unavailable" },
+      },
+      shutdownSignal,
+    });
   }
   async function pay(
     request: FastifyRequest<{
@@ -151,6 +170,7 @@ export function createCheckoutHandlers(service: CheckoutService) {
     get,
     expire,
     publicGet,
+    publicStream,
     pay,
     createOrigin,
     listOrigins,

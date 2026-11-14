@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { errorResponseSchema } from "../common/errors.js";
 import {
   AuthenticatedMutationHeadersSchema,
@@ -144,6 +145,28 @@ export const checkoutContract = {
         ...requestErrorResponses,
         401: errorResponseSchema("unauthorized"),
         200: PublicCheckoutSessionResponseSchema,
+      },
+    },
+  },
+  publicStream: {
+    method: "GET",
+    url: "/v1/public/checkout/:checkoutToken/stream",
+    config: {
+      access: { kind: "checkout_token" },
+    },
+    schema: {
+      operationId: "checkoutPublicStream",
+      tags: ["checkout"],
+      summary: "Stream public checkout status",
+      security: [],
+      params: PublicCheckoutParamsSchema,
+      responseContentTypes: {
+        200: "text/event-stream",
+      },
+      response: {
+        ...requestErrorResponses,
+        401: errorResponseSchema("unauthorized"),
+        200: z.string().describe("UTF-8 SSE stream of PublicCheckoutStreamEvent messages."),
       },
     },
   },

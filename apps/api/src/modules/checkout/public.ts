@@ -34,14 +34,29 @@ export function createCheckoutPublicService({ db }: { db: DatabaseClient }) {
   async function publicGet(
     context: AuthContext | null,
     token: string,
+    signal?: AbortSignal,
   ): Promise<PublicCheckoutSessionResponse> {
+    signal?.throwIfAborted();
+
     if (context?.principal.kind !== "checkout_token") {
       throw new AppError("unauthorized", "Checkout authentication failed.");
     }
+
     const session = await findPublicCheckoutSessionByTokenHash(db, hashCheckoutToken(token));
-    if (!session) throw new AppError("unauthorized", "Checkout authentication failed.");
+
+    signal?.throwIfAborted();
+
+    if (!session) {
+      throw new AppError("unauthorized", "Checkout authentication failed.");
+    }
+
     requireCheckoutPrincipal(context, session);
-    return { checkoutSession: toPublicCheckoutSessionDto(session) };
+
+    return {
+      checkoutSession: toPublicCheckoutSessionDto(session),
+    };
   }
   return { authenticate, publicGet };
 }
+
+export type CheckoutPublicService = ReturnType<typeof createCheckoutPublicService>;
