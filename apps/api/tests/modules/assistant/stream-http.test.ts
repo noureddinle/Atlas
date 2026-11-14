@@ -47,12 +47,17 @@ afterEach(async () => {
   await Promise.all(apps.splice(0).map((app) => app.close()));
 });
 
-// The real routes, service iterator, transport and OpenAPI transform run here.
-// The authorized-reader port is stubbed; jobs.integration.test.ts checks actual identity isolation.
 async function setup() {
   const getJob = vi.fn<AssistantReadService["getJob"]>().mockResolvedValue(completed);
   const streamJob = vi.fn<AssistantService["streamJob"]>(
-    createAssistantStreamService({ getJob }).streamJob,
+    createAssistantStreamService({
+      async getJobStreamState(context, assistantJobId) {
+        return {
+          snapshot: await getJob(context, assistantJobId),
+          progress: null,
+        };
+      },
+    }).streamJob,
   );
   const service: AssistantService = {
     chat: vi.fn<AssistantService["chat"]>(),

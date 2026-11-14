@@ -3,7 +3,9 @@ import { AssistantJobResponseSchema } from "@software/contract";
 import { AppError } from "@software/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AssistantReadService } from "../../../src/modules/assistant/reads.js";
-import { createAssistantStreamService } from "../../../src/modules/assistant/stream.js";
+import {
+  createAssistantStreamService as createStreamService,
+} from "../../../src/modules/assistant/stream.js";
 
 const id = "aaaaaaaa-aaaa-4aaa-8aaa-000000000001";
 const at = "2026-11-14T00:00:00.000Z";
@@ -40,6 +42,19 @@ const failed = AssistantJobResponseSchema.parse({
     failureCode: "assistant_unavailable",
   },
 });
+
+function createAssistantStreamService({
+  getJob,
+}: Pick<AssistantReadService, "getJob">) {
+  return createStreamService({
+    async getJobStreamState(context, assistantJobId) {
+      return {
+        snapshot: await getJob(context, assistantJobId),
+        progress: null,
+      };
+    },
+  });
+}
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
