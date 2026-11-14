@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   AuthenticatedMutationHeadersSchema,
   AuthorizationHeadersSchema,
@@ -103,6 +104,33 @@ export const paymentsContract = {
       params: PaymentParamsSchema,
       querystring: PaginationQuerySchema,
       response: { ...authenticatedErrorResponses, 200: PaymentEventListResponseSchema },
+    },
+  },
+  stream: {
+    method: "GET",
+    url: "/v1/merchants/:merchantId/:mode/payments/:paymentId/stream",
+    config: {
+      access: {
+        kind: "merchant",
+        verifiedEmail: true,
+        roles: ["owner", "admin", "developer", "viewer"],
+        apiKeyPermission: "payments:read",
+      },
+    },
+    schema: {
+      operationId: "paymentsStream",
+      tags: ["payments"],
+      summary: "Stream payment status",
+      security: [{ sessionBearer: [] }, { merchantApiKey: [] }],
+      headers: AuthorizationHeadersSchema,
+      params: PaymentParamsSchema,
+      responseContentTypes: {
+        200: "text/event-stream",
+      },
+      response: {
+        ...authenticatedErrorResponses,
+        200: z.string().describe("UTF-8 SSE stream containing PaymentStreamEvent messages."),
+      },
     },
   },
 } satisfies ContractGroup;

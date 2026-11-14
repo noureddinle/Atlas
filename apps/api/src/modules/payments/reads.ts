@@ -10,6 +10,7 @@ import {
 } from "@software/contract";
 import {
   type DatabaseClient,
+  findActiveUserSessionById,
   findPaymentById,
   listMerchantPayments,
   listPaymentEvents,
@@ -169,3 +170,37 @@ export function createPaymentEventsReadService({ db }: PaymentsReadServiceOption
 }
 
 export type PaymentEventsReadService = ReturnType<typeof createPaymentEventsReadService>;
+
+export function createPaymentStreamReadService({ db }: PaymentsReadServiceOptions) {
+  const { get } = createPaymentsReadService({ db });
+
+  async function getSnapshot(
+    context: AuthContext | null,
+    paymentId: string,
+    signal: AbortSignal,
+  ): Promise<PaymentResponse> {
+    signal.throwIfAborted();
+
+    const { principal } = requireMerchantActor(context);
+
+    if (principal.kind === "session") {
+      const session = await findActiveUserSessionById(db, principal.user.id, principal.session.id);
+
+      signal.throwIfAborted();
+
+      if (!session) {
+        throw new AppError("unauthorized", "Authentication failed.");
+      }
+    }
+
+    const snapshot = await get(context, paymentId);
+
+    signal.throwIfAborted();
+
+    return snapshot;
+  }
+
+  return { getSnapshot };
+}
+
+export type PaymentStreamReadService = ReturnType<typeof createPaymentStreamReadService>;

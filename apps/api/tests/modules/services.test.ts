@@ -147,7 +147,7 @@ const services = [
     module: "payments",
     routes: paymentsRoutes,
     build: () => createPaymentsService({ db, enqueueProcessing: vi.fn() }),
-    methods: ["create", "list", "get", "events"],
+    methods: ["create", "list", "get", "events", "stream"],
   },
   {
     module: "payouts",

@@ -8,11 +8,13 @@ import {
   type PaymentListResponse,
   type PaymentParams,
   type PaymentResponse,
+  type PaymentStreamEvent,
 } from "@software/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { sendSseEvents } from "../../http/sse.js";
 import type { PaymentsService } from "./service.js";
 
-export function createPaymentsHandlers(service: PaymentsService) {
+export function createPaymentsHandlers(service: PaymentsService, shutdownSignal?: AbortSignal) {
   async function create(
     request: FastifyRequest<{
       Params: MerchantModeParams;
@@ -54,16 +56,24 @@ export function createPaymentsHandlers(service: PaymentsService) {
       Querystring: PaginationQuery;
     }>,
   ): Promise<PaymentEventListResponse> {
-    return service.events(
-      request.auth,
-      request.params.paymentId,
-      request.query,
-    );
+    return service.events(request.auth, request.params.paymentId, request.query);
   }
 
-  return { create, list, get, events };
+  async function stream(
+    request: FastifyRequest<{ Params: PaymentParams }>,
+    reply: FastifyReply,
+  ): Promise<void> {
+    return sendSseEvents<PaymentStreamEvent>(request, reply, {
+      open: (signal) => service.stream(request.auth, request.params.paymentId, signal),
+      failure: {
+        type: "payment.stream.error",
+        data: { code: "stream_unavailable" },
+      },
+      shutdownSignal,
+    });
+  }
+
+  return { create, list, get, events, stream };
 }
 
-export type PaymentsHandlers = ReturnType<
-  typeof createPaymentsHandlers
->;
+export type PaymentsHandlers = ReturnType<typeof createPaymentsHandlers>;

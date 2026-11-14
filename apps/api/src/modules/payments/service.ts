@@ -1,5 +1,10 @@
 import type { DatabaseClient, DatabaseTransaction, PaymentTarget } from "@software/db";
-import { createPaymentEventsReadService, createPaymentsReadService } from "./reads.js";
+import {
+  createPaymentEventsReadService,
+  createPaymentStreamReadService,
+  createPaymentsReadService,
+} from "./reads.js";
+import { createPaymentStreamService } from "./stream.js";
 import { createPaymentsWriteService } from "./writes.js";
 
 export interface PaymentsServiceOptions {
@@ -12,13 +17,16 @@ export interface PaymentsServiceOptions {
 export function createPaymentsService({ db, enqueueProcessing }: PaymentsServiceOptions) {
   const reads = createPaymentsReadService({ db });
   const eventReads = createPaymentEventsReadService({ db });
+  const streamReads = createPaymentStreamReadService({ db });
   const writes = createPaymentsWriteService({ db, enqueueProcessing });
+  const streams = createPaymentStreamService(streamReads);
 
   return {
     create: writes.create,
     list: reads.list,
     get: reads.get,
     events: eventReads.events,
+    stream: streams.stream,
   };
 }
 

@@ -12,20 +12,17 @@ import type {
   VoiceTokenResponse,
 } from "@software/contract";
 import { IDEMPOTENCY_KEY_HEADER } from "@software/contract";
-import { createSseStream, type SseStream } from "@software/infra";
 import { AppError } from "@software/shared";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { sendSseEvents } from "../../http/sse.js";
 import type { AssistantService } from "./service.js";
 
 async function withRequestCancellation<T>(
   reply: FastifyReply,
   operation: (signal: AbortSignal) => Promise<T>,
-  shutdownSignal?: AbortSignal,
 ): Promise<T> {
   const controller = new AbortController();
-  const signal = shutdownSignal
-    ? AbortSignal.any([controller.signal, shutdownSignal])
-    : controller.signal;
+  const { signal } = controller;
 
   function onClose() {
     if (!reply.raw.writableFinished) controller.abort();
@@ -120,61 +117,14 @@ export function createAssistantHandlers(service: AssistantService, shutdownSigna
     request: FastifyRequest<{ Params: AssistantJobParams }>,
     reply: FastifyReply,
   ): Promise<void> {
-    await withRequestCancellation(
-      reply,
-      async (signal) => {
-        const events = await service.streamJob(request.auth, request.params.assistantJobId, signal);
-
-        signal.throwIfAborted();
-
-        for (const [name, value] of Object.entries(reply.getHeaders())) {
-          if (value !== undefined) reply.raw.setHeader(name, value);
-        }
-
-        reply.hijack();
-
-        let stream: SseStream<AssistantJobStreamEvent> | undefined;
-
-        try {
-          stream = createSseStream<AssistantJobStreamEvent>({
-            response: reply.raw,
-            signal,
-          });
-
-          for await (const event of events) {
-            if (stream.signal.aborted) break;
-
-            await stream.send({
-              event: event.type,
-              data: event,
-            });
-          }
-        } catch {
-          const active = !signal.aborted && !reply.raw.destroyed && !stream?.signal.aborted;
-
-          if (active) {
-            request.log.warn("Assistant SSE stream ended unexpectedly");
-          }
-
-          if (!stream) {
-            reply.raw.destroy();
-            return;
-          }
-
-          if (active) {
-            const failure: AssistantJobStreamEvent = {
-              type: "assistant.stream.error",
-              data: { code: "stream_unavailable" },
-            };
-
-            await stream.send({ event: failure.type, data: failure }).catch(() => undefined);
-          }
-        } finally {
-          stream?.close();
-        }
+    return sendSseEvents<AssistantJobStreamEvent>(request, reply, {
+      open: (signal) => service.streamJob(request.auth, request.params.assistantJobId, signal),
+      failure: {
+        type: "assistant.stream.error",
+        data: { code: "stream_unavailable" },
       },
       shutdownSignal,
-    );
+    });
   }
 
   return { chat, createVoiceToken, executeTool, createJob, getJob, streamJob };
