@@ -133,3 +133,33 @@ class ReplyComplete(Contract):
 
 
 AssistantEvent = ReplyDelta | ReplyComplete
+
+class AssistantGenerationDeltaData(Contract):
+    text: str = Field(min_length=1, max_length=16_000, repr=False)
+
+
+class AssistantGenerationDeltaEvent(Contract):
+    type: Literal["assistant.reply.delta"] = "assistant.reply.delta"
+    data: AssistantGenerationDeltaData = Field(repr=False)
+
+
+class AssistantGenerationCompleteEvent(Contract):
+    type: Literal["assistant.reply.complete"] = "assistant.reply.complete"
+    data: AssistantResponse = Field(repr=False)
+
+
+class AssistantGenerationErrorData(Contract):
+    code: Literal["access_denied", "assistant_unavailable"]
+
+
+class AssistantGenerationErrorEvent(Contract):
+    type: Literal["assistant.reply.error"] = "assistant.reply.error"
+    data: AssistantGenerationErrorData
+
+
+AssistantGenerationEvent = Annotated[
+    AssistantGenerationDeltaEvent
+    | AssistantGenerationCompleteEvent
+    | AssistantGenerationErrorEvent,
+    Field(discriminator="type"),
+]
