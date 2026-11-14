@@ -3,9 +3,12 @@ import { createDatabase } from "@software/db";
 import {
   createApiJobQueue,
   createConfiguredApiCrypto,
+  createConfiguredAssistantProgress,
   createConfiguredAuthRateLimiter,
   createConfiguredCache,
   createConfiguredCallbackRateLimiter,
+  type ManagedAssistantProgress,
+  type ManagedCache,
 } from "../bootstrap/index.js";
 import { createApiEmailPublisher } from "../clients/index.js";
 import { createRateLimitMiddleware } from "../middleware/index.js";
@@ -45,7 +48,60 @@ export async function createAppRuntime(options: AppOptions) {
   });
   const authEmails = createAuthEmailScheduler({ config, publisher: emailPublisher });
 
-  const managedCache = await createConfiguredCache(config);
+  let managedCache: ManagedCache | undefined;
+  let managedAssistantProgress: ManagedAssistantProgress | undefined;
+  let closing: Promise<void> | undefined;
+
+  function close(): Promise<void> {
+    closing ??= (async () => {
+      try {
+        const releases = [
+          () => emailPublisher.close(),
+          () => jobs.stop(),
+          () => authRateLimiter.close(),
+          () => callbackRateLimiter.close(),
+          () => managedCache?.close(),
+          () => managedAssistantProgress?.close(),
+        ];
+        const results = await Promise.allSettled(
+          releases.map((release) => Promise.resolve().then(release)),
+        );
+        const failures = results.filter(
+          (result): result is PromiseRejectedResult => result.status === "rejected",
+        );
+
+        if (failures.length > 0) {
+          throw new AggregateError(
+            failures.map((failure) => failure.reason),
+            "API runtime cleanup failed.",
+          );
+        }
+      } finally {
+        try {
+          crypto.fieldEncryptor.clearCache();
+        } finally {
+          if (!options.db) await db.destroy();
+        }
+      }
+    })();
+
+    return closing;
+  }
+
+  try {
+    managedCache = await createConfiguredCache(config);
+    managedAssistantProgress = await createConfiguredAssistantProgress(
+      config,
+      crypto.fieldEncryptor,
+    );
+  } catch (error) {
+    try {
+      await close();
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], "API runtime initialization failed.");
+    }
+    throw error;
+  }
 
   return {
     config,
@@ -58,24 +114,8 @@ export async function createAppRuntime(options: AppOptions) {
     rateLimit,
     callbackRateLimit,
     cache: managedCache.cache,
-
-    async close(): Promise<void> {
-      try {
-        await Promise.all([
-          emailPublisher.close(),
-          jobs.stop(),
-          authRateLimiter.close(),
-          callbackRateLimiter.close(),
-          managedCache.close(),
-        ]);
-      } finally {
-        crypto.fieldEncryptor.clearCache();
-
-        if (!options.db) {
-          await db.destroy();
-        }
-      }
-    },
+    assistantProgress: managedAssistantProgress.store,
+    close,
   };
 }
 

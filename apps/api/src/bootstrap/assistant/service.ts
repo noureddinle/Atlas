@@ -4,6 +4,7 @@ import { createAssistantJobEncryption, type JobQueue, processAssistantJob } from
 import { AppError } from "@software/shared";
 import { createAssistantClient } from "../../clients/index.js";
 import {
+  type AssistantServiceOptions,
   createAssistantAccess,
   createAssistantGrants,
   createAssistantService,
@@ -15,7 +16,7 @@ import { createPayoutsReadService } from "../../modules/payouts/index.js";
 import { createSettlementsService } from "../../modules/settlements/index.js";
 import { createWalletsService } from "../../modules/wallets/index.js";
 
-export interface AssistantBootstrapOptions {
+export interface AssistantBootstrapOptions extends Pick<AssistantServiceOptions, "progress"> {
   db: DatabaseClient;
   crypto: ApiCrypto;
   queue: Pick<JobQueue, "send">;
@@ -27,6 +28,7 @@ export function createConfiguredAssistantService({
   config,
   crypto,
   queue,
+  progress,
 }: AssistantBootstrapOptions) {
   const client = createAssistantClient(config);
   const grants = createAssistantGrants(Buffer.from(config.ASSISTANT_TOOL_SIGNING_KEY, "hex"));
@@ -45,6 +47,7 @@ export function createConfiguredAssistantService({
     access,
     tools,
     encryption: createAssistantJobEncryption(crypto.fieldEncryptor),
+    ...(progress ? { progress } : {}),
     enqueueProcessing: async (trx, payload) => {
       try {
         const id = await queue.send(processAssistantJob, payload, {

@@ -29,10 +29,10 @@ import { createProductsService } from "../modules/products/index.js";
 import { createSessionsService } from "../modules/sessions/index.js";
 import { createSettlementsService } from "../modules/settlements/index.js";
 import { createSubscriptionsService } from "../modules/subscriptions/index.js";
+import { createTaxRatesService } from "../modules/tax-rates/index.js";
 import { createUsersService } from "../modules/users/index.js";
 import { createWalletsService } from "../modules/wallets/index.js";
 import { createWebhooksService } from "../modules/webhooks/index.js";
-import { createTaxRatesService } from "../modules/tax-rates/index.js";
 import type { AppRuntime } from "./runtime.js";
 
 // Access middleware needs these services before any routes are registered.
@@ -62,7 +62,7 @@ export async function createAppAccessServices(
 type AppAccessServices = Awaited<ReturnType<typeof createAppAccessServices>>;
 
 export function createAppServices(
-  { config, db, crypto, jobs, cache, paymentLinksConfig }: AppRuntime,
+  { config, db, crypto, jobs, cache, paymentLinksConfig, assistantProgress }: AppRuntime,
   integrations: ApiIntegrationOptions,
   { authService, checkoutService }: AppAccessServices,
 ) {
@@ -92,6 +92,7 @@ export function createAppServices(
     config,
     crypto,
     queue: jobs,
+    ...(assistantProgress ? { progress: assistantProgress } : {}),
   });
   const customersService = createCustomersService({ db, crypto });
   const productsService = createProductsService({ db, cache });

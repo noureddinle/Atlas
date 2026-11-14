@@ -1,14 +1,16 @@
 import type { AssistantClient } from "../../clients/index.js";
 import type { AssistantAccess } from "./access.js";
 import { createAssistantConversations } from "./conversations.js";
-import { createAssistantReadService } from "./reads.js";
+import { type AssistantReadServiceOptions, createAssistantReadService } from "./reads.js";
 import { createAssistantStreamService } from "./stream.js";
 import { createAssistantToolCalls } from "./tool-calls.js";
 import type { AssistantToolsService } from "./tools.js";
 import type { AssistantWriteServiceOptions } from "./writes.js";
 import { createAssistantWriteService } from "./writes.js";
 
-export interface AssistantServiceOptions extends AssistantWriteServiceOptions {
+export interface AssistantServiceOptions
+  extends AssistantWriteServiceOptions,
+    AssistantReadServiceOptions {
   client: AssistantClient;
   access: AssistantAccess;
   tools: AssistantToolsService;
