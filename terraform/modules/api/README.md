@@ -186,6 +186,25 @@ overlap. Cloud Run scaling ceilings are operational controls, not strict
 database connection limits. Deployments route all traffic to the latest
 revision; there is no canary rollout controller in this module.
 
+## SSE deployment checks
+
+The API implements assistant-job, merchant-payment and public-checkout SSE streams.
+`request_timeout_seconds` defaults to 300, while the application bounds each stream
+connection to 60 seconds and sends heartbeat comments every 15 seconds. Coordinate
+environment overrides and any gateway idle/request timeout with those application
+limits. Each open subscriber also occupies a concurrent request; include subscribers
+when sizing `capacity.concurrency` and instance ceilings.
+
+The application sets `Cache-Control: no-store, no-transform` and `X-Accel-Buffering: no`.
+Preserve streaming and these headers through any externally configured proxy.
+This module does not provision that proxy or establish its buffering behavior.
+Use synthetic staging data to verify immediate snapshots, unbuffered heartbeats,
+committed updates, reconnects and disconnect/shutdown cleanup through the deployed
+URL. Local tests and Terraform defaults do not replace this check. See the
+[SSE guide](../../../docs/sse.md) for contracts and acceptance details.
+
+## Release validation
+
 Deletion protection defaults to true. Builds, secret publication, database
 users/grants/migrations and cloud applies are separate deployment steps. The
 module does not configure payment provider adapters, payout fee policy or the

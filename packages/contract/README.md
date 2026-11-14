@@ -57,15 +57,31 @@ Both accept exactly `{ version: 1 }`. Their workers discover due subscriptions,
 scheduled cancellations and expired checkouts from stored state. Queue settings,
 processing and scheduling belong to shared infra and the worker application.
 
+## Server-sent events
+
+`assistant/stream.ts`, `payments/stream.ts` and `checkout/stream.ts` own strict
+public event envelopes and inferred types. Import them through `@software/contract`.
+Snapshots reuse existing response schemas; assistant progress adds provisional text
+with an attempt and sequence. Stream error envelopes expose only `access_denied`
+or `stream_unavailable`.
+
+SSE route definitions mark successful responses as `text/event-stream` through
+`responseContentTypes`; initial failures retain the existing JSON error schemas.
+Framing, HTTP writes, authorization refresh and lifecycle handling belong to the
+API/shared infra. See the [SSE guide](../../docs/sse.md) for endpoint paths,
+closing states and reconnect rules.
+
+## Checks
+
 ```sh
 pnpm --filter @software/api... build
 pnpm --filter @software/contract --filter @software/api typecheck
 pnpm --filter @software/contract --filter @software/api test
-pnpm --filter @software/api openapi:contracts
 ```
 
-The preview writes `apps/api/openapi.contracts.json`. The existing `openapi:export`
-command describes only implemented routes. Neither exporter needs a live database.
+Swagger describes the API's mounted routes through its registered documentation
+plugin and `app.swagger()`. The catalogue lists the full declared surface and
+does not mount routes. No OpenAPI export package scripts are currently defined.
 
 ## Merchant VAT
 

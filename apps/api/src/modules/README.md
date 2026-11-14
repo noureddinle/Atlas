@@ -16,6 +16,8 @@ the services. Configured service factories in
   and returns the service object. Exports `create<Name>Service`, `<Name>Service` and
   `<Name>ServiceOptions`.
 - `reads.ts`: read operations (`create<Name>ReadService`).
+- `stream.ts`: authorized snapshot/progress iterators for a feature's SSE endpoints.
+  HTTP framing, headers and connection cleanup stay in the shared transport.
 - `writes.ts`: mutations (`create<Name>WriteService`): idempotency, fresh authorization,
   transactions, audit logs.
 - `mappers.ts`: database/domain values to existing contract DTOs.
@@ -43,7 +45,7 @@ Transport schemas and DTO types come from `@software/contract`; database access 
 Anything else is exported only when another module or a composition root uses it,
 for example `toUserDto` (auth), `toSessionDto` (sessions), `toPaymentDto` (customers),
 `createCustomerEncryption` (checkout), the payments/payouts read services and the
-assistant factories (`bootstrap/assistant.ts`). Do not add a global barrel for all
+assistant factories (`bootstrap/assistant/`). Do not add a global barrel for all
 modules.
 
 ## Import rules
@@ -73,18 +75,22 @@ modules.
   transactional enqueue). `validation.ts` checks the raw body, and `parser.ts` keeps the
   body as an unparsed buffer for signature verification.
 - `assistant`: `conversations.ts` (chat, voice tokens) and `tool-calls.ts` (signed tool
-  callback) sit on top of `access.ts`, `grants.ts` and `tools.ts`. The configured service
-  is assembled in `bootstrap/assistant.ts`.
-- `checkout`: `service.ts` composes `merchant.ts`, `public.ts`, `payments.ts` and
-  `links.ts`; `origins/` manages approved merchant return domains. Both resources
-  are exported through `checkout/index.ts` and keep separate database tables and
-  authorization rules. `bootstrap/checkout.ts` supplies URLs, redirect-origin reads
-  and the configured provider resolver. Its authenticator is wired into the shared
-  access middleware. See `checkout/README.md`.
+  callback) sit on top of `access.ts`, `grants.ts` and `tools.ts`. Background job
+  submission lives in `writes.ts`, authorized job/progress reads in `reads.ts`, and
+  SSE iteration in `stream.ts`. `bootstrap/assistant/service.ts` assembles the service;
+  `bootstrap/assistant/progress.ts` manages the optional encrypted Redis progress reader.
+- `checkout`: `service.ts` composes `origins.ts`, `merchant.ts`, `public.ts`, `stream.ts`,
+  `payments.ts` and `links.ts`. `origins.ts` manages approved merchant return domains
+  through the same routes, handlers, facade and public index. Checkout sessions and
+  origins keep separate database tables and authorization rules.
+  `bootstrap/checkout.ts` supplies URLs, redirect-origin reads and the configured
+  provider resolver. The shared access middleware uses the checkout authenticator.
+  SSE reuses the public read and its restricted DTO.
 - `webhooks`: `service.ts` composes `endpoints.ts` and `deliveries.ts`. See
   `webhooks/README.md`.
-- `payments`: `events` uses its own read factory (`createPaymentEventsReadService`), so the
-  shared `PaymentsReadService` used by the assistant keeps its `list`/`get` shape.
+- `payments`: JSON history uses `createPaymentEventsReadService`; SSE uses
+  `createPaymentStreamReadService` and `stream.ts`. Both are composed in `service.ts`,
+  so the shared `PaymentsReadService` used by the assistant keeps its `list`/`get` shape.
 - `payment-links`, `refunds`: `mappers.ts` provides a DTO-mapper factory because mapping
   needs configuration (public base URL) or a database lookup (currency).
 - `payouts`: `events.ts` appends public snapshots. New requests enqueue processing
@@ -97,3 +103,18 @@ modules.
 See `bootstrap/README.md` for required public URL configuration, job producers and
 the `configureIntegrations` composition hook. Provider adapters and payout fees
 are explicit injected policies; missing policies return unavailable errors.
+
+## Server-sent events
+
+Assistant jobs, merchant payments and public checkout expose SSE. Contracts live
+in each feature's `stream.ts` under `@software/contract`. Feature handlers delegate
+to `apps/api/src/http/sse.ts`; the reusable Node response transport is
+`createSseStream` from `@software/infra`.
+
+Streams perform an authorized initial read before sending SSE headers, refresh
+access while polling and stop on disconnect or the route plugin's `preClose`
+signal. SSE observes stored state; jobs, provider outcomes and money mutations
+continue through their existing transactional workflows.
+
+See the [SSE guide](../../../../docs/sse.md) for endpoint paths, event envelopes,
+terminal states, reconnect rules, deployment checks and future candidates.

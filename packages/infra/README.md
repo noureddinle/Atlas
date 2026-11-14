@@ -26,6 +26,7 @@ import {
 | `cache`      | Expiring read caches with memory and Redis adapters.                 |
 | `rate-limit` | Token buckets with explicit Redis outage behavior.                   |
 | `redis`      | Optional Redis connections and adapters.                             |
+| `http`       | SSE encoding, response writes, backpressure and connection limits.    |
 
 Applications own startup, shutdown and signal handling. Queues and polling workers expose their own `start()` and `stop()` methods. Redis uses explicit `connectRedis()` and `closeRedis()` functions; no component abstraction or lifecycle coordinator is required.
 
@@ -33,7 +34,8 @@ Business rules and provider dispatch belong in application modules. Database cla
 
 ## Jobs
 
-The caller supplies validation, so the package does not depend on a schema library. For example, an application can use Zod:
+Each job definition accepts a payload validator. Built-in jobs reuse the shared
+`@software/contract` schemas; applications can also supply their own validator:
 
 ```ts
 import { z } from "zod";
@@ -133,6 +135,20 @@ for instance provisioning and state handling.
 
 Memory rate limits apply to one process. Use a shared backend for security limits across multiple instances. Cache entries must not authorize access or decide balances, limits or money movements.
 
+## Server-sent events
+
+`createSseStream` and the `SseMessage`/`SseStream` types are exported from the package
+root. The transport frames named events as UTF-8, honors response backpressure,
+and supports cancellation. Defaults are a 15-second heartbeat, 60-second connection
+lifetime, ten-second write timeout and 256 KiB maximum encoded frame. It sets
+no-store/no-transform and no-buffering response headers.
+
+The API's `http/sse.ts` adapts Fastify replies to this transport. Feature modules
+own access checks, snapshot projection, polling and closing states; workers keep
+ownership of business processing. Assistant provisional progress uses separate
+encrypted Redis storage while SQL retains the job and final result. See the
+[SSE guide](../../docs/sse.md) for the implemented endpoints and lifecycle.
+
 ## Verification
 
 ```bash
@@ -142,8 +158,11 @@ pnpm --filter @software/infra test
 
 Unit tests require no running services. Integration tests use explicit `INFRA_TEST_DATABASE_URL` and `INFRA_TEST_REDIS_URL` variables. They create and remove their own schema/key namespace; use disposable services.
 
-## Remaining integration work
+## Application composition
 
-The API and worker still construct their existing runtime resources directly. This package is not yet their application bootstrap. Provider adapters and business job handlers must be implemented separately.
+API and worker bootstrap code construct shared runtime resources from this package
+and close the resources they own. Application modules supply business job handlers
+and provider operations; importing infra does not register consumers or enable a
+provider integration. See the API and worker module guides for those boundaries.
 
 Error diagnostics are defined in `src/shared/logger.ts`. Logs, health reports and persisted job failures share generic error categories and approved technical codes. Raw error messages, stacks, causes and unknown error values are omitted. Applications must also keep their own logging context free of secrets and personal data.

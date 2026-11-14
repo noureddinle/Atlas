@@ -8,12 +8,12 @@ contract does not mount an endpoint. Consumers import from the package root.
 | Feature                 | HTTP operations |
 | ----------------------- | --------------- |
 | `api-keys`              | 6               |
-| `assistant`             | 3               |
+| `assistant`             | 4               |
 | `audit-logs`            | 1               |
 | `auth`                  | 18              |
 | `accounts`              | 5               |
 | `account-verifications` | 3               |
-| `checkout`              | 10              |
+| `checkout`              | 11              |
 | `customers`             | 6               |
 | `echo`                  | 1               |
 | `events`                | 2               |
@@ -25,7 +25,7 @@ contract does not mount an endpoint. Consumers import from the package root.
 | `merchants`             | 7               |
 | `payment-callbacks`     | 1               |
 | `payment-links`         | 6               |
-| `payments`              | 4               |
+| `payments`              | 5               |
 | `payouts`               | 5               |
 | `plans`                 | 5               |
 | `prices`                | 5               |
@@ -45,7 +45,8 @@ contract does not mount an endpoint. Consumers import from the package root.
 
 Each feature has `schemas.ts` for reusable public objects/enums, `requests.ts` for
 body/params/query schemas, `responses.ts` for safe response projections, `routes.ts`
-for HTTP definitions and access requirements, and `index.ts` for exports. Only
+for HTTP definitions and access requirements, `stream.ts` for SSE event envelopes
+where implemented, and `index.ts` for exports. Only
 create files a feature needs. Types are inferred beside Zod schemas. `catalogue/`
 collects routes for inspection and specification generation. Handlers use named
 imports from `@software/contract`; the root barrel preserves each contract's concrete
@@ -208,11 +209,13 @@ normal authenticated money endpoints may execute a confirmed request.
 
 Background requests use `POST .../assistant/jobs` with `Idempotency-Key` and return
 `202 { job }`. The requesting user polls `GET .../assistant/jobs/:assistantJobId`
-for status and the existing chat result. Input/results are encrypted; the durable
+or streams `GET .../assistant/jobs/:assistantJobId/events` for status, provisional
+progress and the existing chat result. Input/results are encrypted; the durable
 row and scoped ID-only queue message commit together. The TypeScript worker owns
-retries and recovery and calls the existing FastAPI chat endpoint with a fresh
-read grant. Apply migration `0035_assistant_jobs` before deployment. See the
-[assistant API guide](../apps/api/src/modules/assistant/README.md).
+retries and recovery and calls FastAPI's private `/internal/chat/stream` endpoint
+with a fresh read grant. Optional Redis stores encrypted attempt-scoped provisional
+text; SQL owns the final result. See the [SSE guide](sse.md) for event schemas,
+ownership checks, reconnect behavior and the worker/API boundary.
 
 The voice token endpoint is a declared browser-session endpoint. Browser sockets
 connect to `/voice/stream`, authenticate in the first JSON frame, and send mono
@@ -220,36 +223,35 @@ connect to `/voice/stream`, authenticate in the first JSON frame, and send mono
 match `apps/assistant/src/voice/contracts.py`; limits match `voice/audio.py`. Tokens last
 60 seconds. Use WSS in deployed environments. Tokens never go into socket URLs.
 
-## Remaining implementation dependencies
+## Server-sent events
 
-Contracts intentionally precede services. Existing repositories support the basic
-users/sessions/reset-verification tokens, merchants/memberships, partner verification,
-banks, wallets/journal, API keys, payments, refunds/payouts and settlements. HTTP
-handlers, authentication/authorization middleware, DTO mappers and atomic business
-orchestration still need implementation. The API CORS configuration must also allow
-PATCH/DELETE when those routes are mounted.
+Implemented streams are assistant job events, merchant payment snapshots and
+public checkout snapshots. Success uses `text/event-stream`; errors before streaming
+remain JSON. Payment `/events` remains JSON history. The strict SSE envelopes reuse
+existing response DTOs and are exported through `@software/contract`.
 
-Additional persistence/services are required for MFA secrets/challenges/recovery
-codes, email-change tokens, invitations, payment links/checkout line items,
-merchant event delivery, webhook management/retries and full HTTP idempotency.
-MFA and invitation tokens cannot be placed into the current two-purpose auth token
-table without a schema change. TOTP secrets must be encrypted, recovery codes and
-opaque tokens hashed, challenge attempts/rates bounded, and replay prevented.
-Transactional email/outbox delivery and abuse controls are also prerequisites.
+See the [SSE guide](sse.md) for exact paths, authorization, safe errors, heartbeat
+and lifetime limits, closing states and reconnect rules. Streams observe committed
+state and do not replace queues, financial transactions or durable history.
 
-Two existing integration mismatches need resolution before services use them:
+## Runtime and integration boundaries
 
-- `ApiKeyHasher.generate()` currently returns a fixed 12-character display prefix;
-  the repository/contract require eight suffix characters after the mode prefix.
-  Derive the correct display prefix at the service boundary or fix the crypto
-  helper in its own change. The full secret key format is 32 base62 suffix chars.
-- Python voice tokens currently bind only `sub`. Before enabling merchant tools
-  through voice, bind merchant/mode server-side and validate that context in Python.
-  Do not put model/browser-supplied merchant ids into an authorization decision.
+`apps/api/src/app/routes.ts` is the source of truth for mounted modules; the
+catalogue also declares merchant `events` and `invitations` interfaces that are
+not registered there. Authentication/authorization middleware, DTO mappers,
+idempotent business orchestration and the API's PATCH/DELETE CORS configuration
+are implemented. A declared contract alone still provides none of those behaviors.
 
-Gateway/provider protocols, settlement/refund workers, webhook signing/dispatch,
-reconciliation scheduling, and assistant read tools still need integration. These
-contracts do not establish provider connectivity or deployed API functionality.
+`apps/worker/src/modules/README.md` describes implemented background workflows.
+The worker's bootstrap separately enables provider-backed payment, payout, refund,
+verification, settlement and reconciliation processors when real operations are
+injected. The API's integration hook supplies provider resolution, payout fees and
+payment-link return policies. See the [API composition guide](../apps/api/src/bootstrap/README.md)
+for configuration and unavailable behavior when these policies are missing.
+
+Provider adapters, deployment configuration and live acceptance remain separate
+from local contract/service validation. Synthetic PostgreSQL tests establish
+repository and HTTP behavior, not connectivity to a real payment provider.
 
 ## Specification and checks
 
@@ -257,15 +259,13 @@ contracts do not establish provider connectivity or deployed API functionality.
 pnpm --filter @software/api... build
 pnpm --filter @software/contract --filter @software/api typecheck
 pnpm --filter @software/contract --filter @software/api test
-pnpm --filter @software/api openapi:contracts
-pnpm --filter @software/api openapi:export
 ```
 
-`openapi:contracts` writes `apps/api/openapi.contracts.json`, previewing the complete
-declared HTTP surface in an isolated Fastify instance without a listener or DB.
-`openapi:export` continues to write `apps/api/openapi.json` from implemented routes
-only. Both commands accept an alternate destination path. Voice JSON schemas are
-available through `@software/contract/voice`; WebSocket framing is not OpenAPI HTTP.
+`apps/api/src/documentation/register.ts` registers Swagger for mounted routes;
+tests inspect `app.swagger()` after the application is ready. There are currently
+no `openapi:contracts` or `openapi:export` package scripts. The complete declared
+catalogue and voice JSON schemas are named exports from `@software/contract`.
+WebSocket framing is not OpenAPI HTTP.
 
 Zod JSON Schema conversion supports the wire schemas used here. Custom refinements
 such as unique permissions and nonempty PATCH bodies are also runtime checks;

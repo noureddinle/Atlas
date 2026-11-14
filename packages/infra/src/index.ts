@@ -13,6 +13,19 @@ export {
 } from "./health/health.js";
 export * from "./http/index.js";
 export * from "./jobs/index.js";
+export { ResourceChangeHub } from "./notifications/hub.js";
+export {
+  PostgresResourceChangeListener,
+  type PostgresResourceChangeListenerOptions,
+  RESOURCE_CHANGE_CHANNEL,
+} from "./notifications/postgres.js";
+export type {
+  ResourceChangeKind,
+  ResourceChangeSource,
+  ResourceChangeSubscription,
+  ResourceChangeTarget,
+  ResourceChangeWaitOptions,
+} from "./notifications/types.js";
 export * from "./queue/index.js";
 export {
   MemoryRateLimiter,

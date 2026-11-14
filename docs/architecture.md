@@ -76,5 +76,8 @@ Development and demos use synthetic data only.
    search and authenticated user confirmation flows.
 
 Sessions, tokens, memberships and merchant repositories remain the identity
-foundation. Auth services, contracts, abuse controls, invitations and MFA still
-need implementation and validation.
+foundation. API services and worker modules now implement the internal workflows;
+the [contract guide](api-contracts.md) distinguishes mounted routes from declared
+interfaces and provider integration boundaries. The [SSE guide](sse.md) documents
+live observation of assistant jobs, payments and public checkout. Provider adapters
+and deployed acceptance remain separate from local implementation checks.

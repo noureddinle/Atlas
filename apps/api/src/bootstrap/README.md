@@ -70,8 +70,8 @@ Keep provider configuration lookups local when a database transaction is supplie
 
 ## Jobs and events
 
-The shared API producer registers auth email, payment callback, payment, payout,
-refund, bank verification and outbox publication jobs. Feature bootstrap factories
+The shared API producer registers auth email, assistant processing, payment callback,
+payment, payout, refund, account verification and outbox publication jobs. Feature bootstrap factories
 pass the business transaction to `queue.send`; enqueue failure rolls the mutation
 back. Job payloads carry scoped stored identifiers.
 
@@ -82,6 +82,27 @@ registering a producer does not activate those consumers.
 
 ## Assistant transport
 
-Chat and voice-token routes use the shared route limiter with separate buckets.
+`assistant/` groups configured assistant dependencies. `service.ts` composes the
+HTTP client from `clients/assistant.ts`, read tools, signed grants, job encryption
+and transactional enqueue. `progress.ts` owns a separate optional Redis reader
+for encrypted, attempt-scoped provisional text. `index.ts` exports both factories.
+`app/runtime.ts` closes the managed progress reader with the other shared resources.
+Missing or unavailable Redis progress leaves authorized SQL snapshots and final
+job results available.
+
+Chat, voice-token and job-stream routes use the shared route limiter with separate buckets;
+job creation shares the chat bucket.
 `VoiceReplyDoneEventSchema` reuses `AssistantChatResponseSchema` fields so final
 voice events carry the same reply, citations and proposal cards as text chat.
+
+## SSE composition
+
+Assistant, payment and checkout services are mounted through the existing
+`app/services.ts` and `app/routes.ts` composition. Each feature's route plugin owns
+the shutdown signal for its subscribers. `http/sse.ts` adapts Fastify replies to
+the shared `@software/infra` transport. SSE GET requests do not enqueue jobs or
+invoke providers. Checkout status streaming remains available without a payment
+provider resolver.
+
+See the [SSE guide](../../../../docs/sse.md) for the implemented endpoints,
+authorization, reconnect behavior and deployment acceptance checks.
