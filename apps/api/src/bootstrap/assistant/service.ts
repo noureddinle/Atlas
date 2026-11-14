@@ -2,18 +2,18 @@ import type { Config } from "@software/config";
 import type { DatabaseClient } from "@software/db";
 import { createAssistantJobEncryption, type JobQueue, processAssistantJob } from "@software/infra";
 import { AppError } from "@software/shared";
-import { createAssistantClient } from "../clients/index.js";
+import { createAssistantClient } from "../../clients/index.js";
 import {
   createAssistantAccess,
   createAssistantGrants,
   createAssistantService,
   createAssistantToolsService,
-} from "../modules/assistant/index.js";
-import type { ApiCrypto } from "../modules/crypto/index.js";
-import { createPaymentsReadService } from "../modules/payments/index.js";
-import { createPayoutsReadService } from "../modules/payouts/index.js";
-import { createSettlementsService } from "../modules/settlements/index.js";
-import { createWalletsService } from "../modules/wallets/index.js";
+} from "../../modules/assistant/index.js";
+import type { ApiCrypto } from "../../modules/crypto/index.js";
+import { createPaymentsReadService } from "../../modules/payments/index.js";
+import { createPayoutsReadService } from "../../modules/payouts/index.js";
+import { createSettlementsService } from "../../modules/settlements/index.js";
+import { createWalletsService } from "../../modules/wallets/index.js";
 
 export interface AssistantBootstrapOptions {
   db: DatabaseClient;
