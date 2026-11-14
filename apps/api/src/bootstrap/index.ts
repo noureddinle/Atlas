@@ -17,3 +17,7 @@ export {
 export { createConfiguredRefundsService } from "./refunds.js";
 export type { ApiIntegrationOptions, ApiRuntime } from "./types.js";
 export { createConfiguredVerificationsService } from "./verifications.js";
+export {
+  createConfiguredResourceChanges,
+  type ManagedResourceChanges,
+} from "./notifications.js";

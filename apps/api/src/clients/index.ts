@@ -3,3 +3,4 @@ export { createApiEmailPublisher } from "./email.js";
 export { createApiQueueClient } from "./jobs.js";
 export { createConfiguredKeyProvider } from "./keys.js";
 export { type ApiRedisConfig, createConfiguredRedisClient } from "./redis.js";
+export { createApiResourceChangeListener } from "./notifications.js";

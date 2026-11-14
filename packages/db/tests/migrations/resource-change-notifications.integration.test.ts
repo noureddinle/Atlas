@@ -1,0 +1,102 @@
+import { randomUUID } from "node:crypto";
+import { sql } from "kysely";
+import { Migrator } from "kysely/migration";
+import { Client } from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createDatabase } from "../../src/client/index.js";
+import { migrationProvider } from "../../src/migrations/provider.js";
+
+// Opt-in: requires CREATEDB. Only this fixture's unique child database is changed.
+const adminUrl = process.env.DB_TEST_ADMIN_DATABASE_URL;
+
+describe.skipIf(!adminUrl)("resource notification migration PostgreSQL", () => {
+  const name = `resource_change_migration_${randomUUID().replaceAll("-", "")}`;
+  const admin = new Client({ connectionString: adminUrl, connectionTimeoutMillis: 2000 });
+  const url = new URL(adminUrl ?? "postgresql://synthetic@127.0.0.1:1/postgres");
+  url.pathname = `/${name}`;
+  const db = createDatabase({ DATABASE_URL: url.href });
+  const migrator = new Migrator({ db, provider: migrationProvider });
+  const migrationName = "0041_resource_change_notifications";
+  let created = false;
+
+  beforeAll(async () => {
+    await admin.connect();
+    await admin.query(`CREATE DATABASE "${name}" WITH TEMPLATE template0`);
+    created = true;
+  });
+
+  afterAll(async () => {
+    try {
+      await db.destroy();
+    } finally {
+      try {
+        if (created) await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`);
+      } finally {
+        await admin.end();
+      }
+    }
+  });
+
+  async function triggers() {
+    const result = await sql<{ name: string; oid: number }>`
+      SELECT trigger.tgname AS name, trigger.oid::integer AS oid
+      FROM pg_catalog.pg_trigger AS trigger
+      JOIN pg_catalog.pg_class AS relation ON relation.oid = trigger.tgrelid
+      JOIN pg_catalog.pg_namespace AS namespace ON namespace.oid = relation.relnamespace
+      WHERE namespace.nspname = 'public'
+        AND relation.relname IN ('payments', 'checkout_sessions', 'assistant_jobs')
+        AND NOT trigger.tgisinternal
+      ORDER BY trigger.tgname
+    `.execute(db);
+    return result.rows;
+  }
+
+  async function notificationFunctionExists() {
+    const result = await sql<{ present: boolean }>`
+      SELECT pg_catalog.to_regprocedure('public.notify_resource_change()') IS NOT NULL AS present
+    `.execute(db);
+    return result.rows[0]?.present;
+  }
+
+  it("applies every migration from empty, rolls back only wakeups, and reapplies them", async () => {
+    const applied = await migrator.migrateToLatest();
+    expect(applied.error).toBeUndefined();
+    expect(applied.results?.at(-1)).toMatchObject({
+      migrationName,
+      direction: "Up",
+      status: "Success",
+    });
+    expect((await migrator.getMigrations()).every((migration) => migration.executedAt)).toBe(true);
+    expect(await notificationFunctionExists()).toBe(true);
+
+    const before = await triggers();
+    const isNotification = (trigger: { name: string }) =>
+      trigger.name.endsWith("_notify_resource_change");
+    expect(before.filter(isNotification).map((trigger) => trigger.name)).toEqual([
+      "assistant_jobs_notify_resource_change",
+      "checkout_sessions_notify_resource_change",
+      "payments_notify_resource_change",
+    ]);
+    const guards = before.filter((trigger) => !isNotification(trigger));
+    expect(guards.length).toBeGreaterThan(0);
+
+    const rolledBack = await migrator.migrateDown();
+    expect(rolledBack.error).toBeUndefined();
+    expect(rolledBack.results).toEqual([{ migrationName, direction: "Down", status: "Success" }]);
+    expect(await notificationFunctionExists()).toBe(false);
+    expect(await triggers()).toEqual(guards);
+
+    const reapplied = await migrator.migrateToLatest();
+    expect(reapplied.error).toBeUndefined();
+    expect(reapplied.results).toEqual([{ migrationName, direction: "Up", status: "Success" }]);
+    expect(await notificationFunctionExists()).toBe(true);
+    const after = await triggers();
+    expect(after.filter((trigger) => !isNotification(trigger))).toEqual(guards);
+    expect(after.filter(isNotification).map((trigger) => trigger.name)).toEqual(
+      before.filter(isNotification).map((trigger) => trigger.name),
+    );
+    const repeated = await migrator.migrateToLatest();
+    expect(repeated.error).toBeUndefined();
+    expect(repeated.results).toEqual([]);
+  }, 30_000);
+});

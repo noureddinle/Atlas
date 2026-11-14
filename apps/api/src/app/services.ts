@@ -35,7 +35,6 @@ import { createWalletsService } from "../modules/wallets/index.js";
 import { createWebhooksService } from "../modules/webhooks/index.js";
 import type { AppRuntime } from "./runtime.js";
 
-// Access middleware needs these services before any routes are registered.
 export async function createAppAccessServices(
   { db, crypto, authEmails, checkoutConfig, paymentLinksConfig }: AppRuntime,
   integrations: ApiIntegrationOptions,
@@ -62,7 +61,7 @@ export async function createAppAccessServices(
 type AppAccessServices = Awaited<ReturnType<typeof createAppAccessServices>>;
 
 export function createAppServices(
-  { config, db, crypto, jobs, cache, paymentLinksConfig, assistantProgress }: AppRuntime,
+  { config, db, crypto, jobs, cache, paymentLinksConfig, assistantProgress, resourceChanges }: AppRuntime,
   integrations: ApiIntegrationOptions,
   { authService, checkoutService }: AppAccessServices,
 ) {
@@ -110,7 +109,7 @@ export function createAppServices(
   });
   const refundsService = createConfiguredRefundsService({ db, queue: jobs });
   const accountsService = createAccountsService({ db, encryptor: crypto.fieldEncryptor });
-  const paymentsService = createConfiguredPaymentsService({ db, queue: jobs });
+  const paymentsService = createConfiguredPaymentsService({ db, queue: jobs, changes: resourceChanges.source });
   const payoutsService = createConfiguredPayoutsService({
     db,
     queue: jobs,

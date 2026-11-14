@@ -2,10 +2,14 @@ import { getConfig } from "@software/config";
 import { createDatabase } from "@software/db";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../src/app/index.js";
-import { type ApiRuntime, createApiJobQueue } from "../src/bootstrap/index.js";
+import {
+  type ApiRuntime,
+  createApiJobQueue,
+  createConfiguredResourceChanges,
+} from "../src/bootstrap/index.js";
 
-// The API starts a pg-boss producer on boot. Keep the real queue object but skip its
-// Postgres connection, so these HTTP tests do not need a database.
+// Keep the real queue and notification facade, with their connection startup stubbed.
+// These HTTP tests do not need a running PostgreSQL instance.
 vi.mock("../src/bootstrap/index.js", async (original) => {
   const actual = await original<typeof import("../src/bootstrap/index.js")>();
   return {
@@ -16,6 +20,14 @@ vi.mock("../src/bootstrap/index.js", async (original) => {
       vi.spyOn(queue, "stop").mockResolvedValue();
       return queue;
     }),
+    createConfiguredResourceChanges: vi.fn(
+      (...args: Parameters<typeof actual.createConfiguredResourceChanges>) => {
+        const changes = actual.createConfiguredResourceChanges(...args);
+        vi.spyOn(changes, "start").mockImplementation(() => {});
+        vi.spyOn(changes, "close");
+        return changes;
+      },
+    ),
   };
 });
 
@@ -140,12 +152,15 @@ it("closes shared resources while leaving an injected database caller-owned", as
     },
   });
   const queue = vi.mocked(createApiJobQueue).mock.results.at(-1)?.value;
+  const changes = vi.mocked(createConfiguredResourceChanges).mock.results.at(-1)?.value;
 
   try {
     expect(queue?.start).toHaveBeenCalledTimes(1);
+    expect(changes?.start).toHaveBeenCalledTimes(1);
     expect(queue?.stop).not.toHaveBeenCalled();
     await isolated.close();
     expect(queue?.stop).toHaveBeenCalledTimes(1);
+    expect(changes?.close).toHaveBeenCalledTimes(1);
     expect(crypto?.fieldEncryptor.clearCache).toHaveBeenCalledTimes(1);
     expect(destroy).not.toHaveBeenCalled();
   } finally {
@@ -178,9 +193,43 @@ it("cleans up resources when integration configuration fails before queue startu
       }),
     ).rejects.toBe(failure);
     const queue = vi.mocked(createApiJobQueue).mock.results.at(-1)?.value;
+    const changes = vi.mocked(createConfiguredResourceChanges).mock.results.at(-1)?.value;
     expect(queue?.start).not.toHaveBeenCalled();
+    expect(changes?.start).not.toHaveBeenCalled();
+    expect(changes?.close).toHaveBeenCalledTimes(1);
     expect(queue?.stop).toHaveBeenCalledTimes(1);
     expect(crypto?.fieldEncryptor.clearCache).toHaveBeenCalledTimes(1);
+    expect(destroy).not.toHaveBeenCalled();
+  } finally {
+    await db.destroy();
+  }
+});
+
+it("cleans up acquired resources when notification startup fails after app readiness", async () => {
+  const db = createDatabase({
+    DATABASE_URL: "postgresql://synthetic:synthetic@127.0.0.1:1/software_test",
+  });
+  const destroy = vi.spyOn(db, "destroy");
+  const failure = new Error("Synthetic notification startup failure");
+  const start = vi.fn(() => {
+    throw failure;
+  });
+  const close = vi.fn<() => Promise<void>>().mockResolvedValue();
+  vi.mocked(createConfiguredResourceChanges).mockReturnValueOnce({
+    source: { subscribe: vi.fn() },
+    start,
+    close,
+  });
+
+  try {
+    await expect(
+      buildApp({ config, checkoutConfig, paymentLinksConfig, db, logger: false }),
+    ).rejects.toBe(failure);
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(close).toHaveBeenCalledTimes(1);
+    const queue = vi.mocked(createApiJobQueue).mock.results.at(-1)?.value;
+    expect(queue?.start).toHaveBeenCalledTimes(1);
+    expect(queue?.stop).toHaveBeenCalledTimes(1);
     expect(destroy).not.toHaveBeenCalled();
   } finally {
     await db.destroy();

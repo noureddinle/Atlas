@@ -1,5 +1,7 @@
 import type { DatabaseClient } from "@software/db";
+import { ResourceChangeHub } from "@software/infra";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createConfiguredPaymentsService } from "../../../src/bootstrap/payments.js";
 import type { AuthContext } from "../../../src/middleware/index.js";
 import { createPaymentStreamReadService } from "../../../src/modules/payments/reads.js";
 import { createPaymentsService } from "../../../src/modules/payments/service.js";
@@ -71,6 +73,62 @@ beforeEach(() => {
 });
 
 describe("payment stream reads", () => {
+  it.each(["module", "bootstrap"])(
+    "%s forwards notifications and reauthorizes before exposing the new outcome",
+    async (layer) => {
+      const hub = new ResourceChangeHub();
+      const subscribe = vi.spyOn(hub, "subscribe");
+      const enqueueProcessing = vi.fn();
+      const options = { db: {} as DatabaseClient, changes: hub };
+      const send = vi.fn();
+      const composed =
+        layer === "bootstrap"
+          ? createConfiguredPaymentsService({ ...options, queue: { send } })
+          : createPaymentsService({ ...options, enqueueProcessing });
+      const controller = new AbortController();
+      const events = await composed.stream(sessionContext, paymentId, controller.signal);
+      const iterator = events[Symbol.asyncIterator]();
+      try {
+        expect((await iterator.next()).value).toMatchObject({
+          type: "payment.snapshot",
+          data: { payment: { id: paymentId, status: "pending" } },
+        });
+        const target = {
+          resource: "payment" as const,
+          merchantId,
+          mode: "test" as const,
+          resourceId: paymentId,
+        };
+        expect(subscribe).toHaveBeenCalledExactlyOnceWith(target);
+        expect(mocks.findActiveUserSessionById).toHaveBeenCalledTimes(2);
+        mocks.findPaymentById.mockResolvedValue({
+          ...storedPayment,
+          status: "succeeded",
+          succeeded_at: at,
+          version: 2,
+        });
+        const next = iterator.next();
+        hub.notify(target);
+        const completed = await next;
+        expect(completed.value).toMatchObject({
+          type: "payment.snapshot",
+          data: { payment: { status: "succeeded", version: 2, amountMinor: "9007199254740993" } },
+        });
+        expect(mocks.findActiveUserSessionById).toHaveBeenCalledTimes(3);
+        expect(mocks.findUserById).toHaveBeenCalledTimes(3);
+        expect(mocks.findMerchantForUser).toHaveBeenCalledTimes(3);
+        expect(JSON.stringify(completed.value)).not.toContain("private-provider-data");
+        expect((await iterator.next()).done).toBe(true);
+        expect(enqueueProcessing).not.toHaveBeenCalled();
+        expect(send).not.toHaveBeenCalled();
+      } finally {
+        controller.abort();
+        await iterator.return?.();
+        hub.close();
+      }
+    },
+  );
+
   it("composes the fresh reader into the public payment service without enqueueing work", async () => {
     const enqueueProcessing = vi.fn();
     const composed = createPaymentsService({ db: {} as DatabaseClient, enqueueProcessing });

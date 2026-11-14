@@ -65,6 +65,7 @@ export async function buildApp(options: AppOptions = {}) {
     await registerAppRoutes(app, services, callbackRateLimit);
 
     await app.ready();
+    runtime.resourceChanges.start();
     return app;
   } catch (error) {
     await app.close();

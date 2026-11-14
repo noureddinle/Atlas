@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   createCallbackLimiter: vi.fn(),
   createCache: vi.fn(),
   createProgress: vi.fn(),
+  createChanges: vi.fn(),
   createEmailPublisher: vi.fn(),
   destroy: vi.fn(),
   clearKeys: vi.fn(),
@@ -19,6 +20,9 @@ const mocks = vi.hoisted(() => ({
   closeCallbacks: vi.fn(),
   closeCache: vi.fn(),
   closeProgress: vi.fn(),
+  closeChanges: vi.fn(),
+  startChanges: vi.fn(),
+  subscribeChanges: vi.fn(),
   closeEmail: vi.fn(),
   readProgress: vi.fn(),
 }));
@@ -31,6 +35,7 @@ vi.mock("../../src/bootstrap/index.js", () => ({
   createConfiguredCallbackRateLimiter: mocks.createCallbackLimiter,
   createConfiguredCache: mocks.createCache,
   createConfiguredAssistantProgress: mocks.createProgress,
+  createConfiguredResourceChanges: mocks.createChanges,
 }));
 vi.mock("../../src/clients/index.js", () => ({
   createApiEmailPublisher: mocks.createEmailPublisher,
@@ -65,6 +70,11 @@ const options = {
   },
 };
 const progress = { read: mocks.readProgress };
+const changes = {
+  source: { subscribe: mocks.subscribeChanges },
+  start: mocks.startChanges,
+  close: mocks.closeChanges,
+};
 const encryption = { clearCache: mocks.clearKeys };
 const database = { destroy: mocks.destroy };
 
@@ -77,6 +87,7 @@ beforeEach(() => {
     mocks.closeCallbacks,
     mocks.closeCache,
     mocks.closeProgress,
+    mocks.closeChanges,
     mocks.closeEmail,
   ]) {
     close.mockResolvedValue(undefined);
@@ -88,20 +99,26 @@ beforeEach(() => {
   mocks.createCallbackLimiter.mockResolvedValue({ limiter: {}, close: mocks.closeCallbacks });
   mocks.createCache.mockResolvedValue({ cache: {}, close: mocks.closeCache });
   mocks.createProgress.mockResolvedValue({ store: progress, close: mocks.closeProgress });
+  mocks.createChanges.mockReturnValue(changes);
   mocks.createEmailPublisher.mockReturnValue({ close: mocks.closeEmail });
 });
 
-describe("API progress resource ownership", () => {
-  it("exposes the managed reader without reading progress during startup", async () => {
+describe("API runtime resource ownership", () => {
+  it("exposes managed progress and notifications without reading or starting them", async () => {
     const runtime = await createAppRuntime(options);
     try {
       expect(runtime.assistantProgress).toBe(progress);
       expect(mocks.createProgress).toHaveBeenCalledWith(options.config, encryption);
       expect(mocks.readProgress).not.toHaveBeenCalled();
+      expect(runtime.resourceChanges).toBe(changes);
+      expect(mocks.createChanges).toHaveBeenCalledWith(options.config);
+      expect(mocks.startChanges).not.toHaveBeenCalled();
+      expect(mocks.subscribeChanges).not.toHaveBeenCalled();
     } finally {
       await runtime.close();
     }
     expect(mocks.closeProgress).toHaveBeenCalledTimes(1);
+    expect(mocks.closeChanges).toHaveBeenCalledTimes(1);
     expect(mocks.clearKeys).toHaveBeenCalledTimes(1);
     expect(mocks.destroy).toHaveBeenCalledTimes(1);
   });
@@ -121,6 +138,7 @@ describe("API progress resource ownership", () => {
     });
     await runtime.close();
     expect(mocks.closeProgress).toHaveBeenCalledTimes(1);
+    expect(mocks.closeChanges).toHaveBeenCalledTimes(1);
     expect(mocks.destroy).not.toHaveBeenCalled();
   });
 
@@ -130,45 +148,69 @@ describe("API progress resource ownership", () => {
     expect(runtime.close()).toBe(closing);
     await closing;
     expect(mocks.closeProgress).toHaveBeenCalledTimes(1);
+    expect(mocks.closeChanges).toHaveBeenCalledTimes(1);
     expect(mocks.stopJobs).toHaveBeenCalledTimes(1);
     expect(mocks.clearKeys).toHaveBeenCalledTimes(1);
     expect(mocks.destroy).toHaveBeenCalledTimes(1);
   });
 
-  it("waits for progress cleanup before clearing keys even when another close fails", async () => {
-    let release = () => {};
-    const pending = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    mocks.closeProgress.mockReturnValue(pending);
-    const failure = new Error("Synthetic queue shutdown failure");
-    mocks.stopJobs.mockRejectedValue(failure);
-    const runtime = await createAppRuntime(options);
-    const closing = runtime.close();
-    const outcome = closing.catch((error: unknown) => error);
+  it.each([
+    ["progress", mocks.closeProgress],
+    ["notifications", mocks.closeChanges],
+  ] as const)(
+    "waits for %s cleanup before clearing keys even when another close fails",
+    async (_name, dispose) => {
+      let release = () => {};
+      const pending = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      dispose.mockReturnValue(pending);
+      const failure = new Error("Synthetic queue shutdown failure");
+      mocks.stopJobs.mockRejectedValue(failure);
+      const runtime = await createAppRuntime(options);
+      const closing = runtime.close();
+      const outcome = closing.catch((error: unknown) => error);
 
-    try {
-      await vi.waitFor(() => expect(mocks.closeProgress).toHaveBeenCalledTimes(1));
-      expect(mocks.clearKeys).not.toHaveBeenCalled();
-      expect(mocks.destroy).not.toHaveBeenCalled();
-    } finally {
-      release();
-    }
+      try {
+        await vi.waitFor(() => expect(dispose).toHaveBeenCalledTimes(1));
+        expect(mocks.clearKeys).not.toHaveBeenCalled();
+        expect(mocks.destroy).not.toHaveBeenCalled();
+      } finally {
+        release();
+      }
 
-    const error = await outcome;
-    expect(error).toBeInstanceOf(AggregateError);
-    expect((error as AggregateError).errors).toContain(failure);
-    expect(mocks.clearKeys).toHaveBeenCalledTimes(1);
-    expect(mocks.destroy).toHaveBeenCalledTimes(1);
-  });
+      const error = await outcome;
+      expect(error).toBeInstanceOf(AggregateError);
+      expect((error as AggregateError).errors).toContain(failure);
+      expect(mocks.clearKeys).toHaveBeenCalledTimes(1);
+      expect(mocks.destroy).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("releases acquired resources when progress initialization fails", async () => {
     const failure = new Error("Synthetic progress setup failure");
     mocks.createProgress.mockRejectedValue(failure);
     await expect(createAppRuntime(options)).rejects.toBe(failure);
+    expect(mocks.closeChanges).toHaveBeenCalledTimes(1);
     expect(mocks.closeCache).toHaveBeenCalledTimes(1);
     expect(mocks.stopJobs).toHaveBeenCalledTimes(1);
     expect(mocks.closeEmail).toHaveBeenCalledTimes(1);
+    expect(mocks.clearKeys).toHaveBeenCalledTimes(1);
+    expect(mocks.destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it("cleans up previously acquired resources when notification construction fails", async () => {
+    const failure = new Error("Synthetic notification setup failure");
+    mocks.createChanges.mockImplementation(() => {
+      throw failure;
+    });
+    await expect(createAppRuntime(options)).rejects.toBe(failure);
+    expect(mocks.closeChanges).not.toHaveBeenCalled();
+    expect(mocks.createCache).not.toHaveBeenCalled();
+    expect(mocks.stopJobs).toHaveBeenCalledTimes(1);
+    expect(mocks.closeEmail).toHaveBeenCalledTimes(1);
+    expect(mocks.closeAuth).toHaveBeenCalledTimes(1);
+    expect(mocks.closeCallbacks).toHaveBeenCalledTimes(1);
     expect(mocks.clearKeys).toHaveBeenCalledTimes(1);
     expect(mocks.destroy).toHaveBeenCalledTimes(1);
   });

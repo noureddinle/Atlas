@@ -3,12 +3,14 @@ import { createDatabase } from "@software/db";
 import {
   createApiJobQueue,
   createConfiguredApiCrypto,
+  createConfiguredResourceChanges,
   createConfiguredAssistantProgress,
   createConfiguredAuthRateLimiter,
   createConfiguredCache,
   createConfiguredCallbackRateLimiter,
   type ManagedAssistantProgress,
   type ManagedCache,
+  type ManagedResourceChanges,
 } from "../bootstrap/index.js";
 import { createApiEmailPublisher } from "../clients/index.js";
 import { createRateLimitMiddleware } from "../middleware/index.js";
@@ -50,6 +52,7 @@ export async function createAppRuntime(options: AppOptions) {
 
   let managedCache: ManagedCache | undefined;
   let managedAssistantProgress: ManagedAssistantProgress | undefined;
+  let managedResourceChanges: ManagedResourceChanges | undefined;
   let closing: Promise<void> | undefined;
 
   function close(): Promise<void> {
@@ -62,6 +65,7 @@ export async function createAppRuntime(options: AppOptions) {
           () => callbackRateLimiter.close(),
           () => managedCache?.close(),
           () => managedAssistantProgress?.close(),
+          () => managedResourceChanges?.close(),
         ];
         const results = await Promise.allSettled(
           releases.map((release) => Promise.resolve().then(release)),
@@ -89,6 +93,7 @@ export async function createAppRuntime(options: AppOptions) {
   }
 
   try {
+    managedResourceChanges = createConfiguredResourceChanges(config);
     managedCache = await createConfiguredCache(config);
     managedAssistantProgress = await createConfiguredAssistantProgress(
       config,
@@ -115,6 +120,7 @@ export async function createAppRuntime(options: AppOptions) {
     callbackRateLimit,
     cache: managedCache.cache,
     assistantProgress: managedAssistantProgress.store,
+    resourceChanges: managedResourceChanges,
     close,
   };
 }

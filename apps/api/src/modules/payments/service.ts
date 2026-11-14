@@ -1,4 +1,9 @@
-import type { DatabaseClient, DatabaseTransaction, PaymentTarget } from "@software/db";
+import type {
+  DatabaseClient,
+  DatabaseTransaction,
+  PaymentTarget,
+} from "@software/db";
+import type { ResourceChangeSource } from "@software/infra";
 import {
   createPaymentEventsReadService,
   createPaymentStreamReadService,
@@ -10,16 +15,30 @@ import { createPaymentsWriteService } from "./writes.js";
 export interface PaymentsServiceOptions {
   db: DatabaseClient;
 
+  /** Internal wakeups for payment snapshots. */
+  changes?: ResourceChangeSource;
+
   /** Persist the processing job using the supplied transaction. */
-  enqueueProcessing(trx: DatabaseTransaction, target: PaymentTarget): Promise<void>;
+  enqueueProcessing(
+    trx: DatabaseTransaction,
+    target: PaymentTarget,
+  ): Promise<void>;
 }
 
-export function createPaymentsService({ db, enqueueProcessing }: PaymentsServiceOptions) {
+export function createPaymentsService({
+  db,
+  enqueueProcessing,
+  changes,
+}: PaymentsServiceOptions) {
   const reads = createPaymentsReadService({ db });
   const eventReads = createPaymentEventsReadService({ db });
   const streamReads = createPaymentStreamReadService({ db });
   const writes = createPaymentsWriteService({ db, enqueueProcessing });
-  const streams = createPaymentStreamService(streamReads);
+
+  const streams = createPaymentStreamService({
+    ...streamReads,
+    ...(changes ? { changes } : {}),
+  });
 
   return {
     create: writes.create,
@@ -30,4 +49,6 @@ export function createPaymentsService({ db, enqueueProcessing }: PaymentsService
   };
 }
 
-export type PaymentsService = ReturnType<typeof createPaymentsService>;
+export type PaymentsService = ReturnType<
+  typeof createPaymentsService
+>;
