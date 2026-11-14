@@ -1,5 +1,5 @@
 import type { SwaggerOptions } from "@fastify/swagger";
-import { jsonSchemaTransform } from "@fastify/type-provider-zod";
+import { transformDocumentationSchema } from "./transform.js";
 
 export const openApiOptions: SwaggerOptions = {
   mode: "dynamic",
@@ -25,5 +25,5 @@ export const openApiOptions: SwaggerOptions = {
       },
     },
   },
-  transform: jsonSchemaTransform,
+  transform: transformDocumentationSchema,
 };

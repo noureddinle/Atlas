@@ -2,6 +2,7 @@ import type { AssistantClient } from "../../clients/index.js";
 import type { AssistantAccess } from "./access.js";
 import { createAssistantConversations } from "./conversations.js";
 import { createAssistantReadService } from "./reads.js";
+import { createAssistantStreamService } from "./stream.js";
 import { createAssistantToolCalls } from "./tool-calls.js";
 import type { AssistantToolsService } from "./tools.js";
 import type { AssistantWriteServiceOptions } from "./writes.js";
@@ -19,6 +20,7 @@ export function createAssistantService(options: AssistantServiceOptions) {
   const toolCalls = createAssistantToolCalls({ access, tools });
   const reads = createAssistantReadService(options);
   const writes = createAssistantWriteService(options);
+  const streams = createAssistantStreamService(reads);
 
   return {
     chat: conversations.chat,
@@ -26,6 +28,7 @@ export function createAssistantService(options: AssistantServiceOptions) {
     executeTool: toolCalls.executeTool,
     createJob: writes.createJob,
     getJob: reads.getJob,
+    streamJob: streams.streamJob,
   };
 }
 

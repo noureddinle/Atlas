@@ -81,7 +81,7 @@ const services = [
         encryption: createAssistantJobEncryption(crypto.fieldEncryptor),
         enqueueProcessing: vi.fn(),
       }),
-    methods: ["chat", "createVoiceToken", "executeTool", "createJob", "getJob"],
+    methods: ["chat", "createVoiceToken", "executeTool", "createJob", "getJob", "streamJob"],
   },
   {
     module: "audit-logs",

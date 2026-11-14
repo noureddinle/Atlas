@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   AuthenticatedMutationHeadersSchema,
   AuthorizationHeadersSchema,
@@ -56,6 +57,32 @@ export const assistantContract = {
       headers: AuthorizationHeadersSchema,
       params: AssistantJobParamsSchema,
       response: { ...authenticatedErrorResponses, 200: AssistantJobResponseSchema },
+    },
+  },
+  streamJob: {
+    method: "GET",
+    url: "/v1/merchants/:merchantId/:mode/assistant/jobs/:assistantJobId/events",
+    config: {
+      access: {
+        kind: "merchant",
+        verifiedEmail: true,
+        roles: ["owner", "admin", "developer", "viewer"],
+      },
+    },
+    schema: {
+      operationId: "assistantJobsStream",
+      tags: ["assistant"],
+      summary: "Stream your assistant job status and result",
+      security: [{ sessionBearer: [] }],
+      headers: AuthorizationHeadersSchema,
+      params: AssistantJobParamsSchema,
+      responseContentTypes: {
+        200: "text/event-stream",
+      },
+      response: {
+        ...authenticatedErrorResponses,
+        200: z.string().describe("UTF-8 SSE stream containing AssistantJobStreamEvent messages."),
+      },
     },
   },
   chat: {

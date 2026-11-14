@@ -253,6 +253,15 @@ describe.skipIf(!DATABASE_URL)(
       expect(result.statusCode).toBe(200);
       expect(result.json().job).toMatchObject({ status: "succeeded", result: answer });
       expect(JSON.stringify(result.json())).not.toContain("encrypted");
+      const stream = await app.inject({ url: `${path}/${id}/events`, headers: headers() });
+      expect(stream.statusCode).toBe(200);
+      expect(stream.headers["content-type"]).toContain("text/event-stream");
+      const frame = stream.body.split("\n").find((line) => line.startsWith("data: "));
+      expect(JSON.parse(frame?.slice(6) ?? "")).toMatchObject({
+        type: "assistant.job.snapshot",
+        data: { job: { id, status: "succeeded", result: answer } },
+      });
+      expect(stream.body).not.toContain("encrypted");
       expect(await process(id)).toBe("skipped");
       expect(requests).toHaveLength(1);
     });
@@ -299,6 +308,66 @@ describe.skipIf(!DATABASE_URL)(
           .statusCode,
       ).toBe(404);
       expect(await submit(1)).not.toBe(id);
+      for (const [streamPath, streamHeaders] of [
+        [`${path}/${id}/events`, headers(1)],
+        [`${path.replace("/test/", "/live/")}/${id}/events`, headers()],
+      ] as const) {
+        const stream = await app.inject({ url: streamPath, headers: streamHeaders });
+        expect(stream.statusCode).toBe(404);
+        expect(stream.headers["content-type"]).toContain("application/json");
+        expect(stream.body).not.toContain("assistant.job.snapshot");
+      }
+    });
+
+    it("stops an open SSE subscription when its session is revoked", async () => {
+      const id = await submit();
+      const origin = await app.listen({ host: "127.0.0.1", port: 0 });
+      const response = await fetch(`${origin}${path}/${id}/events`, {
+        headers: headers(),
+        signal: AbortSignal.timeout(5_000),
+      });
+      expect(response.status).toBe(200);
+      const reader = response.body?.getReader();
+      if (!reader) throw new Error("Missing SSE response body");
+      const decoder = new TextDecoder();
+
+      try {
+        let initial = "";
+        while (!initial.includes("\n\n")) {
+          const chunk = await reader.read();
+          if (chunk.done) throw new Error("SSE ended before its initial snapshot");
+          initial += decoder.decode(chunk.value, { stream: true });
+        }
+        expect(initial).toContain("assistant.job.snapshot");
+        expect(initial).toContain('"status":"queued"');
+
+        await db
+          .updateTable("auth_sessions")
+          .set({ revoked_at: sql<Date>`statement_timestamp()` })
+          .where("id", "=", sessionIds[0] as string)
+          .execute();
+
+        let remaining = "";
+        while (true) {
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          remaining += decoder.decode(chunk.value, { stream: true });
+        }
+        remaining += decoder.decode();
+        expect(remaining).toContain("assistant.stream.error");
+        expect(remaining).toContain('"code":"access_denied"');
+        expect(remaining).not.toContain("Private synthetic request");
+        expect(remaining).not.toContain("encrypted");
+        expect(
+          await db
+            .selectFrom("assistant_jobs")
+            .select("status")
+            .where("id", "=", id)
+            .executeTakeFirst(),
+        ).toEqual({ status: "queued" });
+      } finally {
+        await reader.cancel().catch(() => undefined);
+      }
     });
 
     it("rejects revoked access before replay or inference", async () => {

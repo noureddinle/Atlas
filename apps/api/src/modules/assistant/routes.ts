@@ -17,7 +17,11 @@ export const assistantRoutes: FastifyPluginAsyncZod<AssistantRoutesOptions> = as
   app,
   { service },
 ) => {
-  const handlers = createAssistantHandlers(service);
+  const shutdown = new AbortController();
+  app.addHook("preClose", async () => {
+    shutdown.abort(new Error("Assistant subscriptions are shutting down"));
+  });
+  const handlers = createAssistantHandlers(service, shutdown.signal);
 
   app.route({
     ...assistantContract.createJob,
@@ -72,5 +76,15 @@ export const assistantRoutes: FastifyPluginAsyncZod<AssistantRoutesOptions> = as
       },
     },
     handler: handlers.executeTool,
+  });
+
+  app.route({
+    ...assistantContract.streamJob,
+    config: {
+      ...assistantContract.streamJob.config,
+      cacheControl: "no-store",
+      rateLimit: { bucket: "assistant:stream" },
+    },
+    handler: handlers.streamJob,
   });
 };

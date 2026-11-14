@@ -1,6 +1,12 @@
 export { resolvePublicHttpsDestination } from "./destination.js";
+export { parseRetry } from "./retry.js";
 export { createPublicHttpsSender } from "./sender.js";
-
+export { createSseStream } from "./sse/create.js";
+export type {
+  SseMessage,
+  SseStream,
+  SseStreamOptions,
+} from "./sse/types.js";
 export type {
   PublicHostLookup,
   PublicHttpsDestination,
@@ -9,4 +15,3 @@ export type {
   PublicHttpsSenderOptions,
   PublicJsonPostInput,
 } from "./types.js";
-export { parseRetry } from "./retry.js";
