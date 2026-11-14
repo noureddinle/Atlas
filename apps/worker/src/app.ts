@@ -6,6 +6,10 @@ import { errorFields, JobQueue } from "@software/infra";
 import type { WorkerProcessingOptions, WorkerRuntime } from "./bootstrap/index.js";
 import { createWorkerModules, recoveryJobs, waitForWorkerDatabase } from "./bootstrap/index.js";
 import { createConfiguredEmailTransport } from "./clients/index.js";
+import {
+  createConfiguredAssistantProgress,
+  type ManagedAssistantProgress,
+} from "./bootstrap/assistant/progress.js";
 
 export interface WorkerAppOptions {
   config: Config;
@@ -28,6 +32,7 @@ export function createWorkerApp({
   const lifecycle = new AbortController();
 
   let queue: JobQueue | undefined;
+  let assistantProgress: ManagedAssistantProgress | undefined;
   let stopRequested = false;
   let startTask: Promise<void> | undefined;
   let stopTask: Promise<void> | undefined;
@@ -36,14 +41,20 @@ export function createWorkerApp({
   function closeResources(): Promise<void> {
     stopRequested = true;
     lifecycle.abort(new Error("Worker stopping."));
+
     cleanupTask ??= (async () => {
       try {
         await queue?.stop();
       } finally {
-        encryption.clearCache();
-        await db.destroy();
+        try {
+          await assistantProgress?.close();
+        } finally {
+          encryption.clearCache();
+          await db.destroy();
+        }
       }
     })();
+
     return cleanupTask;
   }
 
@@ -51,7 +62,23 @@ export function createWorkerApp({
     lifecycle.signal.throwIfAborted();
     await waitForWorkerDatabase({ config, logger, signal: lifecycle.signal });
     lifecycle.signal.throwIfAborted();
-    const runtime: WorkerRuntime = { config, logger, db, encryption };
+    assistantProgress = await createConfiguredAssistantProgress(
+      config,
+      encryption,
+      logger,
+    );
+
+    lifecycle.signal.throwIfAborted();
+
+    const runtime: WorkerRuntime = {
+      config,
+      logger,
+      db,
+      encryption,
+      ...(assistantProgress.store
+        ? { assistantProgress: assistantProgress.store }
+        : {}),
+    };
     const processing = configureProcessing?.(runtime) ?? {};
     const modules = createWorkerModules({ runtime, transport, processing });
 

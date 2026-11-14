@@ -89,7 +89,7 @@ export function createWorkerModules({
   transport: EmailsHandlerOptions["transport"];
   processing: WorkerProcessingOptions;
 }) {
-  const { db, encryption } = runtime;
+  const { db, encryption, assistantProgress, logger } = runtime;
   const modules = [
     worker(processAssistantJob, () =>
       createAssistantHandler(
@@ -100,6 +100,8 @@ export function createWorkerModules({
             Buffer.from(runtime.config.ASSISTANT_TOOL_SIGNING_KEY, "hex"),
           ),
           encryption: createAssistantJobEncryption(encryption),
+          ...(assistantProgress ? { progress: assistantProgress } : {}),
+          logger,
         }),
       ),
     ),

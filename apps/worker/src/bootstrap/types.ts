@@ -1,7 +1,7 @@
 import type { Config } from "@software/config";
 import type { FieldEncryptor } from "@software/crypto";
 import type { DatabaseClient } from "@software/db";
-import type { Logger } from "@software/infra";
+import type { Logger, AssistantProgressStore } from "@software/infra";
 import type { PaymentsServiceOptions } from "../modules/payments/index.js";
 import type { PayoutsServiceOptions } from "../modules/payouts/index.js";
 import type { ReconciliationServiceOptions } from "../modules/reconciliation/index.js";
@@ -14,6 +14,7 @@ export interface WorkerRuntime {
   logger: Logger;
   db: DatabaseClient;
   encryption: FieldEncryptor;
+  assistantProgress?: AssistantProgressStore;
 }
 
 /** Provider workflows are registered only when their authenticated adapters exist. */

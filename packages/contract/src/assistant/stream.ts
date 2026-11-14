@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { UuidSchema } from "../common/identifiers.js";
 import { AssistantJobResponseSchema } from "./responses.js";
 
 /** Current authorized state, sent initially and whenever the job changes. */
@@ -9,7 +10,21 @@ export const AssistantJobSnapshotEventSchema = z.strictObject({
 
 export type AssistantJobSnapshotEvent = z.infer<typeof AssistantJobSnapshotEventSchema>;
 
-/** A subscription failure does not change the persisted job outcome. */
+/** Full provisional text for one processing attempt. */
+export const AssistantJobProgressEventSchema = z.strictObject({
+  type: z.literal("assistant.job.progress"),
+  data: z.strictObject({
+    assistantJobId: UuidSchema,
+    attempt: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+    sequence: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+    text: z.string().max(16_000),
+  }),
+});
+
+export type AssistantJobProgressEvent = z.infer<
+  typeof AssistantJobProgressEventSchema
+>;
+
 export const AssistantJobStreamErrorEventSchema = z.strictObject({
   type: z.literal("assistant.stream.error"),
   data: z.strictObject({
@@ -21,6 +36,7 @@ export type AssistantJobStreamErrorEvent = z.infer<typeof AssistantJobStreamErro
 
 export const AssistantJobStreamEventSchema = z.discriminatedUnion("type", [
   AssistantJobSnapshotEventSchema,
+  AssistantJobProgressEventSchema,
   AssistantJobStreamErrorEventSchema,
 ]);
 

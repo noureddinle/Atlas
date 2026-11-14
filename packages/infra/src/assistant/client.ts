@@ -1,12 +1,15 @@
+import type { z } from "zod";
 import {
   type AssistantChatBody,
   AssistantChatResponseSchema,
   type AssistantScope,
   type Locale,
   VoiceTokenResponseSchema,
+  type AssistantGenerationCompleteEvent,
+  type AssistantGenerationDeltaEvent,
 } from "@software/contract";
 import { AppError } from "@software/shared";
-import type { z } from "zod";
+import { readAssistantGenerationEvents } from "./stream.js";
 
 const MAX_RESPONSE_BYTES = 256 * 1024;
 
@@ -117,6 +120,94 @@ export function createAssistantClient(config: {
     );
   }
 
+  async function* streamChat(
+    scope: AssistantScope,
+    input: AssistantChatBody,
+    options: {
+      workload?: "interactive" | "background";
+      signal?: AbortSignal;
+    } = {},
+  ): AsyncGenerator<AssistantGenerationDeltaEvent | AssistantGenerationCompleteEvent> {
+    const cancellation = new AbortController();
+    const signals = [cancellation.signal, AbortSignal.timeout(150_000)];
+
+    if (options.signal) signals.push(options.signal);
+
+    const signal = AbortSignal.any(signals);
+    let response: Response | undefined;
+    let replyChars = 0;
+
+    try {
+      response = await fetch(new URL("internal/chat/stream", baseUrl), {
+        method: "POST",
+        redirect: "error",
+        signal,
+        headers: {
+          Accept: "text/event-stream",
+          "Content-Type": "application/json",
+          "X-Internal-Secret": config.AI_SERVICE_SECRET,
+          "X-Assistant-Workload": options.workload ?? "interactive",
+        },
+        body: JSON.stringify({
+          scope,
+          message: input.message,
+          locale: input.locale ?? "en",
+          history: input.history ?? [],
+        }),
+      });
+
+      if (response.status === 403) {
+        throw new AppError("forbidden", "Assistant access is no longer available.");
+      }
+
+      const contentType = response.headers.get("content-type");
+      const mediaType = contentType?.split(";")[0]?.trim().toLowerCase();
+
+      if (response.status !== 200 || mediaType !== "text/event-stream" || !response.body) {
+        throw new Error("Unexpected assistant stream response.");
+      }
+
+      for await (const event of readAssistantGenerationEvents(response.body)) {
+        signal.throwIfAborted();
+
+        if (event.type === "assistant.reply.error") {
+          if (event.data.code === "access_denied") {
+            throw new AppError("forbidden", "Assistant access is no longer available.");
+          }
+
+          throw new AppError(
+            "service_unavailable",
+            "Assistant service is temporarily unavailable.",
+          );
+        }
+
+        if (event.type === "assistant.reply.delta") {
+          replyChars += event.data.text.length;
+
+          if (replyChars > 16_000) {
+            throw new Error("Assistant reply exceeds the size limit.");
+          }
+        }
+
+        yield event;
+
+        if (event.type === "assistant.reply.complete") return;
+      }
+
+      throw new Error("Assistant stream ended before completion.");
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+
+      throw new AppError(
+        "service_unavailable",
+        "Assistant service is temporarily unavailable.",
+      );
+    } finally {
+      cancellation.abort();
+      await response?.body?.cancel().catch(() => undefined);
+    }
+  }
+
   function createVoiceToken(scope: AssistantScope, locale: Locale = "en", signal?: AbortSignal) {
     return post(
       "internal/voice-token",
@@ -128,7 +219,7 @@ export function createAssistantClient(config: {
     );
   }
 
-  return { chat, createVoiceToken };
+  return { chat, createVoiceToken, streamChat };
 }
 
 export type AssistantClient = ReturnType<typeof createAssistantClient>;

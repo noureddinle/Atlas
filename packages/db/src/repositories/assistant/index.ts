@@ -6,7 +6,11 @@ export {
   pruneAssistantJobs,
   recordAssistantJobFailure,
 } from "./commands.js";
-export { findUserAssistantJob, listRecoverableAssistantJobs } from "./queries.js";
+export {
+  findUserAssistantJob,
+  hasAssistantJobLease,
+  listRecoverableAssistantJobs,
+} from "./queries.js";
 export type {
   AssistantJobFailureInput,
   AssistantJobLease,

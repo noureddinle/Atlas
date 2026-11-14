@@ -1,6 +1,6 @@
 import { sql } from "kysely";
 import type { DatabaseClient } from "../../client/types.js";
-import type { AssistantJobTarget } from "./types.js";
+import type { AssistantJobLease, AssistantJobTarget } from "./types.js";
 
 export function findUserAssistantJob(
   db: DatabaseClient,
@@ -37,4 +37,26 @@ export function listRecoverableAssistantJobs(db: DatabaseClient) {
     .orderBy("id")
     .limit(100)
     .execute();
+}
+
+export async function hasAssistantJobLease(
+  db: DatabaseClient,
+  input: AssistantJobLease,
+): Promise<boolean> {
+  const row = await db
+    .selectFrom("assistant_jobs")
+    .select("id")
+    .where("id", "=", input.assistant_job_id)
+    .where("merchant_id", "=", input.merchant_id)
+    .where("mode", "=", input.mode)
+    .where("status", "=", "running")
+    .where("lease_token", "=", input.lease_token)
+    .where(
+      "lease_expires_at",
+      ">",
+      sql<Date>`statement_timestamp()`,
+    )
+    .executeTakeFirst();
+
+  return row !== undefined;
 }
