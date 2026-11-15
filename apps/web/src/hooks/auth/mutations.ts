@@ -39,9 +39,8 @@ export type LogoutResult =
   | { readonly serverRevoked: false; readonly reason: ApiRequestError | null };
 
 /**
- * Consumes the bearer token into the session store and returns only the
- * sanitized user/session. A previously active session is replaced and
- * revoked best-effort.
+ * Stores browser session metadata and its CSRF proof; mutation data contains
+ * only the sanitized user/session. The server replaces the previous cookie session.
  */
 export function useLogin() {
   const { client, sessions } = useApiContext();
@@ -49,11 +48,12 @@ export function useLogin() {
   return useMutation<LoginResult, ApiRequestError, LoginInput>({
     mutationFn: async (input) => {
       const response = await login(client, input);
-      if (!("token" in response)) return { status: "mfa_required", expiresAt: response.expiresAt };
-      const { user, session, token } = response;
+      if (!("csrfToken" in response))
+        return { status: "mfa_required", expiresAt: response.expiresAt };
+      const { user, session, csrfToken } = response;
       queryClient.setQueryData(authKeys.current({ sessionId: session.id }), { user, session });
-      const { replaced } = sessions.establish({ sessionId: session.id, token });
-      if (replaced) void logout(client, replaced).catch(() => undefined);
+      const { replaced } = sessions.establish({ sessionId: session.id, csrfToken });
+      if (replaced?.authorization()) void logout(client, replaced).catch(() => undefined);
       return { status: "authenticated", user, session };
     },
     // The variables hold the password.
@@ -78,6 +78,7 @@ export function useLogout() {
   const { client, sessions } = useApiContext();
   return useMutation<LogoutResult, ApiRequestError, void>({
     mutationFn: async () => {
+      sessions.cancelRestore();
       const snapshot = sessions.getSnapshot();
       const credential =
         snapshot.status === "authenticated" ? sessions.end(snapshot.sessionId, "logout") : null;

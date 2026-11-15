@@ -36,13 +36,23 @@ import { createWebhooksService } from "../modules/webhooks/index.js";
 import type { AppRuntime } from "./runtime.js";
 
 export async function createAppAccessServices(
-  { db, crypto, authEmails, checkoutConfig, paymentLinksConfig }: AppRuntime,
+  {
+    config,
+    db,
+    crypto,
+    authEmails,
+    checkoutConfig,
+    paymentLinksConfig,
+    resourceChanges,
+  }: AppRuntime,
   integrations: ApiIntegrationOptions,
 ) {
   const authService = await createAuthService({
     db,
     passwords: new PasswordHasher(),
     emails: authEmails,
+    idleTtlSeconds: config.AUTH_SESSION_IDLE_TTL_SECONDS,
+    absoluteTtlSeconds: config.AUTH_SESSION_ABSOLUTE_TTL_SECONDS,
   });
 
   const checkoutService = createConfiguredCheckoutService({
@@ -50,6 +60,7 @@ export async function createAppAccessServices(
     crypto,
     config: checkoutConfig,
     ...integrations.checkout,
+    changes: resourceChanges.source,
     resolvePaymentLinkReturnUrls:
       integrations.paymentLinks?.resolveReturnUrls ??
       createConfiguredPaymentLinkReturnUrls(paymentLinksConfig),
@@ -61,7 +72,16 @@ export async function createAppAccessServices(
 type AppAccessServices = Awaited<ReturnType<typeof createAppAccessServices>>;
 
 export function createAppServices(
-  { config, db, crypto, jobs, cache, paymentLinksConfig, assistantProgress, resourceChanges }: AppRuntime,
+  {
+    config,
+    db,
+    crypto,
+    jobs,
+    cache,
+    paymentLinksConfig,
+    assistantProgress,
+    resourceChanges,
+  }: AppRuntime,
   integrations: ApiIntegrationOptions,
   { authService, checkoutService }: AppAccessServices,
 ) {
@@ -88,6 +108,7 @@ export function createAppServices(
   });
   const assistantService = createConfiguredAssistantService({
     db,
+    changes: resourceChanges.source,
     config,
     crypto,
     queue: jobs,
@@ -107,13 +128,22 @@ export function createAppServices(
     db,
     encryptor: crypto.fieldEncryptor,
   });
-  const refundsService = createConfiguredRefundsService({ db, queue: jobs });
+  const refundsService = createConfiguredRefundsService({
+    db,
+    queue: jobs,
+    changes: resourceChanges.source,
+  });
   const accountsService = createAccountsService({ db, encryptor: crypto.fieldEncryptor });
-  const paymentsService = createConfiguredPaymentsService({ db, queue: jobs, changes: resourceChanges.source });
+  const paymentsService = createConfiguredPaymentsService({
+    db,
+    queue: jobs,
+    changes: resourceChanges.source,
+  });
   const payoutsService = createConfiguredPayoutsService({
     db,
     queue: jobs,
     ...integrations.payouts,
+    changes: resourceChanges.source,
   });
   const verificationsService = createConfiguredVerificationsService({
     db,

@@ -58,7 +58,7 @@ describe("assistant SSE contracts", () => {
     expect(route.method).toBe("GET");
     expect(route.url).toBe(`${assistantContract.getJob.url}/events`);
     expect(route.schema.responseContentTypes).toEqual({ 200: "text/event-stream" });
-    expect(route.schema.security).toEqual([{ sessionBearer: [] }]);
+    expect(route.schema.security).toEqual([{ sessionBearer: [] }, { sessionCookie: [] }]);
     expect(route.schema.headers.safeParse({}).success).toBe(false);
     expect(
       route.schema.response[401].parse({

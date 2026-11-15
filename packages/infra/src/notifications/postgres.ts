@@ -1,21 +1,13 @@
 import { Socket } from "node:net";
-import { ResourceChangeNotificationSchema } from "@software/contract";
 import { Client, type Notification } from "pg";
 import { assertArgument, InfraError } from "../shared/errors.js";
-import {
-  childLogger,
-  errorFields,
-  type Logger,
-  noopLogger,
-} from "../shared/logger.js";
-import {
-  computeBackoff,
-  sleep,
-  withTimeout,
-} from "../shared/time.js";
+import { childLogger, errorFields, type Logger, noopLogger } from "../shared/logger.js";
+import { computeBackoff, sleep, withTimeout } from "../shared/time.js";
+import { RESOURCE_CHANGE_CHANNEL } from "./channel.js";
 import type { ResourceChangeHub } from "./hub.js";
+import { parseResourceChange } from "./message.js";
 
-export const RESOURCE_CHANGE_CHANNEL = "resource_changes_v1";
+export { RESOURCE_CHANGE_CHANNEL } from "./channel.js";
 
 export interface PostgresResourceChangeListenerOptions {
   connectionString: string;
@@ -59,10 +51,7 @@ export class PostgresResourceChangeListener {
   /** Starts in the background; fallback reads continue during outages. */
   start(): void {
     if (this.#controller.signal.aborted) {
-      throw new InfraError(
-        "shutdown_in_progress",
-        "Resource notification listener is closed",
-      );
+      throw new InfraError("shutdown_in_progress", "Resource notification listener is closed");
     }
 
     this.#running ??= this.#run(this.#controller.signal);
@@ -83,10 +72,7 @@ export class PostgresResourceChangeListener {
           attempt = 0;
 
           if (unavailable) {
-            this.#logger.info(
-              {},
-              "Resource notification connection restored",
-            );
+            this.#logger.info({}, "Resource notification connection restored");
           }
 
           unavailable = false;
@@ -97,10 +83,7 @@ export class PostgresResourceChangeListener {
         if (!unavailable) {
           unavailable = true;
 
-          this.#logger.warn(
-            errorFields(error),
-            "Resource notifications unavailable; retrying",
-          );
+          this.#logger.warn(errorFields(error), "Resource notifications unavailable; retrying");
         }
       }
 
@@ -119,10 +102,7 @@ export class PostgresResourceChangeListener {
     }
   }
 
-  async #listen(
-    signal: AbortSignal,
-    onReady: () => void,
-  ): Promise<void> {
+  async #listen(signal: AbortSignal, onReady: () => void): Promise<void> {
     const socket = new Socket();
 
     try {
@@ -150,41 +130,15 @@ export class PostgresResourceChangeListener {
       const onError = (error: Error) => lost.abort(error);
 
       const onEnd = () =>
-        lost.abort(
-          new InfraError(
-            "backend_unavailable",
-            "Resource notification connection ended",
-          ),
-        );
+        lost.abort(new InfraError("backend_unavailable", "Resource notification connection ended"));
 
       const onNotification = (message: Notification) => {
-        const payload = message.payload;
-
-        if (
-          active.aborted ||
-          message.channel !== RESOURCE_CHANGE_CHANNEL ||
-          !payload ||
-          Buffer.byteLength(payload, "utf8") > 1_024
-        ) {
+        if (active.aborted || message.channel !== RESOURCE_CHANGE_CHANNEL) {
           return;
         }
 
-        let value: unknown;
-
-        try {
-          value = JSON.parse(payload);
-        } catch {
-          return;
-        }
-
-        const parsed =
-          ResourceChangeNotificationSchema.safeParse(value);
-
-        if (!parsed.success) return;
-
-        const { version: _version, ...target } = parsed.data;
-
-        this.#hub.notify(target);
+        const target = parseResourceChange(message.payload);
+        if (target) this.#hub.notify(target);
       };
 
       client.on("error", onError);
@@ -212,11 +166,9 @@ export class PostgresResourceChangeListener {
         lost.abort();
         active.removeEventListener("abort", stop);
 
-        await withTimeout(
-          client.end(),
-          2_000,
-          "Resource notification disconnect",
-        ).catch(() => undefined);
+        await withTimeout(client.end(), 2_000, "Resource notification disconnect").catch(
+          () => undefined,
+        );
 
         client.off("notification", onNotification);
         client.off("end", onEnd);

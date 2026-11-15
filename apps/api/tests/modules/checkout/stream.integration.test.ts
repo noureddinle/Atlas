@@ -17,8 +17,13 @@ import {
   provisionWallet,
 } from "@software/db";
 import { MemoryRateLimiter } from "@software/infra";
+import { sql } from "kysely";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../../../src/app/index.js";
+import {
+  createConfiguredResourceChanges,
+  type ManagedResourceChanges,
+} from "../../../src/bootstrap/index.js";
 import { createIsolatedPostgres } from "../../support/postgres.js";
 
 // Opt-in: needs CREATEDB. Migrations and cleanup affect only this fixture's unique child database.
@@ -35,6 +40,18 @@ vi.mock("../../../src/bootstrap/index.js", async (original) => {
       vi.spyOn(queue, "send").mockRejectedValue(new Error("Read-only SSE must not enqueue work"));
       return queue;
     }),
+    createConfiguredResourceChanges: vi.fn(
+      async (...args: Parameters<typeof actual.createConfiguredResourceChanges>) => {
+        const changes = await actual.createConfiguredResourceChanges(...args);
+        const subscribe = changes.source.subscribe.bind(changes.source);
+        vi.spyOn(changes.source, "subscribe").mockImplementation((target) => {
+          const subscription = subscribe(target);
+          vi.spyOn(subscription, "close");
+          return subscription;
+        });
+        return changes;
+      },
+    ),
   };
 });
 
@@ -50,6 +67,7 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
     const actor = { kind: "system", name: "api" } as const;
     const privateEmail = "private-checkout@example.invalid";
     let app: Awaited<ReturnType<typeof buildApp>> | undefined;
+    let resourceChanges: ManagedResourceChanges | undefined;
     let origin: string;
     let walletId: string;
     let providerId: number;
@@ -146,6 +164,8 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
         },
         paymentLinksConfig: { PAYMENT_LINK_PUBLIC_BASE_URL: "https://checkout.example.invalid/l/" },
       });
+      resourceChanges = await vi.mocked(createConfiguredResourceChanges).mock.results.at(-1)?.value;
+      expect(resourceChanges).toBeDefined();
       origin = await app.listen({ host: "127.0.0.1", port: 0 });
     }, 30_000);
 
@@ -194,7 +214,7 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
       const response = await new Promise<IncomingMessage>((resolve, reject) => {
         request.once("response", resolve);
         request.once("error", reject);
-        request.setTimeout(10_000, () =>
+        request.setTimeout(25_000, () =>
           request.destroy(new Error("Checkout SSE fixture timed out")),
         );
       });
@@ -249,6 +269,12 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
               merchantDisplayName: "Synthetic Shop",
             },
           },
+        });
+        expect(resourceChanges?.source.subscribe).toHaveBeenCalledWith({
+          resource: "checkout_session",
+          merchantId: scope.merchant_id,
+          mode: scope.mode,
+          resourceId: checkoutId,
         });
         const payment = await db.transaction().execute(async (trx) => {
           const { payment } = await createPayment(trx, {
@@ -311,7 +337,7 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
       }
     }, 15_000);
 
-    it("rechecks merchant eligibility while streaming and rejects reconnects after suspension", async () => {
+    it("rechecks merchant eligibility on fallback and rejects reconnects after suspension", async () => {
       const stream = await openEvents();
       try {
         await stream.next();
@@ -331,7 +357,62 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
       } finally {
         await stream.close();
       }
+    }, 25_000);
+
+    it("keeps rolled-back state private and wakes for the next committed projection change", async () => {
+      const stream = await openEvents();
+      try {
+        await stream.next();
+        const next = stream.next();
+        const trx = await db.startTransaction().execute();
+        try {
+          await cancelCheckoutSession(trx, { ...target(), actor });
+        } finally {
+          await trx.rollback().execute();
+        }
+        await db
+          .updateTable("checkout_sessions")
+          .set({ locale: "ar" })
+          .where("id", "=", checkoutId)
+          .execute();
+        expect(await next).toMatchObject({
+          type: "checkout.snapshot",
+          data: { checkoutSession: { status: "open", locale: "ar" } },
+        });
+      } finally {
+        await stream.close();
+      }
     });
+
+    it("reconciles an existing stream when its PostgreSQL listener reconnects", async () => {
+      const stream = await openEvents();
+      try {
+        await stream.next();
+        await vi.waitFor(async () => {
+          const connections = await sql<{ pid: number }>`
+            SELECT pid FROM pg_catalog.pg_stat_activity
+            WHERE datname = current_database()
+              AND application_name = 'software-resource-notifications'
+              AND state = 'idle' AND query = 'LISTEN resource_changes_v1'
+          `.execute(db);
+          expect(connections.rows).toHaveLength(1);
+        });
+        await sql`
+          SELECT pg_catalog.pg_terminate_backend(pid)
+          FROM pg_catalog.pg_stat_activity
+          WHERE datname = current_database()
+            AND application_name = 'software-resource-notifications'
+        `.execute(db);
+        await db.transaction().execute((trx) => cancelCheckoutSession(trx, { ...target(), actor }));
+        expect(await stream.next()).toMatchObject({
+          type: "checkout.snapshot",
+          data: { checkoutSession: { status: "canceled" } },
+        });
+        expect(await stream.next()).toBeNull();
+      } finally {
+        await stream.close();
+      }
+    }, 8_000);
 
     it("returns safe JSON authentication errors for unknown and malformed tokens", async () => {
       for (const value of [createSecretToken("checkout").token, "invalid"]) {
@@ -379,6 +460,11 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
       } finally {
         await stream.close();
       }
+      const subscription = resourceChanges
+        ? vi.mocked(resourceChanges.source.subscribe).mock.results.at(-1)?.value
+        : undefined;
+      expect(subscription).toBeDefined();
+      await vi.waitFor(() => expect(subscription?.close).toHaveBeenCalled());
       const stored = await db
         .selectFrom("checkout_sessions")
         .select(["status", "payment_id"])

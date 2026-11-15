@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CsrfTokenSchema } from "../common/headers.js";
 import { UserSchema } from "../users/schemas.js";
 import { SecretTokenSchema, SessionSchema } from "./schemas.js";
 
@@ -16,16 +17,27 @@ export const CurrentSessionResponseSchema = z.strictObject({
 });
 export type CurrentSessionResponse = z.infer<typeof CurrentSessionResponseSchema>;
 
+export const BrowserSessionResponseSchema = CurrentSessionResponseSchema.extend({
+  csrfToken: CsrfTokenSchema,
+});
+export type BrowserSessionResponse = z.infer<typeof BrowserSessionResponseSchema>;
+
 import { TimestampSchema } from "../common/dates.js";
 
+export const MfaChallengeResponseSchema = z.strictObject({
+  mfaRequired: z.literal(true),
+  challengeToken: SecretTokenSchema,
+  expiresAt: TimestampSchema,
+});
 export const LoginResponseSchema = z.union([
   AuthenticationResponseSchema,
-  z.strictObject({
-    mfaRequired: z.literal(true),
-    challengeToken: SecretTokenSchema,
-    expiresAt: TimestampSchema,
-  }),
+  MfaChallengeResponseSchema,
 ]);
+export const BrowserLoginResponseSchema = z.union([
+  BrowserSessionResponseSchema,
+  MfaChallengeResponseSchema,
+]);
+export type BrowserLoginResponse = z.infer<typeof BrowserLoginResponseSchema>;
 export type LoginResponse = z.infer<typeof LoginResponseSchema>;
 
 export const MfaStatusResponseSchema = z.strictObject({

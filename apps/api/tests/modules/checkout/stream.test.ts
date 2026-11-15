@@ -15,6 +15,21 @@ const context: AuthContext = {
     mode: "test",
   },
 };
+const target = {
+  resource: "checkout_session" as const,
+  merchantId: "aaaaaaaa-aaaa-4aaa-8aaa-000000000002",
+  mode: "test" as const,
+  resourceId: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
+};
+
+function reads(publicGet: CheckoutPublicService["publicGet"]) {
+  return {
+    publicGet,
+    async getSnapshot(auth: AuthContext | null, value: string, signal: AbortSignal) {
+      return { snapshot: await publicGet(auth, value, signal), target };
+    },
+  };
+}
 const initial = PublicCheckoutSessionResponseSchema.parse({
   checkoutSession: {
     status: "open",
@@ -43,7 +58,7 @@ async function open(
   publicGet: CheckoutPublicService["publicGet"],
   controller = new AbortController(),
 ) {
-  const source = await createCheckoutStreamService({ publicGet }).publicStream(
+  const source = await createCheckoutStreamService(reads(publicGet)).publicStream(
     context,
     token,
     controller.signal,
@@ -259,7 +274,7 @@ describe("public checkout subscriptions", () => {
       .fn<CheckoutPublicService["publicGet"]>()
       .mockResolvedValueOnce(initial)
       .mockResolvedValueOnce(completed);
-    const service = createCheckoutStreamService({ publicGet });
+    const service = createCheckoutStreamService(reads(publicGet));
     const first = (await service.publicStream(context, token, new AbortController().signal))[
       Symbol.asyncIterator
     ]();

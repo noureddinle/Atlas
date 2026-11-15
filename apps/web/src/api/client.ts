@@ -1,7 +1,9 @@
 import {
   ApiErrorResponseSchema,
+  CSRF_TOKEN_HEADER,
   type HttpContract,
   IDEMPOTENCY_KEY_HEADER,
+  SESSION_ID_HEADER,
 } from "@software/contract";
 import { z } from "zod";
 import {
@@ -14,11 +16,13 @@ import {
 } from "./errors.js";
 
 /**
- * Bearer credential for one request. The token is only reachable through
- * `authorization()`, so logging or serializing the object never prints it.
+ * Transport credentials for one request. Methods keep bearer secrets and browser
+ * CSRF proofs out of the enumerable object surface.
  */
 export interface AuthCredential {
-  authorization(): string;
+  authorization(): string | undefined;
+  /** Browser sessions expose only their ID and CSRF proof; the credential stays HttpOnly. */
+  cookieSession?(): { readonly sessionId: string; readonly csrfToken: string } | null;
   /** Aborted when the session that owns the credential ends. */
   readonly signal?: AbortSignal;
   /** Invoked when the API rejects this credential with 401. */
@@ -209,7 +213,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     return base;
   };
 
-  async function request<C extends HttpContract>(
+  async function execute<C extends HttpContract>(
     route: C,
     input: RouteInput<C>,
   ): Promise<RouteResponse<C>> {
@@ -221,7 +225,23 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
 
     const url = buildUrl(resolveBase(), route.url, input.params, input.query);
     const headers = new Headers({ accept: "application/json" });
-    if (input.auth) headers.set("authorization", input.auth.authorization());
+    const authorization = input.auth?.authorization();
+    const cookieSession = input.auth?.cookieSession;
+    const browserLogin = operationId === "authBrowserLogin";
+    const usesCookies = cookieSession !== undefined || browserLogin;
+    if (authorization && usesCookies) throw new TypeError("Ambiguous authentication transport");
+    if (authorization) headers.set("authorization", authorization);
+    if (cookieSession) {
+      const session = cookieSession();
+      if (!session && operationId !== "authBrowserSession")
+        throw new TypeError("Missing browser session binding");
+      if (session) {
+        headers.set(SESSION_ID_HEADER, session.sessionId);
+        if (!["GET", "HEAD", "OPTIONS"].includes(route.method))
+          headers.set(CSRF_TOKEN_HEADER, session.csrfToken);
+      }
+    } else if (input.auth && !authorization)
+      throw new TypeError("Missing authentication credential");
     if (input.idempotencyKey !== undefined) {
       headers.set(IDEMPOTENCY_KEY_HEADER, input.idempotencyKey);
     } else if (requiresIdempotencyKey(route)) {
@@ -230,8 +250,9 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     const init: RequestInit = {
       method: route.method,
       headers,
-      // Bearer sessions only: never attach cookies, never leak capability URLs as referrers.
-      credentials: "omit",
+      // Public capability and bearer requests stay independent of ambient browser cookies.
+      credentials: usesCookies ? "include" : "omit",
+      redirect: "error",
       cache: "no-store",
       referrerPolicy: "no-referrer",
     };
@@ -300,6 +321,31 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     });
   }
 
+  // Serialize responses that set/clear the shared cookie. A delayed logout response
+  // must not erase a subsequent login on this client.
+  let transition: Promise<void> = Promise.resolve();
+  const transitions = new Set([
+    "authBrowserLogin",
+    "authLogout",
+    "authLogoutAll",
+    "authChangePassword",
+  ]);
+  function request<C extends HttpContract>(
+    route: C,
+    input: RouteInput<C>,
+  ): Promise<RouteResponse<C>> {
+    if (
+      !transitions.has(route.schema.operationId) ||
+      (route.schema.operationId !== "authBrowserLogin" && !input.auth?.cookieSession)
+    )
+      return execute(route, input);
+    const result = transition.then(() => execute(route, input));
+    transition = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    return result;
+  }
   return { request };
 }
 

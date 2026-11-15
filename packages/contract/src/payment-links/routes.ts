@@ -1,3 +1,4 @@
+import { errorResponseSchema } from "../common/errors.js";
 import {
   AuthenticatedMutationHeadersSchema,
   AuthorizationHeadersSchema,
@@ -24,7 +25,6 @@ import {
   PaymentLinkResponseSchema,
   PublicPaymentLinkResponseSchema,
 } from "./responses.js";
-import { errorResponseSchema } from "../common/errors.js";
 
 export const paymentLinksContract = {
   create: {
@@ -42,7 +42,7 @@ export const paymentLinksContract = {
       operationId: "paymentLinksCreate",
       tags: ["payment-links"],
       summary: "Create",
-      security: [{ sessionBearer: [] }, { merchantApiKey: [] }],
+      security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthenticatedMutationHeadersSchema,
       params: MerchantModeParamsSchema,
       body: CreatePaymentLinkBodySchema,
@@ -68,7 +68,7 @@ export const paymentLinksContract = {
       operationId: "paymentLinksList",
       tags: ["payment-links"],
       summary: "List",
-      security: [{ sessionBearer: [] }, { merchantApiKey: [] }],
+      security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthorizationHeadersSchema,
       params: MerchantModeParamsSchema,
       querystring: PaginationQuerySchema,
@@ -90,7 +90,7 @@ export const paymentLinksContract = {
       operationId: "paymentLinksGet",
       tags: ["payment-links"],
       summary: "Get",
-      security: [{ sessionBearer: [] }, { merchantApiKey: [] }],
+      security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthorizationHeadersSchema,
       params: PaymentLinkParamsSchema,
       response: {
@@ -114,7 +114,7 @@ export const paymentLinksContract = {
       operationId: "paymentLinksUpdate",
       tags: ["payment-links"],
       summary: "Update",
-      security: [{ sessionBearer: [] }, { merchantApiKey: [] }],
+      security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthenticatedMutationHeadersSchema,
       params: PaymentLinkParamsSchema,
       body: UpdatePaymentLinkBodySchema,

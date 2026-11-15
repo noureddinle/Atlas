@@ -1,10 +1,8 @@
-import type { DatabaseClient } from "@software/db";
 import { type JobQueue, processPayoutJob, publishOutboxJob } from "@software/infra";
 import { AppError } from "@software/shared";
 import { createPayoutsService, type PayoutsServiceOptions } from "../modules/payouts/index.js";
 
-export interface PayoutsBootstrapOptions {
-  db: DatabaseClient;
+export interface PayoutsBootstrapOptions extends Pick<PayoutsServiceOptions, "db" | "changes"> {
   queue: Pick<JobQueue, "send">;
   quoteFee?: PayoutsServiceOptions["quoteFee"];
 }
@@ -16,10 +14,12 @@ async function unavailableFeePolicy(): Promise<bigint> {
 export function createConfiguredPayoutsService({
   db,
   queue,
+  changes,
   quoteFee = unavailableFeePolicy,
 }: PayoutsBootstrapOptions) {
   return createPayoutsService({
     db,
+    ...(changes ? { changes } : {}),
     quoteFee,
     async enqueueProcessing(trx, target) {
       const id = await queue.send(

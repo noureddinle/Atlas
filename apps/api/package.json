@@ -15,6 +15,7 @@
     "start": "node --env-file-if-exists=../../.env dist/server.js"
   },
   "dependencies": {
+    "@fastify/cookie": "11.1.5",
     "@fastify/cors": "11.4.1",
     "@fastify/helmet": "13.2.0",
     "@fastify/sensible": "6.0.7",

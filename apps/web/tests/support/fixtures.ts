@@ -120,3 +120,7 @@ export function assistantJob(status: JobStatus, merchantId: string = ids.merchan
       };
   }
 }
+
+export function browserAuthentication(sessionId: string, csrfToken = "c".repeat(43)) {
+  return { user: user(), session: session(sessionId), csrfToken };
+}

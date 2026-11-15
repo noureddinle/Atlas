@@ -1,4 +1,8 @@
-import type { PublicCheckoutSessionResponse } from "@software/contract";
+import {
+  type PublicCheckoutSessionResponse,
+  type ResourceChangeTarget,
+  ResourceChangeTargetSchema,
+} from "@software/contract";
 import {
   type DatabaseClient,
   findCheckoutSessionByTokenHash,
@@ -14,6 +18,7 @@ export function requireCheckoutPrincipal(
   session: { id: string; mode: "test" | "live" },
 ): CheckoutPrincipal {
   const principal = context?.principal;
+
   if (
     principal?.kind !== "checkout_token" ||
     principal.checkoutSessionId !== session.id ||
@@ -21,14 +26,48 @@ export function requireCheckoutPrincipal(
   ) {
     throw new AppError("unauthorized", "Checkout authentication failed.");
   }
+
   return principal;
+}
+
+async function readAuthorizedCheckout(
+  db: DatabaseClient,
+  context: AuthContext | null,
+  token: string,
+  signal?: AbortSignal,
+) {
+  signal?.throwIfAborted();
+
+  if (context?.principal.kind !== "checkout_token") {
+    throw new AppError("unauthorized", "Checkout authentication failed.");
+  }
+
+  const session = await findPublicCheckoutSessionByTokenHash(db, hashCheckoutToken(token));
+
+  signal?.throwIfAborted();
+
+  if (!session) {
+    throw new AppError("unauthorized", "Checkout authentication failed.");
+  }
+
+  requireCheckoutPrincipal(context, session);
+
+  return session;
 }
 
 export function createCheckoutPublicService({ db }: { db: DatabaseClient }) {
   async function authenticate(token: string): Promise<CheckoutPrincipal> {
     const session = await findCheckoutSessionByTokenHash(db, hashCheckoutToken(token));
-    if (!session) throw new AppError("unauthorized", "Checkout authentication failed.");
-    return { kind: "checkout_token", checkoutSessionId: session.id, mode: session.mode };
+
+    if (!session) {
+      throw new AppError("unauthorized", "Checkout authentication failed.");
+    }
+
+    return {
+      kind: "checkout_token",
+      checkoutSessionId: session.id,
+      mode: session.mode,
+    };
   }
 
   async function publicGet(
@@ -36,27 +75,44 @@ export function createCheckoutPublicService({ db }: { db: DatabaseClient }) {
     token: string,
     signal?: AbortSignal,
   ): Promise<PublicCheckoutSessionResponse> {
-    signal?.throwIfAborted();
-
-    if (context?.principal.kind !== "checkout_token") {
-      throw new AppError("unauthorized", "Checkout authentication failed.");
-    }
-
-    const session = await findPublicCheckoutSessionByTokenHash(db, hashCheckoutToken(token));
-
-    signal?.throwIfAborted();
-
-    if (!session) {
-      throw new AppError("unauthorized", "Checkout authentication failed.");
-    }
-
-    requireCheckoutPrincipal(context, session);
+    const session = await readAuthorizedCheckout(db, context, token, signal);
 
     return {
       checkoutSession: toPublicCheckoutSessionDto(session),
     };
   }
+
   return { authenticate, publicGet };
 }
 
+export interface CheckoutStreamSnapshot {
+  readonly snapshot: PublicCheckoutSessionResponse;
+  readonly target: ResourceChangeTarget;
+}
+
+export function createCheckoutStreamReadService({ db }: { db: DatabaseClient }) {
+  async function getSnapshot(
+    context: AuthContext | null,
+    token: string,
+    signal: AbortSignal,
+  ): Promise<CheckoutStreamSnapshot> {
+    const session = await readAuthorizedCheckout(db, context, token, signal);
+
+    return {
+      snapshot: {
+        checkoutSession: toPublicCheckoutSessionDto(session),
+      },
+      target: ResourceChangeTargetSchema.parse({
+        resource: "checkout_session",
+        merchantId: session.merchant_id,
+        mode: session.mode,
+        resourceId: session.id,
+      }),
+    };
+  }
+
+  return { getSnapshot };
+}
+
 export type CheckoutPublicService = ReturnType<typeof createCheckoutPublicService>;
+export type CheckoutStreamReadService = ReturnType<typeof createCheckoutStreamReadService>;

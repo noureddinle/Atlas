@@ -1,16 +1,15 @@
-import type { DatabaseClient } from "@software/db";
 import { type JobQueue, processRefundJob, publishOutboxJob } from "@software/infra";
 import { AppError } from "@software/shared";
-import { createRefundsService } from "../modules/refunds/index.js";
+import { createRefundsService, type RefundsServiceOptions } from "../modules/refunds/index.js";
 
-export interface RefundsBootstrapOptions {
-  db: DatabaseClient;
+export interface RefundsBootstrapOptions extends Pick<RefundsServiceOptions, "db" | "changes"> {
   queue: Pick<JobQueue, "send">;
 }
 
-export function createConfiguredRefundsService({ db, queue }: RefundsBootstrapOptions) {
+export function createConfiguredRefundsService({ db, queue, changes }: RefundsBootstrapOptions) {
   return createRefundsService({
     db,
+    ...(changes ? { changes } : {}),
     async enqueueProcessing(trx, target) {
       const id = await queue.send(
         processRefundJob,

@@ -16,7 +16,12 @@ describe.skipIf(!adminUrl)("resource notification migration PostgreSQL", () => {
   url.pathname = `/${name}`;
   const db = createDatabase({ DATABASE_URL: url.href });
   const migrator = new Migrator({ db, provider: migrationProvider });
-  const migrationName = "0041_resource_change_notifications";
+  const notificationMigrations = [
+    "0041_resource_change_notifications",
+    "0042_payout_resource_notifications",
+    "0043_refund_resource_notifications",
+  ];
+  const migrationName = notificationMigrations.at(-1);
   let created = false;
 
   beforeAll(async () => {
@@ -44,7 +49,7 @@ describe.skipIf(!adminUrl)("resource notification migration PostgreSQL", () => {
       JOIN pg_catalog.pg_class AS relation ON relation.oid = trigger.tgrelid
       JOIN pg_catalog.pg_namespace AS namespace ON namespace.oid = relation.relnamespace
       WHERE namespace.nspname = 'public'
-        AND relation.relname IN ('payments', 'checkout_sessions', 'assistant_jobs')
+        AND relation.relname IN ('payments', 'checkout_sessions', 'assistant_jobs', 'payouts', 'refunds')
         AND NOT trigger.tgisinternal
       ORDER BY trigger.tgname
     `.execute(db);
@@ -76,19 +81,47 @@ describe.skipIf(!adminUrl)("resource notification migration PostgreSQL", () => {
       "assistant_jobs_notify_resource_change",
       "checkout_sessions_notify_resource_change",
       "payments_notify_resource_change",
+      "payouts_notify_resource_change",
+      "refunds_notify_resource_change",
     ]);
     const guards = before.filter((trigger) => !isNotification(trigger));
     expect(guards.length).toBeGreaterThan(0);
 
-    const rolledBack = await migrator.migrateDown();
-    expect(rolledBack.error).toBeUndefined();
-    expect(rolledBack.results).toEqual([{ migrationName, direction: "Down", status: "Success" }]);
-    expect(await notificationFunctionExists()).toBe(false);
-    expect(await triggers()).toEqual(guards);
+    const expectedAfterRollback = [
+      [
+        "assistant_jobs_notify_resource_change",
+        "checkout_sessions_notify_resource_change",
+        "payments_notify_resource_change",
+        "payouts_notify_resource_change",
+      ],
+      [
+        "assistant_jobs_notify_resource_change",
+        "checkout_sessions_notify_resource_change",
+        "payments_notify_resource_change",
+      ],
+      [],
+    ];
+    for (const [index, migrationName] of [...notificationMigrations].reverse().entries()) {
+      const rolledBack = await migrator.migrateDown();
+      expect(rolledBack.error).toBeUndefined();
+      expect(rolledBack.results).toEqual([{ migrationName, direction: "Down", status: "Success" }]);
+      expect(await notificationFunctionExists()).toBe(index < 2);
+      const current = await triggers();
+      expect(current.filter(isNotification).map((trigger) => trigger.name)).toEqual(
+        expectedAfterRollback[index],
+      );
+      expect(current.filter((trigger) => !isNotification(trigger))).toEqual(guards);
+    }
 
     const reapplied = await migrator.migrateToLatest();
     expect(reapplied.error).toBeUndefined();
-    expect(reapplied.results).toEqual([{ migrationName, direction: "Up", status: "Success" }]);
+    expect(reapplied.results).toEqual(
+      notificationMigrations.map((migrationName) => ({
+        migrationName,
+        direction: "Up",
+        status: "Success",
+      })),
+    );
     expect(await notificationFunctionExists()).toBe(true);
     const after = await triggers();
     expect(after.filter((trigger) => !isNotification(trigger))).toEqual(guards);

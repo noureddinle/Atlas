@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { authEnvSchema } from "./auth.js";
 import { cryptoEnvSchema } from "./crypto.js";
 import { emailEnvSchema } from "./email.js";
 import { redisEnvSchema } from "./redis.js";
@@ -30,16 +31,10 @@ export const envSchema = z
     AI_SERVICE_URL: httpUrl,
     AI_SERVICE_SECRET: z
       .string()
-      .regex(
-        /^[!-~]{32,256}$/,
-        "Must contain 32–256 printable ASCII characters without spaces",
-      ),
+      .regex(/^[!-~]{32,256}$/, "Must contain 32–256 printable ASCII characters without spaces"),
     ASSISTANT_TOOL_SIGNING_KEY: z
       .string()
-      .regex(
-        /^[a-fA-F0-9]{64}$/,
-        "Must be 32 bytes encoded as 64 hex characters",
-      ),
+      .regex(/^[a-fA-F0-9]{64}$/, "Must be 32 bytes encoded as 64 hex characters"),
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     LOG_LEVEL: z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
@@ -51,6 +46,7 @@ export const envSchema = z
   })
   .and(cryptoEnvSchema)
   .and(emailEnvSchema)
-  .and(redisEnvSchema);
+  .and(redisEnvSchema)
+  .and(authEnvSchema);
 
 export type Config = z.infer<typeof envSchema>;

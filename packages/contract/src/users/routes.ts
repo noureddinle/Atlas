@@ -16,7 +16,7 @@ export const usersContract = {
       operationId: "usersCurrent",
       tags: ["users"],
       summary: "Current",
-      security: [{ sessionBearer: [] }],
+      security: [{ sessionBearer: [] }, { sessionCookie: [] }],
       headers: AuthorizationHeadersSchema,
       response: { ...authenticatedErrorResponses, 200: UserResponseSchema },
     },
@@ -29,7 +29,7 @@ export const usersContract = {
       operationId: "usersUpdateProfile",
       tags: ["users"],
       summary: "Update profile",
-      security: [{ sessionBearer: [] }],
+      security: [{ sessionBearer: [] }, { sessionCookie: [] }],
       headers: AuthenticatedMutationHeadersSchema,
       body: UpdateUserProfileBodySchema,
       response: {

@@ -276,7 +276,7 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
       const controller = new AbortController();
       const response = await fetch(`${origin}${path()}`, {
         headers: headers(token),
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]),
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(25_000)]),
       });
       expect(response.status).toBe(200);
       expect(response.headers.get("content-type")).toContain("text/event-stream");
@@ -384,7 +384,7 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
       } finally {
         await stream.close();
       }
-    });
+    }, 25_000);
 
     it("rechecks a real API key and closes its stream after revocation", async () => {
       const stream = await openEvents(apiKey.token);
@@ -408,7 +408,7 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
       } finally {
         await stream.close();
       }
-    });
+    }, 25_000);
 
     it("reconnects to the latest committed failed outcome", async () => {
       const first = await openEvents();

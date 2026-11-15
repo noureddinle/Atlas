@@ -159,14 +159,14 @@ const services = [
         enqueueProcessing: vi.fn(),
         enqueuePublication: vi.fn(),
       }),
-    methods: ["quote", "request", "list", "get", "cancel"],
+    methods: ["quote", "request", "list", "get", "cancel", "stream"],
   },
   {
     module: "refunds",
     routes: refundsRoutes,
     build: () =>
       createRefundsService({ db, enqueueProcessing: vi.fn(), enqueuePublication: vi.fn() }),
-    methods: ["request", "list", "get", "cancel"],
+    methods: ["request", "list", "get", "cancel", "stream"],
   },
   {
     module: "sessions",

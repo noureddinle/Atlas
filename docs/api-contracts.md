@@ -10,7 +10,7 @@ contract does not mount an endpoint. Consumers import from the package root.
 | `api-keys`              | 6               |
 | `assistant`             | 4               |
 | `audit-logs`            | 1               |
-| `auth`                  | 18              |
+| `auth`                  | 20              |
 | `accounts`              | 5               |
 | `account-verifications` | 3               |
 | `checkout`              | 11              |
@@ -26,11 +26,11 @@ contract does not mount an endpoint. Consumers import from the package root.
 | `payment-callbacks`     | 1               |
 | `payment-links`         | 6               |
 | `payments`              | 5               |
-| `payouts`               | 5               |
+| `payouts`               | 6               |
 | `plans`                 | 5               |
 | `prices`                | 5               |
 | `products`              | 5               |
-| `refunds`               | 4               |
+| `refunds`               | 5               |
 | `sessions`              | 2               |
 | `settlements`           | 3               |
 | `subscriptions`         | 7               |
@@ -114,10 +114,15 @@ status transitions belong to internal application flows.
 
 ## Authentication and authorization
 
-The chosen transport is an opaque `Authorization: Bearer <session token>` session,
-matching the hashed-session repository. It does not introduce refresh JWTs or
-cookie authentication. Login returns either a complete session or an MFA challenge.
-Only a completed MFA challenge can create a session when MFA is enabled. Registration,
+Browser sessions use an HttpOnly cookie backed by the existing hashed-session
+repository. `/v1/auth/browser/login` returns metadata and a CSRF proof;
+`/v1/auth/browser/session` restores them after reload. Explicit API clients retain
+`Authorization: Bearer <session token>` and the existing `/v1/auth/login` response.
+Cookie mutations require a trusted Origin and session-bound CSRF proof. See
+[browser sessions](browser-sessions.md) for configuration and lifecycle details.
+The declared login contracts also include an MFA challenge.
+The declared MFA flow requires challenge completion before session creation; its
+additional routes remain separate from the mounted password-session flow. Registration,
 reset requests and verification resends use generic acknowledgments to avoid
 account enumeration. Passwords are never trimmed or normalized.
 

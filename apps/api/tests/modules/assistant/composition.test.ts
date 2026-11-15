@@ -2,7 +2,7 @@ import { getConfig } from "@software/config";
 import type { AssistantJobProgressEvent } from "@software/contract";
 import { LocalKeyProvider } from "@software/crypto";
 import type { DatabaseClient, StoredAssistantJob } from "@software/db";
-import { Cache, MemoryCacheStore } from "@software/infra";
+import { Cache, MemoryCacheStore, ResourceChangeHub } from "@software/infra";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppRuntime } from "../../../src/app/runtime.js";
 import { createAppServices } from "../../../src/app/services.js";
@@ -82,6 +82,7 @@ const crypto = createApiCrypto({
 });
 
 function compose() {
+  const changes = new ResourceChangeHub();
   const runtime = {
     config,
     db: {} as DatabaseClient,
@@ -90,6 +91,13 @@ function compose() {
     cache: new Cache({ store: new MemoryCacheStore(), namespace: "test", defaultTtlMs: 1000 }),
     paymentLinksConfig: { PAYMENT_LINK_PUBLIC_BASE_URL: "https://pay.example.invalid/l/" },
     assistantProgress: { read: mocks.readProgress },
+    resourceChanges: {
+      source: changes,
+      start() {},
+      async close() {
+        changes.close();
+      },
+    },
   } as unknown as AppRuntime;
   const access = {
     authService: {},
@@ -131,7 +139,7 @@ describe("assistant progress service composition", () => {
       });
       expect((await iterator.next()).value).toEqual(progress);
       expect(JSON.stringify(snapshot.value)).not.toContain("private-");
-      expect(mocks.hasAssistantJobLease).toHaveBeenCalledTimes(2);
+      expect(mocks.hasAssistantJobLease).toHaveBeenCalledTimes(4);
     } finally {
       controller.abort();
       await iterator.return?.();

@@ -97,12 +97,37 @@ voice events carry the same reply, citations and proposal cards as text chat.
 
 ## SSE composition
 
-Assistant, payment and checkout services are mounted through the existing
+Assistant, payment, payout, refund and checkout services are mounted through the existing
 `app/services.ts` and `app/routes.ts` composition. Each feature's route plugin owns
 the shutdown signal for its subscribers. `http/sse.ts` adapts Fastify replies to
 the shared `@software/infra` transport. SSE GET requests do not enqueue jobs or
 invoke providers. Checkout status streaming remains available without a payment
-provider resolver.
+provider resolver. Payout streaming also remains available without a configured fee
+policy or payout provider adapter. Refund streaming observes stored state through
+the existing mapper and also needs no provider adapter.
+
+`notifications.ts` constructs the shared resource-change hub, PostgreSQL listener and
+optional dedicated Redis subscriber for one API runtime. `app/build.ts` starts
+the listeners after readiness, and `app/runtime.ts` awaits construction and closes
+both listeners. Assistant, payment, payout, refund and checkout bootstrap factories accept the
+source through their service options. Checkout is created in `createAppAccessServices`,
+where `resourceChanges.source` is supplied before access middleware is registered.
+The internal checkout stream reader keeps its subscription target separate from
+the public REST/SSE snapshot. Assistant job state wakes from SQL updates; accepted
+encrypted progress writes wake the same hub through Redis Pub/Sub. Progress reads
+continue to use their separate command client and verify ownership and the current
+attempt's SQL lease.
 
 See the [SSE guide](../../../../docs/sse.md) for the implemented endpoints,
 authorization, reconnect behavior and deployment acceptance checks.
+
+
+## Browser authentication
+
+`createAppAccessServices` passes validated idle/absolute session lifetimes to the
+auth service. The HTTP cookie helper owns the transport and session-bound CSRF
+proof; PostgreSQL retains session state and revocation. The app registers the
+Fastify cookie plugin before access middleware, supplies the helper to middleware
+and auth routes, and enables credentialed CORS for exactly `WEB_ORIGIN`. Explicit
+Bearer sessions and merchant API keys keep their existing authentication path.
+See [browser sessions](../../../../docs/browser-sessions.md).

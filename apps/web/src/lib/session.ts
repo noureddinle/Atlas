@@ -1,3 +1,4 @@
+import { CsrfTokenSchema, UuidSchema } from "@software/contract";
 import type { AuthCredential } from "../api/client.js";
 import { ScopeUnavailableError } from "../api/errors.js";
 
@@ -22,16 +23,24 @@ export type SessionEndReason =
 
 export type SessionEndListener = (sessionId: string, reason: SessionEndReason) => void;
 
+export type SessionMaterial = { sessionId: string } & (
+  | { token: string; csrfToken?: never }
+  | { csrfToken: string; token?: never }
+);
+
 export interface SessionStore {
+  /** Changes whenever session state changes; guards asynchronous restoration. */
+  revision(): number;
+  cancelRestore(): void;
   getSnapshot(): SessionSnapshot;
   subscribe(listener: () => void): () => void;
   /** Runs before snapshot listeners so private caches are cleared before re-render. */
   onSessionEnd(listener: SessionEndListener): () => void;
   /**
-   * Consumes a bearer token. Any previous session ends as "replaced"; its token
-   * is handed back once so the caller can revoke it server-side.
+   * Installs cookie session metadata or an explicit bearer credential. The previous
+   * credential is returned for callers that need to revoke a legacy bearer session.
    */
-  establish(session: { sessionId: string; token: string }): { replaced: AuthCredential | null };
+  establish(session: SessionMaterial): { replaced: AuthCredential | null };
   /**
    * Ends the session if it is still current. Returns a detached credential,
    * not tied to the ended session's abort signal, for a final revoke call.
@@ -44,7 +53,7 @@ export interface SessionStore {
 
 interface ActiveSession {
   readonly sessionId: string;
-  readonly token: string;
+  readonly material: SessionMaterial;
   readonly controller: AbortController;
   readonly credential: SessionCredential;
 }
@@ -52,16 +61,22 @@ interface ActiveSession {
 const anonymous: SessionSnapshot = { status: "anonymous", sessionId: null };
 const bearerToken = /^[A-Za-z0-9._~-]+$/;
 
-function detached(token: string): AuthCredential {
+function detached(material: SessionMaterial): AuthCredential {
+  if (material.csrfToken !== undefined) {
+    const { sessionId, csrfToken } = material;
+    return { authorization: () => undefined, cookieSession: () => ({ sessionId, csrfToken }) };
+  }
+  const token = material.token;
   return { authorization: () => `Bearer ${token}` };
 }
 
 /**
- * In-memory bearer session. Nothing is written to web storage, so a reload
- * signs the user out locally; the server session expires on its own schedule.
+ * In-memory session metadata and CSRF proof. Browser session credentials remain
+ * in the HttpOnly cookie. Bearer credentials are supported for explicit API clients.
  */
 export function createSessionStore(): SessionStore {
   let active: ActiveSession | null = null;
+  let revision = 0;
   let snapshot: SessionSnapshot = anonymous;
   const listeners = new Set<() => void>();
   const endListeners = new Set<SessionEndListener>();
@@ -70,6 +85,7 @@ export function createSessionStore(): SessionStore {
     const ended = active;
     if (!ended) return null;
     active = null;
+    revision++;
     snapshot =
       reason === "expired"
         ? { status: "expired", sessionId: null, expiredSessionId: ended.sessionId }
@@ -77,7 +93,7 @@ export function createSessionStore(): SessionStore {
     // Abort first: in-flight requests for the old session reject instead of resolving into caches.
     ended.controller.abort();
     for (const listener of endListeners) listener(ended.sessionId, reason);
-    return detached(ended.token);
+    return detached(ended.material);
   }
 
   function notify() {
@@ -85,6 +101,10 @@ export function createSessionStore(): SessionStore {
   }
 
   return {
+    revision: () => revision,
+    cancelRestore() {
+      revision++;
+    },
     getSnapshot: () => snapshot,
     subscribe(listener) {
       listeners.add(listener);
@@ -94,18 +114,24 @@ export function createSessionStore(): SessionStore {
       endListeners.add(listener);
       return () => endListeners.delete(listener);
     },
-    establish({ sessionId, token }) {
-      if (!bearerToken.test(token)) throw new TypeError("Invalid bearer token");
+    establish(material) {
+      const { sessionId } = material;
+      if (material.csrfToken !== undefined) {
+        UuidSchema.parse(sessionId);
+        CsrfTokenSchema.parse(material.csrfToken);
+      } else if (!bearerToken.test(material.token)) throw new TypeError("Invalid bearer token");
+      const storedMaterial = { ...material };
       const replaced = endActive("replaced");
+      revision++;
       const controller = new AbortController();
       const entry: ActiveSession = {
         sessionId,
-        token,
+        material: storedMaterial,
         controller,
         credential: {
           sessionId,
           signal: controller.signal,
-          authorization: () => `Bearer ${token}`,
+          ...detached(storedMaterial),
           // Only the credential that is still current can expire the session.
           reportUnauthorized: () => {
             if (active === entry) {

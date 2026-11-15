@@ -1,9 +1,12 @@
 import type { DatabaseClient, DatabaseTransaction, PayoutScope, PayoutTarget } from "@software/db";
-import { createPayoutsReadService } from "./reads.js";
+import type { ResourceChangeSource } from "@software/infra";
+import { createPayoutStreamReadService, createPayoutsReadService } from "./reads.js";
+import { createPayoutStreamService } from "./stream.js";
 import { createPayoutsWriteService } from "./writes.js";
 
 export interface PayoutsServiceOptions {
   db: DatabaseClient;
+  changes?: ResourceChangeSource;
   quoteFee(
     trx: DatabaseTransaction,
     input: PayoutScope & {
@@ -22,6 +25,11 @@ export function createPayoutsService(options: PayoutsServiceOptions) {
   if (typeof quoteFee !== "function") throw new Error("A payout fee policy must be configured.");
   const reads = createPayoutsReadService({ db });
   const writes = createPayoutsWriteService(options);
+  const streamReads = createPayoutStreamReadService({ db });
+  const streams = createPayoutStreamService({
+    ...streamReads,
+    ...(options.changes ? { changes: options.changes } : {}),
+  });
 
   return {
     quote: writes.quote,
@@ -29,6 +37,7 @@ export function createPayoutsService(options: PayoutsServiceOptions) {
     list: reads.list,
     get: reads.get,
     cancel: writes.cancel,
+    stream: streams.stream,
   };
 }
 

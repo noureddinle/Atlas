@@ -35,7 +35,11 @@ describe("payment SSE contracts", () => {
     expect(route.method).toBe("GET");
     expect(route.url).toBe(`${paymentsContract.get.url}/stream`);
     expect(route.config.access).toEqual(paymentsContract.get.config.access);
-    expect(route.schema.security).toEqual([{ sessionBearer: [] }, { merchantApiKey: [] }]);
+    expect(route.schema.security).toEqual([
+      { sessionBearer: [] },
+      { sessionCookie: [] },
+      { merchantApiKey: [] },
+    ]);
     expect(route.schema.headers.safeParse({}).success).toBe(false);
     expect(route.schema.headers.safeParse({ authorization: "Basic synthetic" }).success).toBe(
       false,

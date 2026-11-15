@@ -1,13 +1,14 @@
 import { getCheckoutConfig, getConfig, getPaymentLinksConfig } from "@software/config";
+import { type Logger, noopLogger } from "@software/infra";
 import { createDatabase } from "@software/db";
 import {
   createApiJobQueue,
   createConfiguredApiCrypto,
-  createConfiguredResourceChanges,
   createConfiguredAssistantProgress,
   createConfiguredAuthRateLimiter,
   createConfiguredCache,
   createConfiguredCallbackRateLimiter,
+  createConfiguredResourceChanges,
   type ManagedAssistantProgress,
   type ManagedCache,
   type ManagedResourceChanges,
@@ -17,7 +18,10 @@ import { createRateLimitMiddleware } from "../middleware/index.js";
 import { createAuthEmailScheduler } from "../modules/auth/index.js";
 import type { AppOptions } from "./types.js";
 
-export async function createAppRuntime(options: AppOptions) {
+export async function createAppRuntime(
+  options: AppOptions,
+  looger: Logger = noopLogger,
+) {
   const config = options.config ?? getConfig();
   const checkoutConfig = options.checkoutConfig ?? getCheckoutConfig();
   const paymentLinksConfig = options.paymentLinksConfig ?? getPaymentLinksConfig();
@@ -93,7 +97,10 @@ export async function createAppRuntime(options: AppOptions) {
   }
 
   try {
-    managedResourceChanges = createConfiguredResourceChanges(config);
+    managedResourceChanges = await createConfiguredResourceChanges(
+      config,
+      looger
+    );
     managedCache = await createConfiguredCache(config);
     managedAssistantProgress = await createConfiguredAssistantProgress(
       config,

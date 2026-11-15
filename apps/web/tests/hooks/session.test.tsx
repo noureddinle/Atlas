@@ -1,20 +1,31 @@
 // @vitest-environment happy-dom
+
 import { act, renderHook, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
+import { AppProviders } from "../../src/app/providers.js";
 import { useCurrentSession, useLogin, useLogout } from "../../src/hooks/auth/index.js";
 import { useProducts } from "../../src/hooks/products/index.js";
 import { useSession } from "../../src/lib/session-provider.js";
-import { authentication, ids, page, product, session, tokens, user } from "../support/fixtures.js";
+import {
+  browserAuthentication,
+  ids,
+  page,
+  product,
+  session,
+  tokens,
+  user,
+} from "../support/fixtures.js";
 import { createFakeFetch, Deferred, json } from "../support/http.js";
 import { createTestRuntime, signIn, wrapperFor } from "../support/runtime.js";
 
 const merchantA = { merchantId: ids.merchantA, mode: "test" } as const;
 
 describe("login", () => {
-  it("consumes the bearer token and caches only the sanitized user and session", async () => {
+  it("keeps the cookie credential out of JavaScript and caches only sanitized user/session metadata", async () => {
     const { fetch, requests } = createFakeFetch((request) => {
-      if (request.url.pathname === "/v1/auth/login") {
-        return json(200, authentication(ids.sessionOne, tokens.one));
+      if (request.url.pathname === "/v1/auth/browser/login") {
+        return json(200, browserAuthentication(ids.sessionOne));
       }
       return json(200, { user: user(), session: session(ids.sessionOne) });
     });
@@ -38,7 +49,7 @@ describe("login", () => {
     );
     await waitFor(() => expect(result.current.current.data?.session.id).toBe(ids.sessionOne));
     // Seeded from the login response; no extra round trip while fresh.
-    expect(requests.map((request) => request.url.pathname)).toEqual(["/v1/auth/login"]);
+    expect(requests.map((request) => request.url.pathname)).toEqual(["/v1/auth/browser/login"]);
     const cached = JSON.stringify([
       runtime.queryClient
         .getQueryCache()
@@ -125,5 +136,30 @@ describe("logout and session replacement", () => {
     expect(
       runtime.queryClient.getQueryCache().findAll({ queryKey: ["session", ids.sessionOne] }),
     ).toEqual([]);
+  });
+});
+
+describe("browser bootstrap", () => {
+  it("restores the cookie session on mount before enabling private queries", async () => {
+    const { fetch, requests } = createFakeFetch((request) =>
+      request.url.pathname === "/v1/auth/browser/session"
+        ? json(200, browserAuthentication(ids.sessionOne))
+        : json(200, page([])),
+    );
+    const runtime = createTestRuntime(fetch);
+    const { result } = renderHook(
+      () => ({ session: useSession(), products: useProducts(merchantA) }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <AppProviders runtime={runtime}>{children}</AppProviders>
+        ),
+      },
+    );
+    await waitFor(() => expect(result.current.session.sessionId).toBe(ids.sessionOne));
+    await waitFor(() => expect(result.current.products.isSuccess).toBe(true));
+    expect(requests[0]?.url.pathname).toBe("/v1/auth/browser/session");
+    expect(requests[0]?.init.credentials).toBe("include");
+    expect(requests[1]?.headers.get("x-session-id")).toBe(ids.sessionOne);
+    expect(requests[1]?.headers.has("authorization")).toBe(false);
   });
 });

@@ -180,15 +180,25 @@ allocation. Every instance additionally reserves one CPU and 256 MiB for the SQL
 proxy. Set `min_instances` when startup latency requires warm capacity. Set
 `cpu_idle = false` only when instance-based CPU allocation is intended.
 
-Budget database connections for both the application pool and pg-boss pool
-(up to 15 per API instance with current defaults), other workloads and revision
-overlap. Cloud Run scaling ceilings are operational controls, not strict
+Budget database connections for the application pool (10), pg-boss producer pool
+(5) and shared resource-notification listener (1): up to 16 per API instance with
+current defaults. Include other workloads and revision overlap. The listener needs
+a persistent PostgreSQL session and is shared by SSE subscribers. Cloud Run scaling
+ceilings are operational controls, not strict
 database connection limits. Deployments route all traffic to the latest
 revision; there is no canary rollout controller in this module.
 
+When Redis is configured, resource notifications also own one dedicated subscriber
+connection per API instance, shared by assistant streams. Keep it separate from
+Redis command connections used for progress, caching and rate limiting.
+
 ## SSE deployment checks
 
-The API implements assistant-job, merchant-payment and public-checkout SSE streams.
+The API implements assistant-job, merchant-payment, merchant-payout, merchant-refund
+and public-checkout SSE streams. Apply database migrations through `0043_refund_resource_notifications`
+before deploying all five notification-backed consumers. They share the existing
+listener connection; adding payout or refund subscribers does not allocate a
+PostgreSQL connection per stream.
 `request_timeout_seconds` defaults to 300, while the application bounds each stream
 connection to 60 seconds and sends heartbeat comments every 15 seconds. Coordinate
 environment overrides and any gateway idle/request timeout with those application
@@ -226,3 +236,10 @@ Implementation references: [Cloud Run container startup order](https://docs.clou
 [Direct VPC egress](https://docs.cloud.google.com/run/docs/configuring/vpc-direct-vpc),
 [Cloud SQL proxy configuration](https://github.com/GoogleCloudPlatform/cloud-sql-proxy#readme)
 and [instance-scoped Cloud SQL IAM conditions](https://docs.cloud.google.com/sql/docs/postgres/iam-conditions).
+
+
+Browser authentication uses database-backed HttpOnly sessions. Keep `WEB_ORIGIN`
+an exact HTTPS origin in production, preserve `Set-Cookie` and credentialed CORS,
+and prefer same-site frontend/API domains. The application defaults to lax SameSite,
+a 30-minute idle expiry and a 24-hour absolute expiry. See
+[browser-session deployment checks](../../../docs/browser-sessions.md).

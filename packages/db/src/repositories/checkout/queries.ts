@@ -96,7 +96,6 @@ export async function findCheckoutSessionById(
   return { ...session, line_items: await lineItems(db, session.id) };
 }
 
-// Worker lookup after a payment outcome: which session (if any) to complete.
 export async function findCheckoutSessionByPaymentId(
   db: Kysely<Database>,
   input: CheckoutScope & { payment_id: string },
@@ -111,7 +110,6 @@ export async function findCheckoutSessionByPaymentId(
     .executeTakeFirst();
 }
 
-/** Internal token routing only. Includes the pinned wallet; excludes contact data and secrets. */
 export function findCheckoutSessionByTokenHash(
   db: Kysely<Database>,
   publicTokenHash: string,
@@ -132,13 +130,14 @@ export function findCheckoutSessionByTokenHash(
 export async function findPublicCheckoutSessionByTokenHash(
   db: Kysely<Database>,
   publicTokenHash: string,
-): Promise<PublicCheckoutSession | undefined> {
+): Promise<(PublicCheckoutSession & CheckoutScope) | undefined> {
   assertSha256Hex(publicTokenHash, "Checkout token digest");
   const session = await db
     .selectFrom("checkout_sessions")
     .innerJoin("merchants", "merchants.id", "checkout_sessions.merchant_id")
     .select([
       "checkout_sessions.id",
+      "checkout_sessions.merchant_id",
       "checkout_sessions.mode",
       "checkout_sessions.status",
       "checkout_sessions.amount_minor",

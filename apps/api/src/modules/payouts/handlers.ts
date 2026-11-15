@@ -9,12 +9,14 @@ import {
   type PayoutQuoteQuery,
   type PayoutQuoteResponse,
   type PayoutResponse,
+  type PayoutStreamEvent,
   type RequestPayoutBody,
 } from "@software/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { sendSseEvents } from "../../http/sse.js";
 import type { PayoutsService } from "./service.js";
 
-export function createPayoutsHandlers(service: PayoutsService) {
+export function createPayoutsHandlers(service: PayoutsService, shutdownSignal?: AbortSignal) {
   async function quote(
     request: FastifyRequest<{ Params: MerchantModeParams; Querystring: PayoutQuoteQuery }>,
     reply: FastifyReply,
@@ -68,7 +70,18 @@ export function createPayoutsHandlers(service: PayoutsService) {
       request.headers[IDEMPOTENCY_KEY_HEADER],
     );
   }
-  return { quote, request, list, get, cancel };
+  async function stream(
+    request: FastifyRequest<{ Params: PayoutParams }>,
+    reply: FastifyReply,
+  ): Promise<void> {
+    return sendSseEvents<PayoutStreamEvent>(request, reply, {
+      open: (signal) => service.stream(request.auth ?? null, request.params.payoutId, signal),
+      failure: { type: "payout.stream.error", data: { code: "stream_unavailable" } },
+      shutdownSignal,
+    });
+  }
+
+  return { quote, request, list, get, cancel, stream };
 }
 
 export type PayoutsHandlers = ReturnType<typeof createPayoutsHandlers>;

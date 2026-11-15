@@ -46,8 +46,22 @@ afterEach(async () => {
 
 async function setup() {
   const publicGet = vi.fn<CheckoutPublicService["publicGet"]>().mockResolvedValue(completed);
+  const reads = {
+    publicGet,
+    async getSnapshot(auth: AuthContext | null, value: string, signal: AbortSignal) {
+      return {
+        snapshot: await publicGet(auth, value, signal),
+        target: {
+          resource: "checkout_session" as const,
+          merchantId: "aaaaaaaa-aaaa-4aaa-8aaa-000000000002",
+          mode: "test" as const,
+          resourceId: id,
+        },
+      };
+    },
+  };
   const publicStream = vi.fn<CheckoutService["publicStream"]>(
-    createCheckoutStreamService({ publicGet }).publicStream,
+    createCheckoutStreamService(reads).publicStream,
   );
   const service: CheckoutService = {
     authenticate: vi.fn<CheckoutService["authenticate"]>(),

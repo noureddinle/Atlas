@@ -11,7 +11,11 @@ export const payoutsRoutes: FastifyPluginAsyncZod<PayoutsRoutesOptions> = async 
   app,
   { service },
 ) => {
-  const handlers = createPayoutsHandlers(service);
+  const shutdown = new AbortController();
+  app.addHook("preClose", async () => {
+    shutdown.abort(new Error("Payout streams are shutting down"));
+  });
+  const handlers = createPayoutsHandlers(service, shutdown.signal);
   app.route({
     ...payoutsContract.quote,
     logSerializers: { req: () => ({ method: "GET", url: payoutsContract.quote.url }) },
@@ -21,4 +25,13 @@ export const payoutsRoutes: FastifyPluginAsyncZod<PayoutsRoutesOptions> = async 
   app.route({ ...payoutsContract.list, handler: handlers.list });
   app.route({ ...payoutsContract.get, handler: handlers.get });
   app.route({ ...payoutsContract.cancel, handler: handlers.cancel });
+  app.route({
+    ...payoutsContract.stream,
+    config: {
+      ...payoutsContract.stream.config,
+      cacheControl: "no-store",
+      rateLimit: { bucket: "payouts:stream" },
+    },
+    handler: handlers.stream,
+  });
 };

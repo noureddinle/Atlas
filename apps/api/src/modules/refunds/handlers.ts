@@ -7,12 +7,14 @@ import {
   type RefundListResponse,
   type RefundParams,
   type RefundResponse,
+  type RefundStreamEvent,
   type RequestRefundBody,
 } from "@software/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { sendSseEvents } from "../../http/sse.js";
 import type { RefundsService } from "./service.js";
 
-export function createRefundsHandlers(service: RefundsService) {
+export function createRefundsHandlers(service: RefundsService, shutdownSignal?: AbortSignal) {
   async function request(
     request: FastifyRequest<{
       Params: MerchantModeParams;
@@ -59,7 +61,18 @@ export function createRefundsHandlers(service: RefundsService) {
       request.headers[IDEMPOTENCY_KEY_HEADER],
     );
   }
-  return { request, list, get, cancel };
+  async function stream(
+    request: FastifyRequest<{ Params: RefundParams }>,
+    reply: FastifyReply,
+  ): Promise<void> {
+    return sendSseEvents<RefundStreamEvent>(request, reply, {
+      open: (signal) => service.stream(request.auth ?? null, request.params.refundId, signal),
+      failure: { type: "refund.stream.error", data: { code: "stream_unavailable" } },
+      shutdownSignal,
+    });
+  }
+
+  return { request, list, get, cancel, stream };
 }
 
 export type RefundsHandlers = ReturnType<typeof createRefundsHandlers>;

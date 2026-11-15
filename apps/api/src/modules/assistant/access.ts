@@ -103,7 +103,7 @@ export function createAssistantAccess({ db, grants }: AssistantAccessOptions) {
   async function authenticateTool(headers: unknown, tool: AssistantReadTool): Promise<AuthContext> {
     const parsed = AuthorizationHeadersSchema.safeParse(headers);
 
-    if (!parsed.success) throw authenticationFailed();
+    if (!parsed.success || !parsed.data.authorization) throw authenticationFailed();
 
     const claims = grants.verify(parsed.data.authorization.slice("Bearer ".length));
 

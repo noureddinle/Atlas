@@ -1,15 +1,13 @@
-import type {
-  PaginationQuery,
-  PayoutListResponse,
-  PayoutResponse,
-} from "@software/contract";
+import type { PaginationQuery, PayoutListResponse, PayoutResponse } from "@software/contract";
 import {
+  type DatabaseClient,
+  findActiveUserSessionById,
   findPayoutById,
   listMerchantPayouts,
-  type DatabaseClient,
 } from "@software/db";
 import { AppError } from "@software/shared";
 import type { AuthContext } from "../../middleware/index.js";
+import { requireMerchantActor } from "../../middleware/index.js";
 import { authorizePayoutRead } from "./access.js";
 import { toPayoutDto } from "./mappers.js";
 import { parsePayoutQuery, parsePayoutUuid } from "./validation.js";
@@ -18,9 +16,7 @@ export interface PayoutsReadServiceOptions {
   db: DatabaseClient;
 }
 
-export function createPayoutsReadService({
-  db,
-}: PayoutsReadServiceOptions) {
+export function createPayoutsReadService({ db }: PayoutsReadServiceOptions) {
   async function list(
     context: AuthContext | null,
     query: PaginationQuery,
@@ -41,9 +37,7 @@ export function createPayoutsReadService({
     const page = await listMerchantPayouts(db, {
       ...scope,
       limit: input.limit,
-      ...(input.cursor === undefined
-        ? {}
-        : { after_payout_id: input.cursor }),
+      ...(input.cursor === undefined ? {} : { after_payout_id: input.cursor }),
     });
 
     return {
@@ -52,18 +46,12 @@ export function createPayoutsReadService({
     };
   }
 
-  async function get(
-    context: AuthContext | null,
-    payoutId: string,
-  ): Promise<PayoutResponse> {
+  async function get(context: AuthContext | null, payoutId: string): Promise<PayoutResponse> {
     const scope = await authorizePayoutRead(db, context, "get");
 
     const payout = await findPayoutById(db, {
       ...scope,
-      payout_id: parsePayoutUuid(
-        payoutId,
-        "Invalid payout identifier.",
-      ),
+      payout_id: parsePayoutUuid(payoutId, "Invalid payout identifier."),
     });
 
     if (!payout) {
@@ -76,6 +64,29 @@ export function createPayoutsReadService({
   return { list, get };
 }
 
-export type PayoutsReadService = ReturnType<
-  typeof createPayoutsReadService
->;
+export type PayoutsReadService = ReturnType<typeof createPayoutsReadService>;
+
+export function createPayoutStreamReadService({ db }: PayoutsReadServiceOptions) {
+  const { get } = createPayoutsReadService({ db });
+
+  async function getSnapshot(
+    context: AuthContext | null,
+    payoutId: string,
+    signal: AbortSignal,
+  ): Promise<PayoutResponse> {
+    signal.throwIfAborted();
+    const { principal } = requireMerchantActor(context);
+    if (principal.kind === "session") {
+      const session = await findActiveUserSessionById(db, principal.user.id, principal.session.id);
+      signal.throwIfAborted();
+      if (!session) throw new AppError("unauthorized", "Authentication failed.");
+    }
+    const snapshot = await get(context, payoutId);
+    signal.throwIfAborted();
+    return snapshot;
+  }
+
+  return { getSnapshot };
+}
+
+export type PayoutStreamReadService = ReturnType<typeof createPayoutStreamReadService>;

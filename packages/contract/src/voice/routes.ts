@@ -19,7 +19,7 @@ export const voiceContract = {
       operationId: "voiceCreateToken",
       tags: ["voice"],
       summary: "Create token",
-      security: [{ sessionBearer: [] }],
+      security: [{ sessionBearer: [] }, { sessionCookie: [] }],
       headers: AuthorizationHeadersSchema,
       params: MerchantModeParamsSchema,
       body: EmptyBodySchema,

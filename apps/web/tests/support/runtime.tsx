@@ -12,7 +12,9 @@ export function createTestRuntime(
 /** renderHook wrapper; created once per render call, so its identity is stable for the test. */
 export function wrapperFor(runtime: AppRuntime) {
   return ({ children }: { children: ReactNode }) => (
-    <AppProviders runtime={runtime}>{children}</AppProviders>
+    <AppProviders runtime={runtime} restoreSession={false}>
+      {children}
+    </AppProviders>
   );
 }
 

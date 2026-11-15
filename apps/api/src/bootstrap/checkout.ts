@@ -9,7 +9,10 @@ import {
 } from "../modules/checkout/index.js";
 
 export interface CheckoutBootstrapOptions
-  extends Pick<CheckoutServiceOptions, "db" | "crypto" | "resolvePaymentLinkReturnUrls"> {
+  extends Pick<
+    CheckoutServiceOptions,
+    "db" | "crypto" | "changes" | "resolvePaymentLinkReturnUrls"
+  > {
   config: CheckoutConfig;
 
   resolveProvider?(
@@ -20,6 +23,7 @@ export interface CheckoutBootstrapOptions
 export function createConfiguredCheckoutService({
   db,
   crypto,
+  changes,
   config,
   resolveProvider,
   resolvePaymentLinkReturnUrls,
@@ -29,6 +33,7 @@ export function createConfiguredCheckoutService({
   return createCheckoutService({
     db,
     crypto,
+    ...(changes ? { changes } : {}),
     responseEncryption: crypto.fieldEncryptor,
     publicCheckoutBaseUrl: runtime.CHECKOUT_PUBLIC_BASE_URL,
     ...(resolvePaymentLinkReturnUrls === undefined ? {} : { resolvePaymentLinkReturnUrls }),

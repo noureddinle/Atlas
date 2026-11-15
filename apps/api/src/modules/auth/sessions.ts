@@ -5,6 +5,7 @@ import {
   findActiveSessionByTokenHash,
   findUserById,
   findUserCredentialsByEmail,
+  lockUserById,
   revokeUserSession,
   revokeUserSessions,
   touchSession,
@@ -15,7 +16,10 @@ import type { AuthenticatedSession, LoginResult } from "./types.js";
 
 export function createAuthSessions(runtime: AuthRuntime) {
   const { db, passwords, dummyHash, idleTtlSeconds, absoluteTtlSeconds } = runtime;
-  async function login(input: LoginBody): Promise<LoginResult> {
+  async function login(
+    input: LoginBody,
+    options: { replaceToken?: string } = {},
+  ): Promise<LoginResult> {
     const credentials = await findUserCredentialsByEmail(db, input.email);
 
     const validPassword = await passwords.verify(
@@ -27,9 +31,21 @@ export function createAuthSessions(runtime: AuthRuntime) {
       throw authenticationFailed();
     }
 
+    const previous = options.replaceToken
+      ? await findActiveSessionByTokenHash(
+          db,
+          Buffer.from(hashSecretToken(options.replaceToken), "hex"),
+        )
+      : undefined;
     const secret = createSecretToken("session");
 
     return withTransaction(db, async (trx) => {
+      // Stable user-lock order also covers account switches in one browser.
+      if (previous) {
+        for (const userId of [...new Set([credentials.id, previous.user_id])].sort()) {
+          await lockUserById(trx, userId);
+        }
+      }
       const session = await createSession(trx, {
         user_id: credentials.id,
         token_hash: Buffer.from(secret.hash, "hex"),
@@ -46,6 +62,7 @@ export function createAuthSessions(runtime: AuthRuntime) {
         throw authenticationFailed();
       }
 
+      if (previous) await revokeUserSession(trx, previous.user_id, previous.id);
       return { user, session, token: secret.token };
     });
   }

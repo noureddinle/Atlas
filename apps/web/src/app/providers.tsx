@@ -49,13 +49,15 @@ export function getAppRuntime(): AppRuntime {
 export function AppProviders({
   children,
   runtime = getAppRuntime(),
+  restoreSession = true,
 }: {
   children: ReactNode;
   runtime?: AppRuntime;
+  restoreSession?: boolean;
 }) {
   return (
     <QueryClientProvider client={runtime.queryClient}>
-      <SessionProvider client={runtime.client} sessions={runtime.sessions}>
+      <SessionProvider client={runtime.client} sessions={runtime.sessions} restore={restoreSession}>
         {children}
       </SessionProvider>
     </QueryClientProvider>

@@ -1,11 +1,8 @@
-import type {
-  ResourceChangeTarget as ContractResourceChangeTarget,
-} from "@software/contract";
+import type { ResourceChangeTarget as ContractResourceChangeTarget } from "@software/contract";
 
 export type { ResourceChangeKind } from "@software/contract";
 
-export type ResourceChangeTarget =
-  Readonly<ContractResourceChangeTarget>;
+export type ResourceChangeTarget = Readonly<ContractResourceChangeTarget>;
 
 export interface ResourceChangeWaitOptions {
   readonly signal: AbortSignal;
@@ -31,8 +28,9 @@ export interface ResourceChangeSubscription {
 
 export interface ResourceChangeSource {
   /**
-   * Subscribe before the initial authorized read so a change arriving
-   * during that read remains available to the next wait.
+   * Subscribe before the read used for the first frame. An authorized preflight
+   * may run first, followed by subscribe and reread to reconcile intervening changes.
+   * Changes received during a read remain available to the next wait.
    */
   subscribe(target: ResourceChangeTarget): ResourceChangeSubscription;
 }

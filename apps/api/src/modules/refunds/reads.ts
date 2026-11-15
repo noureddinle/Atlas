@@ -1,12 +1,13 @@
 import type { ListRefundsQuery, RefundListResponse, RefundResponse } from "@software/contract";
 import {
   type DatabaseClient,
+  findActiveUserSessionById,
   findPaymentById,
   findRefundById,
   listMerchantRefunds,
 } from "@software/db";
 import { AppError } from "@software/shared";
-import type { AuthContext } from "../../middleware/index.js";
+import { type AuthContext, requireMerchantActor } from "../../middleware/index.js";
 import { authorizeRefundRead } from "./access.js";
 import type { RefundDtoMapper } from "./mappers.js";
 import { parseRefundQuery, parseRefundUuid } from "./validation.js";
@@ -61,3 +62,29 @@ export function createRefundsReadService({ db, toDto }: RefundsReadServiceOption
 }
 
 export type RefundsReadService = ReturnType<typeof createRefundsReadService>;
+
+export function createRefundStreamReadService(options: RefundsReadServiceOptions) {
+  const { db } = options;
+  const { get } = createRefundsReadService(options);
+
+  async function getSnapshot(
+    context: AuthContext | null,
+    refundId: string,
+    signal: AbortSignal,
+  ): Promise<RefundResponse> {
+    signal.throwIfAborted();
+    const { principal } = requireMerchantActor(context);
+    if (principal.kind === "session") {
+      const session = await findActiveUserSessionById(db, principal.user.id, principal.session.id);
+      signal.throwIfAborted();
+      if (!session) throw new AppError("unauthorized", "Authentication failed.");
+    }
+    const snapshot = await get(context, refundId);
+    signal.throwIfAborted();
+    return snapshot;
+  }
+
+  return { getSnapshot };
+}
+
+export type RefundStreamReadService = ReturnType<typeof createRefundStreamReadService>;

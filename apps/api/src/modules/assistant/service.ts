@@ -1,3 +1,4 @@
+import type { ResourceChangeSource } from "@software/infra";
 import type { AssistantClient } from "../../clients/index.js";
 import type { AssistantAccess } from "./access.js";
 import { createAssistantConversations } from "./conversations.js";
@@ -14,6 +15,7 @@ export interface AssistantServiceOptions
   client: AssistantClient;
   access: AssistantAccess;
   tools: AssistantToolsService;
+  changes?: ResourceChangeSource;
 }
 
 export function createAssistantService(options: AssistantServiceOptions) {
@@ -22,7 +24,10 @@ export function createAssistantService(options: AssistantServiceOptions) {
   const toolCalls = createAssistantToolCalls({ access, tools });
   const reads = createAssistantReadService(options);
   const writes = createAssistantWriteService(options);
-  const streams = createAssistantStreamService(reads);
+  const streams = createAssistantStreamService({
+    ...reads,
+    ...(options.changes ? { changes: options.changes } : {}),
+  });
 
   return {
     chat: conversations.chat,

@@ -1,10 +1,12 @@
 import type { AccessPolicy, EnvironmentMode, MemberRole } from "@software/contract";
 import type { ApiKeyHasher } from "@software/crypto";
 import type { ApiKey, DatabaseClient, Session, User } from "@software/db";
+import type { SessionCookies } from "../http/index.js";
 import type { RateLimitMiddleware } from "./rate-limit.js";
 
 export interface SessionPrincipal {
   kind: "session";
+  transport?: "bearer" | "cookie";
   user: User;
   session: Session;
 }
@@ -35,12 +37,14 @@ export interface AuthContext {
 }
 
 export interface AuthenticationInput {
+  method?: string;
   headers: unknown;
   params: unknown;
 }
 
 export interface MiddlewareOptions {
   db: DatabaseClient;
+  sessionCookies?: SessionCookies;
   sessions: { authenticate(token: string): Promise<{ user: User; session: Session }> };
   rateLimit?: RateLimitMiddleware;
   apiKeyHasher: Pick<ApiKeyHasher, "hash">;

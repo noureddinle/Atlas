@@ -1,5 +1,6 @@
 import type { DatabaseClient } from "@software/db";
 import type { FastifyInstance } from "fastify";
+import type { SessionCookies } from "../http/index.js";
 import type { RateLimitMiddleware } from "../middleware/index.js";
 import { accountsRoutes } from "../modules/accounts/index.js";
 import { apiKeysRoutes } from "../modules/api-keys/index.js";
@@ -40,8 +41,12 @@ export async function registerAppRoutes(
   app: FastifyInstance,
   services: AppServices,
   callbackRateLimit: RateLimitMiddleware,
+  sessionCookies?: SessionCookies,
 ): Promise<void> {
-  await app.register(authRoutes, { service: services.authService });
+  await app.register(authRoutes, {
+    service: services.authService,
+    ...(sessionCookies ? { sessionCookies } : {}),
+  });
   await app.register(usersRoutes, { service: services.usersService });
   await app.register(sessionsRoutes, { service: services.sessionsService });
   await app.register(merchantsRoutes, { service: services.merchantsService });

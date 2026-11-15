@@ -12,10 +12,15 @@ All paths below use `GET`. `scope` means `/v1/merchants/:merchantId/:mode`.
 | --- | --- | --- |
 | `{scope}/assistant/jobs/:assistantJobId/events` | Verified user session, current merchant access and requesting-user ownership | `assistant.job.snapshot`, `assistant.job.progress`, `assistant.stream.error` |
 | `{scope}/payments/:paymentId/stream` | Current merchant session access, or a scoped secret API key with `payments:read` | `payment.snapshot`, `payment.stream.error` |
+| `{scope}/payouts/:payoutId/stream` | Current merchant session access, or a scoped secret API key with `payouts:read` | `payout.snapshot`, `payout.stream.error` |
+| `{scope}/refunds/:refundId/stream` | Current merchant session access, or a scoped secret API key with `refunds:read` | `refund.snapshot`, `refund.stream.error` |
 | `/v1/public/checkout/:checkoutToken/stream` | Checkout capability token and current merchant eligibility | `checkout.snapshot`, `checkout.stream.error` |
 
-Merchant streams require the existing `Authorization: Bearer ...` header. Checkout
-uses the token in its path; never copy merchant credentials into a checkout URL.
+Merchant streams accept the browser session cookie or an explicit
+`Authorization: Bearer ...` credential. Browser fetch streams include credentials
+and their expected `X-Session-Id`; safe GET streams do not need a CSRF proof. See
+[browser sessions](browser-sessions.md). Checkout uses the token in its path; never
+copy merchant credentials into a checkout URL.
 The checkout stream projects only `PublicCheckoutSessionResponseSchema`: quote,
 display and status fields, without customer contact data, internal checkout/payment/
 wallet identifiers, provider instructions or return URLs. Request logs use the
@@ -44,9 +49,61 @@ code `access_denied` or `stream_unavailable`, then close. A lost connection may 
 without an error frame.
 
 Each connection begins with the currently authorized snapshot and emits subsequent
-snapshots only when their contents change. Access is refreshed on each poll. Payment
-and checkout polling runs every two seconds; assistant polling runs every two seconds
-while queued and every 250 ms while running.
+snapshots only when their contents change. All five streams use resource-change
+notifications to wake fresh authorized reads, with a 15-second fallback read when
+idle. Without a notification source, payment, payout, refund and checkout services
+retain two-second polling; assistant services poll every two seconds while queued and every 250 ms
+while running.
+
+Every refresh rechecks access. A merchant suspension or another access change that
+does not emit a resource notification is detected on the next fallback read; an idle
+stream does not promise immediate revocation.
+
+## Database wakeups
+
+Migration `0041_resource_change_notifications` adds filtered update triggers for
+payments, checkout sessions and assistant jobs. Migration
+`0042_payout_resource_notifications` adds payout status/paid-at update notifications
+using the same function. Migration `0043_refund_resource_notifications` adds refund
+status notifications through that function. Payout/refund intent is immutable;
+private metadata and timestamp-only updates stay quiet. These triggers publish
+versioned, ID-only hints on `resource_changes_v1`; rolled-back writes do not produce
+delivered hints.
+Names, tokens, contact data, amounts and assistant text are absent from the payload.
+All five consumers use the shared notification source.
+
+Each API runtime owns one PostgreSQL listener, one local `ResourceChangeHub`, and
+an optional dedicated Redis subscriber when `REDIS_URL` is configured. Both listeners
+start after application readiness and close with the runtime. The PostgreSQL listener
+needs a persistent session and uses the configured `DATABASE_URL`.
+Subscribers share this connection and subscribe by resource, merchant, mode and ID.
+Notifications are ephemeral hints, not a durable event log or authorization proof.
+After reconnecting and registering `LISTEN` or `SUBSCRIBE` again, each listener wakes
+existing subscriptions so they reconcile current state.
+
+Active streams perform an authorized preflight read, subscribe, then reread before
+their first frame to cover changes between preflight and subscription. Changes
+received during a read remain pending. The fallback also covers missed hints and
+related data changes, such as merchant display details. Checkout routing comes from
+the authorized repository result and stays separate from the public DTO. Returning
+an unconsumed iterator allocates no watcher; disconnect, completion and shutdown
+release an allocated subscription.
+
+Accepted assistant progress writes store encrypted cumulative text and publish an
+ID-only wakeup in the same Lua script. Stale or duplicate sequences do not publish.
+Redis channels include the client's environment key prefix and database number;
+Pub/Sub itself does not isolate database numbers. The subscriber uses its own socket,
+separate from command clients for cache and progress reads. Notifications contain no
+text, user/session IDs or attempt data. The API reloads the current SQL job, checks
+ownership and its lease, and reads/decrypts the current attempt's progress as before.
+Duplicate progress sequences and older attempts remain suppressed in SSE.
+
+Apply migrations through 0043 before deploying these consumers, and deploy API and workers with
+the updated shared progress store to enable progress wakeups. SQL notifications
+do not depend on Redis. Missing Redis leaves job-state notifications and final SQL
+results available; missed progress hints reconcile on reconnect or fallback.
+
+## Transport limits
 
 The shared transport sends heartbeat comments every 15 seconds when no write is
 in progress, bounds a connection to 60 seconds, bounds each write to ten seconds,
@@ -58,12 +115,25 @@ and `X-Accel-Buffering: no`.
 | --- | --- | --- |
 | Assistant job | `queued`, `running` | `succeeded`, `failed` |
 | Payment | `created`, `pending` | Any other persisted payment status |
+| Payout | `requested`, `processing` | `paid`, `failed`, `canceled` |
+| Refund | `requested`, `processing`, `pending` | `succeeded`, `failed`, `canceled` |
 | Checkout | `open`, `redirected` | `complete`, `expired`, `canceled` |
 
 A payment stream closes after its payment outcome; it does not stay subscribed for
 future refunds. Checkout expiry follows persisted workflow state. Passing
 `expiresAt` does not itself end a redirected checkout whose payment may still
 succeed. Neither server nor consumer should invent an expired outcome from a clock.
+
+Payout snapshots reuse `PayoutResponseSchema` and preserve integer centimes as
+strings. They contain no RIB, encrypted account data, provider reference or internal
+failure diagnostic. Streaming does not require a configured fee policy or provider
+adapter; requesting or processing a payout still requires the existing configuration.
+
+Refund snapshots reuse `RefundResponseSchema` and the existing scoped DTO mapper.
+Historical refunds remain readable through their owning payment, including its
+currency when absent on the refund; streaming does not adopt legacy routing or
+change immutable historical rows. Snapshots exclude provider references, failure
+diagnostics, reservation/completion journal IDs and encrypted/private data.
 
 ## Reconnecting and provisional assistant text
 
@@ -94,11 +164,13 @@ an API subscriber does not cancel the durable assistant job.
 | --- | --- |
 | `packages/contract/src/{assistant,payments,checkout}/stream.ts` | Strict public event schemas and inferred DTOs |
 | Feature `reads.ts`, or checkout `public.ts` | Fresh authorization, scoped repository reads and approved projections |
-| Feature `stream.ts` | Initial read, change detection, polling, safe errors and closing states |
+| Feature `stream.ts` | Initial read, scoped subscriptions or polling, safe errors and closing states |
 | Feature `handlers.ts` | Typed request/reply adapter through `sendSseEvents` |
 | Feature `routes.ts` | Contract registration, rate-limit bucket and `preClose` cancellation |
 | `apps/api/src/http/sse.ts` | Fastify headers/hijack, cancellation and safe transport failure handling |
 | `packages/infra/src/http/sse/` | Encoding, writes, backpressure, heartbeats and connection limits |
+| `packages/infra/src/notifications/` | Scoped local wakeups and reconnecting PostgreSQL/Redis listeners |
+| `apps/api/src/bootstrap/notifications.ts` | Per-runtime notification source and cleanup |
 | `apps/api/src/bootstrap/assistant/` | Assistant service composition and optional Redis progress reader |
 | Worker modules and database repositories | Durable claims, provider outcomes, results and business transactions |
 
@@ -109,10 +181,8 @@ is a suggested order for later work, not an implemented stream surface.
 
 | Priority | Resource | Change worth observing |
 | --- | --- | --- |
-| 1 | Payouts | Requested/processing payout reaches paid, failed or canceled |
-| 1 | Refunds | Requested/processing/pending refund reaches succeeded, failed or canceled |
-| 2 | Account verifications; merchant identity verification when asynchronous results are integrated | Partner verification moves from pending to verified, rejected or expired |
-| 3 | Invoices and subscriptions | A background-issued invoice is paid or a subscription's stored billing status changes |
+| 1 | Account verifications; merchant identity verification when asynchronous results are integrated | Partner verification moves from pending to verified, rejected or expired |
+| 2 | Invoices and subscriptions | A background-issued invoice is paid or a subscription's stored billing status changes |
 | Optional | Settlements and wallet balances | Partner settlement changes available funds while a caller is observing balances |
 | Optional | Webhook deliveries | Pending delivery succeeds, fails or exhausts retries during developer troubleshooting |
 
@@ -128,7 +198,16 @@ as an already mounted general event stream.
 HTTP tests cover request metadata, headers, safe errors, token log redaction,
 disconnects and plugin shutdown. Opt-in PostgreSQL acceptance tests create, migrate
 and drop uniquely named child databases. They exercise full application middleware
-and committed capture workflows with synthetic provider outcomes.
+and committed capture workflows with synthetic provider outcomes. Checkout coverage
+also verifies fallback access revocation, rollback isolation, listener reconnection
+and subscription release after disconnect. Payout coverage exercises real reservation,
+claim, paid, failure and cancellation journals using synthetic opening funds and
+provider outcomes. It verifies commit-only notifications, quiet private submission
+updates, scoped access, revocation, and reconnecting to a terminal snapshot. Refund
+coverage captures and settles real fixture payments before requesting refunds,
+then verifies reservation, processing, pending and success/failure/cancellation
+workflows, commit-only notifications, and partial/full payment refund counters.
+Provider results in these tests are synthetic; no external transfer is performed.
 
 Set `SSE_TEST_ADMIN_DATABASE_URL` to an explicitly selected disposable PostgreSQL
 instance whose login has `CREATEDB`. The following command refuses an unset URL:
@@ -137,13 +216,20 @@ instance whose login has `CREATEDB`. The following command refuses an unset URL:
 : "${SSE_TEST_ADMIN_DATABASE_URL:?Set a disposable PostgreSQL admin URL}"
 PAYMENTS_TEST_ADMIN_DATABASE_URL="$SSE_TEST_ADMIN_DATABASE_URL" \
 CHECKOUT_TEST_ADMIN_DATABASE_URL="$SSE_TEST_ADMIN_DATABASE_URL" \
+PAYOUTS_TEST_ADMIN_DATABASE_URL="$SSE_TEST_ADMIN_DATABASE_URL" \
+REFUNDS_TEST_ADMIN_DATABASE_URL="$SSE_TEST_ADMIN_DATABASE_URL" \
 pnpm --filter @software/api exec vitest run \
   tests/modules/payments/stream.integration.test.ts \
-  tests/modules/checkout/stream.integration.test.ts
+  tests/modules/checkout/stream.integration.test.ts \
+  tests/modules/payouts/stream.integration.test.ts \
+  tests/modules/refunds/stream.integration.test.ts
 ```
 
 Assistant PostgreSQL/Redis acceptance uses the separate explicit
 `ASSISTANT_TEST_DATABASE_URL` and optional `ASSISTANT_TEST_REDIS_URL` settings.
+Use an already-migrated disposable database for that suite. Shared listener tests
+use `INFRA_TEST_ADMIN_DATABASE_URL` (unique PostgreSQL child database) and
+`INFRA_TEST_REDIS_URL` (unique Redis key/channel prefixes).
 
 The [API Terraform module](../terraform/modules/api/README.md) defaults to a
 300-second request timeout, exceeding the application's 60-second stream lifetime.

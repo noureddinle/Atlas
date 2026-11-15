@@ -99,21 +99,16 @@ assistant service's allowed voice origins must include it too.
 
 ## Authentication: storage and reload behaviour
 
-The API uses opaque `Authorization: Bearer` sessions. There are no cookies and
-no refresh endpoint.
+Browser login uses `POST /v1/auth/browser/login` and a server-managed HttpOnly
+session cookie. There is no JWT refresh flow. See [browser sessions](../../docs/browser-sessions.md).
 
-- **Storage.** `useLogin` hands the token straight to the in-memory session
-  store (`lib/session.ts`). The token is never written to `localStorage`,
-  `sessionStorage`, query keys, query or mutation results, URLs or logs. It is
-  reachable only through `credential.authorization()`, so logging or
-  serialising a credential or session snapshot does not reveal it. The login
-  result and the cached current session contain only the sanitised
-  `{ user, session }`.
-- **Reload.** A page reload or a new tab starts signed out, and the user must
-  log in again. The old server session stays valid until its idle or absolute
-  expiry (30 minutes and 24 hours by default on the API) or until
-  `useLogoutAll` is called from another session. The client no longer holds
-  the token, so it cannot revoke that old session itself.
+- **Storage.** The session credential stays in the HttpOnly cookie. The in-memory
+  store keeps only the session ID and CSRF proof; these are exposed to the client
+  through credential methods. Proofs are excluded from query keys and cached
+  user/session responses. Nothing is written to web storage.
+- **Reload.** `SessionProvider` calls `GET /v1/auth/browser/session` to restore
+  metadata and its CSRF proof. Private queries stay disabled until restoration
+  succeeds. Slow/aborted bootstrap responses cannot overwrite a later login or logout.
 - **Session identity.** Query keys use the server session id
   (`session.id`, a UUID that is not a credential), never the token.
 - **Logout** (`useLogout`). The local session ends immediately:
@@ -121,12 +116,13 @@ no refresh endpoint.
   2. Its queries are cancelled and removed.
   3. Its mutations are removed from the mutation cache.
 
-  The server session is then revoked with a detached copy of the old credential,
-  and the result reports `serverRevoked`.
+  The server session is then revoked using its session binding and CSRF proof,
+  the cookie is cleared on success, and the result reports `serverRevoked`.
 - **Logout everywhere** (`useLogoutAll`). The local session ends only after
   the server confirms, so a failure leaves the user signed in and able to retry.
 - **Session replacement.** Logging in while signed in ends the previous session
-  as `replaced` (the same cleanup as logout) and revokes it best-effort.
+  as `replaced` (the same cache cleanup as logout). The API revokes the previous
+  browser session transactionally, including account switches.
 - **Expiry.** A 401 ends the session only when it answers a request made with
   the _current_ credential. Each credential's 401 callback checks that it is
   still current, so a late 401 from an older session cannot sign out a newer
@@ -340,7 +336,8 @@ hook, and every read also exports its `…Options` factory.
 | Operation                      | Route                                                                  | Client function                                      | Hooks                                                                     |
 | ------------------------------ | ---------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------- |
 | `authRegister`                 | `POST /v1/auth/register`                                               | `api/auth.ts` `register`                             | `useRegister`                                                             |
-| `authLogin`                    | `POST /v1/auth/login`                                                  | `api/auth.ts` `login`                                | `useLogin`                                                                |
+| `authBrowserLogin`           | `POST /v1/auth/browser/login`                                          | `api/auth.ts` `login`                                | `useLogin`                                                                |
+| `authBrowserSession`           | `GET /v1/auth/browser/session`                                         | `api/auth.ts` `getBrowserSession`                   | Automatic `SessionProvider` restoration                                  |
 | `authCurrent`                  | `GET /v1/auth/session`                                                 | `api/auth.ts` `getCurrentSession`                    | `useCurrentSession` (also the 401 re-check inside `useChangePassword`)    |
 | `authLogout`                   | `POST /v1/auth/logout`                                                 | `api/auth.ts` `logout`                               | `useLogout` (also best-effort revoke of a replaced session in `useLogin`) |
 | `authLogoutAll`                | `POST /v1/auth/logout-all`                                             | `api/auth.ts` `logoutAll`                            | `useLogoutAll`                                                            |
@@ -499,14 +496,9 @@ implemented, so no client function exists to call a route that would 404:
 - **MFA login cannot complete.** If an account requires MFA, `useLogin`
   returns `mfa_required` and the user cannot finish signing in until
   `POST /v1/auth/mfa/verify` is mounted.
-- **CORS hides response headers.** The API sets no `exposedHeaders`, so
-  cross-origin browsers cannot read `Retry-After`, `Location` or
-  `WWW-Authenticate`. Polling falls back to the documented 2 s and to the
-  client's own backoff. Ambiguous 401s are resolved by re-checking the
-  session. Exposing these headers, or serving the API same-origin, is a
-  backend or deployment change and is not part of this work.
-- **Reload signs out locally.** There is no refresh endpoint, and in-memory
-  storage is intentional. See "Authentication" above.
+- **Gateway acceptance remains.** The API exposes `Retry-After` and permits
+  credentialed CORS for `WEB_ORIGIN`. Verify deployed HTTPS cookie policy and
+  streaming through the actual frontend/API origins.
 - **No merchant selection yet.** No route or state selects a merchant or mode.
   Consumers pass `{ merchantId, mode }` explicitly until screens and routing
   for that exist.
@@ -532,7 +524,7 @@ pnpm --filter @software/web test
 
 Tests live in `apps/web/tests/`. They cover:
 
-- authorization and idempotency headers, path encoding and string queries;
+- bearer/cookie transport, session binding, CSRF and idempotency headers, path encoding and string queries;
 - error envelopes and `Retry-After`;
 - contract mismatches, network failures and cancellation;
 - 401 versus 403 handling and stale 401s;

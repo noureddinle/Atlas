@@ -3,10 +3,12 @@ import {
   AssistantGrantScopeSchema,
   type AssistantJobProgressEvent,
   AssistantJobProgressEventSchema,
+  ResourceChangeNotificationSchema,
 } from "@software/contract";
 import { AppError } from "@software/shared";
 import type { Redis } from "ioredis";
 import type { z } from "zod";
+import { resourceChangeRedisChannel } from "../../notifications/channel.js";
 import { assertArgument, assertPositiveInteger } from "../../shared/errors.js";
 import type { AssistantProgressEncryption } from "./encrypt.js";
 
@@ -29,6 +31,7 @@ if current and current >= sequence then
 end
 redis.call('HSET', KEYS[1], 'sequence', ARGV[1], 'ciphertext', ARGV[2])
 redis.call('PEXPIRE', KEYS[1], ARGV[3])
+redis.call('PUBLISH', ARGV[4], ARGV[5])
 return 1
 `;
 
@@ -49,7 +52,7 @@ function key(target: AssistantProgressTarget): string {
 }
 
 export interface AssistantProgressStoreOptions {
-  client: Pick<Redis, "evalsha" | "eval" | "hmget" | "del">;
+  client: Pick<Redis, "evalsha" | "eval" | "hmget" | "del" | "options">;
   encryption: AssistantProgressEncryption;
 
   /** Idle expiry. Defaults to one minute, capped at five minutes. */
@@ -84,6 +87,16 @@ export function createAssistantProgressStore({
         binding.sequence,
         ciphertext,
         ttlMs,
+        resourceChangeRedisChannel(client.options),
+        JSON.stringify(
+          ResourceChangeNotificationSchema.parse({
+            version: 1,
+            resource: "assistant_job",
+            merchantId: target.merchantId.toLowerCase(),
+            mode: target.mode,
+            resourceId: target.assistantJobId.toLowerCase(),
+          }),
+        ),
       ] as const;
 
       let reply: unknown;
@@ -104,23 +117,14 @@ export function createAssistantProgressStore({
 
       return reply === 1;
     } catch {
-      throw new AppError(
-        "service_unavailable",
-        "Assistant progress is temporarily unavailable.",
-      );
+      throw new AppError("service_unavailable", "Assistant progress is temporarily unavailable.");
     }
   }
 
-  async function read(
-    input: AssistantProgressTarget,
-  ): Promise<AssistantJobProgressEvent | null> {
+  async function read(input: AssistantProgressTarget): Promise<AssistantJobProgressEvent | null> {
     try {
       const target = TargetSchema.parse(input);
-      const [rawSequence, ciphertext] = await client.hmget(
-        key(target),
-        "sequence",
-        "ciphertext",
-      );
+      const [rawSequence, ciphertext] = await client.hmget(key(target), "sequence", "ciphertext");
 
       if (rawSequence === null && ciphertext === null) return null;
 
@@ -133,10 +137,9 @@ export function createAssistantProgressStore({
         throw new Error("Invalid assistant progress state.");
       }
 
-      const sequence =
-        AssistantJobProgressEventSchema.shape.data.shape.sequence.parse(
-          Number(rawSequence),
-        );
+      const sequence = AssistantJobProgressEventSchema.shape.data.shape.sequence.parse(
+        Number(rawSequence),
+      );
 
       if (String(sequence) !== rawSequence) {
         throw new Error("Invalid assistant progress sequence.");
@@ -144,10 +147,7 @@ export function createAssistantProgressStore({
 
       return await encryption.decrypt({ ...target, sequence }, ciphertext);
     } catch {
-      throw new AppError(
-        "service_unavailable",
-        "Assistant progress is temporarily unavailable.",
-      );
+      throw new AppError("service_unavailable", "Assistant progress is temporarily unavailable.");
     }
   }
 
@@ -156,16 +156,11 @@ export function createAssistantProgressStore({
       const target = TargetSchema.parse(input);
       await client.del(key(target));
     } catch {
-      throw new AppError(
-        "service_unavailable",
-        "Assistant progress is temporarily unavailable.",
-      );
+      throw new AppError("service_unavailable", "Assistant progress is temporarily unavailable.");
     }
   }
 
   return { write, read, remove };
 }
 
-export type AssistantProgressStore = ReturnType<
-  typeof createAssistantProgressStore
->;
+export type AssistantProgressStore = ReturnType<typeof createAssistantProgressStore>;

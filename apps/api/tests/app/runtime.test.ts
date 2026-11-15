@@ -111,7 +111,7 @@ describe("API runtime resource ownership", () => {
       expect(mocks.createProgress).toHaveBeenCalledWith(options.config, encryption);
       expect(mocks.readProgress).not.toHaveBeenCalled();
       expect(runtime.resourceChanges).toBe(changes);
-      expect(mocks.createChanges).toHaveBeenCalledWith(options.config);
+      expect(mocks.createChanges.mock.calls[0]?.[0]).toBe(options.config);
       expect(mocks.startChanges).not.toHaveBeenCalled();
       expect(mocks.subscribeChanges).not.toHaveBeenCalled();
     } finally {

@@ -27,6 +27,10 @@ export function getConfig(env: NodeJS.ProcessEnv = process.env): Config {
       );
     }
 
+    if (new URL(config.WEB_ORIGIN).protocol !== "https:") {
+      throw new Error("Invalid environment: production requires an HTTPS WEB_ORIGIN");
+    }
+
     if (config.CRYPTO_KEY_PROVIDER !== "gcp-kms") {
       throw new Error("Invalid environment: production requires CRYPTO_KEY_PROVIDER=gcp-kms");
     }

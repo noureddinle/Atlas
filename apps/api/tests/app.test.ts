@@ -21,8 +21,8 @@ vi.mock("../src/bootstrap/index.js", async (original) => {
       return queue;
     }),
     createConfiguredResourceChanges: vi.fn(
-      (...args: Parameters<typeof actual.createConfiguredResourceChanges>) => {
-        const changes = actual.createConfiguredResourceChanges(...args);
+      async (...args: Parameters<typeof actual.createConfiguredResourceChanges>) => {
+        const changes = await actual.createConfiguredResourceChanges(...args);
         vi.spyOn(changes, "start").mockImplementation(() => {});
         vi.spyOn(changes, "close");
         return changes;
@@ -152,7 +152,7 @@ it("closes shared resources while leaving an injected database caller-owned", as
     },
   });
   const queue = vi.mocked(createApiJobQueue).mock.results.at(-1)?.value;
-  const changes = vi.mocked(createConfiguredResourceChanges).mock.results.at(-1)?.value;
+  const changes = await vi.mocked(createConfiguredResourceChanges).mock.results.at(-1)?.value;
 
   try {
     expect(queue?.start).toHaveBeenCalledTimes(1);
@@ -193,7 +193,7 @@ it("cleans up resources when integration configuration fails before queue startu
       }),
     ).rejects.toBe(failure);
     const queue = vi.mocked(createApiJobQueue).mock.results.at(-1)?.value;
-    const changes = vi.mocked(createConfiguredResourceChanges).mock.results.at(-1)?.value;
+    const changes = await vi.mocked(createConfiguredResourceChanges).mock.results.at(-1)?.value;
     expect(queue?.start).not.toHaveBeenCalled();
     expect(changes?.start).not.toHaveBeenCalled();
     expect(changes?.close).toHaveBeenCalledTimes(1);
@@ -215,7 +215,7 @@ it("cleans up acquired resources when notification startup fails after app readi
     throw failure;
   });
   const close = vi.fn<() => Promise<void>>().mockResolvedValue();
-  vi.mocked(createConfiguredResourceChanges).mockReturnValueOnce({
+  vi.mocked(createConfiguredResourceChanges).mockResolvedValueOnce({
     source: { subscribe: vi.fn() },
     start,
     close,

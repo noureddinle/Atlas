@@ -40,6 +40,8 @@ import * as billingTaxes from "./0038_billing_taxes.js";
 import * as invoiceCollection from "./0039_invoice_collection.js";
 import * as providerAccountsNaming from "./0040_provider_accounts_naming.js";
 import * as resourceChangeNotifications from "./0041_resource_change_notifications.js";
+import * as payoutResourceNotifications from "./0042_payout_resource_notifications.js";
+import * as refundResourceNotifications from "./0043_refund_resource_notifications.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -85,6 +87,8 @@ export const migrationProvider: MigrationProvider = {
       "0039_invoice_collection": invoiceCollection,
       "0040_provider_accounts_naming": providerAccountsNaming,
       "0041_resource_change_notifications": resourceChangeNotifications,
+      "0042_payout_resource_notifications": payoutResourceNotifications,
+      "0043_refund_resource_notifications": refundResourceNotifications,
     };
   },
 };

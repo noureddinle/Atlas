@@ -14,7 +14,7 @@ export const auditLogsContract = {
       operationId: "auditLogsList",
       tags: ["audit-logs"],
       summary: "List",
-      security: [{ sessionBearer: [] }],
+      security: [{ sessionBearer: [] }, { sessionCookie: [] }],
       headers: AuthorizationHeadersSchema,
       params: MerchantParamsSchema,
       querystring: PaginationQuerySchema,

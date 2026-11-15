@@ -1,4 +1,11 @@
-import { createContext, type ReactNode, use, useMemo, useSyncExternalStore } from "react";
+import {
+  createContext,
+  type ReactNode,
+  use,
+  useEffect,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
 import type { ApiClient } from "../api/client.js";
 import type {
   MerchantModeScope,
@@ -7,6 +14,7 @@ import type {
   SessionScope,
 } from "./scope.js";
 import type { SessionCredential, SessionSnapshot, SessionStore } from "./session.js";
+import { restoreBrowserSession } from "./session-restore.js";
 
 export interface ApiContextValue {
   readonly client: ApiClient;
@@ -15,12 +23,21 @@ export interface ApiContextValue {
 
 const ApiContext = createContext<ApiContextValue | null>(null);
 
-/** Provides the API client and the in-memory bearer session to hooks. */
+/** Provides session metadata to hooks; browser secrets stay in the HttpOnly cookie. */
 export function SessionProvider({
   client,
   sessions,
   children,
-}: ApiContextValue & { children: ReactNode }) {
+  restore = true,
+}: ApiContextValue & { children: ReactNode; restore?: boolean }) {
+  useEffect(() => {
+    if (!restore) return;
+    const controller = new AbortController();
+    void restoreBrowserSession(client, sessions, controller.signal).catch(() => {
+      // Authentication/transport failures leave private queries disabled.
+    });
+    return () => controller.abort();
+  }, [client, sessions, restore]);
   const value = useMemo(() => ({ client, sessions }), [client, sessions]);
   return <ApiContext value={value}>{children}</ApiContext>;
 }

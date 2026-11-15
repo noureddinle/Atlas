@@ -27,6 +27,7 @@ import {
 | `rate-limit` | Token buckets with explicit Redis outage behavior.                   |
 | `redis`      | Optional Redis connections and adapters.                             |
 | `http`       | SSE encoding, response writes, backpressure and connection limits.    |
+| `notifications` | Scoped resource wakeups and dedicated PostgreSQL/Redis listeners. |
 
 Applications own startup, shutdown and signal handling. Queues and polling workers expose their own `start()` and `stop()` methods. Redis uses explicit `connectRedis()` and `closeRedis()` functions; no component abstraction or lifecycle coordinator is required.
 
@@ -144,9 +145,14 @@ lifetime, ten-second write timeout and 256 KiB maximum encoded frame. It sets
 no-store/no-transform and no-buffering response headers.
 
 The API's `http/sse.ts` adapts Fastify replies to this transport. Feature modules
-own access checks, snapshot projection, polling and closing states; workers keep
+own access checks, snapshot projection, notification subscriptions and closing states; workers keep
 ownership of business processing. Assistant provisional progress uses separate
-encrypted Redis storage while SQL retains the job and final result. See the
+encrypted Redis storage while SQL retains the job and final result. Accepted progress
+writes publish ID-only Redis hints in the same Lua script, and SQL updates notify
+through migrations 0041 (payments, checkout sessions and assistant jobs) and
+0042 (payouts) and 0043 (refunds). Listeners share a local hub; consumers reread authorized
+state after hints, reconnection and a 15-second fallback. Redis channels include
+the configured key prefix and database number. See the
 [SSE guide](../../docs/sse.md) for the implemented endpoints and lifecycle.
 
 ## Verification

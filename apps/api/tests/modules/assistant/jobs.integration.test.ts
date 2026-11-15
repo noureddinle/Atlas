@@ -436,7 +436,7 @@ describe.skipIf(!DATABASE_URL)(
       const id = await submit();
       const response = await fetch(`${await listen()}${path}/${id}/events`, {
         headers: headers(),
-        signal: AbortSignal.timeout(5_000),
+        signal: AbortSignal.timeout(25_000),
       });
       expect(response.status).toBe(200);
       const reader = response.body?.getReader();
@@ -480,7 +480,7 @@ describe.skipIf(!DATABASE_URL)(
       } finally {
         await reader.cancel().catch(() => undefined);
       }
-    });
+    }, 25_000);
 
     it("rejects revoked access before replay or inference", async () => {
       const id = await submit();

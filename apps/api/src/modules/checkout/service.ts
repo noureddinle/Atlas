@@ -1,13 +1,14 @@
 import type { MerchantModeParams } from "@software/contract";
 import type { DatabaseClient, DatabaseTransaction, Payment, PublicPaymentLink } from "@software/db";
 import type { PaymentGateway } from "@software/gateways";
+import type { ResourceChangeSource } from "@software/infra";
 import type { IdempotencyResponseEncryption } from "../../idempotency/index.js";
 import type { ApiCrypto } from "../crypto/index.js";
 import { createCheckoutLinksService } from "./links.js";
 import { createCheckoutMerchantService } from "./merchant.js";
 import { createCheckoutOriginsReadService, createCheckoutOriginsWriteService } from "./origins.js";
 import { createCheckoutPaymentsService } from "./payments.js";
-import { createCheckoutPublicService } from "./public.js";
+import { createCheckoutPublicService, createCheckoutStreamReadService } from "./public.js";
 import { createCheckoutStreamService } from "./stream.js";
 
 export interface CheckoutGatewayResolution {
@@ -18,6 +19,7 @@ export interface CheckoutGatewayResolution {
 
 export interface CheckoutServiceOptions {
   db: DatabaseClient;
+  changes?: ResourceChangeSource;
   crypto: Pick<ApiCrypto, "fieldEncryptor" | "blindIndexer">;
   responseEncryption: IdempotencyResponseEncryption;
   publicCheckoutBaseUrl: string;
@@ -34,7 +36,11 @@ export interface CheckoutServiceOptions {
 
 export function createCheckoutService(options: CheckoutServiceOptions) {
   const publicReads = createCheckoutPublicService(options);
-  const streams = createCheckoutStreamService(publicReads);
+  const streamReads = createCheckoutStreamReadService(options);
+  const streams = createCheckoutStreamService({
+    ...streamReads,
+    ...(options.changes ? { changes: options.changes } : {}),
+  });
 
   return {
     ...createCheckoutOriginsReadService(options),

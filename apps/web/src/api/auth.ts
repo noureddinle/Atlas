@@ -2,7 +2,7 @@ import { authContract } from "@software/contract";
 import type { ApiClient, AuthCredential, RequestOptions, RouteBody } from "./client.js";
 
 export type RegisterInput = RouteBody<typeof authContract.register>;
-export type LoginInput = RouteBody<typeof authContract.login>;
+export type LoginInput = RouteBody<typeof authContract.browserLogin>;
 export type RequestPasswordResetInput = RouteBody<typeof authContract.requestPasswordReset>;
 export type ResetPasswordInput = RouteBody<typeof authContract.resetPassword>;
 export type ChangePasswordInput = RouteBody<typeof authContract.changePassword>;
@@ -13,12 +13,17 @@ export function register(client: ApiClient, body: RegisterInput) {
   return client.request(authContract.register, { body });
 }
 
-/**
- * Returns either a bearer session (`token`) or an MFA challenge. The caller
- * must hand the token to the session store and never cache it.
- */
+/** Creates a cookie session and returns metadata and its CSRF proof. */
 export function login(client: ApiClient, body: LoginInput) {
-  return client.request(authContract.login, { body });
+  return client.request(authContract.browserLogin, { body });
+}
+
+/** Bootstraps metadata from the ambient HttpOnly cookie; no session secret enters JavaScript. */
+export function getBrowserSession(client: ApiClient, options: RequestOptions = {}) {
+  return client.request(authContract.browserSession, {
+    auth: { authorization: () => undefined, cookieSession: () => null },
+    ...options,
+  });
 }
 
 export function getCurrentSession(
