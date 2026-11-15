@@ -1,3 +1,5 @@
+"use client";
+
 import type { ProductResponse } from "@software/contract";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import {
@@ -7,11 +9,11 @@ import {
   createProduct,
   type UpdateProductInput,
   updateProduct,
-} from "../../api/products.js";
-import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope.js";
-import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider.js";
-import { useSubmission } from "../../lib/submission.js";
-import { productKeys } from "./keys.js";
+} from "../../api/products";
+import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope";
+import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider";
+import { useSubmission } from "../../lib/submission";
+import { productKeys } from "./keys";
 
 export interface ProductChange<TBody> {
   readonly productId: string;

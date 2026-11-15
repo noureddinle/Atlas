@@ -1,11 +1,11 @@
 import type { QueryKey } from "@tanstack/react-query";
-import type { AccountListQuery, AccountVerificationListQuery } from "../../api/accounts.js";
+import type { AccountListQuery, AccountVerificationListQuery } from "../../api/accounts";
 import {
   type MerchantModeScope,
   type MerchantScope,
   merchantKey,
   merchantModeKey,
-} from "../../lib/scope.js";
+} from "../../lib/scope";
 
 export type AccountListFilters = Omit<AccountListQuery, "cursor">;
 export type AccountVerificationListFilters = Omit<AccountVerificationListQuery, "cursor">;

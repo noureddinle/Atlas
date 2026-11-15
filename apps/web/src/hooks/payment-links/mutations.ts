@@ -1,3 +1,5 @@
+"use client";
+
 import type { OpenPaymentLinkResponse, PaymentLinkResponse } from "@software/contract";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
@@ -8,11 +10,11 @@ import {
   openPaymentLinkCheckout,
   type UpdatePaymentLinkInput,
   updatePaymentLink,
-} from "../../api/payment-links.js";
-import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope.js";
-import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider.js";
-import { useSubmission } from "../../lib/submission.js";
-import { paymentLinkKeys, publicPaymentLinkKeys } from "./keys.js";
+} from "../../api/payment-links";
+import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope";
+import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider";
+import { useSubmission } from "../../lib/submission";
+import { paymentLinkKeys, publicPaymentLinkKeys } from "./keys";
 
 export interface PaymentLinkChange<TBody> {
   readonly paymentLinkId: string;

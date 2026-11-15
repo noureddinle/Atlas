@@ -1,22 +1,22 @@
 import { productsContract } from "@software/contract";
 import { describe, expect, it, vi } from "vitest";
-import { createApiClient } from "../../src/api/client.js";
+import { createApiClient } from "../../src/api/client";
 import {
   ApiError,
   NetworkError,
   RequestAbortedError,
   ResponseValidationError,
   ScopeUnavailableError,
-} from "../../src/api/errors.js";
+} from "../../src/api/errors";
 import {
   bindSessionCache,
   createQueryClient,
   readRetryDelay,
   shouldRetryRead,
-} from "../../src/lib/query-client.js";
-import { createSessionStore } from "../../src/lib/session.js";
-import { ids, page, tokens } from "../support/fixtures.js";
-import { apiError, createFakeFetch, Deferred, json } from "../support/http.js";
+} from "../../src/lib/query-client";
+import { createSessionStore } from "../../src/lib/session";
+import { ids, page, tokens } from "../support/fixtures";
+import { apiError, createFakeFetch, Deferred, json } from "../support/http";
 
 const target = { merchantId: ids.merchantA, mode: "test" } as const;
 

@@ -1,20 +1,22 @@
+"use client";
+
 import { queryOptions } from "@tanstack/react-query";
-import { getMembership, listMemberships, type MembershipListQuery } from "../../api/memberships.js";
+import { getMembership, listMemberships, type MembershipListQuery } from "../../api/memberships";
 import {
   cursorInfiniteOptions,
   useScopedInfiniteQuery,
   useScopedQuery,
   withCursor,
-} from "../../lib/queries.js";
-import { freshness } from "../../lib/query-client.js";
-import { keepPreviousWithin, type MerchantScope } from "../../lib/scope.js";
+} from "../../lib/queries";
+import { freshness } from "../../lib/query-client";
+import { keepPreviousWithin, type MerchantScope } from "../../lib/scope";
 import {
   type ApiContextValue,
   credentialFor,
   useApiContext,
   useMerchantScope,
-} from "../../lib/session-provider.js";
-import { type MembershipListFilters, membershipKeys } from "./keys.js";
+} from "../../lib/session-provider";
+import { type MembershipListFilters, membershipKeys } from "./keys";
 
 export function membershipListOptions(
   context: ApiContextValue,

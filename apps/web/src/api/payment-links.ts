@@ -1,5 +1,5 @@
 import { type MerchantModeParams, paymentLinksContract } from "@software/contract";
-import type { ApiClient, AuthCredential, RequestOptions, RouteBody, RouteQuery } from "./client.js";
+import type { ApiClient, AuthCredential, RequestOptions, RouteBody, RouteQuery } from "./client";
 
 export type PaymentLinkListQuery = RouteQuery<typeof paymentLinksContract.list>;
 export type CreatePaymentLinkInput = RouteBody<typeof paymentLinksContract.create>;

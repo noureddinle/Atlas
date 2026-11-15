@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { NetworkError } from "../../src/api/errors.js";
-import { productKeys, useCreateProduct } from "../../src/hooks/products/index.js";
-import type { MerchantModeTarget } from "../../src/lib/scope.js";
-import { ids, page, product, tokens } from "../support/fixtures.js";
-import { createFakeFetch, Deferred, json } from "../support/http.js";
-import { createTestRuntime, signIn, wrapperFor } from "../support/runtime.js";
+import { NetworkError } from "../../src/api/errors";
+import { productKeys, useCreateProduct } from "../../src/hooks/products/index";
+import type { MerchantModeTarget } from "../../src/lib/scope";
+import { ids, page, product, tokens } from "../support/fixtures";
+import { createFakeFetch, Deferred, json } from "../support/http";
+import { createTestRuntime, signIn, wrapperFor } from "../support/runtime";
 
 const merchantA: MerchantModeTarget = { merchantId: ids.merchantA, mode: "test" };
 const merchantB: MerchantModeTarget = { merchantId: ids.merchantB, mode: "test" };

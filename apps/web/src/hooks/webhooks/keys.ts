@@ -1,6 +1,6 @@
 import type { QueryKey } from "@tanstack/react-query";
-import type { WebhookDeliveryListQuery, WebhookEndpointListQuery } from "../../api/webhooks.js";
-import { type MerchantModeScope, merchantModeKey } from "../../lib/scope.js";
+import type { WebhookDeliveryListQuery, WebhookEndpointListQuery } from "../../api/webhooks";
+import { type MerchantModeScope, merchantModeKey } from "../../lib/scope";
 
 export type WebhookEndpointListFilters = Omit<WebhookEndpointListQuery, "cursor">;
 export type WebhookDeliveryListFilters = Omit<WebhookDeliveryListQuery, "cursor">;

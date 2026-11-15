@@ -1,3 +1,3 @@
-export { userKeys } from "./keys.js";
-export { useUpdateCurrentUser } from "./mutations.js";
-export { currentUserOptions, useCurrentUser } from "./queries.js";
+export { userKeys } from "./keys";
+export { useUpdateCurrentUser } from "./mutations";
+export { currentUserOptions, useCurrentUser } from "./queries";

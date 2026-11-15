@@ -1,5 +1,5 @@
 import { type MerchantModeParams, payoutsContract } from "@software/contract";
-import type { ApiClient, AuthCredential, RequestOptions, RouteBody, RouteQuery } from "./client.js";
+import type { ApiClient, AuthCredential, RequestOptions, RouteBody, RouteQuery } from "./client";
 
 export type PayoutQuoteQuery = RouteQuery<typeof payoutsContract.quote>;
 export type PayoutListQuery = RouteQuery<typeof payoutsContract.list>;

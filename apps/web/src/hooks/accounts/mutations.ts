@@ -1,3 +1,5 @@
+"use client";
+
 import type { AccountResponse, AccountVerificationResponse } from "@software/contract";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import {
@@ -7,16 +9,16 @@ import {
   type StartAccountVerificationInput,
   setDefaultAccount,
   startAccountVerification,
-} from "../../api/accounts.js";
-import type { MerchantModeScope, MerchantModeTarget, MerchantScope } from "../../lib/scope.js";
+} from "../../api/accounts";
+import type { MerchantModeScope, MerchantModeTarget, MerchantScope } from "../../lib/scope";
 import {
   credentialFor,
   useApiContext,
   useMerchantModeScope,
   useMerchantScope,
-} from "../../lib/session-provider.js";
-import { useSubmission } from "../../lib/submission.js";
-import { accountKeys, accountVerificationKeys } from "./keys.js";
+} from "../../lib/session-provider";
+import { useSubmission } from "../../lib/submission";
+import { accountKeys, accountVerificationKeys } from "./keys";
 
 export interface AccountTarget {
   readonly accountId: string;

@@ -1,15 +1,17 @@
+"use client";
+
 import { queryOptions } from "@tanstack/react-query";
-import { getCurrentUser } from "../../api/users.js";
-import { useScopedQuery } from "../../lib/queries.js";
-import { freshness } from "../../lib/query-client.js";
-import type { SessionScope } from "../../lib/scope.js";
+import { getCurrentUser } from "../../api/users";
+import { useScopedQuery } from "../../lib/queries";
+import { freshness } from "../../lib/query-client";
+import type { SessionScope } from "../../lib/scope";
 import {
   type ApiContextValue,
   credentialFor,
   useApiContext,
   useSessionScope,
-} from "../../lib/session-provider.js";
-import { userKeys } from "./keys.js";
+} from "../../lib/session-provider";
+import { userKeys } from "./keys";
 
 export function currentUserOptions(context: ApiContextValue, scope: SessionScope) {
   return queryOptions({

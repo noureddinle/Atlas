@@ -1,24 +1,26 @@
+"use client";
+
 import { queryOptions } from "@tanstack/react-query";
 import {
   getMerchant,
   getMerchantTaxSettings,
   listMerchants,
   type MerchantListQuery,
-} from "../../api/merchants.js";
+} from "../../api/merchants";
 import {
   cursorInfiniteOptions,
   useScopedInfiniteQuery,
   useScopedQuery,
   withCursor,
-} from "../../lib/queries.js";
-import { freshness } from "../../lib/query-client.js";
+} from "../../lib/queries";
+import { freshness } from "../../lib/query-client";
 import {
   keepPreviousWithin,
   type MerchantModeScope,
   type MerchantModeTarget,
   type MerchantScope,
   type SessionScope,
-} from "../../lib/scope.js";
+} from "../../lib/scope";
 import {
   type ApiContextValue,
   credentialFor,
@@ -26,8 +28,8 @@ import {
   useMerchantModeScope,
   useMerchantScope,
   useSessionScope,
-} from "../../lib/session-provider.js";
-import { type MerchantListFilters, merchantKeys } from "./keys.js";
+} from "../../lib/session-provider";
+import { type MerchantListFilters, merchantKeys } from "./keys";
 
 export function merchantListOptions(
   context: ApiContextValue,
@@ -92,32 +94,21 @@ export function useMerchant(merchantId: string | null | undefined) {
   return useScopedQuery(scope, (s) => merchantOptions(context, s), ["merchants", "detail"]);
 }
 
-export function merchantTaxSettingsOptions(
-  context: ApiContextValue,
-  scope: MerchantModeScope,
-) {
+export function merchantTaxSettingsOptions(context: ApiContextValue, scope: MerchantModeScope) {
   return queryOptions({
     queryKey: merchantKeys.taxSettings(scope),
     queryFn: ({ signal }) =>
-      getMerchantTaxSettings(
-        context.client,
-        credentialFor(context, scope),
-        scope,
-        { signal },
-      ),
+      getMerchantTaxSettings(context.client, credentialFor(context, scope), scope, { signal }),
     ...freshness.configuration,
   });
 }
 
-export function useMerchantTaxSettings(
-  target: MerchantModeTarget | null | undefined,
-) {
+export function useMerchantTaxSettings(target: MerchantModeTarget | null | undefined) {
   const context = useApiContext();
   const scope = useMerchantModeScope(target);
 
-  return useScopedQuery(
-    scope,
-    (s) => merchantTaxSettingsOptions(context, s),
-    ["merchants", "tax-settings"],
-  );
+  return useScopedQuery(scope, (s) => merchantTaxSettingsOptions(context, s), [
+    "merchants",
+    "tax-settings",
+  ]);
 }

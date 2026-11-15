@@ -1,6 +1,6 @@
-import { getBrowserSession } from "../api/auth.js";
-import type { ApiClient } from "../api/client.js";
-import type { SessionStore } from "./session.js";
+import { getBrowserSession } from "../api/auth";
+import type { ApiClient } from "../api/client";
+import type { SessionStore } from "./session";
 
 /** A slow bootstrap cannot replace a login or revive a locally ended session. */
 export async function restoreBrowserSession(

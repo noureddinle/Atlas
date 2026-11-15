@@ -1,6 +1,6 @@
 import type { QueryKey } from "@tanstack/react-query";
-import type { RefundListQuery } from "../../api/refunds.js";
-import { type MerchantModeScope, merchantModeKey } from "../../lib/scope.js";
+import type { RefundListQuery } from "../../api/refunds";
+import { type MerchantModeScope, merchantModeKey } from "../../lib/scope";
 
 export type RefundListFilters = Omit<RefundListQuery, "cursor">;
 

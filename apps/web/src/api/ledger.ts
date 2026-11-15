@@ -1,5 +1,5 @@
 import { ledgerContract, type MerchantModeParams } from "@software/contract";
-import type { ApiClient, AuthCredential, RequestOptions, RouteQuery } from "./client.js";
+import type { ApiClient, AuthCredential, RequestOptions, RouteQuery } from "./client";
 
 export type LedgerTransactionListQuery = RouteQuery<typeof ledgerContract.list>;
 export type WalletEntryListQuery = RouteQuery<typeof ledgerContract.walletEntries>;

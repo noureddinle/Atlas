@@ -1,4 +1,4 @@
-export { type SubscriptionListFilters, subscriptionKeys } from "./keys.js";
+export { type SubscriptionListFilters, subscriptionKeys } from "./keys";
 export {
   type SubscriptionChange,
   type SubscriptionTarget,
@@ -6,7 +6,7 @@ export {
   useCreateSubscription,
   useSetSubscriptionCancellation,
   useUpdateSubscription,
-} from "./mutations.js";
+} from "./mutations";
 export {
   subscriptionInfiniteOptions,
   subscriptionListOptions,
@@ -14,4 +14,4 @@ export {
   useInfiniteSubscriptions,
   useSubscription,
   useSubscriptions,
-} from "./queries.js";
+} from "./queries";

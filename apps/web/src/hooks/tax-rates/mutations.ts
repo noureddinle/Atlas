@@ -1,3 +1,5 @@
+"use client";
+
 import type { TaxRateResponse } from "@software/contract";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import {
@@ -5,11 +7,11 @@ import {
   createTaxRate,
   type UpdateTaxRateInput,
   updateTaxRate,
-} from "../../api/tax-rates.js";
-import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope.js";
-import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider.js";
-import { useSubmission } from "../../lib/submission.js";
-import { taxRateKeys } from "./keys.js";
+} from "../../api/tax-rates";
+import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope";
+import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider";
+import { useSubmission } from "../../lib/submission";
+import { taxRateKeys } from "./keys";
 
 export interface TaxRateChange {
   readonly taxRateId: string;

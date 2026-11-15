@@ -1,3 +1,5 @@
+"use client";
+
 import type { AssistantChatResponse, AssistantJobResponse } from "@software/contract";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -5,11 +7,11 @@ import {
   type CreateAssistantJobInput,
   chatWithAssistant,
   createAssistantJob,
-} from "../../api/assistant.js";
-import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope.js";
-import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider.js";
-import { useSubmission } from "../../lib/submission.js";
-import { assistantKeys } from "./keys.js";
+} from "../../api/assistant";
+import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope";
+import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider";
+import { useSubmission } from "../../lib/submission";
+import { assistantKeys } from "./keys";
 
 /**
  * Direct chat. `actions` in the reply are proposals: render them for explicit

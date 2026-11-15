@@ -1,5 +1,5 @@
 import { assistantContract, type MerchantModeParams, voiceContract } from "@software/contract";
-import type { ApiClient, AuthCredential, RequestOptions, RouteBody } from "./client.js";
+import type { ApiClient, AuthCredential, RequestOptions, RouteBody } from "./client";
 
 export type AssistantChatInput = RouteBody<typeof assistantContract.chat>;
 export type CreateAssistantJobInput = RouteBody<typeof assistantContract.createJob>;

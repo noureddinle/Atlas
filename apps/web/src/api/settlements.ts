@@ -1,5 +1,5 @@
 import { type MerchantModeParams, settlementsContract } from "@software/contract";
-import type { ApiClient, AuthCredential, RequestOptions, RouteQuery } from "./client.js";
+import type { ApiClient, AuthCredential, RequestOptions, RouteQuery } from "./client";
 
 export type SettlementListQuery = RouteQuery<typeof settlementsContract.list>;
 export type SettlementLineListQuery = RouteQuery<typeof settlementsContract.lines>;

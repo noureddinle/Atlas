@@ -1,10 +1,12 @@
+"use client";
+
 import type { AcknowledgedResponse } from "@software/contract";
 import { useQueryClient } from "@tanstack/react-query";
-import { revokeUserSession } from "../../api/sessions.js";
-import type { SessionScope } from "../../lib/scope.js";
-import { credentialFor, useApiContext, useSessionScope } from "../../lib/session-provider.js";
-import { useSubmission } from "../../lib/submission.js";
-import { userSessionKeys } from "./keys.js";
+import { revokeUserSession } from "../../api/sessions";
+import type { SessionScope } from "../../lib/scope";
+import { credentialFor, useApiContext, useSessionScope } from "../../lib/session-provider";
+import { useSubmission } from "../../lib/submission";
+import { userSessionKeys } from "./keys";
 
 export interface RevokeUserSessionInput {
   readonly sessionId: string;

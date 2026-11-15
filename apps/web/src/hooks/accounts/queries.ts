@@ -1,3 +1,5 @@
+"use client";
+
 import { queryOptions } from "@tanstack/react-query";
 import {
   type AccountListQuery,
@@ -6,33 +8,33 @@ import {
   getAccountVerification,
   listAccounts,
   listAccountVerifications,
-} from "../../api/accounts.js";
+} from "../../api/accounts";
 import {
   cursorInfiniteOptions,
   useScopedInfiniteQuery,
   useScopedQuery,
   withCursor,
-} from "../../lib/queries.js";
-import { freshness } from "../../lib/query-client.js";
+} from "../../lib/queries";
+import { freshness } from "../../lib/query-client";
 import {
   keepPreviousWithin,
   type MerchantModeScope,
   type MerchantModeTarget,
   type MerchantScope,
-} from "../../lib/scope.js";
+} from "../../lib/scope";
 import {
   type ApiContextValue,
   credentialFor,
   useApiContext,
   useMerchantModeScope,
   useMerchantScope,
-} from "../../lib/session-provider.js";
+} from "../../lib/session-provider";
 import {
   type AccountListFilters,
   type AccountVerificationListFilters,
   accountKeys,
   accountVerificationKeys,
-} from "./keys.js";
+} from "./keys";
 
 export function accountListOptions(
   context: ApiContextValue,

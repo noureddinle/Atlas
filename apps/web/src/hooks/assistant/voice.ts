@@ -1,3 +1,5 @@
+"use client";
+
 import {
   type AssistantChatResponse,
   type VoiceErrorEvent,
@@ -5,20 +7,16 @@ import {
   voiceProtocol,
 } from "@software/contract";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createVoiceToken } from "../../api/assistant.js";
-import {
-  type ApiRequestError,
-  isApiRequestError,
-  ScopeUnavailableError,
-} from "../../api/errors.js";
-import type { MerchantModeTarget } from "../../lib/scope.js";
-import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider.js";
+import { createVoiceToken } from "../../api/assistant";
+import { type ApiRequestError, isApiRequestError, ScopeUnavailableError } from "../../api/errors";
+import type { MerchantModeTarget } from "../../lib/scope";
+import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider";
 import {
   createPcm16Encoder,
   type MicrophoneCapture,
   splitPcmChunks,
   startMicrophoneCapture,
-} from "./audio.js";
+} from "./audio";
 
 export type AssistantVoiceStatus = "idle" | "connecting" | "open" | "closed";
 

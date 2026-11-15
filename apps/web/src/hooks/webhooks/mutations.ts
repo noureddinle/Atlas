@@ -1,3 +1,5 @@
+"use client";
+
 import type {
   AcknowledgedResponse,
   CreateWebhookEndpointResponse,
@@ -14,11 +16,11 @@ import {
   rotateWebhookSecret,
   type UpdateWebhookEndpointInput,
   updateWebhookEndpoint,
-} from "../../api/webhooks.js";
-import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope.js";
-import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider.js";
-import { useSubmission } from "../../lib/submission.js";
-import { webhookKeys } from "./keys.js";
+} from "../../api/webhooks";
+import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope";
+import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider";
+import { useSubmission } from "../../lib/submission";
+import { webhookKeys } from "./keys";
 
 export interface WebhookEndpointRef {
   readonly endpointId: string;

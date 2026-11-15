@@ -1,3 +1,5 @@
+"use client";
+
 import type { InvoiceResponse } from "@software/contract";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import {
@@ -12,11 +14,11 @@ import {
   updateInvoice,
   updateInvoiceMetadata,
   voidInvoice,
-} from "../../api/invoices.js";
-import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope.js";
-import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider.js";
-import { useSubmission } from "../../lib/submission.js";
-import { invoiceKeys } from "./keys.js";
+} from "../../api/invoices";
+import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope";
+import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider";
+import { useSubmission } from "../../lib/submission";
+import { invoiceKeys } from "./keys";
 
 export interface InvoiceChange<TBody> {
   readonly invoiceId: string;

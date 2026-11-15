@@ -1,5 +1,5 @@
-export { type PayoutListFilters, payoutKeys } from "./keys.js";
-export { type PayoutTarget, useCancelPayout, useRequestPayout } from "./mutations.js";
+export { type PayoutListFilters, payoutKeys } from "./keys";
+export { type PayoutTarget, useCancelPayout, useRequestPayout } from "./mutations";
 export {
   payoutInfiniteOptions,
   payoutListOptions,
@@ -9,4 +9,4 @@ export {
   usePayout,
   usePayoutQuote,
   usePayouts,
-} from "./queries.js";
+} from "./queries";

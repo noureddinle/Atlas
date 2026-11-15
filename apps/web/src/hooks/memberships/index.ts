@@ -1,10 +1,10 @@
-export { type MembershipListFilters, membershipKeys } from "./keys.js";
+export { type MembershipListFilters, membershipKeys } from "./keys";
 export {
   type MemberChange,
   useAddMember,
   useChangeMemberRole,
   useRemoveMember,
-} from "./mutations.js";
+} from "./mutations";
 export {
   membershipInfiniteOptions,
   membershipListOptions,
@@ -12,4 +12,4 @@ export {
   useInfiniteMemberships,
   useMembership,
   useMemberships,
-} from "./queries.js";
+} from "./queries";

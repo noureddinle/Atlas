@@ -2,7 +2,7 @@ export {
   type WebhookDeliveryListFilters,
   type WebhookEndpointListFilters,
   webhookKeys,
-} from "./keys.js";
+} from "./keys";
 export {
   useCreateWebhookEndpoint,
   useRemoveWebhookEndpoint,
@@ -12,7 +12,7 @@ export {
   type WebhookDeliveryRef,
   type WebhookEndpointChange,
   type WebhookEndpointRef,
-} from "./mutations.js";
+} from "./mutations";
 export {
   useInfiniteWebhookDeliveries,
   useInfiniteWebhookEndpoints,
@@ -26,4 +26,4 @@ export {
   webhookEndpointInfiniteOptions,
   webhookEndpointListOptions,
   webhookEndpointOptions,
-} from "./queries.js";
+} from "./queries";

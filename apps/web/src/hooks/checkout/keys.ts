@@ -1,6 +1,6 @@
 import type { QueryKey } from "@tanstack/react-query";
-import type { CheckoutSessionListQuery } from "../../api/checkout.js";
-import { capabilityKey, type MerchantModeScope, merchantModeKey } from "../../lib/scope.js";
+import type { CheckoutSessionListQuery } from "../../api/checkout";
+import { capabilityKey, type MerchantModeScope, merchantModeKey } from "../../lib/scope";
 
 export type CheckoutSessionListFilters = Omit<CheckoutSessionListQuery, "cursor">;
 

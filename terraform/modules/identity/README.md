@@ -49,6 +49,7 @@ prefix is limited to 2-19 characters so every generated account ID fits GCP's
 | Output key | Account ID with the example prefix | Intended workload |
 | --- | --- | --- |
 | `api` | `checkout-dev-api` | Fastify API service. |
+| `web` | `checkout-dev-web` | Next.js dashboard, without database or model permissions. |
 | `worker` | `checkout-dev-worker` | Continuous worker process, including its Cloud Run worker pool. |
 | `assistant` | `checkout-dev-assistant` | Python chat and voice service. |
 | `gemma` | `checkout-dev-gemma` | Gemma inference VM. |
@@ -74,6 +75,7 @@ Use these output fields when composing the remaining modules:
 | Expression | Purpose |
 | --- | --- |
 | `module.identity.accounts.api.email` | API runtime service account attachment. |
+| `module.identity.accounts.web.email` | Dashboard runtime service account attachment. |
 | `module.identity.accounts.worker.email` | Worker runtime service account attachment. |
 | `module.identity.accounts.assistant.email` | Python runtime service account attachment. |
 | `module.identity.accounts.gemma.email` | Gemma VM service account attachment. |

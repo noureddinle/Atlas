@@ -1,12 +1,14 @@
+"use client";
+
 import type { PayoutResponse } from "@software/contract";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
-import { cancelPayout, type RequestPayoutInput, requestPayout } from "../../api/payouts.js";
-import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope.js";
-import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider.js";
-import { useSubmission } from "../../lib/submission.js";
-import { ledgerKeys } from "../ledger/keys.js";
-import { walletKeys } from "../wallets/keys.js";
-import { payoutKeys } from "./keys.js";
+import { cancelPayout, type RequestPayoutInput, requestPayout } from "../../api/payouts";
+import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope";
+import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider";
+import { useSubmission } from "../../lib/submission";
+import { ledgerKeys } from "../ledger/keys";
+import { walletKeys } from "../wallets/keys";
+import { payoutKeys } from "./keys";
 
 export interface PayoutTarget {
   readonly payoutId: string;

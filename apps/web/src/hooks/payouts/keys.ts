@@ -1,6 +1,6 @@
 import type { QueryKey } from "@tanstack/react-query";
-import type { PayoutListQuery, PayoutQuoteQuery } from "../../api/payouts.js";
-import { type MerchantModeScope, merchantModeKey } from "../../lib/scope.js";
+import type { PayoutListQuery, PayoutQuoteQuery } from "../../api/payouts";
+import { type MerchantModeScope, merchantModeKey } from "../../lib/scope";
 
 export type PayoutListFilters = Omit<PayoutListQuery, "cursor">;
 

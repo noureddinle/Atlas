@@ -1,16 +1,18 @@
+"use client";
+
 import type { AssistantJob, AssistantJobResponse } from "@software/contract";
 import { queryOptions } from "@tanstack/react-query";
-import { getAssistantJob } from "../../api/assistant.js";
-import { type ApiRequestError, isTransientError, retryAfterMs } from "../../api/errors.js";
-import { useScopedQuery } from "../../lib/queries.js";
-import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope.js";
+import { getAssistantJob } from "../../api/assistant";
+import { type ApiRequestError, isTransientError, retryAfterMs } from "../../api/errors";
+import { useScopedQuery } from "../../lib/queries";
+import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope";
 import {
   type ApiContextValue,
   credentialFor,
   useApiContext,
   useMerchantModeScope,
-} from "../../lib/session-provider.js";
-import { assistantKeys } from "./keys.js";
+} from "../../lib/session-provider";
+import { assistantKeys } from "./keys";
 
 /**
  * Bounded polling: every 2 s for about a minute (matching the API's

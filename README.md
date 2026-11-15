@@ -23,7 +23,7 @@ pnpm build
 pnpm dev
 ```
 
-The API listens on `http://localhost:3000`, Vite on `http://localhost:5173`, and workers connect to the same local Postgres instance. `pnpm dev` builds once, then watches the applications and shared packages concurrently. A compiler error appears in its terminal; fix it before trusting a running process's previous output.
+The API listens on `http://localhost:3000`, Next.js on `http://localhost:5173`, and workers connect to the same local Postgres instance. `pnpm dev` builds once, then watches the applications and shared packages concurrently. A compiler error appears in its terminal; fix it before trusting a running process's previous output.
 
 `.env.example` contains synthetic local credentials and deliberately unusable production secrets. `.env` is ignored. Configure fresh secrets through your deployment's secret store. `ENCRYPTION_KEY` must contain exactly 32 bytes as 64 hexadecimal characters; encryption itself is a TODO. `WEB_ORIGIN` is one exact allowed browser origin, with no trailing slash. Node entry points load the root `.env` and validate configuration with Zod before starting.
 
@@ -54,7 +54,7 @@ docker compose --env-file .env --profile ai up -d --build
 
 Compose gives AI only its internal secret and environment name. The Python application has no payments database client or credentials. It validates document types and HTTP(S) URLs but never downloads files. Its only result is a mock; confidence `0.0` is a model score, not money. The caller supplies `X-Internal-Secret`. Keep this service internal when deployed.
 
-The web app contains empty `/dashboard` and `/c/:token` pages. For static hosting, rewrite unknown application paths to `index.html` so direct navigation works. Never expose backend secrets through Vite environment variables.
+The Next.js web app preserves the `/dashboard` and `/c/[token]` page shells. App Router handles deep links and missing pages. Production uses the [frontend HTTPS edge](terraform/modules/edge/README.md) to route `/v1` to Fastify on the app origin. Never expose backend secrets through `NEXT_PUBLIC_*` variables. See [web setup and container deployment](apps/web/README.md).
 
 ## API examples
 
@@ -91,7 +91,7 @@ Create later migrations in `packages/db/src/migrations` and register them in `sr
 ```text
 apps/api/          Fastify 5 API, Zod schemas, health checks, error handling
 apps/worker/       Independent pg-boss process; four logging-only placeholder handlers
-apps/web/          Vite, React, React Router, Tailwind CSS; two empty pages
+apps/web/          Next.js App Router, React, Tailwind CSS; two page shells
 services/ai/       Python 3.12 FastAPI mock, uv lockfile, pytest
 packages/db/       Kysely client, transaction helper, migrations, generated types
 packages/gateways/ PaymentGateway interface, registry, cmi-test stub
@@ -139,6 +139,7 @@ Build from the repository root:
 
 ```sh
 docker build -f apps/api/Dockerfile -t software-api .
+docker build -f apps/web/Dockerfile -t software-web .
 docker build -f apps/worker/Dockerfile -t software-worker .
 docker build -t software-ai services/ai
 ```

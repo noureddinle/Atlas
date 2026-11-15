@@ -1,6 +1,6 @@
 import type { QueryKey } from "@tanstack/react-query";
-import type { InvoiceListQuery, InvoicePaymentListQuery } from "../../api/invoices.js";
-import { type MerchantModeScope, merchantModeKey } from "../../lib/scope.js";
+import type { InvoiceListQuery, InvoicePaymentListQuery } from "../../api/invoices";
+import { type MerchantModeScope, merchantModeKey } from "../../lib/scope";
 
 export type InvoiceListFilters = Omit<InvoiceListQuery, "cursor">;
 export type InvoicePaymentFilters = Omit<InvoicePaymentListQuery, "cursor">;

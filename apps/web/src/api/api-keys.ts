@@ -1,5 +1,5 @@
 import { apiKeysContract, type MerchantModeParams } from "@software/contract";
-import type { ApiClient, AuthCredential, RequestOptions, RouteBody, RouteQuery } from "./client.js";
+import type { ApiClient, AuthCredential, RequestOptions, RouteBody, RouteQuery } from "./client";
 
 export type ApiKeyListQuery = RouteQuery<typeof apiKeysContract.list>;
 export type CreateApiKeyInput = RouteBody<typeof apiKeysContract.create>;

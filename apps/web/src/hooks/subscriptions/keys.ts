@@ -1,6 +1,6 @@
 import type { QueryKey } from "@tanstack/react-query";
-import type { SubscriptionListQuery } from "../../api/subscriptions.js";
-import { type MerchantModeScope, merchantModeKey } from "../../lib/scope.js";
+import type { SubscriptionListQuery } from "../../api/subscriptions";
+import { type MerchantModeScope, merchantModeKey } from "../../lib/scope";
 
 export type SubscriptionListFilters = Omit<SubscriptionListQuery, "cursor">;
 

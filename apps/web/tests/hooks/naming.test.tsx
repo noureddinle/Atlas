@@ -2,14 +2,14 @@
 import type { WalletBalanceResponse } from "@software/contract";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { accountKeys, useSetDefaultAccount } from "../../src/hooks/accounts/index.js";
-import { checkoutOriginKeys, useUpdateCheckoutOrigin } from "../../src/hooks/checkout/index.js";
-import { payoutKeys, useRequestPayout } from "../../src/hooks/payouts/index.js";
-import { walletKeys } from "../../src/hooks/wallets/index.js";
-import type { MerchantModeTarget } from "../../src/lib/scope.js";
-import { ids, page, tokens } from "../support/fixtures.js";
-import { createFakeFetch, Deferred, json } from "../support/http.js";
-import { createTestRuntime, signIn, wrapperFor } from "../support/runtime.js";
+import { accountKeys, useSetDefaultAccount } from "../../src/hooks/accounts/index";
+import { checkoutOriginKeys, useUpdateCheckoutOrigin } from "../../src/hooks/checkout/index";
+import { payoutKeys, useRequestPayout } from "../../src/hooks/payouts/index";
+import { walletKeys } from "../../src/hooks/wallets/index";
+import type { MerchantModeTarget } from "../../src/lib/scope";
+import { ids, page, tokens } from "../support/fixtures";
+import { createFakeFetch, Deferred, json } from "../support/http";
+import { createTestRuntime, signIn, wrapperFor } from "../support/runtime";
 
 const accountId = "d1c2d3e4-0005-4000-8000-000000000005";
 const originId = "e1c2d3e4-0006-4000-8000-000000000006";

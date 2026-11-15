@@ -1,3 +1,5 @@
+"use client";
+
 import type { PlanResponse } from "@software/contract";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import {
@@ -7,11 +9,11 @@ import {
   createPlan,
   type UpdatePlanInput,
   updatePlan,
-} from "../../api/plans.js";
-import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope.js";
-import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider.js";
-import { useSubmission } from "../../lib/submission.js";
-import { planKeys } from "./keys.js";
+} from "../../api/plans";
+import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope";
+import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider";
+import { useSubmission } from "../../lib/submission";
+import { planKeys } from "./keys";
 
 export interface NewPlan<TBody> {
   readonly productId: string;

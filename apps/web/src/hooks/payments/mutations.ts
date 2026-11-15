@@ -1,10 +1,12 @@
+"use client";
+
 import type { PaymentResponse } from "@software/contract";
 import { useQueryClient } from "@tanstack/react-query";
-import { type CreatePaymentInput, createPayment } from "../../api/payments.js";
-import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope.js";
-import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider.js";
-import { useSubmission } from "../../lib/submission.js";
-import { paymentKeys } from "./keys.js";
+import { type CreatePaymentInput, createPayment } from "../../api/payments";
+import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope";
+import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider";
+import { useSubmission } from "../../lib/submission";
+import { paymentKeys } from "./keys";
 
 /**
  * Creates a payment request. Nothing is written before the server answers;

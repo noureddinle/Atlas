@@ -1,33 +1,31 @@
+"use client";
+
 import { queryOptions } from "@tanstack/react-query";
 import {
   type CheckoutSessionListQuery,
   getCheckoutSession,
   getPublicCheckout,
   listCheckoutSessions,
-} from "../../api/checkout.js";
+} from "../../api/checkout";
 import {
   cursorInfiniteOptions,
   useScopedInfiniteQuery,
   useScopedQuery,
   withCursor,
-} from "../../lib/queries.js";
-import { freshness } from "../../lib/query-client.js";
+} from "../../lib/queries";
+import { freshness } from "../../lib/query-client";
 import {
   keepPreviousWithin,
   type MerchantModeScope,
   type MerchantModeTarget,
-} from "../../lib/scope.js";
+} from "../../lib/scope";
 import {
   type ApiContextValue,
   credentialFor,
   useApiContext,
   useMerchantModeScope,
-} from "../../lib/session-provider.js";
-import {
-  type CheckoutSessionListFilters,
-  checkoutSessionKeys,
-  publicCheckoutKeys,
-} from "./keys.js";
+} from "../../lib/session-provider";
+import { type CheckoutSessionListFilters, checkoutSessionKeys, publicCheckoutKeys } from "./keys";
 
 export function checkoutSessionListOptions(
   context: ApiContextValue,

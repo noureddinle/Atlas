@@ -1,6 +1,6 @@
 import type { QueryKey } from "@tanstack/react-query";
-import type { AuditLogListQuery } from "../../api/audit-logs.js";
-import { type MerchantScope, merchantKey } from "../../lib/scope.js";
+import type { AuditLogListQuery } from "../../api/audit-logs";
+import { type MerchantScope, merchantKey } from "../../lib/scope";
 
 export type AuditLogListFilters = Omit<AuditLogListQuery, "cursor">;
 

@@ -1,5 +1,5 @@
-export { type PaymentEventListFilters, type PaymentListFilters, paymentKeys } from "./keys.js";
-export { useCreatePayment } from "./mutations.js";
+export { type PaymentEventListFilters, type PaymentListFilters, paymentKeys } from "./keys";
+export { useCreatePayment } from "./mutations";
 export {
   paymentEventInfiniteOptions,
   paymentEventListOptions,
@@ -11,4 +11,4 @@ export {
   usePayment,
   usePaymentEvents,
   usePayments,
-} from "./queries.js";
+} from "./queries";

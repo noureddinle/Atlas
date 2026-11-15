@@ -1,5 +1,5 @@
 import type { QueryKey } from "@tanstack/react-query";
-import type { MerchantListQuery } from "../../api/merchants.js";
+import type { MerchantListQuery } from "../../api/merchants";
 import {
   type MerchantModeScope,
   type MerchantScope,
@@ -7,43 +7,26 @@ import {
   merchantModeKey,
   type SessionScope,
   sessionKey,
-} from "../../lib/scope.js";
+} from "../../lib/scope";
 
 export type MerchantListFilters = Omit<MerchantListQuery, "cursor">;
 
 export const merchantKeys = {
-  lists: (scope: SessionScope): QueryKey => [
-    ...sessionKey(scope),
-    "merchants",
-    "list",
-  ],
+  lists: (scope: SessionScope): QueryKey => [...sessionKey(scope), "merchants", "list"],
 
   list: (scope: SessionScope, query: MerchantListQuery): QueryKey => [
     ...merchantKeys.lists(scope),
     query,
   ],
 
-  infiniteLists: (scope: SessionScope): QueryKey => [
-    ...sessionKey(scope),
-    "merchants",
-    "infinite",
-  ],
+  infiniteLists: (scope: SessionScope): QueryKey => [...sessionKey(scope), "merchants", "infinite"],
 
-  infinite: (
-    scope: SessionScope,
-    filters: MerchantListFilters,
-  ): QueryKey => [
+  infinite: (scope: SessionScope, filters: MerchantListFilters): QueryKey => [
     ...merchantKeys.infiniteLists(scope),
     filters,
   ],
 
-  detail: (scope: MerchantScope): QueryKey => [
-    ...merchantKey(scope),
-    "profile",
-  ],
+  detail: (scope: MerchantScope): QueryKey => [...merchantKey(scope), "profile"],
 
-  taxSettings: (scope: MerchantModeScope): QueryKey => [
-    ...merchantModeKey(scope),
-    "tax-settings",
-  ],
+  taxSettings: (scope: MerchantModeScope): QueryKey => [...merchantModeKey(scope), "tax-settings"],
 };

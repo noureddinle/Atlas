@@ -3,7 +3,7 @@ import {
   type MerchantParams,
   merchantsContract,
 } from "@software/contract";
-import type { ApiClient, AuthCredential, RequestOptions, RouteBody, RouteQuery } from "./client.js";
+import type { ApiClient, AuthCredential, RequestOptions, RouteBody, RouteQuery } from "./client";
 
 export type MerchantListQuery = RouteQuery<typeof merchantsContract.list>;
 export type CreateMerchantInput = RouteBody<typeof merchantsContract.create>;
@@ -68,8 +68,7 @@ export function updateMerchantDraft(
   });
 }
 
-export type UpdateMerchantTaxSettingsInput =
-  RouteBody<typeof merchantsContract.updateTaxSettings>;
+export type UpdateMerchantTaxSettingsInput = RouteBody<typeof merchantsContract.updateTaxSettings>;
 
 export function getMerchantTaxSettings(
   client: ApiClient,

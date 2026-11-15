@@ -3,7 +3,7 @@ export {
   type AccountVerificationListFilters,
   accountKeys,
   accountVerificationKeys,
-} from "./keys.js";
+} from "./keys";
 export {
   type AccountTarget,
   type NewAccountVerification,
@@ -11,7 +11,7 @@ export {
   useDisableAccount,
   useSetDefaultAccount,
   useStartAccountVerification,
-} from "./mutations.js";
+} from "./mutations";
 export {
   accountInfiniteOptions,
   accountListOptions,
@@ -25,4 +25,4 @@ export {
   useAccountVerifications,
   useInfiniteAccounts,
   useInfiniteAccountVerifications,
-} from "./queries.js";
+} from "./queries";

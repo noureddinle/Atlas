@@ -1,3 +1,5 @@
+"use client";
+
 import {
   createContext,
   type ReactNode,
@@ -6,15 +8,10 @@ import {
   useMemo,
   useSyncExternalStore,
 } from "react";
-import type { ApiClient } from "../api/client.js";
-import type {
-  MerchantModeScope,
-  MerchantModeTarget,
-  MerchantScope,
-  SessionScope,
-} from "./scope.js";
-import type { SessionCredential, SessionSnapshot, SessionStore } from "./session.js";
-import { restoreBrowserSession } from "./session-restore.js";
+import type { ApiClient } from "../api/client";
+import type { MerchantModeScope, MerchantModeTarget, MerchantScope, SessionScope } from "./scope";
+import type { SessionCredential, SessionSnapshot, SessionStore } from "./session";
+import { restoreBrowserSession } from "./session-restore";
 
 export interface ApiContextValue {
   readonly client: ApiClient;

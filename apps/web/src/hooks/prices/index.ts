@@ -1,11 +1,11 @@
-export { type PriceListFilters, priceKeys } from "./keys.js";
+export { type PriceListFilters, priceKeys } from "./keys";
 export {
   type NewPrice,
   type PriceChange,
   useChangePriceStatus,
   useCreatePrice,
   useUpdatePrice,
-} from "./mutations.js";
+} from "./mutations";
 export {
   priceInfiniteOptions,
   priceListOptions,
@@ -13,4 +13,4 @@ export {
   useInfinitePrices,
   usePrice,
   usePrices,
-} from "./queries.js";
+} from "./queries";

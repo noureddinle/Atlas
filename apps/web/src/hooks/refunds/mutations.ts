@@ -1,12 +1,14 @@
+"use client";
+
 import type { RefundResponse } from "@software/contract";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
-import { cancelRefund, type RequestRefundInput, requestRefund } from "../../api/refunds.js";
-import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope.js";
-import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider.js";
-import { useSubmission } from "../../lib/submission.js";
-import { paymentKeys } from "../payments/keys.js";
-import { walletKeys } from "../wallets/keys.js";
-import { refundKeys } from "./keys.js";
+import { cancelRefund, type RequestRefundInput, requestRefund } from "../../api/refunds";
+import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope";
+import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider";
+import { useSubmission } from "../../lib/submission";
+import { paymentKeys } from "../payments/keys";
+import { walletKeys } from "../wallets/keys";
+import { refundKeys } from "./keys";
 
 export interface RefundTarget {
   readonly refundId: string;

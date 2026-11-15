@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import { checkoutSessionKeys, useCreateCheckoutSession } from "../../src/hooks/checkout/index.js";
-import { ids, tokens } from "../support/fixtures.js";
-import { createFakeFetch, json } from "../support/http.js";
-import { createTestRuntime, signIn, wrapperFor } from "../support/runtime.js";
+import { checkoutSessionKeys, useCreateCheckoutSession } from "../../src/hooks/checkout/index";
+import { ids, tokens } from "../support/fixtures";
+import { createFakeFetch, json } from "../support/http";
+import { createTestRuntime, signIn, wrapperFor } from "../support/runtime";
 
 afterEach(cleanup);
 

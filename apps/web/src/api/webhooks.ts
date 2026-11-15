@@ -1,5 +1,5 @@
 import { type MerchantModeParams, webhooksContract } from "@software/contract";
-import type { ApiClient, AuthCredential, RequestOptions, RouteBody, RouteQuery } from "./client.js";
+import type { ApiClient, AuthCredential, RequestOptions, RouteBody, RouteQuery } from "./client";
 
 export type WebhookEndpointListQuery = RouteQuery<typeof webhooksContract.list>;
 export type WebhookDeliveryListQuery = RouteQuery<typeof webhooksContract.deliveries>;

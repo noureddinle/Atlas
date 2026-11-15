@@ -1,4 +1,4 @@
-export { authKeys } from "./keys.js";
+export { authKeys } from "./keys";
 export {
   type LoginResult,
   type LogoutResult,
@@ -11,5 +11,5 @@ export {
   useRequestPasswordReset,
   useResetPassword,
   useVerifyEmail,
-} from "./mutations.js";
-export { currentSessionOptions, useCurrentSession } from "./queries.js";
+} from "./mutations";
+export { currentSessionOptions, useCurrentSession } from "./queries";

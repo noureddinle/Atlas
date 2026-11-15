@@ -1,6 +1,6 @@
 import { authContract, pricesContract, productsContract } from "@software/contract";
 import { describe, expect, it, vi } from "vitest";
-import { type AuthCredential, createApiClient, parseApiBaseUrl } from "../../src/api/client.js";
+import { type AuthCredential, createApiClient, parseApiBaseUrl } from "../../src/api/client";
 import {
   ApiConfigurationError,
   ApiError,
@@ -9,9 +9,9 @@ import {
   NetworkError,
   RequestAbortedError,
   ResponseValidationError,
-} from "../../src/api/errors.js";
-import { ids, page, product } from "../support/fixtures.js";
-import { apiError, createFakeFetch, Deferred, json } from "../support/http.js";
+} from "../../src/api/errors";
+import { ids, page, product } from "../support/fixtures";
+import { apiError, createFakeFetch, Deferred, json } from "../support/http";
 
 const target = { merchantId: ids.merchantA, mode: "test" } as const;
 

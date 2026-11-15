@@ -1,5 +1,5 @@
 import { usersContract } from "@software/contract";
-import type { ApiClient, AuthCredential, RequestOptions, RouteBody } from "./client.js";
+import type { ApiClient, AuthCredential, RequestOptions, RouteBody } from "./client";
 
 export type UpdateCurrentUserInput = RouteBody<typeof usersContract.updateProfile>;
 

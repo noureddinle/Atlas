@@ -1,3 +1,5 @@
+"use client";
+
 import type { CheckoutOriginResponse } from "@software/contract";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import {
@@ -5,11 +7,11 @@ import {
   createCheckoutOrigin,
   type UpdateCheckoutOriginInput,
   updateCheckoutOrigin,
-} from "../../api/checkout.js";
-import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope.js";
-import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider.js";
-import { useSubmission } from "../../lib/submission.js";
-import { checkoutOriginKeys } from "./origins-keys.js";
+} from "../../api/checkout";
+import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope";
+import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider";
+import { useSubmission } from "../../lib/submission";
+import { checkoutOriginKeys } from "./origins-keys";
 
 export interface CheckoutOriginChange<TBody> {
   readonly checkoutOriginId: string;

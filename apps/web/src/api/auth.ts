@@ -1,5 +1,5 @@
 import { authContract } from "@software/contract";
-import type { ApiClient, AuthCredential, RequestOptions, RouteBody } from "./client.js";
+import type { ApiClient, AuthCredential, RequestOptions, RouteBody } from "./client";
 
 export type RegisterInput = RouteBody<typeof authContract.register>;
 export type LoginInput = RouteBody<typeof authContract.browserLogin>;

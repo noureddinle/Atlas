@@ -1,4 +1,4 @@
-export { type ApiKeyListFilters, apiKeyKeys } from "./keys.js";
+export { type ApiKeyListFilters, apiKeyKeys } from "./keys";
 export {
   type ApiKeyChange,
   type ApiKeyRef,
@@ -6,7 +6,7 @@ export {
   useRenameApiKey,
   useRevokeApiKey,
   useRotateApiKey,
-} from "./mutations.js";
+} from "./mutations";
 export {
   apiKeyInfiniteOptions,
   apiKeyListOptions,
@@ -14,4 +14,4 @@ export {
   useApiKey,
   useApiKeys,
   useInfiniteApiKeys,
-} from "./queries.js";
+} from "./queries";

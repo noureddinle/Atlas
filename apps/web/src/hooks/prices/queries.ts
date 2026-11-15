@@ -1,24 +1,26 @@
+"use client";
+
 import { queryOptions } from "@tanstack/react-query";
-import { getPrice, listPrices, type PriceListQuery } from "../../api/prices.js";
+import { getPrice, listPrices, type PriceListQuery } from "../../api/prices";
 import {
   cursorInfiniteOptions,
   useScopedInfiniteQuery,
   useScopedQuery,
   withCursor,
-} from "../../lib/queries.js";
-import { freshness } from "../../lib/query-client.js";
+} from "../../lib/queries";
+import { freshness } from "../../lib/query-client";
 import {
   keepPreviousWithin,
   type MerchantModeScope,
   type MerchantModeTarget,
-} from "../../lib/scope.js";
+} from "../../lib/scope";
 import {
   type ApiContextValue,
   credentialFor,
   useApiContext,
   useMerchantModeScope,
-} from "../../lib/session-provider.js";
-import { type PriceListFilters, priceKeys } from "./keys.js";
+} from "../../lib/session-provider";
+import { type PriceListFilters, priceKeys } from "./keys";
 
 export function priceListOptions(
   context: ApiContextValue,

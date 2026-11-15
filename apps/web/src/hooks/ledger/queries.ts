@@ -1,3 +1,5 @@
+"use client";
+
 import { queryOptions } from "@tanstack/react-query";
 import {
   getLedgerTransaction,
@@ -5,30 +7,26 @@ import {
   listLedgerTransactions,
   listWalletEntries,
   type WalletEntryListQuery,
-} from "../../api/ledger.js";
+} from "../../api/ledger";
 import {
   cursorInfiniteOptions,
   useScopedInfiniteQuery,
   useScopedQuery,
   withCursor,
-} from "../../lib/queries.js";
-import { freshness } from "../../lib/query-client.js";
+} from "../../lib/queries";
+import { freshness } from "../../lib/query-client";
 import {
   keepPreviousWithin,
   type MerchantModeScope,
   type MerchantModeTarget,
-} from "../../lib/scope.js";
+} from "../../lib/scope";
 import {
   type ApiContextValue,
   credentialFor,
   useApiContext,
   useMerchantModeScope,
-} from "../../lib/session-provider.js";
-import {
-  type LedgerTransactionListFilters,
-  ledgerKeys,
-  type WalletEntryListFilters,
-} from "./keys.js";
+} from "../../lib/session-provider";
+import { type LedgerTransactionListFilters, ledgerKeys, type WalletEntryListFilters } from "./keys";
 
 export function ledgerTransactionListOptions(
   context: ApiContextValue,

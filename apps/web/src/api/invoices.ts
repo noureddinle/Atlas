@@ -1,5 +1,5 @@
 import { invoicesContract, type MerchantModeParams } from "@software/contract";
-import type { ApiClient, AuthCredential, RequestOptions, RouteBody, RouteQuery } from "./client.js";
+import type { ApiClient, AuthCredential, RequestOptions, RouteBody, RouteQuery } from "./client";
 
 export type InvoiceListQuery = RouteQuery<typeof invoicesContract.list>;
 export type InvoicePaymentListQuery = RouteQuery<typeof invoicesContract.payments>;

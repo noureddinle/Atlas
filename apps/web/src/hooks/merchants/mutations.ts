@@ -1,3 +1,5 @@
+"use client";
+
 import type { MerchantResponse, MerchantTaxSettingsResponse } from "@software/contract";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import {
@@ -9,22 +11,22 @@ import {
   updateMerchantDraft,
   updateMerchantProfile,
   updateMerchantTaxSettings,
-} from "../../api/merchants.js";
+} from "../../api/merchants";
 import type {
   MerchantModeScope,
   MerchantModeTarget,
   MerchantScope,
   SessionScope,
-} from "../../lib/scope.js";
+} from "../../lib/scope";
 import {
   credentialFor,
   useApiContext,
   useMerchantModeScope,
   useMerchantScope,
   useSessionScope,
-} from "../../lib/session-provider.js";
-import { useSubmission } from "../../lib/submission.js";
-import { merchantKeys } from "./keys.js";
+} from "../../lib/session-provider";
+import { useSubmission } from "../../lib/submission";
+import { merchantKeys } from "./keys";
 
 function storeMerchant(queryClient: QueryClient, scope: SessionScope, data: MerchantResponse) {
   queryClient.setQueryData(

@@ -1,3 +1,5 @@
+"use client";
+
 import type { AcknowledgedResponse, Session, User } from "@software/contract";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -17,13 +19,13 @@ import {
   resetPassword,
   type VerifyEmailInput,
   verifyEmail,
-} from "../../api/auth.js";
-import { type ApiRequestError, isApiRequestError, isUnauthorizedError } from "../../api/errors.js";
-import type { SessionScope } from "../../lib/scope.js";
-import { credentialFor, useApiContext, useSessionScope } from "../../lib/session-provider.js";
-import { useSubmission } from "../../lib/submission.js";
-import { userKeys } from "../users/keys.js";
-import { authKeys } from "./keys.js";
+} from "../../api/auth";
+import { type ApiRequestError, isApiRequestError, isUnauthorizedError } from "../../api/errors";
+import type { SessionScope } from "../../lib/scope";
+import { credentialFor, useApiContext, useSessionScope } from "../../lib/session-provider";
+import { useSubmission } from "../../lib/submission";
+import { userKeys } from "../users/keys";
+import { authKeys } from "./keys";
 
 export type LoginResult =
   | { readonly status: "authenticated"; readonly user: User; readonly session: Session }

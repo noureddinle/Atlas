@@ -1,24 +1,26 @@
+"use client";
+
 import { queryOptions } from "@tanstack/react-query";
-import { type ApiKeyListQuery, getApiKey, listApiKeys } from "../../api/api-keys.js";
+import { type ApiKeyListQuery, getApiKey, listApiKeys } from "../../api/api-keys";
 import {
   cursorInfiniteOptions,
   useScopedInfiniteQuery,
   useScopedQuery,
   withCursor,
-} from "../../lib/queries.js";
-import { freshness } from "../../lib/query-client.js";
+} from "../../lib/queries";
+import { freshness } from "../../lib/query-client";
 import {
   keepPreviousWithin,
   type MerchantModeScope,
   type MerchantModeTarget,
-} from "../../lib/scope.js";
+} from "../../lib/scope";
 import {
   type ApiContextValue,
   credentialFor,
   useApiContext,
   useMerchantModeScope,
-} from "../../lib/session-provider.js";
-import { type ApiKeyListFilters, apiKeyKeys } from "./keys.js";
+} from "../../lib/session-provider";
+import { type ApiKeyListFilters, apiKeyKeys } from "./keys";
 
 export function apiKeyListOptions(
   context: ApiContextValue,

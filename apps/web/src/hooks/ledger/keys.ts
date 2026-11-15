@@ -1,7 +1,7 @@
 import type { QueryKey } from "@tanstack/react-query";
-import type { LedgerTransactionListQuery, WalletEntryListQuery } from "../../api/ledger.js";
-import { type MerchantModeScope, merchantModeKey } from "../../lib/scope.js";
-import { walletKeys } from "../wallets/keys.js";
+import type { LedgerTransactionListQuery, WalletEntryListQuery } from "../../api/ledger";
+import { type MerchantModeScope, merchantModeKey } from "../../lib/scope";
+import { walletKeys } from "../wallets/keys";
 
 export type LedgerTransactionListFilters = Omit<LedgerTransactionListQuery, "cursor">;
 export type WalletEntryListFilters = Omit<WalletEntryListQuery, "cursor">;

@@ -73,10 +73,8 @@ export async function startMicrophoneCapture(
     void context.close();
   };
   try {
-    // `?worker&url` always emits a same-origin file (never an inlined data: URL), which
-    // AudioWorklet loading and a strict CSP both need. Loaded only when capture starts.
-    const { default: workletUrl } = await import("./pcm-capture.worklet.js?worker&url");
-    await context.audioWorklet.addModule(workletUrl);
+    // A public same-origin module works with a strict CSP and loads only on capture.
+    await context.audioWorklet.addModule("/worklets/pcm-capture.worklet.js");
     const source = context.createMediaStreamSource(stream);
     const node = new AudioWorkletNode(context, "pcm-capture", {
       numberOfInputs: 1,

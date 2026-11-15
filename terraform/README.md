@@ -7,6 +7,7 @@ TypeScript runtime package for queues, Redis, rate limiting and health checks.
 
 - `bootstrap/`: state bucket provisioning with its own state.
 - `modules/`: reusable infrastructure components.
+- `examples/frontend/`: dashboard, static landing and HTTPS edge composition.
 - `environments/`: future environment roots that compose modules, configure
   providers, activate APIs and own their backend state and dependency locks.
 
@@ -22,6 +23,9 @@ TypeScript runtime package for queues, Redis, rate limiting and health checks.
 | [api](modules/api/README.md) | Fastify on Cloud Run, private Cloud SQL proxy, runtime configuration and invocation access. |
 | [worker](modules/worker/README.md) | Continuous pg-boss consumers on a Cloud Run worker pool with a private Cloud SQL proxy. |
 | [migrations](modules/migrations/README.md) | Explicitly executed PostgreSQL schema migration job with a dedicated identity and private SQL proxy. |
+| [web](modules/web/README.md) | Next.js Cloud Run runtime with a dedicated identity and explicit capacity. |
+| [landing](modules/landing/README.md) | Public versioned bucket for built static Astro assets and scoped publishers. |
+| [edge](modules/edge/README.md) | HTTPS load balancer, same-origin app/API routing, landing CDN, certificate and DNS record outputs. |
 
 ## Composition boundaries
 
@@ -52,6 +56,14 @@ restore behavior or successful deployments.
 
 ## Local checks
 
+Frontend hosting is prepared by the [composition example](examples/frontend/README.md).
+The app hostname serves Next.js and routes `/v1/*` to Fastify, preserving the
+browser session origin. The canonical landing hostname serves static Astro
+assets through CDN. App builds, uploads, actual environment
+composition, reviewed cloud plans, DNS and certificate activation are still
+separate steps. The dashboard now uses Next.js; the static Astro app still
+needs to be created.
+
 ```bash
 terraform fmt -check -recursive terraform
 ```
@@ -60,3 +72,7 @@ Initialize and validate each environment root after it is composed. Reusable
 modules declare provider minimums; the environment root constrains versions and
 commits its provider lock file. Keep state, local tfvars and saved plans outside
 Git using the Terraform-specific `.gitignore`.
+
+The `web`, `landing` and `edge` modules include native `terraform test` suites
+using a mock Google provider and plan-only runs. Run them in each initialized
+module; they do not access live cloud resources.

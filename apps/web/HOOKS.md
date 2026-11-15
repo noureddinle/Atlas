@@ -25,13 +25,15 @@ apps/web/src/
     mutations.ts  write hooks and their cache updates (absent for read-only modules)
     index.ts      the module's public exports; import from here
   lib/
+    environment.ts      public build configuration and same-origin browser fallback
+    runtime.ts          isolated server runtimes and one browser runtime
     query-client.ts     QueryClient defaults, freshness policies, session cache clearing
-    session.ts          in-memory bearer session store (framework-free)
+    session.ts          in-memory session metadata and explicit bearer credentials
     session-provider.tsx SessionProvider, useSession, scope hooks
     scope.ts            scope types, key prefixes, placeholder rule, capabilityKey
     queries.ts          disabled-until-scoped queries and cursor pagination helpers
     submission.ts       useSubmission: scoped writes with one idempotency key each
-  app/providers.tsx     createAppRuntime, getAppRuntime, AppProviders
+  app/providers.tsx     client boundary for QueryClient and session providers
 ```
 
 Dependencies point one way:
@@ -65,7 +67,7 @@ the database migration and the historical formats retained by the backend.
 Every endpoint function calls `client.request(route, input)`. The input type is
 derived from the route, so the compiler enforces the following:
 
-- A bearer credential is required when the route's access policy is `session`
+- A session credential is required when the route's access policy is `session`
   or `merchant`.
 - An `idempotencyKey` is required when the route's headers require
   `Idempotency-Key`.
@@ -79,20 +81,29 @@ envelope.
 
 ## Provider and environment setup
 
-`src/main.tsx` wraps the existing router in `<AppProviders>`, so routes and page
-markup are unchanged. `getAppRuntime()` creates exactly one `QueryClient`, one
-API client and one session store for the running app. Tests and future route
-loaders can call `createAppRuntime({ baseUrl, fetch })` to get their own.
+`src/app/layout.tsx` wraps pages in the client `<AppProviders>` boundary.
+`lib/runtime.ts` creates a fresh runtime during each server render; only the
+browser reuses a `QueryClient`, API client and session store across navigation.
+Tests can call `createAppRuntime({ baseUrl, fetch })` to get their own runtime.
+The existing provider module re-exports these factories for compatibility.
 
-| Variable            | Meaning                                                                                                                                                                                                                                                                               |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VITE_API_BASE_URL` | Public Fastify API origin, optionally with a path prefix, e.g. `https://api.example.com`. In `vite` dev it defaults to `http://localhost:3000`. Production builds require it, and it must use HTTPS (loopback hosts excepted). Credentials, query strings and fragments are rejected. |
+| Variable                   | Meaning                                                                                                                                                                                            |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_BASE_URL` | Optional public Fastify API origin, set at build time. Development defaults to `http://localhost:3000`. Production defaults to the browser origin, with `/v1` routed to Fastify by the HTTPS edge. |
 
-Copy `apps/web/.env.example` to `apps/web/.env.local`. The URL is validated on
-the first request, not at startup, so a misconfiguration surfaces as
-`ApiConfigurationError` from the hooks and the pages still render. Vite exposes
-`VITE_` values to the browser, so never put secrets in them. The browser only
-calls public Fastify routes under `/v1`, never FastAPI or model services.
+Copy `apps/web/.env.example` to `apps/web/.env.local` for development. Next.js
+inlines `NEXT_PUBLIC_*` variables into browser bundles, so never put secrets in
+them. An explicit API URL is validated on first use and must use HTTPS in
+production (loopback excepted). Credentials, query strings and fragments are
+rejected. Browser hooks only call public Fastify `/v1` routes, never FastAPI or
+model services. Runtime Terraform environment variables cannot rewrite a public
+URL that was baked into an image.
+
+Hook implementations and session providers declare `"use client"`; cache keys,
+DTOs and transport helpers remain independent of React rendering. Server pages
+render page shells and pass serializable props to client components that use
+hooks. Cookie session restoration runs in an effect after hydration; server
+rendering performs no private API reads and stores no shared session state.
 
 The API's CORS configuration (`WEB_ORIGIN`) must allow the web origin, and the
 assistant service's allowed voice origins must include it too.
@@ -336,8 +347,8 @@ hook, and every read also exports its `…Options` factory.
 | Operation                      | Route                                                                  | Client function                                      | Hooks                                                                     |
 | ------------------------------ | ---------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------- |
 | `authRegister`                 | `POST /v1/auth/register`                                               | `api/auth.ts` `register`                             | `useRegister`                                                             |
-| `authBrowserLogin`           | `POST /v1/auth/browser/login`                                          | `api/auth.ts` `login`                                | `useLogin`                                                                |
-| `authBrowserSession`           | `GET /v1/auth/browser/session`                                         | `api/auth.ts` `getBrowserSession`                   | Automatic `SessionProvider` restoration                                  |
+| `authBrowserLogin`             | `POST /v1/auth/browser/login`                                          | `api/auth.ts` `login`                                | `useLogin`                                                                |
+| `authBrowserSession`           | `GET /v1/auth/browser/session`                                         | `api/auth.ts` `getBrowserSession`                    | Automatic `SessionProvider` restoration                                   |
 | `authCurrent`                  | `GET /v1/auth/session`                                                 | `api/auth.ts` `getCurrentSession`                    | `useCurrentSession` (also the 401 re-check inside `useChangePassword`)    |
 | `authLogout`                   | `POST /v1/auth/logout`                                                 | `api/auth.ts` `logout`                               | `useLogout` (also best-effort revoke of a replaced session in `useLogin`) |
 | `authLogoutAll`                | `POST /v1/auth/logout-all`                                             | `api/auth.ts` `logoutAll`                            | `useLogoutAll`                                                            |

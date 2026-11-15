@@ -1,6 +1,6 @@
 import type { QueryKey } from "@tanstack/react-query";
-import type { PriceListQuery } from "../../api/prices.js";
-import { type MerchantModeScope, merchantModeKey } from "../../lib/scope.js";
+import type { PriceListQuery } from "../../api/prices";
+import { type MerchantModeScope, merchantModeKey } from "../../lib/scope";
 
 export type PriceListFilters = Omit<PriceListQuery, "cursor">;
 

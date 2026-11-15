@@ -1,4 +1,4 @@
-// Runs in the AudioWorkletGlobalScope, loaded by audio.ts via `new URL(..., import.meta.url)`.
+// Runs in AudioWorkletGlobalScope; loaded from a same-origin public URL by audio.ts.
 // Batches 128-sample render quanta into larger frames to limit message traffic.
 const { AudioWorkletProcessor, registerProcessor } = globalThis;
 const FRAME_SAMPLES = 2048;

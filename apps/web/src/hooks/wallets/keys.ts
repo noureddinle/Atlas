@@ -1,6 +1,6 @@
 import type { QueryKey } from "@tanstack/react-query";
-import type { WalletListQuery } from "../../api/wallets.js";
-import { type MerchantModeScope, merchantModeKey } from "../../lib/scope.js";
+import type { WalletListQuery } from "../../api/wallets";
+import { type MerchantModeScope, merchantModeKey } from "../../lib/scope";
 
 export type WalletListFilters = Omit<WalletListQuery, "cursor">;
 

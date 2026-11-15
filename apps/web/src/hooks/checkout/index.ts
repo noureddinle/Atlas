@@ -2,20 +2,20 @@ export {
   type CheckoutSessionListFilters,
   checkoutSessionKeys,
   publicCheckoutKeys,
-} from "./keys.js";
+} from "./keys";
 export {
   type CheckoutSessionRef,
   type PublicCheckoutScope,
   useCreateCheckoutSession,
   useExpireCheckoutSession,
   usePayCheckout,
-} from "./mutations.js";
-export { type CheckoutOriginListFilters, checkoutOriginKeys } from "./origins-keys.js";
+} from "./mutations";
+export { type CheckoutOriginListFilters, checkoutOriginKeys } from "./origins-keys";
 export {
   type CheckoutOriginChange,
   useCreateCheckoutOrigin,
   useUpdateCheckoutOrigin,
-} from "./origins-mutations.js";
+} from "./origins-mutations";
 export {
   checkoutOriginInfiniteOptions,
   checkoutOriginListOptions,
@@ -23,7 +23,7 @@ export {
   useCheckoutOrigin,
   useCheckoutOrigins,
   useInfiniteCheckoutOrigins,
-} from "./origins-queries.js";
+} from "./origins-queries";
 export {
   checkoutSessionInfiniteOptions,
   checkoutSessionListOptions,
@@ -33,4 +33,4 @@ export {
   useCheckoutSessions,
   useInfiniteCheckoutSessions,
   usePublicCheckout,
-} from "./queries.js";
+} from "./queries";

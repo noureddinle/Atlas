@@ -1,3 +1,5 @@
+"use client";
+
 import type { PriceResponse } from "@software/contract";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import {
@@ -7,11 +9,11 @@ import {
   createPrice,
   type UpdatePriceInput,
   updatePrice,
-} from "../../api/prices.js";
-import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope.js";
-import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider.js";
-import { useSubmission } from "../../lib/submission.js";
-import { priceKeys } from "./keys.js";
+} from "../../api/prices";
+import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope";
+import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider";
+import { useSubmission } from "../../lib/submission";
+import { priceKeys } from "./keys";
 
 export interface NewPrice<TBody> {
   readonly productId: string;

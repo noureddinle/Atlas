@@ -1,6 +1,6 @@
 import type { QueryKey } from "@tanstack/react-query";
-import type { UserSessionListQuery } from "../../api/sessions.js";
-import { type SessionScope, sessionKey } from "../../lib/scope.js";
+import type { UserSessionListQuery } from "../../api/sessions";
+import { type SessionScope, sessionKey } from "../../lib/scope";
 
 export type UserSessionListFilters = Omit<UserSessionListQuery, "cursor">;
 

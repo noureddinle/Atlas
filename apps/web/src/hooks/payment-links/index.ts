@@ -2,14 +2,14 @@ export {
   type PaymentLinkListFilters,
   paymentLinkKeys,
   publicPaymentLinkKeys,
-} from "./keys.js";
+} from "./keys";
 export {
   type PaymentLinkChange,
   type PublicPaymentLinkScope,
   useCreatePaymentLink,
   useOpenPaymentLinkCheckout,
   useUpdatePaymentLink,
-} from "./mutations.js";
+} from "./mutations";
 export {
   paymentLinkInfiniteOptions,
   paymentLinkListOptions,
@@ -19,4 +19,4 @@ export {
   usePaymentLink,
   usePaymentLinks,
   usePublicPaymentLink,
-} from "./queries.js";
+} from "./queries";

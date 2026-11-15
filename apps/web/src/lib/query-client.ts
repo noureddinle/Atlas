@@ -1,7 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
-import { type ApiRequestError, isTransientError, retryAfterMs } from "../api/errors.js";
-import { sessionIdOf, sessionKey } from "./scope.js";
-import type { SessionStore } from "./session.js";
+import { type ApiRequestError, isTransientError, retryAfterMs } from "../api/errors";
+import { sessionIdOf, sessionKey } from "./scope";
+import type { SessionStore } from "./session";
 
 declare module "@tanstack/react-query" {
   interface Register {

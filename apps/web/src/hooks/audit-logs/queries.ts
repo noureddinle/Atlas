@@ -1,20 +1,22 @@
+"use client";
+
 import { queryOptions } from "@tanstack/react-query";
-import { type AuditLogListQuery, listAuditLogs } from "../../api/audit-logs.js";
+import { type AuditLogListQuery, listAuditLogs } from "../../api/audit-logs";
 import {
   cursorInfiniteOptions,
   useScopedInfiniteQuery,
   useScopedQuery,
   withCursor,
-} from "../../lib/queries.js";
-import { freshness } from "../../lib/query-client.js";
-import { keepPreviousWithin, type MerchantScope } from "../../lib/scope.js";
+} from "../../lib/queries";
+import { freshness } from "../../lib/query-client";
+import { keepPreviousWithin, type MerchantScope } from "../../lib/scope";
 import {
   type ApiContextValue,
   credentialFor,
   useApiContext,
   useMerchantScope,
-} from "../../lib/session-provider.js";
-import { type AuditLogListFilters, auditLogKeys } from "./keys.js";
+} from "../../lib/session-provider";
+import { type AuditLogListFilters, auditLogKeys } from "./keys";
 
 export function auditLogListOptions(
   context: ApiContextValue,

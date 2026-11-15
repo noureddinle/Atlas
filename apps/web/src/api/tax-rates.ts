@@ -1,11 +1,5 @@
 import { type MerchantModeParams, taxRatesContract } from "@software/contract";
-import type {
-  ApiClient,
-  AuthCredential,
-  RequestOptions,
-  RouteBody,
-  RouteQuery,
-} from "./client.js";
+import type { ApiClient, AuthCredential, RequestOptions, RouteBody, RouteQuery } from "./client";
 
 export type TaxRateListQuery = RouteQuery<typeof taxRatesContract.list>;
 export type CreateTaxRateInput = RouteBody<typeof taxRatesContract.create>;

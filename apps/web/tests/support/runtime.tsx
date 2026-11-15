@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AppProviders, type AppRuntime, createAppRuntime } from "../../src/app/providers.js";
+import { AppProviders, type AppRuntime, createAppRuntime } from "../../src/app/providers";
 
 export const API_BASE = "https://api.test";
 

@@ -1,5 +1,5 @@
 import { type MerchantModeParams, subscriptionsContract } from "@software/contract";
-import type { ApiClient, AuthCredential, RequestOptions, RouteBody, RouteQuery } from "./client.js";
+import type { ApiClient, AuthCredential, RequestOptions, RouteBody, RouteQuery } from "./client";
 
 export type SubscriptionListQuery = RouteQuery<typeof subscriptionsContract.list>;
 export type CreateSubscriptionInput = RouteBody<typeof subscriptionsContract.create>;

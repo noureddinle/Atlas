@@ -1,20 +1,22 @@
+"use client";
+
 import { queryOptions } from "@tanstack/react-query";
-import { listUserSessions, type UserSessionListQuery } from "../../api/sessions.js";
+import { listUserSessions, type UserSessionListQuery } from "../../api/sessions";
 import {
   cursorInfiniteOptions,
   useScopedInfiniteQuery,
   useScopedQuery,
   withCursor,
-} from "../../lib/queries.js";
-import { freshness } from "../../lib/query-client.js";
-import { keepPreviousWithin, type SessionScope } from "../../lib/scope.js";
+} from "../../lib/queries";
+import { freshness } from "../../lib/query-client";
+import { keepPreviousWithin, type SessionScope } from "../../lib/scope";
 import {
   type ApiContextValue,
   credentialFor,
   useApiContext,
   useSessionScope,
-} from "../../lib/session-provider.js";
-import { type UserSessionListFilters, userSessionKeys } from "./keys.js";
+} from "../../lib/session-provider";
+import { type UserSessionListFilters, userSessionKeys } from "./keys";
 
 export function userSessionListOptions(
   context: ApiContextValue,

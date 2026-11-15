@@ -1,5 +1,5 @@
 import { type MerchantModeParams, pricesContract } from "@software/contract";
-import type { ApiClient, AuthCredential, RequestOptions, RouteBody, RouteQuery } from "./client.js";
+import type { ApiClient, AuthCredential, RequestOptions, RouteBody, RouteQuery } from "./client";
 
 export type PriceListQuery = RouteQuery<typeof pricesContract.list>;
 export type CreatePriceInput = RouteBody<typeof pricesContract.create>;

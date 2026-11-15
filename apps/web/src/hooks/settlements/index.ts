@@ -2,7 +2,7 @@ export {
   type SettlementLineListFilters,
   type SettlementListFilters,
   settlementKeys,
-} from "./keys.js";
+} from "./keys";
 export {
   settlementInfiniteOptions,
   settlementLineInfiniteOptions,
@@ -14,4 +14,4 @@ export {
   useSettlement,
   useSettlementLines,
   useSettlements,
-} from "./queries.js";
+} from "./queries";

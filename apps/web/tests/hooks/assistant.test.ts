@@ -3,11 +3,11 @@
 import { AssistantJobResponseSchema } from "@software/contract";
 import { QueryObserver } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, NetworkError } from "../../src/api/errors.js";
-import { assistantJobOptions, assistantJobPollDelay } from "../../src/hooks/assistant/index.js";
-import { assistantJob, ids, tokens } from "../support/fixtures.js";
-import { apiError, createFakeFetch, json } from "../support/http.js";
-import { createTestRuntime, signIn } from "../support/runtime.js";
+import { ApiError, NetworkError } from "../../src/api/errors";
+import { assistantJobOptions, assistantJobPollDelay } from "../../src/hooks/assistant/index";
+import { assistantJob, ids, tokens } from "../support/fixtures";
+import { apiError, createFakeFetch, json } from "../support/http";
+import { createTestRuntime, signIn } from "../support/runtime";
 
 const scope = { sessionId: ids.sessionOne, merchantId: ids.merchantA, mode: "test" } as const;
 

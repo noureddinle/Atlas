@@ -6,10 +6,10 @@ import {
   createPcm16Encoder,
   splitPcmChunks,
   useAssistantVoice,
-} from "../../src/hooks/assistant/index.js";
-import { ids, tokens } from "../support/fixtures.js";
-import { createFakeFetch, Deferred, json } from "../support/http.js";
-import { createTestRuntime, signIn, wrapperFor } from "../support/runtime.js";
+} from "../../src/hooks/assistant/index";
+import { ids, tokens } from "../support/fixtures";
+import { createFakeFetch, Deferred, json } from "../support/http";
+import { createTestRuntime, signIn, wrapperFor } from "../support/runtime";
 
 const target = { merchantId: ids.merchantA, mode: "test" } as const;
 const voiceToken = "voice-token-0123456789";

@@ -1,3 +1,5 @@
+"use client";
+
 import type { DeletedResponse, MembershipResponse } from "@software/contract";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import {
@@ -7,12 +9,12 @@ import {
   changeMemberRole,
   type RemoveMemberInput,
   removeMember,
-} from "../../api/memberships.js";
-import type { MerchantScope } from "../../lib/scope.js";
-import { credentialFor, useApiContext, useMerchantScope } from "../../lib/session-provider.js";
-import { useSubmission } from "../../lib/submission.js";
-import { merchantKeys } from "../merchants/keys.js";
-import { membershipKeys } from "./keys.js";
+} from "../../api/memberships";
+import type { MerchantScope } from "../../lib/scope";
+import { credentialFor, useApiContext, useMerchantScope } from "../../lib/session-provider";
+import { useSubmission } from "../../lib/submission";
+import { merchantKeys } from "../merchants/keys";
+import { membershipKeys } from "./keys";
 
 export interface MemberChange<TBody> {
   readonly userId: string;

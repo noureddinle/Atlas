@@ -1,5 +1,5 @@
 import { type MerchantModeParams, refundsContract } from "@software/contract";
-import type { ApiClient, AuthCredential, RequestOptions, RouteBody, RouteQuery } from "./client.js";
+import type { ApiClient, AuthCredential, RequestOptions, RouteBody, RouteQuery } from "./client";
 
 export type RefundListQuery = RouteQuery<typeof refundsContract.list>;
 export type RequestRefundInput = RouteBody<typeof refundsContract.request>;

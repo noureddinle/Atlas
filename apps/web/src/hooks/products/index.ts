@@ -1,10 +1,10 @@
-export { type ProductListFilters, productKeys } from "./keys.js";
+export { type ProductListFilters, productKeys } from "./keys";
 export {
   type ProductChange,
   useChangeProductStatus,
   useCreateProduct,
   useUpdateProduct,
-} from "./mutations.js";
+} from "./mutations";
 export {
   productInfiniteOptions,
   productListOptions,
@@ -12,4 +12,4 @@ export {
   useInfiniteProducts,
   useProduct,
   useProducts,
-} from "./queries.js";
+} from "./queries";

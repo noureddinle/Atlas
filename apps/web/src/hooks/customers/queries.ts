@@ -1,3 +1,5 @@
+"use client";
+
 import { queryOptions } from "@tanstack/react-query";
 import {
   type CustomerListQuery,
@@ -5,26 +7,26 @@ import {
   getCustomer,
   listCustomerPayments,
   listCustomers,
-} from "../../api/customers.js";
+} from "../../api/customers";
 import {
   cursorInfiniteOptions,
   useScopedInfiniteQuery,
   useScopedQuery,
   withCursor,
-} from "../../lib/queries.js";
-import { freshness } from "../../lib/query-client.js";
+} from "../../lib/queries";
+import { freshness } from "../../lib/query-client";
 import {
   keepPreviousWithin,
   type MerchantModeScope,
   type MerchantModeTarget,
-} from "../../lib/scope.js";
+} from "../../lib/scope";
 import {
   type ApiContextValue,
   credentialFor,
   useApiContext,
   useMerchantModeScope,
-} from "../../lib/session-provider.js";
-import { type CustomerListFilters, type CustomerPaymentFilters, customerKeys } from "./keys.js";
+} from "../../lib/session-provider";
+import { type CustomerListFilters, type CustomerPaymentFilters, customerKeys } from "./keys";
 
 export function customerListOptions(
   context: ApiContextValue,

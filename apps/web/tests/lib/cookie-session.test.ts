@@ -1,11 +1,11 @@
 import { authContract, productsContract } from "@software/contract";
 import { describe, expect, it } from "vitest";
-import { getBrowserSession, login } from "../../src/api/auth.js";
-import { createApiClient } from "../../src/api/client.js";
-import { createSessionStore } from "../../src/lib/session.js";
-import { restoreBrowserSession } from "../../src/lib/session-restore.js";
-import { browserAuthentication, ids, page } from "../support/fixtures.js";
-import { createFakeFetch, Deferred, json } from "../support/http.js";
+import { getBrowserSession, login } from "../../src/api/auth";
+import { createApiClient } from "../../src/api/client";
+import { createSessionStore } from "../../src/lib/session";
+import { restoreBrowserSession } from "../../src/lib/session-restore";
+import { browserAuthentication, ids, page } from "../support/fixtures";
+import { createFakeFetch, Deferred, json } from "../support/http";
 
 const proof = "c".repeat(43);
 const target = { merchantId: ids.merchantA, mode: "test" } as const;

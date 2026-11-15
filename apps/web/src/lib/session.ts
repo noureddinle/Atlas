@@ -1,6 +1,6 @@
 import { CsrfTokenSchema, UuidSchema } from "@software/contract";
-import type { AuthCredential } from "../api/client.js";
-import { ScopeUnavailableError } from "../api/errors.js";
+import type { AuthCredential } from "../api/client";
+import { ScopeUnavailableError } from "../api/errors";
 
 /** A credential bound to one session; aborted and inert once that session ends. */
 export interface SessionCredential extends AuthCredential {

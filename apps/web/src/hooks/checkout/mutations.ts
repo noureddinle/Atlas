@@ -1,3 +1,5 @@
+"use client";
+
 import type {
   CheckoutSessionResponse,
   CreateCheckoutSessionResponse,
@@ -11,11 +13,11 @@ import {
   expireCheckoutSession,
   type PayCheckoutInput,
   payCheckout,
-} from "../../api/checkout.js";
-import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope.js";
-import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider.js";
-import { useSubmission } from "../../lib/submission.js";
-import { checkoutSessionKeys, publicCheckoutKeys } from "./keys.js";
+} from "../../api/checkout";
+import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope";
+import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider";
+import { useSubmission } from "../../lib/submission";
+import { checkoutSessionKeys, publicCheckoutKeys } from "./keys";
 
 export interface CheckoutSessionRef {
   readonly checkoutSessionId: string;

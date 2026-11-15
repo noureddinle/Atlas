@@ -1,4 +1,4 @@
-export { type WalletListFilters, walletKeys } from "./keys.js";
+export { type WalletListFilters, walletKeys } from "./keys";
 export {
   useInfiniteWallets,
   useWallet,
@@ -10,4 +10,4 @@ export {
   walletLimitsOptions,
   walletListOptions,
   walletOptions,
-} from "./queries.js";
+} from "./queries";

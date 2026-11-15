@@ -1,5 +1,5 @@
 import { checkoutContract, type MerchantModeParams } from "@software/contract";
-import type { ApiClient, AuthCredential, RequestOptions, RouteBody, RouteQuery } from "./client.js";
+import type { ApiClient, AuthCredential, RequestOptions, RouteBody, RouteQuery } from "./client";
 
 export type CheckoutSessionListQuery = RouteQuery<typeof checkoutContract.list>;
 export type CreateCheckoutSessionInput = RouteBody<typeof checkoutContract.create>;

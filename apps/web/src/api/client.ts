@@ -13,7 +13,7 @@ import {
   parseRetryAfter,
   RequestAbortedError,
   ResponseValidationError,
-} from "./errors.js";
+} from "./errors";
 
 /**
  * Transport credentials for one request. Methods keep bearer secrets and browser

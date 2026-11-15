@@ -2,7 +2,7 @@ export {
   type LedgerTransactionListFilters,
   ledgerKeys,
   type WalletEntryListFilters,
-} from "./keys.js";
+} from "./keys";
 export {
   ledgerTransactionInfiniteOptions,
   ledgerTransactionListOptions,
@@ -14,4 +14,4 @@ export {
   useWalletEntries,
   walletEntryInfiniteOptions,
   walletEntryListOptions,
-} from "./queries.js";
+} from "./queries";

@@ -1,5 +1,5 @@
-export { type RefundListFilters, refundKeys } from "./keys.js";
-export { type RefundTarget, useCancelRefund, useRequestRefund } from "./mutations.js";
+export { type RefundListFilters, refundKeys } from "./keys";
+export { type RefundTarget, useCancelRefund, useRequestRefund } from "./mutations";
 export {
   refundInfiniteOptions,
   refundListOptions,
@@ -7,4 +7,4 @@ export {
   useInfiniteRefunds,
   useRefund,
   useRefunds,
-} from "./queries.js";
+} from "./queries";

@@ -5,10 +5,14 @@
 **/node_modules
 **/dist
 **/.turbo
+**/.next
 **/.venv
 **/__pycache__
 **/.pytest_cache
 .env
 .env.*
 !.env.example
+**/.env
+**/.env.*
+!**/.env.example
 .local

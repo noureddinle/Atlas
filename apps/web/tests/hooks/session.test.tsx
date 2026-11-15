@@ -3,10 +3,10 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
-import { AppProviders } from "../../src/app/providers.js";
-import { useCurrentSession, useLogin, useLogout } from "../../src/hooks/auth/index.js";
-import { useProducts } from "../../src/hooks/products/index.js";
-import { useSession } from "../../src/lib/session-provider.js";
+import { AppProviders } from "../../src/app/providers";
+import { useCurrentSession, useLogin, useLogout } from "../../src/hooks/auth/index";
+import { useProducts } from "../../src/hooks/products/index";
+import { useSession } from "../../src/lib/session-provider";
 import {
   browserAuthentication,
   ids,
@@ -15,9 +15,9 @@ import {
   session,
   tokens,
   user,
-} from "../support/fixtures.js";
-import { createFakeFetch, Deferred, json } from "../support/http.js";
-import { createTestRuntime, signIn, wrapperFor } from "../support/runtime.js";
+} from "../support/fixtures";
+import { createFakeFetch, Deferred, json } from "../support/http";
+import { createTestRuntime, signIn, wrapperFor } from "../support/runtime";
 
 const merchantA = { merchantId: ids.merchantA, mode: "test" } as const;
 

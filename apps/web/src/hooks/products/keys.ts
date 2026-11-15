@@ -1,6 +1,6 @@
 import type { QueryKey } from "@tanstack/react-query";
-import type { ProductListQuery } from "../../api/products.js";
-import { type MerchantModeScope, merchantModeKey } from "../../lib/scope.js";
+import type { ProductListQuery } from "../../api/products";
+import { type MerchantModeScope, merchantModeKey } from "../../lib/scope";
 
 /** Infinite lists page with server cursors, so their filters never include one. */
 export type ProductListFilters = Omit<ProductListQuery, "cursor">;

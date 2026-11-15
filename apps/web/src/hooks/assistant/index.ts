@@ -1,6 +1,6 @@
-export { createPcm16Encoder, splitPcmChunks } from "./audio.js";
-export { assistantKeys } from "./keys.js";
-export { useAssistantChat, useCreateAssistantJob } from "./mutations.js";
+export { createPcm16Encoder, splitPcmChunks } from "./audio";
+export { assistantKeys } from "./keys";
+export { useAssistantChat, useCreateAssistantJob } from "./mutations";
 export {
   type AssistantJobPollState,
   assistantJobOptions,
@@ -8,11 +8,11 @@ export {
   assistantJobPolling,
   isTerminalAssistantJob,
   useAssistantJob,
-} from "./queries.js";
+} from "./queries";
 export {
   type AssistantVoice,
   type AssistantVoiceFailure,
   type AssistantVoiceState,
   type AssistantVoiceStatus,
   useAssistantVoice,
-} from "./voice.js";
+} from "./voice";

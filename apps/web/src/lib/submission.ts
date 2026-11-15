@@ -1,9 +1,11 @@
+"use client";
+
 import { type MutateOptions, type UseMutationResult, useMutation } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { createIdempotencyKey } from "../api/client.js";
-import { type ApiRequestError, ScopeUnavailableError } from "../api/errors.js";
-import { sessionIdOf } from "./scope.js";
-import { useApiContext, useSession } from "./session-provider.js";
+import { createIdempotencyKey } from "../api/client";
+import { type ApiRequestError, ScopeUnavailableError } from "../api/errors";
+import { sessionIdOf } from "./scope";
+import { useApiContext, useSession } from "./session-provider";
 
 /**
  * One logical write: the scope selected when it was submitted, the exact

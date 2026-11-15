@@ -1,10 +1,10 @@
-export { type TaxRateListFilters, taxRateKeys } from "./keys.js";
+export { type TaxRateListFilters, taxRateKeys } from "./keys";
 
 export {
   type TaxRateChange,
   useCreateTaxRate,
   useUpdateTaxRate,
-} from "./mutations.js";
+} from "./mutations";
 
 export {
   taxRateInfiniteOptions,
@@ -13,4 +13,4 @@ export {
   useInfiniteTaxRates,
   useTaxRate,
   useTaxRates,
-} from "./queries.js";
+} from "./queries";

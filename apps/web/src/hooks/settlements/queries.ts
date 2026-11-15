@@ -1,3 +1,5 @@
+"use client";
+
 import { queryOptions } from "@tanstack/react-query";
 import {
   getSettlement,
@@ -5,30 +7,26 @@ import {
   listSettlements,
   type SettlementLineListQuery,
   type SettlementListQuery,
-} from "../../api/settlements.js";
+} from "../../api/settlements";
 import {
   cursorInfiniteOptions,
   useScopedInfiniteQuery,
   useScopedQuery,
   withCursor,
-} from "../../lib/queries.js";
-import { freshness } from "../../lib/query-client.js";
+} from "../../lib/queries";
+import { freshness } from "../../lib/query-client";
 import {
   keepPreviousWithin,
   type MerchantModeScope,
   type MerchantModeTarget,
-} from "../../lib/scope.js";
+} from "../../lib/scope";
 import {
   type ApiContextValue,
   credentialFor,
   useApiContext,
   useMerchantModeScope,
-} from "../../lib/session-provider.js";
-import {
-  type SettlementLineListFilters,
-  type SettlementListFilters,
-  settlementKeys,
-} from "./keys.js";
+} from "../../lib/session-provider";
+import { type SettlementLineListFilters, type SettlementListFilters, settlementKeys } from "./keys";
 
 export function settlementListOptions(
   context: ApiContextValue,

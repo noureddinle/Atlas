@@ -1,11 +1,11 @@
-export { type CustomerListFilters, type CustomerPaymentFilters, customerKeys } from "./keys.js";
+export { type CustomerListFilters, type CustomerPaymentFilters, customerKeys } from "./keys";
 export {
   type CustomerChange,
   type CustomerTarget,
   useAnonymizeCustomer,
   useCreateCustomer,
   useUpdateCustomer,
-} from "./mutations.js";
+} from "./mutations";
 export {
   customerInfiniteOptions,
   customerListOptions,
@@ -17,4 +17,4 @@ export {
   useCustomers,
   useInfiniteCustomerPayments,
   useInfiniteCustomers,
-} from "./queries.js";
+} from "./queries";

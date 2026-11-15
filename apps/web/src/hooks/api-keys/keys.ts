@@ -1,6 +1,6 @@
 import type { QueryKey } from "@tanstack/react-query";
-import type { ApiKeyListQuery } from "../../api/api-keys.js";
-import { type MerchantModeScope, merchantModeKey } from "../../lib/scope.js";
+import type { ApiKeyListQuery } from "../../api/api-keys";
+import { type MerchantModeScope, merchantModeKey } from "../../lib/scope";
 
 export type ApiKeyListFilters = Omit<ApiKeyListQuery, "cursor">;
 

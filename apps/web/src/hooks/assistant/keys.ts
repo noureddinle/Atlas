@@ -1,5 +1,5 @@
 import type { QueryKey } from "@tanstack/react-query";
-import { type MerchantModeScope, merchantModeKey } from "../../lib/scope.js";
+import { type MerchantModeScope, merchantModeKey } from "../../lib/scope";
 
 export const assistantKeys = {
   jobs: (scope: MerchantModeScope): QueryKey => [...merchantModeKey(scope), "assistant", "jobs"],

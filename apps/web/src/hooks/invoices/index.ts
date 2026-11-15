@@ -1,4 +1,4 @@
-export { type InvoiceListFilters, type InvoicePaymentFilters, invoiceKeys } from "./keys.js";
+export { type InvoiceListFilters, type InvoicePaymentFilters, invoiceKeys } from "./keys";
 export {
   type InvoiceChange,
   type InvoiceTarget,
@@ -9,7 +9,7 @@ export {
   useUpdateInvoice,
   useUpdateInvoiceMetadata,
   useVoidInvoice,
-} from "./mutations.js";
+} from "./mutations";
 export {
   invoiceBalanceOptions,
   invoiceInfiniteOptions,
@@ -25,4 +25,4 @@ export {
   useInvoiceItems,
   useInvoicePayments,
   useInvoices,
-} from "./queries.js";
+} from "./queries";

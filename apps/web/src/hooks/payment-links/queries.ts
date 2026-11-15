@@ -1,29 +1,31 @@
+"use client";
+
 import { queryOptions } from "@tanstack/react-query";
 import {
   getPaymentLink,
   getPublicPaymentLink,
   listPaymentLinks,
   type PaymentLinkListQuery,
-} from "../../api/payment-links.js";
+} from "../../api/payment-links";
 import {
   cursorInfiniteOptions,
   useScopedInfiniteQuery,
   useScopedQuery,
   withCursor,
-} from "../../lib/queries.js";
-import { freshness } from "../../lib/query-client.js";
+} from "../../lib/queries";
+import { freshness } from "../../lib/query-client";
 import {
   keepPreviousWithin,
   type MerchantModeScope,
   type MerchantModeTarget,
-} from "../../lib/scope.js";
+} from "../../lib/scope";
 import {
   type ApiContextValue,
   credentialFor,
   useApiContext,
   useMerchantModeScope,
-} from "../../lib/session-provider.js";
-import { type PaymentLinkListFilters, paymentLinkKeys, publicPaymentLinkKeys } from "./keys.js";
+} from "../../lib/session-provider";
+import { type PaymentLinkListFilters, paymentLinkKeys, publicPaymentLinkKeys } from "./keys";
 
 export function paymentLinkListOptions(
   context: ApiContextValue,

@@ -1,6 +1,6 @@
 import type { QueryKey } from "@tanstack/react-query";
-import type { PlanListQuery } from "../../api/plans.js";
-import { type MerchantModeScope, merchantModeKey } from "../../lib/scope.js";
+import type { PlanListQuery } from "../../api/plans";
+import { type MerchantModeScope, merchantModeKey } from "../../lib/scope";
 
 export type PlanListFilters = Omit<PlanListQuery, "cursor">;
 

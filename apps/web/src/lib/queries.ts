@@ -1,3 +1,5 @@
+"use client";
+
 import {
   type InfiniteData,
   infiniteQueryOptions,
@@ -10,8 +12,8 @@ import {
   useInfiniteQuery,
   useQuery,
 } from "@tanstack/react-query";
-import type { ApiRequestError } from "../api/errors.js";
-import { keepPreviousWithin } from "./scope.js";
+import type { ApiRequestError } from "../api/errors";
+import { keepPreviousWithin } from "./scope";
 
 export type ScopedQueryOptions<TData> = UseQueryOptions<TData, ApiRequestError, TData, QueryKey>;
 

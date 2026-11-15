@@ -1,6 +1,6 @@
 import type { QueryKey } from "@tanstack/react-query";
-import type { MembershipListQuery } from "../../api/memberships.js";
-import { type MerchantScope, merchantKey } from "../../lib/scope.js";
+import type { MembershipListQuery } from "../../api/memberships";
+import { type MerchantScope, merchantKey } from "../../lib/scope";
 
 export type MembershipListFilters = Omit<MembershipListQuery, "cursor">;
 

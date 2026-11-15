@@ -1,11 +1,11 @@
-export { type MerchantListFilters, merchantKeys } from "./keys.js";
+export { type MerchantListFilters, merchantKeys } from "./keys";
 
 export {
   useCreateMerchant,
   useUpdateMerchantDraft,
   useUpdateMerchantProfile,
   useUpdateMerchantTaxSettings,
-} from "./mutations.js";
+} from "./mutations";
 
 export {
   merchantInfiniteOptions,
@@ -16,4 +16,4 @@ export {
   useMerchant,
   useMerchants,
   useMerchantTaxSettings,
-} from "./queries.js";
+} from "./queries";

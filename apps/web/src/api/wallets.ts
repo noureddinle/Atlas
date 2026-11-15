@@ -1,5 +1,5 @@
 import { type MerchantModeParams, walletsContract } from "@software/contract";
-import type { ApiClient, AuthCredential, RequestOptions, RouteQuery } from "./client.js";
+import type { ApiClient, AuthCredential, RequestOptions, RouteQuery } from "./client";
 
 export type WalletListQuery = RouteQuery<typeof walletsContract.list>;
 

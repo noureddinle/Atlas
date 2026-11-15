@@ -1,3 +1,5 @@
+"use client";
+
 import type { SubscriptionResponse } from "@software/contract";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import {
@@ -8,12 +10,12 @@ import {
   setSubscriptionCancellation,
   type UpdateSubscriptionInput,
   updateSubscription,
-} from "../../api/subscriptions.js";
-import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope.js";
-import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider.js";
-import { useSubmission } from "../../lib/submission.js";
-import { invoiceKeys } from "../invoices/keys.js";
-import { subscriptionKeys } from "./keys.js";
+} from "../../api/subscriptions";
+import type { MerchantModeScope, MerchantModeTarget } from "../../lib/scope";
+import { credentialFor, useApiContext, useMerchantModeScope } from "../../lib/session-provider";
+import { useSubmission } from "../../lib/submission";
+import { invoiceKeys } from "../invoices/keys";
+import { subscriptionKeys } from "./keys";
 
 export interface SubscriptionChange<TBody> {
   readonly subscriptionId: string;

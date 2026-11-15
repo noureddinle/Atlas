@@ -1,11 +1,11 @@
-export { type PlanListFilters, planKeys } from "./keys.js";
+export { type PlanListFilters, planKeys } from "./keys";
 export {
   type NewPlan,
   type PlanChange,
   useChangePlanStatus,
   useCreatePlan,
   useUpdatePlan,
-} from "./mutations.js";
+} from "./mutations";
 export {
   planInfiniteOptions,
   planListOptions,
@@ -13,4 +13,4 @@ export {
   useInfinitePlans,
   usePlan,
   usePlans,
-} from "./queries.js";
+} from "./queries";

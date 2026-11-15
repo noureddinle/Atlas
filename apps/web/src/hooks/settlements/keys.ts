@@ -1,6 +1,6 @@
 import type { QueryKey } from "@tanstack/react-query";
-import type { SettlementLineListQuery, SettlementListQuery } from "../../api/settlements.js";
-import { type MerchantModeScope, merchantModeKey } from "../../lib/scope.js";
+import type { SettlementLineListQuery, SettlementListQuery } from "../../api/settlements";
+import { type MerchantModeScope, merchantModeKey } from "../../lib/scope";
 
 export type SettlementListFilters = Omit<SettlementListQuery, "cursor">;
 export type SettlementLineListFilters = Omit<SettlementLineListQuery, "cursor">;

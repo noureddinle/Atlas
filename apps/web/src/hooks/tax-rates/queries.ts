@@ -1,28 +1,26 @@
+"use client";
+
 import { queryOptions } from "@tanstack/react-query";
-import {
-  getTaxRate,
-  listTaxRates,
-  type TaxRateListQuery,
-} from "../../api/tax-rates.js";
+import { getTaxRate, listTaxRates, type TaxRateListQuery } from "../../api/tax-rates";
 import {
   cursorInfiniteOptions,
   useScopedInfiniteQuery,
   useScopedQuery,
   withCursor,
-} from "../../lib/queries.js";
-import { freshness } from "../../lib/query-client.js";
+} from "../../lib/queries";
+import { freshness } from "../../lib/query-client";
 import {
   keepPreviousWithin,
   type MerchantModeScope,
   type MerchantModeTarget,
-} from "../../lib/scope.js";
+} from "../../lib/scope";
 import {
   type ApiContextValue,
   credentialFor,
   useApiContext,
   useMerchantModeScope,
-} from "../../lib/session-provider.js";
-import { type TaxRateListFilters, taxRateKeys } from "./keys.js";
+} from "../../lib/session-provider";
+import { type TaxRateListFilters, taxRateKeys } from "./keys";
 
 export function taxRateListOptions(
   context: ApiContextValue,
@@ -32,13 +30,7 @@ export function taxRateListOptions(
   return queryOptions({
     queryKey: taxRateKeys.list(scope, query),
     queryFn: ({ signal }) =>
-      listTaxRates(
-        context.client,
-        credentialFor(context, scope),
-        scope,
-        query,
-        { signal },
-      ),
+      listTaxRates(context.client, credentialFor(context, scope), scope, query, { signal }),
     ...freshness.configuration,
     placeholderData: keepPreviousWithin(taxRateKeys.lists(scope)),
   });
@@ -72,13 +64,7 @@ export function taxRateOptions(
   return queryOptions({
     queryKey: taxRateKeys.detail(scope, taxRateId),
     queryFn: ({ signal }) =>
-      getTaxRate(
-        context.client,
-        credentialFor(context, scope),
-        scope,
-        taxRateId,
-        { signal },
-      ),
+      getTaxRate(context.client, credentialFor(context, scope), scope, taxRateId, { signal }),
     ...freshness.configuration,
   });
 }
@@ -90,11 +76,7 @@ export function useTaxRates(
   const context = useApiContext();
   const scope = useMerchantModeScope(target);
 
-  return useScopedQuery(
-    scope,
-    (s) => taxRateListOptions(context, s, query),
-    ["tax-rates", "list"],
-  );
+  return useScopedQuery(scope, (s) => taxRateListOptions(context, s, query), ["tax-rates", "list"]);
 }
 
 export function useInfiniteTaxRates(
@@ -104,11 +86,10 @@ export function useInfiniteTaxRates(
   const context = useApiContext();
   const scope = useMerchantModeScope(target);
 
-  return useScopedInfiniteQuery(
-    scope,
-    (s) => taxRateInfiniteOptions(context, s, filters),
-    ["tax-rates", "infinite"],
-  );
+  return useScopedInfiniteQuery(scope, (s) => taxRateInfiniteOptions(context, s, filters), [
+    "tax-rates",
+    "infinite",
+  ]);
 }
 
 export function useTaxRate(
