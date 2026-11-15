@@ -2,7 +2,7 @@
 
 Creates one global external Application Load Balancer with a reserved IPv4
 address, Google-managed certificate, TLS 1.2 minimum and HTTP-to-HTTPS redirects.
-It consumes existing Cloud Run service references and the public landing bucket.
+It consumes existing Cloud Run service references and the public interface bucket.
 The environment root enables `compute.googleapis.com`; all backends must belong
 to the same project, and both Cloud Run services must be in `region`.
 
@@ -10,8 +10,8 @@ to the same project, and both Cloud Run services must be in `region`.
 | --- | --- |
 | App hostname, `/v1` and `/v1/*` | Fastify API, with the full path preserved. |
 | App hostname, all other paths | Next.js dashboard. |
-| Canonical landing hostname | Static Astro bucket. |
-| Optional landing aliases | Permanent redirect to canonical landing hostname, preserving path/query. |
+| Canonical interface hostname | Static Astro bucket. |
+| Optional interface aliases | Permanent redirect to canonical interface hostname, preserving path/query. |
 
 Only the static bucket enables CDN, using origin cache headers. The API and web
 backends disable CDN. Edge backend-service access logging is disabled so public

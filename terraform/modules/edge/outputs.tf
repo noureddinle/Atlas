@@ -1,9 +1,9 @@
 output "origins" {
   description = "Canonical frontend origins; use app as WEB_ORIGIN and API_PUBLIC_ORIGIN in the API module."
   value = {
-    app     = "https://${var.domains.app}"
-    api     = "https://${var.domains.app}"
-    landing = "https://${var.domains.landing}"
+    app       = "https://${var.domains.app}"
+    api       = "https://${var.domains.app}"
+    interface = "https://${var.domains.interface}"
   }
 }
 

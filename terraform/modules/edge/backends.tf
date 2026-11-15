@@ -1,6 +1,6 @@
 locals {
   labels              = merge(var.labels, { managed_by = "terraform" })
-  certificate_domains = sort(concat([var.domains.app, var.domains.landing], tolist(var.domains.landing_aliases)))
+  certificate_domains = sort(concat([var.domains.app, var.domains.interface], tolist(var.domains.interface_aliases)))
 }
 
 resource "google_compute_region_network_endpoint_group" "runtime" {
@@ -31,10 +31,10 @@ resource "google_compute_backend_service" "runtime" {
   # Cloud Run owns request limits; API SSE retains its bounded 60-second lifetime.
 }
 
-resource "google_compute_backend_bucket" "landing" {
+resource "google_compute_backend_bucket" "interface" {
   project     = var.project_id
-  name        = "${var.name}-landing"
-  bucket_name = var.landing_bucket.name
+  name        = "${var.name}-interface"
+  bucket_name = var.interface_bucket.name
   enable_cdn  = true
   cdn_policy {
     cache_mode       = "USE_ORIGIN_HEADERS"

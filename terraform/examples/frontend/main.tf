@@ -25,13 +25,13 @@ module "web" {
   depends_on = [google_project_service.frontend]
 }
 
-module "landing" {
-  source = "../../modules/landing"
+module "interface" {
+  source = "../../modules/interface"
 
   project_id = var.project_id
-  name       = var.landing_bucket_name
+  name       = var.interface_bucket_name
   location   = var.region
-  publishers = var.landing_publishers
+  publishers = var.interface_publishers
 
   depends_on = [google_project_service.frontend]
 }
@@ -47,7 +47,7 @@ module "edge" {
     web = module.web.service
     api = var.api_service
   }
-  landing_bucket = module.landing.bucket
+  interface_bucket = module.interface.bucket
 
   depends_on = [google_project_service.frontend]
 }

@@ -18,6 +18,7 @@ crash.log
 crash.*.log
 
 # Local configuration overrides.
+backend.hcl
 override.tf
 override.tf.json
 *_override.tf

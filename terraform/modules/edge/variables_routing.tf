@@ -1,24 +1,24 @@
 variable "domains" {
-  description = "Dashboard hostname, canonical landing hostname and optional landing aliases. DNS records are published separately using the outputs."
+  description = "Dashboard hostname, canonical interface hostname and optional interface aliases. DNS records are published separately using the outputs."
   type = object({
-    app             = string
-    landing         = string
-    landing_aliases = optional(set(string), [])
+    app               = string
+    interface         = string
+    interface_aliases = optional(set(string), [])
   })
   nullable = false
   validation {
     condition = alltrue([
-      for domain in concat([var.domains.app, var.domains.landing], tolist(var.domains.landing_aliases)) :
+      for domain in concat([var.domains.app, var.domains.interface], tolist(var.domains.interface_aliases)) :
       length(domain) <= 253 && can(regex("^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$", domain))
     ])
     error_message = "Use lowercase DNS hostnames without a scheme, port, wildcard, path or trailing dot."
   }
   validation {
     condition = (
-      length(distinct(concat([var.domains.app, var.domains.landing], tolist(var.domains.landing_aliases)))) == 2 + length(var.domains.landing_aliases) &&
-      length(var.domains.landing_aliases) <= 98
+      length(distinct(concat([var.domains.app, var.domains.interface], tolist(var.domains.interface_aliases)))) == 2 + length(var.domains.interface_aliases) &&
+      length(var.domains.interface_aliases) <= 98
     )
-    error_message = "App, landing and alias hostnames must be distinct; at most 100 total certificate domains are supported."
+    error_message = "App, interface and alias hostnames must be distinct; at most 100 total certificate domains are supported."
   }
 }
 
@@ -38,12 +38,12 @@ variable "cloud_run" {
   }
 }
 
-variable "landing_bucket" {
-  description = "Public static bucket reference from the landing module in the same project."
+variable "interface_bucket" {
+  description = "Public static bucket reference from the interface module in the same project."
   type        = object({ name = string, project_id = string })
   nullable    = false
   validation {
-    condition     = var.landing_bucket.project_id == var.project_id && can(regex("^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$", var.landing_bucket.name))
-    error_message = "Pass the landing module's bucket reference from this project."
+    condition     = var.interface_bucket.project_id == var.project_id && can(regex("^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$", var.interface_bucket.name))
+    error_message = "Pass the interface module's bucket reference from this project."
   }
 }

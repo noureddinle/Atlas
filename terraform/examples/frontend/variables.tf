@@ -21,11 +21,11 @@ variable "name_prefix" {
 }
 
 variable "domains" {
-  description = "Canonical dashboard and landing hostnames, with optional landing aliases."
+  description = "Canonical dashboard and interface hostnames, with optional interface aliases."
   type = object({
-    app             = string
-    landing         = string
-    landing_aliases = optional(set(string), [])
+    app               = string
+    interface         = string
+    interface_aliases = optional(set(string), [])
   })
   nullable = false
 }
@@ -60,13 +60,13 @@ variable "web_capacity" {
   nullable = false
 }
 
-variable "landing_bucket_name" {
+variable "interface_bucket_name" {
   description = "Globally unique name for the public Astro assets bucket."
   type        = string
   nullable    = false
 }
 
-variable "landing_publishers" {
+variable "interface_publishers" {
   description = "Stable keys mapped to release principals allowed to upload public assets."
   type        = map(string)
   default     = {}

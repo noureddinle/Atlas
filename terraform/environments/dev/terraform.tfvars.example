@@ -1,0 +1,21 @@
+# CHECKOUT dev/demo deployment; all values are public infrastructure settings.
+project_id  = "savvy-primacy-514816-p8"
+region      = "europe-west9"
+name_prefix = "checkout-dev"
+
+network = {
+  cloud_run_subnet_cidr = "10.20.0.0/24"
+  inference_subnet_cidr = "10.20.1.0/24"
+  private_services_cidr = "10.21.0.0/16"
+  nat_enabled           = false
+}
+
+database = {
+  name              = "software"
+  tier              = "db-custom-1-3840"
+  availability_type = "ZONAL"
+  storage = {
+    initial_size_gb     = 20
+    autoresize_limit_gb = 100
+  }
+}

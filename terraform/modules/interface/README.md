@@ -2,7 +2,7 @@
 
 Creates a public Cloud Storage bucket for built Astro assets. The
 [edge module](../edge/README.md) provides HTTPS and CDN in front of it. There is
-no landing runtime service account, Node server or application secret here.
+no interface runtime service account, Node server or application secret here.
 
 The environment root enables `storage.googleapis.com`. The bucket uses uniform
 IAM, object versioning, `force_destroy = false` and lifecycle destruction
@@ -40,9 +40,9 @@ types through the actual HTTPS edge before directing users to it. The output
 bucket URL is not a custom-domain HTTPS endpoint.
 
 ```bash
-terraform -chdir=terraform/modules/landing init -backend=false
-terraform -chdir=terraform/modules/landing validate
-terraform -chdir=terraform/modules/landing test
+terraform -chdir=terraform/modules/interface init -backend=false
+terraform -chdir=terraform/modules/interface validate
+terraform -chdir=terraform/modules/interface test
 ```
 
 Mocked plan tests verify publication permissions and bucket configuration without

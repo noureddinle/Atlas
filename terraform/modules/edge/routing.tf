@@ -1,7 +1,7 @@
 resource "google_compute_url_map" "https" {
   project         = var.project_id
   name            = var.name
-  default_service = google_compute_backend_bucket.landing.self_link
+  default_service = google_compute_backend_bucket.interface.self_link
 
   host_rule {
     hosts        = [var.domains.app]
@@ -16,18 +16,18 @@ resource "google_compute_url_map" "https" {
     }
   }
   dynamic "host_rule" {
-    for_each = length(var.domains.landing_aliases) > 0 ? [true] : []
+    for_each = length(var.domains.interface_aliases) > 0 ? [true] : []
     content {
-      hosts        = sort(tolist(var.domains.landing_aliases))
-      path_matcher = "landing-aliases"
+      hosts        = sort(tolist(var.domains.interface_aliases))
+      path_matcher = "interface-aliases"
     }
   }
   dynamic "path_matcher" {
-    for_each = length(var.domains.landing_aliases) > 0 ? [true] : []
+    for_each = length(var.domains.interface_aliases) > 0 ? [true] : []
     content {
-      name = "landing-aliases"
+      name = "interface-aliases"
       default_url_redirect {
-        host_redirect          = var.domains.landing
+        host_redirect          = var.domains.interface
         redirect_response_code = "MOVED_PERMANENTLY_DEFAULT"
         strip_query            = false
       }
@@ -39,7 +39,7 @@ resource "google_compute_url_map" "http_redirect" {
   project = var.project_id
   name    = "${var.name}-redirect"
   default_url_redirect {
-    host_redirect          = var.domains.landing
+    host_redirect          = var.domains.interface
     https_redirect         = true
     redirect_response_code = "MOVED_PERMANENTLY_DEFAULT"
     strip_query            = false

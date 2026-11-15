@@ -10,8 +10,8 @@ output "frontend" {
   value = module.edge.frontend
 }
 
-output "landing_bucket" {
-  value = module.landing.bucket
+output "interface_bucket" {
+  value = module.interface.bucket
 }
 
 output "web_service" {

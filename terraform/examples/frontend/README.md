@@ -1,6 +1,6 @@
 # Frontend composition example
 
-Shows how to connect the `web`, `landing` and `edge` modules to an existing
+Shows how to connect the `web`, `interface` and `edge` modules to an existing
 Fastify API and the foundation's `identity.accounts.web`. This is an example
 root with illustrative values, not a configured production environment.
 `apps/web` now uses Next.js and includes its standalone Dockerfile. The Astro
@@ -37,7 +37,7 @@ cloud_run = {
   web = module.web.service
   api = module.api.service
 }
-landing_bucket = module.landing.bucket
+interface_bucket = module.interface.bucket
 ```
 
 The example's variables let you use the same references from an existing
@@ -59,14 +59,14 @@ Do not run a real plan or apply with the placeholder `.tfvars.example` values.
 ## Deployment sequence
 
 1. Build and publish the Next.js dashboard image; create and build the static
-   Astro landing app.
+   Astro interface app.
 2. Prepare the actual environment root, remote state, API configuration, release
    identities and published image. Review its complete Terraform plan.
 3. Apply the reviewed environment. Upload Astro's built assets with cache
-   metadata as described in the [landing contract](../../modules/landing/README.md).
+   metadata as described in the [interface contract](../../modules/interface/README.md).
 4. Publish the output DNS records and wait for the managed certificate to be
    active. Existing DNS/certificate traffic migrations need their own rollout.
-5. Verify landing index/404 behavior, dashboard deep links, login/logout, CSRF,
+5. Verify interface index/404 behavior, dashboard deep links, login/logout, CSRF,
    browser reload/session restoration, API errors and SSE over the real HTTPS URL.
 
 These steps are separate release gates. This example performs no image build,

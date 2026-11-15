@@ -5,7 +5,7 @@ mock_provider "google" {
 variables {
   project_id = "checkout-test"
   location   = "europe-west1"
-  name       = "checkout-test-landing"
+  name       = "checkout-test-interface"
   publishers = {
     release = "serviceAccount:frontend-release@checkout-test.iam.gserviceaccount.com"
   }

@@ -7,9 +7,10 @@ TypeScript runtime package for queues, Redis, rate limiting and health checks.
 
 - `bootstrap/`: state bucket provisioning with its own state.
 - `modules/`: reusable infrastructure components.
-- `examples/frontend/`: dashboard, static landing and HTTPS edge composition.
-- `environments/`: future environment roots that compose modules, configure
-  providers, activate APIs and own their backend state and dependency locks.
+- `examples/frontend/`: dashboard, static interface and HTTPS edge composition.
+- `environments/dev/`: CHECKOUT dev/demo root, initially composing private
+  networking and PostgreSQL in `savvy-primacy-514816-p8`, `europe-west9`. Environment
+  roots configure providers, API activation, backend state and dependency locks.
 
 | Module | Responsibility |
 | --- | --- |
@@ -24,8 +25,8 @@ TypeScript runtime package for queues, Redis, rate limiting and health checks.
 | [worker](modules/worker/README.md) | Continuous pg-boss consumers on a Cloud Run worker pool with a private Cloud SQL proxy. |
 | [migrations](modules/migrations/README.md) | Explicitly executed PostgreSQL schema migration job with a dedicated identity and private SQL proxy. |
 | [web](modules/web/README.md) | Next.js Cloud Run runtime with a dedicated identity and explicit capacity. |
-| [landing](modules/landing/README.md) | Public versioned bucket for built static Astro assets and scoped publishers. |
-| [edge](modules/edge/README.md) | HTTPS load balancer, same-origin app/API routing, landing CDN, certificate and DNS record outputs. |
+| [interface](modules/interface/README.md) | Public versioned bucket for built static Astro assets and scoped publishers. |
+| [edge](modules/edge/README.md) | HTTPS load balancer, same-origin app/API routing, interface CDN, certificate and DNS record outputs. |
 
 ## Composition boundaries
 
@@ -49,8 +50,9 @@ permissions are ready. Those operations precede runtime deployment. Existing
 provider-generated credentials, including Redis AUTH, can still be present in
 provider state; Secret Manager provisioning does not erase those copies.
 
-Environment roots, secret payloads, image publication and cloud applies remain
-separate from these module definitions. Formatting and
+The [dev environment](environments/dev/README.md) is the first deployment root.
+Secret payloads, image publication and cloud applies remain separate from module
+definitions. Formatting and
 provider validation do not establish live connectivity, IAM propagation,
 restore behavior or successful deployments.
 
@@ -58,7 +60,7 @@ restore behavior or successful deployments.
 
 Frontend hosting is prepared by the [composition example](examples/frontend/README.md).
 The app hostname serves Next.js and routes `/v1/*` to Fastify, preserving the
-browser session origin. The canonical landing hostname serves static Astro
+browser session origin. The canonical interface hostname serves static Astro
 assets through CDN. App builds, uploads, actual environment
 composition, reviewed cloud plans, DNS and certificate activation are still
 separate steps. The dashboard now uses Next.js; the static Astro app still
@@ -73,6 +75,6 @@ modules declare provider minimums; the environment root constrains versions and
 commits its provider lock file. Keep state, local tfvars and saved plans outside
 Git using the Terraform-specific `.gitignore`.
 
-The `web`, `landing` and `edge` modules include native `terraform test` suites
+The `web`, `interface` and `edge` modules include native `terraform test` suites
 using a mock Google provider and plan-only runs. Run them in each initialized
 module; they do not access live cloud resources.

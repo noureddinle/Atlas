@@ -20,15 +20,15 @@ variables {
   region     = "europe-west1"
   name       = "checkout-edge"
   domains = {
-    app             = "app.example.com"
-    landing         = "example.com"
-    landing_aliases = ["www.example.com"]
+    app               = "app.example.com"
+    interface         = "example.com"
+    interface_aliases = ["www.example.com"]
   }
   cloud_run = {
     web = { name = "checkout-web", region = "europe-west1" }
     api = { name = "checkout-api", region = "europe-west1" }
   }
-  landing_bucket = { name = "checkout-test-landing", project_id = "checkout-test" }
+  interface_bucket = { name = "checkout-test-interface", project_id = "checkout-test" }
 }
 
 run "same_origin_api_routing" {
@@ -46,9 +46,9 @@ run "same_origin_api_routing" {
   assert {
     condition = (
       alltrue([for backend in google_compute_backend_service.runtime : !backend.enable_cdn && !backend.log_config[0].enable]) &&
-      google_compute_backend_bucket.landing.enable_cdn &&
-      google_compute_backend_bucket.landing.cdn_policy[0].cache_mode == "USE_ORIGIN_HEADERS" &&
-      !google_compute_backend_bucket.landing.cdn_policy[0].negative_caching
+      google_compute_backend_bucket.interface.enable_cdn &&
+      google_compute_backend_bucket.interface.cdn_policy[0].cache_mode == "USE_ORIGIN_HEADERS" &&
+      !google_compute_backend_bucket.interface.cdn_policy[0].negative_caching
     )
     error_message = "Only public static assets may use CDN; runtime requests and capability paths must not add edge cache or access logs."
   }
@@ -57,17 +57,17 @@ run "same_origin_api_routing" {
       google_compute_ssl_policy.edge.min_tls_version == "TLS_1_2" &&
       google_compute_url_map.http_redirect.default_url_redirect[0].https_redirect &&
       one([for matcher in google_compute_url_map.http_redirect.path_matcher : matcher if matcher.name == "app-redirect"]).default_url_redirect[0].https_redirect &&
-      one([for matcher in google_compute_url_map.https.path_matcher : matcher if matcher.name == "landing-aliases"]).default_url_redirect[0].host_redirect == "example.com" &&
+      one([for matcher in google_compute_url_map.https.path_matcher : matcher if matcher.name == "interface-aliases"]).default_url_redirect[0].host_redirect == "example.com" &&
       toset(keys(output.dns_records)) == toset(["app.example.com", "example.com", "www.example.com"])
     )
-    error_message = "Every hostname requires HTTPS and DNS; landing aliases must redirect to the canonical hostname."
+    error_message = "Every hostname requires HTTPS and DNS; interface aliases must redirect to the canonical hostname."
   }
 }
 
-run "without_landing_aliases" {
+run "without_interface_aliases" {
   command = plan
   variables {
-    domains = { app = "app.example.com", landing = "example.com" }
+    domains = { app = "app.example.com", interface = "example.com" }
   }
   assert {
     condition     = length(google_compute_url_map.https.path_matcher) == 1 && length(output.dns_records) == 2
@@ -78,7 +78,7 @@ run "without_landing_aliases" {
 run "reject_shared_hostname" {
   command = plan
   variables {
-    domains = { app = "example.com", landing = "example.com" }
+    domains = { app = "example.com", interface = "example.com" }
   }
   expect_failures = [var.domains]
 }
@@ -97,7 +97,7 @@ run "reject_cross_region_backend" {
 run "reject_foreign_bucket" {
   command = plan
   variables {
-    landing_bucket = { name = "checkout-test-landing", project_id = "other-project" }
+    interface_bucket = { name = "checkout-test-interface", project_id = "other-project" }
   }
-  expect_failures = [var.landing_bucket]
+  expect_failures = [var.interface_bucket]
 }

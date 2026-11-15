@@ -1,4 +1,5 @@
 resource "google_storage_bucket" "terraform_state" {
+  project       = var.project_id
   name          = var.state_bucket_name
   location      = var.region
   storage_class = "STANDARD"

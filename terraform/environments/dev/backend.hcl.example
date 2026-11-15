@@ -1,0 +1,2 @@
+bucket = "savvy-primacy-514816-p8-tfstate"
+prefix = "environments/dev"

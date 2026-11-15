@@ -1,5 +1,5 @@
 variable "project_id" {
-  description = "Existing GCP project that owns the public landing bucket."
+  description = "Existing GCP project that owns the public interface bucket."
   type        = string
   nullable    = false
 

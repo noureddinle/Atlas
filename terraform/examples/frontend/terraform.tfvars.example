@@ -5,8 +5,8 @@ name_prefix = "checkout-dev"
 
 domains = {
   app             = "app.example.com"
-  landing         = "example.com"
-  landing_aliases = ["www.example.com"]
+  interface         = "example.com"
+  interface_aliases = ["www.example.com"]
 }
 
 web_image = "europe-west1-docker.pkg.dev/checkout-example/apps/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -17,7 +17,7 @@ web_service_account = {
 web_capacity = { max_instances = 3 }
 api_service  = { name = "checkout-dev-api", region = "europe-west1" }
 
-landing_bucket_name = "checkout-example-dev-landing"
-landing_publishers = {
+interface_bucket_name = "checkout-example-dev-interface"
+interface_publishers = {
   release = "serviceAccount:frontend-release@checkout-example.iam.gserviceaccount.com"
 }
