@@ -84,6 +84,9 @@ export function createWorkerApp({
 
     queue = new JobQueue({
       connectionString: config.DATABASE_URL,
+      ...(config.JOB_QUEUE_DATABASE_ROLE !== undefined
+        ? { databaseRole: config.JOB_QUEUE_DATABASE_ROLE }
+        : {}),
       applicationName: "software-worker",
       role: "worker",
       jobs: modules.jobs,

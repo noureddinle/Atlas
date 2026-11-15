@@ -27,6 +27,13 @@ export type DatabaseConfig = z.infer<typeof databaseEnvSchema>;
 export const envSchema = z
   .object({
     DATABASE_URL: postgresUrl,
+    JOB_QUEUE_DATABASE_ROLE: z
+      .string()
+      .regex(
+        /^[a-z_][a-z0-9_]{0,62}$/,
+        "Must be a lowercase PostgreSQL role name of 1–63 characters",
+      )
+      .optional(),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     AI_SERVICE_URL: httpUrl,
     AI_SERVICE_SECRET: z

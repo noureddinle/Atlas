@@ -12,7 +12,9 @@ import {
 } from "@software/infra";
 import { createApiQueueClient } from "../clients/index.js";
 
-export function createApiJobQueue(config: Pick<Config, "DATABASE_URL">): JobQueue {
+export function createApiJobQueue(
+  config: Pick<Config, "DATABASE_URL" | "JOB_QUEUE_DATABASE_ROLE">,
+): JobQueue {
   return createApiQueueClient(config, [
     emailJob,
     processAssistantJob,

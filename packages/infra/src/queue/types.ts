@@ -72,25 +72,14 @@ export interface JobQueueOptions {
   connectionString: string;
   /** Every job this process sends or works. Unlisted jobs are rejected, so nothing reaches an unprovisioned queue. */
   jobs: readonly AnyJob[];
-  /**
-   * `producer` (the API) only sends: no supervision, no cron processing.
-   * `worker` also runs maintenance, monitoring and schedules. Both install and
-   * migrate the pg-boss schema on start; pg-boss serialises that with an
-   * advisory lock, so concurrent boots are safe.
-   * @default "worker"
-   */
   role?: "producer" | "worker";
   /** Postgres schema that holds the job tables. @default "pgboss" */
   schema?: string;
+  databaseRole?: string;
   /** Shown in `pg_stat_activity` and pg-boss's instance registry. */
   applicationName?: string;
   /** Pool size for pg-boss's own connections. @default 5 */
   maxConnections?: number;
-  /**
-   * Hold one connection for LISTEN/NOTIFY so workers wake as soon as a job is
-   * sent. Does not work through PgBouncer in transaction mode; polling remains
-   * the fallback either way. @default true
-   */
   listenNotify?: boolean;
   /** Budget handed to pg-boss for draining active jobs on stop. @default 8000 */
   stopTimeoutMs?: number;

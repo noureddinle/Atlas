@@ -14,19 +14,58 @@ import type {
   WorkJobOptions,
 } from "./types.js";
 
-export function toPgBossConstructorOptions(options: JobQueueOptions): ConstructorOptions {
+export function toPgBossConstructorOptions(
+  options: JobQueueOptions,
+): ConstructorOptions {
   const maxConnections = options.maxConnections ?? 5;
   assertPositiveInteger(maxConnections, "maxConnections");
+
+  const bossOptions = { ...options.bossOptions };
+  const databaseRole = options.databaseRole;
+  let connectionString = options.connectionString;
+
+  if (databaseRole !== undefined) {
+    assertArgument(
+      /^[a-z_][a-z0-9_]{0,62}$/.test(databaseRole),
+      "databaseRole must be a lowercase PostgreSQL role name of 1–63 characters",
+    );
+    assertArgument(
+      URL.canParse(connectionString),
+      "A PostgreSQL URL is required when databaseRole is configured",
+    );
+
+    const url = new URL(connectionString);
+    assertArgument(
+      url.protocol === "postgres:" || url.protocol === "postgresql:",
+      "A PostgreSQL URL is required when databaseRole is configured",
+    );
+
+    const startupOptions =
+      url.searchParams.get("options") ?? bossOptions.options ?? "";
+    const roleOptions = `${startupOptions} -c role=${databaseRole}`.trim();
+
+    url.searchParams.set("options", roleOptions);
+    connectionString = url.toString();
+
+    bossOptions.options = roleOptions;
+    bossOptions.createSchema = false;
+  }
+
   return {
-    ...options.bossOptions,
-    connectionString: options.connectionString,
+    ...bossOptions,
+    connectionString,
     schema: options.schema ?? "pgboss",
     max: maxConnections,
     useListenNotify: options.listenNotify ?? true,
     ...(options.applicationName
-      ? { application_name: options.applicationName, instanceName: options.applicationName }
+      ? {
+          application_name: options.applicationName,
+          instanceName: options.applicationName,
+        }
       : {}),
-    ...(options.role === "producer" ? { supervise: false, schedule: false } : {}),
+    ...(options.role === "producer"
+      ? { supervise: false, schedule: false }
+      : {}),
   };
 }
 
