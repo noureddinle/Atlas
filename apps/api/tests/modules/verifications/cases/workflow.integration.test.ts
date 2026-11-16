@@ -137,13 +137,116 @@ describe.skipIf(!adminUrl)("hosted KYB and KYC workflow PostgreSQL", () => {
     }
   });
 
-  async function fresh(kind: "kyb" | "kyc", subject = context) {
+  it("records provider rejection once and prevents resubmission", async () => {
+    const verification = await fresh("kyb");
+    if (!verification) throw new Error("Missing fixture");
+
+    mock.setResult(verification.id, "rejected");
+
+    await processor.process(payload(verification, "sync"));
+    await processor.process(payload(verification, "sync"));
+
+    const decisions = await db
+      .selectFrom("kyb_decisions")
+      .select(["decision", "reasons"])
+      .where("verification_id", "=", verification.id)
+      .execute();
+
+    expect(decisions).toEqual([
+      {
+        decision: "rejected",
+        reasons: ["provider_rejected"],
+      },
+    ]);
+
+    expect(await service.kyb(context)).toMatchObject({
+      verificationId: verification.id,
+      status: "rejected",
+      productionApproved: false,
+      reasons: [
+        {
+          messageKey: "kyb.verification_rejected",
+          fixable: false,
+        },
+      ],
+    });
+
+    await expect(
+      service.resubmit(context, verification.id, "rejected-resubmit"),
+    ).rejects.toMatchObject({
+      code: "conflict",
+    });
+  });
+
+  it.each(["kyb", "kyc"] as const)(
+    "keeps %s pending and releases the lease when VOVE returns an explicit failure",
+    async (kind) => {
+      const verification = await fresh(kind, context, "vove");
+      if (!verification) throw new Error("Missing fixture");
+      const send = vi.fn<typeof fetch>().mockImplementation(
+        async () =>
+          new Response(
+            JSON.stringify({
+              success: false,
+              refId: verification.id,
+              status: kind === "kyb" ? "COMPLETED" : "successful",
+            }),
+          ),
+      );
+      const provider = createVoveProvider({
+        apiKey: "synthetic-api-key",
+        publicKey: "synthetic-public-key",
+        webhookSecret: `whsec_${Buffer.alloc(32, 7).toString("base64")}`,
+        apiUrl: "https://api.voveid.net",
+        webUrl: "https://web.voveid.net",
+        environment: "sandbox",
+        fetch: send,
+      });
+      const worker = createVerificationCasesProcessor({ db, encryption, provider, kybPolicy });
+
+      for (let attempt = 0; attempt < 2; attempt++) {
+        await expect(worker.process(payload(verification, "sync"))).rejects.toMatchObject({
+          code: "invalid_response",
+        });
+        expect(
+          await db
+            .selectFrom("verification_cases")
+            .select([
+              "status",
+              "provider_status",
+              "last_synced_at",
+              "lease_token",
+              "lease_expires_at",
+            ])
+            .where("id", "=", verification.id)
+            .executeTakeFirstOrThrow(),
+        ).toEqual({
+          status: "pending",
+          provider_status: null,
+          last_synced_at: null,
+          lease_token: null,
+          lease_expires_at: null,
+        });
+      }
+
+      expect(send).toHaveBeenCalledTimes(2);
+      expect(
+        await db
+          .selectFrom("kyb_decisions")
+          .select("id")
+          .where("verification_id", "=", verification.id)
+          .execute(),
+      ).toEqual([]);
+    },
+  );
+
+  async function fresh(kind: "kyb" | "kyc", subject = context, providerCode = "mock") {
     return withTransaction(db, (trx) =>
       createVerificationCase(trx, {
         merchant_id: context.merchant?.merchantId ?? "",
         verification_id: randomUUID(),
         kind,
-        provider_code: "mock",
+        provider_code: providerCode,
         provider_environment: "sandbox",
         ...(kind === "kyc" && subject.principal.kind === "session"
           ? { subject_user_id: subject.principal.user.id }

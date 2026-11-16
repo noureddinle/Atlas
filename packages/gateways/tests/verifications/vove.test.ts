@@ -69,6 +69,85 @@ describe("VOVE verification adapter", () => {
     expect(url.searchParams.get("environment")).toBe("Sandbox");
     expect(link.expiresAt.getTime()).toBeGreaterThanOrEqual(started + 1800000);
   });
+  it.each(["kyb", "kyc"] as const)(
+    "rejects unsuccessful %s link responses even when a token is present",
+    async (kind) => {
+      const send = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ success: false, token: "synthetic-token" })),
+        );
+      const provider = createVoveProvider({ ...options, fetch: send });
+
+      await expect(provider.createHostedLink(refId, kind)).rejects.toMatchObject({
+        code: "invalid_response",
+      });
+      expect(send).toHaveBeenCalledTimes(1);
+    },
+  );
+  it("rejects unsuccessful personal link renewals even when a token is present", async () => {
+    const send = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ success: false, token: "synthetic-token" })),
+      );
+    const provider = createVoveProvider({ ...options, fetch: send });
+
+    await expect(provider.renewHostedLink(refId, "kyc")).rejects.toMatchObject({
+      code: "invalid_response",
+    });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+  describe.each([
+    {
+      label: "personal",
+      kind: "kyc",
+      resource: { refId, status: "successful" },
+      expected: "verified",
+    },
+    {
+      label: "business",
+      kind: "kyb",
+      resource: { refId, status: "COMPLETED" },
+      expected: "completed",
+    },
+    {
+      label: "wrapped business",
+      kind: "kyb",
+      resource: { case: { refId, status: "COMPLETED" } },
+      expected: "completed",
+    },
+  ] as const)("$label evidence responses", ({ kind, resource, expected }) => {
+    it("rejects explicit failure even when a completed status is present", async () => {
+      const send = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(new Response(JSON.stringify({ ...resource, success: false })));
+      const provider = createVoveProvider({ ...options, fetch: send });
+
+      await expect(provider.getEvidence(refId, kind)).rejects.toMatchObject({
+        code: "invalid_response",
+      });
+      expect(send).toHaveBeenCalledTimes(1);
+    });
+    it.each([true, undefined])("accepts valid evidence with success=%s", async (success) => {
+      const send = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(new Response(JSON.stringify({ ...resource, success })));
+
+      const evidence = await createVoveProvider({ ...options, fetch: send }).getEvidence(
+        refId,
+        kind,
+      );
+
+      expect(evidence).toMatchObject({ refId, status: expected, fixableReasons: [] });
+      if (kind === "kyc") {
+        expect(evidence.facts).toBeNull();
+      } else {
+        expect(evidence.facts).not.toBeNull();
+        expect(Object.values(evidence.facts ?? {}).every((value) => value === null)).toBe(true);
+      }
+    });
+  });
   it("keeps unconfirmed business facts unknown", async () => {
     const send = vi
       .fn<typeof fetch>()

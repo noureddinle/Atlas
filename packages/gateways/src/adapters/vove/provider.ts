@@ -73,11 +73,16 @@ export function createVoveProvider(options: VoveProviderOptions): VerificationPr
       } finally {
         await reader.cancel();
       }
-      return object(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+      const result = object(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+
+      if (result.success === false) {
+        throw new VerificationProviderError("invalid_response");
+      }
+
+      return result;
     } catch (error) {
       signal?.throwIfAborted();
       if (error instanceof VerificationProviderError) throw error;
-      // No fetch errors, URLs, response bodies or credentials escape the adapter.
       throw new VerificationProviderError("unavailable");
     }
   }
@@ -100,13 +105,11 @@ export function createVoveProvider(options: VoveProviderOptions): VerificationPr
       body,
       signal,
     );
-    if (result.success === false) throw new VerificationProviderError("invalid_response");
     const token = string(result.token);
     const url = new URL(kind === "kyb" ? "/kyb" : "/", webUrl);
     url.searchParams.set("authToken", token);
     url.searchParams.set("publicKey", options.publicKey);
     url.searchParams.set("environment", environment === "production" ? "Production" : "Sandbox");
-    // Provider defaults, conservatively measured from request start.
     return {
       hostedUrl: url.href,
       expiresAt: new Date(started + (kind === "kyb" ? 86400 : 1800) * 1000),
