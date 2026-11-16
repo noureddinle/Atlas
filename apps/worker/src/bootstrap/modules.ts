@@ -1,3 +1,4 @@
+import { getVerificationConfig } from "@software/config";
 import {
   createAssistantClient,
   createAssistantGrants,
@@ -68,6 +69,7 @@ import {
   createWebhookDeliveryService,
 } from "../modules/webhooks/index.js";
 import type { WorkerProcessingOptions, WorkerRuntime } from "./types.js";
+import { createConfiguredKybPolicy } from "./verifications.js";
 
 interface WorkerModule {
   job: JobDefinition<object>;
@@ -96,8 +98,10 @@ export function createWorkerModules({
   processing: WorkerProcessingOptions;
 }) {
   const { db, encryption, assistantProgress, logger } = runtime;
+  const verificationConfig = getVerificationConfig();
   const verificationProvider =
-    processing.hostedVerifications ?? createConfiguredVerificationProvider();
+    processing.hostedVerifications ?? createConfiguredVerificationProvider(verificationConfig);
+  const kybPolicy = processing.kybPolicy ?? createConfiguredKybPolicy(verificationConfig);
   const modules = [
     worker(processVerificationCaseJob, () =>
       createVerificationCasesHandler(
@@ -105,6 +109,7 @@ export function createWorkerModules({
           db,
           encryption,
           ...(verificationProvider ? { provider: verificationProvider } : {}),
+          ...(kybPolicy ? { kybPolicy } : {}),
         }),
       ),
     ),

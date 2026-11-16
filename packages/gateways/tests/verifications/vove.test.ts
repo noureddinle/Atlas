@@ -9,9 +9,12 @@ const options = {
   apiKey: "synthetic-api-key",
   publicKey: "synthetic-public-key",
   webhookSecret: `whsec_${secretBytes.toString("base64")}`,
+  apiUrl: "https://api.voveid.net",
+  webUrl: "https://web.voveid.net",
+  environment: "sandbox" as const,
 };
 
-describe("VOVE sandbox verification adapter", () => {
+describe("VOVE verification adapter", () => {
   it.each([
     ["open", "pending"],
     ["in-progress", "pending"],
@@ -27,9 +30,24 @@ describe("VOVE sandbox verification adapter", () => {
     expect(mapVoveStatus("kyc", "COMPLETED")).toBeNull();
     expect(mapVoveStatus("kyb", "successful")).toBeNull();
   });
-  it("rejects production or arbitrary provider origins", () => {
-    expect(() => createVoveProvider({ ...options, apiUrl: "https://api.voveid.com" })).toThrow();
-    expect(() => createVoveProvider({ ...options, webUrl: "https://untrusted.invalid" })).toThrow();
+  it("uses the production configuration for both requests and hosted links", async () => {
+    const send = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ success: true, token: "synthetic-production-token" })),
+      );
+    const provider = createVoveProvider({
+      ...options,
+      environment: "production",
+      apiUrl: "https://api.voveid.com",
+      webUrl: "https://web.voveid.com",
+      fetch: send,
+    });
+    const link = await provider.createHostedLink(refId, "kyc");
+    expect(provider.environment).toBe("production");
+    expect(send.mock.calls[0]?.[0]).toBe("https://api.voveid.com/v2/sessions");
+    expect(new URL(link.hostedUrl).origin).toBe("https://web.voveid.com");
+    expect(new URL(link.hostedUrl).searchParams.get("environment")).toBe("Production");
   });
   it("creates a person session with a server key and a bounded token lifetime", async () => {
     const send = vi

@@ -27,8 +27,8 @@ never silently produce a successful mock verification.
 ```dotenv
 VERIFICATION_PROVIDER=vove
 VOVE_ENVIRONMENT=Sandbox
-VOVE_API_URL=https://api.voveid.net
-VOVE_WEB_URL=https://web.voveid.net
+# API and hosted URLs derive from the selected environment.
+# Optional VOVE_API_URL and VOVE_WEB_URL overrides must match that environment.
 # Set these privately in the runtime environment:
 # VOVE_API_KEY
 # VOVE_PUBLIC_KEY
@@ -41,9 +41,27 @@ default result is pending and its links use the reserved `.invalid` domain;
 those links do not implement a verification UI. Tests inject outcomes explicitly.
 `VERIFICATION_PROVIDER=disabled` exposes no working provider operations.
 
-Production VOVE origins and `VOVE_ENVIRONMENT=Production` are rejected. Configure
-the same sandbox provider credentials in API and worker environments. Do not put
-keys or signing secrets in browser configuration or chat.
+`VOVE_ENVIRONMENT` selects `Sandbox` (the default) or `Production`. Configuration
+resolves the matching API and hosted origins and rejects mixed or arbitrary URL
+overrides before constructing the adapter. Production uses `.com`; Sandbox uses
+`.net`, matching the [VOVE environment documentation](https://docs.voveid.com/docs/setup-your-credentials).
+The adapter receives this configuration and uses the selected environment in its
+hosted links and persisted evidence provenance. Business rules do not select
+provider endpoints.
+
+Configure the same selected provider environment and its own credentials in API
+and worker runtimes. Credentials and webhook secrets remain environment-specific;
+switching environments does not convert existing evidence or approval. Do not put
+keys or signing secrets in browser configuration or chat. The mock provider only
+produces sandbox evidence and cannot be configured as a production provider.
+
+The worker accepts `KYB_POLICY_JSON`, a JSON object conforming to `KybPolicySchema`:
+`policyVersion`, `providerEnvironment`, `allowedCountries`, `prohibitedActivities`
+and `lowRiskActivities`. Its environment must match the configured provider.
+Supply partner-approved values explicitly for production. Missing production
+policy holds business evidence for retry; it never uses development defaults.
+KYC processing is independent of KYB policy configuration. Invalid configured
+policy JSON fails worker composition without echoing its contents to logs.
 
 ## API and lifecycle
 
@@ -134,9 +152,13 @@ case therefore stays held. Do not populate these from merchant assertions or
 invent provider fields. Confirm a fictional sandbox response and implement its
 mapping in the VOVE adapter, with fixture tests, before claiming auto-approval.
 
-Placeholder policy values are `MA`, `sandbox_prohibited`, and `sandbox_low_risk`
-in the worker's `kyb/policy.ts`. Replace them with partner-approved classifications
-before production work. No starter limits are invented or applied by this module.
+Development policy defaults are `MA`, `sandbox_prohibited`, and `sandbox_low_risk`
+in the worker's `bootstrap/verifications.ts`. They are selected only for sandbox
+evidence at composition; the domain policy selector validates an injected policy.
+Production requires an explicit matching `KYB_POLICY_JSON` policy. No starter
+limits are invented or applied by this module. Selecting Production configuration
+does not supply the missing VOVE business-fact mapping or activate merchant payment
+permissions. Real provider acceptance remains required for either environment.
 
 The VOVE adapter cannot recover a lost KYB hosted token and **does not replay a
 business create POST** after an uncertain submission. Automatic KYB renewal is
@@ -147,7 +169,7 @@ whose token was never saved remains recovery-pending instead of inventing one.
 
 No platform-reviewer authorization model exists, so no manual approval endpoint
 was created. Human-review tooling, recurring re-screening, transaction monitoring,
-higher tiers and production permission activation are outside this sandbox work.
+higher tiers and production permission activation are outside this workflow.
 
 ## Local checks and VOVE dashboard acceptance
 

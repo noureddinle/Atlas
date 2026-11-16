@@ -1,4 +1,5 @@
 import type { Config } from "@software/config";
+import type { KybPolicy } from "@software/contract";
 import type { FieldEncryptor } from "@software/crypto";
 import type { DatabaseClient } from "@software/db";
 import type { VerificationProvider } from "@software/gateways";
@@ -21,6 +22,7 @@ export interface WorkerRuntime {
 /** Provider workflows are registered only when their authenticated adapters exist. */
 export interface WorkerProcessingOptions {
   hostedVerifications?: VerificationProvider;
+  kybPolicy?: KybPolicy;
   payments?: Omit<PaymentsServiceOptions, "db">;
   payouts?: Omit<PayoutsServiceOptions, "db">;
   refunds?: Omit<RefundsServiceOptions, "db">;

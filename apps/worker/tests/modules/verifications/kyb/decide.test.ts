@@ -1,6 +1,7 @@
 import type {
   KybActionRequiredReasonCode,
   KybFacts,
+  KybPolicy,
   KybRejectionReasonCode,
 } from "@software/contract";
 import { describe, expect, it } from "vitest";
@@ -8,7 +9,6 @@ import {
   decideKyb,
   KYB_RULESET_VERSION,
 } from "../../../../src/modules/verifications/kyb/decide.js";
-import { getKybPolicy } from "../../../../src/modules/verifications/kyb/policy.js";
 
 const CLEAN_FACTS: KybFacts = {
   companyFound: true,
@@ -24,8 +24,19 @@ const CLEAN_FACTS: KybFacts = {
   country: "MA",
 };
 
+const POLICY: KybPolicy = {
+  policyVersion: "rule-fixture-v1",
+  providerEnvironment: "sandbox",
+  allowedCountries: ["MA"],
+  prohibitedActivities: ["sandbox_prohibited"],
+  lowRiskActivities: ["sandbox_low_risk"],
+};
+function policyFixture(): KybPolicy {
+  return structuredClone(POLICY);
+}
+
 function evaluate(patch: Partial<KybFacts> = {}) {
-  return decideKyb({ ...CLEAN_FACTS, ...patch }, getKybPolicy("sandbox"));
+  return decideKyb({ ...CLEAN_FACTS, ...patch }, policyFixture());
 }
 
 const rejectionCases: [Partial<KybFacts>, KybRejectionReasonCode][] = [
@@ -54,7 +65,7 @@ describe("KYB decision rules", () => {
       decision: "approved",
       reasons: [],
       rulesetVersion: KYB_RULESET_VERSION,
-      policyVersion: getKybPolicy("sandbox").policyVersion,
+      policyVersion: policyFixture().policyVersion,
     });
   });
 
@@ -126,14 +137,14 @@ describe("KYB decision rules", () => {
     // Deliberately bypass static types to exercise runtime validation.
     const facts = { ...CLEAN_FACTS, ...patch } as unknown as KybFacts;
 
-    const result = decideKyb(facts, getKybPolicy("sandbox"));
+    const result = decideKyb(facts, policyFixture());
 
     expect(result.decision).toBe("action_required");
     expect(result.reasons).toEqual(["missing_information"]);
   });
 
   it("rejects conflicting policy classifications", () => {
-    const policy = getKybPolicy("sandbox");
+    const policy = policyFixture();
 
     expect(() =>
       decideKyb(CLEAN_FACTS, {
@@ -143,13 +154,9 @@ describe("KYB decision rules", () => {
     ).toThrow();
   });
 
-  it("refuses to select the sandbox policy for a production provider", () => {
-    expect(() => getKybPolicy("production")).toThrow();
-  });
-
   it("is deterministic and does not mutate its inputs", () => {
     const facts = { ...CLEAN_FACTS };
-    const policy = getKybPolicy("sandbox");
+    const policy = policyFixture();
     const before = structuredClone({ facts, policy });
 
     expect(decideKyb(facts, policy)).toEqual(decideKyb(facts, policy));

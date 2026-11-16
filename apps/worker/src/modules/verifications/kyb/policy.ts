@@ -4,22 +4,14 @@ import {
   type VerificationProviderEnvironment,
 } from "@software/contract";
 
-/**
- * Sandbox placeholders for fictional verification scenarios.
- * Bump policyVersion whenever these values change.
- */
-const SANDBOX_POLICY = {
-  policyVersion: "sandbox-placeholder-v2",
-  providerEnvironment: "sandbox",
-  allowedCountries: ["MA"],
-  prohibitedActivities: ["sandbox_prohibited"],
-  lowRiskActivities: ["sandbox_low_risk"],
-} satisfies KybPolicy;
-
-export function getKybPolicy(providerEnvironment: VerificationProviderEnvironment): KybPolicy {
-  if (providerEnvironment !== "sandbox") {
-    throw new Error("KYB policy is configured for the sandbox provider environment only.");
-  }
-
-  return KybPolicySchema.parse(SANDBOX_POLICY);
+export function getKybPolicy(
+  providerEnvironment: VerificationProviderEnvironment,
+  configuredPolicy: KybPolicy | undefined,
+): KybPolicy {
+  if (!configuredPolicy)
+    throw new Error("A KYB policy must be configured before evaluating business evidence.");
+  const policy = KybPolicySchema.parse(configuredPolicy);
+  if (policy.providerEnvironment !== providerEnvironment)
+    throw new Error("KYB policy does not match the evidence environment.");
+  return policy;
 }

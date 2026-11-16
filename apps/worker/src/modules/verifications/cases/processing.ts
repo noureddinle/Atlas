@@ -1,4 +1,8 @@
-import { type ProcessVerificationCasePayload, UNKNOWN_KYB_FACTS } from "@software/contract";
+import {
+  type KybPolicy,
+  type ProcessVerificationCasePayload,
+  UNKNOWN_KYB_FACTS,
+} from "@software/contract";
 import type { FieldEncryptor } from "@software/crypto";
 import {
   acknowledgeVerificationWebhook,
@@ -21,12 +25,14 @@ export interface VerificationCasesProcessorOptions {
   db: DatabaseClient;
   encryption: FieldEncryptor;
   provider?: VerificationProvider;
+  kybPolicy?: KybPolicy;
 }
 
 export function createVerificationCasesProcessor({
   db,
   encryption,
   provider,
+  kybPolicy,
 }: VerificationCasesProcessorOptions) {
   const links = createVerificationLinkEncryption(encryption);
   async function process(payload: ProcessVerificationCasePayload, signal?: AbortSignal) {
@@ -95,10 +101,13 @@ export function createVerificationCasesProcessor({
       if (evidence.refId !== verification.id)
         throw new VerificationProviderError("invalid_response");
       if (evidence.status === null) throw new VerificationProviderError("invalid_response");
-      const policy = getKybPolicy(verification.provider_environment);
       const facts = evidence.facts ?? { ...UNKNOWN_KYB_FACTS };
-      const kyb =
+      const policy =
         verification.kind === "kyb" && ["completed", "rejected"].includes(evidence.status)
+          ? getKybPolicy(verification.provider_environment, kybPolicy)
+          : undefined;
+      const kyb =
+        policy !== undefined
           ? {
               facts,
               policy,

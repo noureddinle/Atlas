@@ -1,4 +1,9 @@
-import { UNKNOWN_KYB_FACTS, UuidSchema, type VerificationCaseKind } from "@software/contract";
+import {
+  UNKNOWN_KYB_FACTS,
+  UuidSchema,
+  type VerificationCaseKind,
+  type VerificationProviderEnvironment,
+} from "@software/contract";
 import { Webhook } from "svix";
 import {
   type VerificationHostedLink,
@@ -12,8 +17,9 @@ export interface VoveProviderOptions {
   apiKey: string;
   publicKey: string;
   webhookSecret: string;
-  apiUrl?: string;
-  webUrl?: string;
+  apiUrl: string;
+  webUrl: string;
+  environment: VerificationProviderEnvironment;
   kybFlowId?: string;
   kycFlowId?: string;
   fetch?: typeof fetch;
@@ -29,12 +35,9 @@ function string(value: unknown): string {
   return value;
 }
 
-/** Sandbox-only adapter. Business facts stay unknown until an actual fixture confirms their mapping. */
+/** Server configuration selects the environment. Unconfirmed business facts remain unknown. */
 export function createVoveProvider(options: VoveProviderOptions): VerificationProvider {
-  const apiUrl = options.apiUrl ?? "https://api.voveid.net";
-  const webUrl = options.webUrl ?? "https://web.voveid.net";
-  if (apiUrl !== "https://api.voveid.net" || webUrl !== "https://web.voveid.net")
-    throw new Error("VOVE integration only supports sandbox origins");
+  const { apiUrl, webUrl, environment } = options;
   const send = options.fetch ?? fetch;
 
   async function request(
@@ -102,7 +105,7 @@ export function createVoveProvider(options: VoveProviderOptions): VerificationPr
     const url = new URL(kind === "kyb" ? "/kyb" : "/", webUrl);
     url.searchParams.set("authToken", token);
     url.searchParams.set("publicKey", options.publicKey);
-    url.searchParams.set("environment", "Sandbox");
+    url.searchParams.set("environment", environment === "production" ? "Production" : "Sandbox");
     // Provider defaults, conservatively measured from request start.
     return {
       hostedUrl: url.href,
@@ -112,7 +115,7 @@ export function createVoveProvider(options: VoveProviderOptions): VerificationPr
 
   return {
     code: "vove",
-    environment: "sandbox",
+    environment,
     supportsLinkRenewal: (kind) => kind === "kyc",
     createHostedLink,
     async recoverHostedLink(_refId, _kind, _signal) {

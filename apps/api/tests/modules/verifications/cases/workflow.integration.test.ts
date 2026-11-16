@@ -2,6 +2,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
 import {
   type KybFacts,
+  type KybPolicy,
   type ProcessVerificationCasePayload,
   UNKNOWN_KYB_FACTS,
 } from "@software/contract";
@@ -50,7 +51,19 @@ describe.skipIf(!adminUrl)("hosted KYB and KYC workflow PostgreSQL", () => {
     }),
   });
   const mock = createMockVerificationProvider();
-  const processor = createVerificationCasesProcessor({ db, encryption, provider: mock.provider });
+  const kybPolicy: KybPolicy = {
+    policyVersion: "workflow-fixture-v1",
+    providerEnvironment: "sandbox",
+    allowedCountries: ["MA"],
+    prohibitedActivities: ["sandbox_prohibited"],
+    lowRiskActivities: ["sandbox_low_risk"],
+  };
+  const processor = createVerificationCasesProcessor({
+    db,
+    encryption,
+    provider: mock.provider,
+    kybPolicy,
+  });
   let created = false;
   let context: AuthContext;
   let other: AuthContext;
@@ -234,6 +247,74 @@ describe.skipIf(!adminUrl)("hosted KYB and KYC workflow PostgreSQL", () => {
       ).status,
     ).toBe("draft");
     expect((await service.kyb(context)).productionApproved).toBe(false);
+  });
+
+  it("processes production KYC independently of KYB policy configuration", async () => {
+    if (context.principal.kind !== "session") throw new Error("Missing user");
+    const c = await withTransaction(db, (trx) =>
+      createVerificationCase(trx, {
+        merchant_id: context.merchant?.merchantId ?? "",
+        verification_id: randomUUID(),
+        kind: "kyc",
+        subject_user_id: context.principal.kind === "session" ? context.principal.user.id : "",
+        provider_code: "mock",
+        provider_environment: "production",
+      }),
+    );
+    if (!c) throw new Error("Missing fixture");
+    mock.setResult(c.id, "verified");
+    const production: VerificationProvider = { ...mock.provider, environment: "production" };
+    const personal = createVerificationCasesProcessor({ db, encryption, provider: production });
+    await personal.process(payload(c, "sync"));
+    expect((await service.get(context, c.id)).verification).toMatchObject({
+      status: "verified",
+      providerEnvironment: "production",
+    });
+  });
+
+  it("holds production business evidence until an explicit matching policy is supplied", async () => {
+    const c = await withTransaction(db, (trx) =>
+      createVerificationCase(trx, {
+        merchant_id: context.merchant?.merchantId ?? "",
+        verification_id: randomUUID(),
+        kind: "kyb",
+        provider_code: "mock",
+        provider_environment: "production",
+      }),
+    );
+    if (!c) throw new Error("Missing fixture");
+    mock.setResult(c.id, "completed", { ...UNKNOWN_KYB_FACTS });
+    const production: VerificationProvider = { ...mock.provider, environment: "production" };
+    const missingPolicy = createVerificationCasesProcessor({
+      db,
+      encryption,
+      provider: production,
+    });
+    await expect(missingPolicy.process(payload(c, "sync"))).rejects.toThrow(
+      "A KYB policy must be configured",
+    );
+    expect((await service.get(context, c.id)).verification.status).toBe("pending");
+    const configured = createVerificationCasesProcessor({
+      db,
+      encryption,
+      provider: production,
+      kybPolicy: {
+        ...kybPolicy,
+        providerEnvironment: "production",
+        policyVersion: "explicit-production-fixture-v1",
+      },
+    });
+    await configured.process(payload(c, "sync"));
+    const decision = await db
+      .selectFrom("kyb_decisions")
+      .select(["decision", "provider_environment", "policy_version"])
+      .where("verification_id", "=", c.id)
+      .executeTakeFirstOrThrow();
+    expect(decision).toEqual({
+      decision: "action_required",
+      provider_environment: "production",
+      policy_version: "explicit-production-fixture-v1",
+    });
   });
 
   it("holds incomplete KYB and writes the same decision once", async () => {
@@ -424,6 +505,9 @@ describe.skipIf(!adminUrl)("hosted KYB and KYC workflow PostgreSQL", () => {
   it("deduplicates signed callbacks, processes the exact receipt, and preserves raw bytes", async () => {
     const secret = Buffer.alloc(32, 8);
     const p = createVoveProvider({
+      environment: "sandbox",
+      apiUrl: "https://api.voveid.net",
+      webUrl: "https://web.voveid.net",
       apiKey: "synthetic",
       publicKey: "synthetic",
       webhookSecret: `whsec_${secret.toString("base64")}`,
@@ -487,7 +571,12 @@ describe.skipIf(!adminUrl)("hosted KYB and KYC workflow PostgreSQL", () => {
           };
         },
       };
-      const worker = createVerificationCasesProcessor({ db, encryption, provider: fetched });
+      const worker = createVerificationCasesProcessor({
+        db,
+        encryption,
+        provider: fetched,
+        kybPolicy,
+      });
       const queued = queue.at(-1);
       if (!queued) throw new Error("Callback not queued");
       await worker.process(queued);

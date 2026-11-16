@@ -60,8 +60,9 @@ snapshots and hashes. Historical snapshots retain their original `mode` key;
 new policies use `providerEnvironment`, and the current contract rejects payment
 mode fields. The database policy constraint understands both snapshot formats.
 
-The sandbox policy selector rejects production until a production policy is
-explicitly configured. Payment-provider verifications, wallets and payment
+The worker requires an explicit `KYB_POLICY_JSON` policy for production business
+evaluation and validates its environment against the evidence. KYC does not load
+a KYB policy. Payment-provider verifications, wallets and payment
 resources retain their existing payment-mode isolation.
 
 ## Persisted compatibility
