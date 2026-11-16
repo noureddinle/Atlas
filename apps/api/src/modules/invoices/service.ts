@@ -1,16 +1,19 @@
 import type { DatabaseClient } from "@software/db";
+import type { ResourceChangeSource } from "@software/infra";
 import type { ApiCrypto } from "../crypto/index.js";
 import { createInvoicesDocumentService } from "./documents.js";
 import { createInvoiceEncryption } from "./encryption.js";
-import { createInvoicesReadService } from "./reads.js";
+import { createInvoiceStreamReadService, createInvoicesReadService } from "./reads.js";
+import { createInvoiceStreamService } from "./stream.js";
 import { createInvoicesWriteService } from "./writes.js";
 
 export interface InvoicesServiceOptions {
   db: DatabaseClient;
   crypto: Pick<ApiCrypto, "fieldEncryptor">;
+  changes?: ResourceChangeSource;
 }
 
-export function createInvoicesService({ db, crypto }: InvoicesServiceOptions) {
+export function createInvoicesService({ db, crypto, changes }: InvoicesServiceOptions) {
   const encryption = createInvoiceEncryption({
     encryptor: crypto.fieldEncryptor,
   });
@@ -18,6 +21,11 @@ export function createInvoicesService({ db, crypto }: InvoicesServiceOptions) {
   const reads = createInvoicesReadService({ db, encryption });
   const writes = createInvoicesWriteService({ db, encryption });
   const documents = createInvoicesDocumentService({ db, encryption });
+
+  const streams = createInvoiceStreamService({
+    ...createInvoiceStreamReadService({ db }),
+    ...(changes ? { changes } : {}),
+  });
 
   return {
     create: writes.create,
@@ -32,6 +40,7 @@ export function createInvoicesService({ db, crypto }: InvoicesServiceOptions) {
     markUncollectible: documents.markUncollectible,
     balance: reads.balance,
     payments: reads.payments,
+    stream: streams.stream,
   };
 }
 

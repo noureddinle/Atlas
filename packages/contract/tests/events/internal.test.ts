@@ -57,7 +57,15 @@ describe("internal resource change messages", () => {
   });
 
   it("preserves scoped identifiers through JSON for every supported resource and mode", () => {
-    for (const resource of ["payment", "checkout_session", "assistant_job", "payout", "refund"]) {
+    for (const resource of [
+      "payment",
+      "checkout_session",
+      "assistant_job",
+      "payout",
+      "refund",
+      "invoice",
+      "subscription",
+    ]) {
       for (const mode of ["test", "live"]) {
         const expected = { ...notification, resource, mode };
         expect(

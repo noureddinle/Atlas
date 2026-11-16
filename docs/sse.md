@@ -14,6 +14,8 @@ All paths below use `GET`. `scope` means `/v1/merchants/:merchantId/:mode`.
 | `{scope}/payments/:paymentId/stream` | Current merchant session access, or a scoped secret API key with `payments:read` | `payment.snapshot`, `payment.stream.error` |
 | `{scope}/payouts/:payoutId/stream` | Current merchant session access, or a scoped secret API key with `payouts:read` | `payout.snapshot`, `payout.stream.error` |
 | `{scope}/refunds/:refundId/stream` | Current merchant session access, or a scoped secret API key with `refunds:read` | `refund.snapshot`, `refund.stream.error` |
+| `{scope}/invoices/:invoiceId/stream` | Verified owner/admin/developer/viewer session and current merchant access | `invoice.snapshot`, `invoice.stream.error` |
+| `{scope}/subscriptions/:subscriptionId/stream` | Verified owner/admin/developer/viewer session and current merchant access | `subscription.snapshot`, `subscription.stream.error` |
 | `/v1/public/checkout/:checkoutToken/stream` | Checkout capability token and current merchant eligibility | `checkout.snapshot`, `checkout.stream.error` |
 | `/v1/merchants/:merchantId/verifications/cases/:verificationId/stream` | Verified owner/admin session, current merchant access and personal KYC subject ownership | `verification.case.snapshot`, `verification.case.stream.error` |
 
@@ -50,9 +52,9 @@ code `access_denied` or `stream_unavailable`, then close. A lost connection may 
 without an error frame.
 
 Each connection begins with the currently authorized snapshot and emits subsequent
-snapshots only when their contents change. All six streams use resource-change
+snapshots only when their contents change. All eight streams use resource-change
 notifications to wake fresh authorized reads, with a 15-second fallback read when
-idle. Without a notification source, payment, payout, refund, checkout and verification services
+idle. Without a notification source, payment, payout, refund, checkout, verification, invoice and subscription services
 retain two-second polling; assistant services poll every two seconds while queued and every 250 ms
 while running.
 
@@ -71,12 +73,26 @@ private metadata and timestamp-only updates stay quiet. These triggers publish
 versioned, ID-only hints on `resource_changes_v1`; rolled-back writes do not produce
 delivered hints.
 Names, tokens, contact data, amounts and assistant text are absent from the payload.
-All six consumers use the shared notification source. Migration
+All eight consumers use the shared notification source. Migration
 `0048_verification_resource_notifications` adds verification-case status and
 hosted-link wakeups. Its payload uses `providerEnvironment` (`sandbox` or
 `production`); existing resource notifications retain payment `mode` (`test` or
 `live`). Strict schemas reject mixed scopes. Verification leases, versions and
 timestamp-only writes do not publish wakeups.
+
+Migration `0049_invoice_resource_notifications` publishes invoice hints for
+public summary changes and inserted capture receipts. Receipt notifications use
+the owning invoice ID, so balance-only changes wake the same subscription.
+Timestamp-only and encrypted billing-detail changes stay quiet. Invoice/receipt
+guards and journal rules remain authoritative; notifications do not apply payments.
+
+Migration `0050_subscription_resource_notifications` publishes scoped ID-only
+subscription hints when status, billing periods, invoice schedule, cancellation,
+future-invoice tax settings, price/quantity or technical metadata changes.
+Timestamp-only and unchanged writes stay quiet. Subscription notifications reuse
+the existing mode-scoped function and shared listener. Updates do not enqueue
+renewals, charge a customer or authorize entitlements merely because a stream
+is open.
 
 Each API runtime owns one PostgreSQL listener, one local `ResourceChangeHub`, and
 an optional dedicated Redis subscriber when `REDIS_URL` is configured. Both listeners
@@ -106,7 +122,7 @@ text, user/session IDs or attempt data. The API reloads the current SQL job, che
 ownership and its lease, and reads/decrypts the current attempt's progress as before.
 Duplicate progress sequences and older attempts remain suppressed in SSE.
 
-Apply migrations through 0048 before deploying these consumers, and deploy API and workers with
+Apply migrations through 0050 before deploying these consumers, and deploy API and workers with
 the updated shared progress store to enable progress wakeups. SQL notifications
 do not depend on Redis. Missing Redis leaves job-state notifications and final SQL
 results available; missed progress hints reconcile on reconnect or fallback.
@@ -127,6 +143,8 @@ and `X-Accel-Buffering: no`.
 | Refund | `requested`, `processing`, `pending` | `succeeded`, `failed`, `canceled` |
 | Checkout | `open`, `redirected` | `complete`, `expired`, `canceled` |
 | Verification case | `pending`, `in_review` | `completed`, `verified`, `rejected`, `expired` |
+| Invoice | All persisted invoice statuses | None; reconnect after connection rotation while observation is desired |
+| Subscription | All persisted subscription statuses | None; reconnect after connection rotation while observation is desired |
 
 A payment stream closes after its payment outcome; it does not stay subscribed for
 future refunds. Checkout expiry follows persisted workflow state. Passing
@@ -139,6 +157,24 @@ lease credentials, raw provider status, business facts and private decision code
 Every refresh rechecks the active session and existing case authorization. A KYB
 `completed` snapshot means that case processing finished; the existing merchant
 KYB JSON endpoint reports its business assessment and production approval.
+
+Invoice snapshots combine the existing public invoice summary and capture
+balance. They preserve decimal-string amounts, including aggregate captures,
+and omit billing contacts and ciphertext. Each refresh checks the active session
+and current merchant permissions. Invoice and balance queries share a read-only
+repeatable-read transaction to avoid mixing document versions and capture totals.
+Partial balances can change while the invoice stays open. Paid and void invoices
+remain observable because late receipts and reconciliation metadata can still
+change; the shared transport's connection lifetime bounds each subscription.
+
+Subscription snapshots reuse `SubscriptionResponseSchema`, including current
+periods, next-invoice time, future tax settings and cancellation fields. Each read
+checks the active session and current merchant access. Paused and canceled states
+remain observable because existing APIs permit subsequent public-field updates;
+cancellation is never inferred from the clock or `cancelAtPeriodEnd` alone.
+Only persisted billing transitions change the snapshot. A positive invoice being
+issued leaves its subscription pending until the existing payment flow settles
+it. A fully discounted invoice follows the existing zero-total settlement path.
 
 Payout snapshots reuse `PayoutResponseSchema` and preserve integer centimes as
 strings. They contain no RIB, encrypted account data, provider reference or internal
@@ -159,10 +195,17 @@ and jitter after checking current credentials. Do not resubmit a creation/paymen
 POST to resume observation. Repeated initial authentication failures require
 resolving access before reconnecting.
 
+Invoice and subscription observers reconnect while observation is desired,
+including paid/void invoices and paused/canceled subscriptions. Those statuses do
+not close these streams. A reconnect returns the latest authorized snapshot.
+Stop reconnecting on `access_denied` until current authentication or membership
+is resolved.
+
 These streams do not emit SSE event IDs or replay `Last-Event-ID`. Reconnecting
 returns a fresh snapshot, not every intermediate transition. Use existing JSON
-history where available when historical transitions are required. A reconnect
-after completion sends the final snapshot and closes again.
+history where available when historical transitions are required. For resources
+with a closing state, reconnecting after completion sends the final snapshot and
+closes again.
 
 Assistant progress contains the full provisional text for one `attempt` and a
 monotonic `sequence`, rather than append-only token deltas. Replace provisional
@@ -198,7 +241,6 @@ is a suggested order for later work, not an implemented stream surface.
 | Priority | Resource | Change worth observing |
 | --- | --- | --- |
 | 1 | Partner account and merchant/payment-provider verifications when asynchronous results are integrated | Partner verification moves from pending to verified, rejected or expired |
-| 2 | Invoices and subscriptions | A background-issued invoice is paid or a subscription's stored billing status changes |
 | Optional | Settlements and wallet balances | Partner settlement changes available funds while a caller is observing balances |
 | Optional | Webhook deliveries | Pending delivery succeeds, fails or exhausts retries during developer troubleshooting |
 

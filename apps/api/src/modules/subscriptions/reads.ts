@@ -3,24 +3,12 @@ import type {
   SubscriptionListResponse,
   SubscriptionResponse,
 } from "@software/contract";
-import {
-  ListSubscriptionsQuerySchema,
-  subscriptionsContract,
-} from "@software/contract";
-import type {
-  DatabaseClient,
-  SubscriptionScope,
-} from "@software/db";
-import {
-  findSubscriptionById,
-  listSubscriptions,
-} from "@software/db";
+import { ListSubscriptionsQuerySchema, subscriptionsContract } from "@software/contract";
+import type { DatabaseClient, SubscriptionScope } from "@software/db";
+import { findActiveUserSessionById, findSubscriptionById, listSubscriptions } from "@software/db";
 import { AppError } from "@software/shared";
 import type { AuthContext } from "../../middleware/index.js";
-import {
-  authorizeMerchantRead,
-  requireMerchantActor,
-} from "../../middleware/index.js";
+import { authorizeMerchantRead, requireMerchantActor } from "../../middleware/index.js";
 import { toSubscriptionDto } from "./mappers.js";
 import { parseSubscriptionId } from "./validation.js";
 
@@ -28,20 +16,14 @@ export interface SubscriptionsReadServiceOptions {
   db: DatabaseClient;
 }
 
-export function createSubscriptionsReadService({
-  db,
-}: SubscriptionsReadServiceOptions) {
+export function createSubscriptionsReadService({ db }: SubscriptionsReadServiceOptions) {
   async function authorizeRead(
     context: AuthContext | null,
     operation: "list" | "get",
   ): Promise<SubscriptionScope> {
     const access = requireMerchantActor(context);
 
-    await authorizeMerchantRead(
-      db,
-      access,
-      subscriptionsContract[operation].config.access,
-    );
+    await authorizeMerchantRead(db, access, subscriptionsContract[operation].config.access);
 
     return access.scope;
   }
@@ -54,10 +36,7 @@ export function createSubscriptionsReadService({
     const parsed = ListSubscriptionsQuerySchema.safeParse(query);
 
     if (!parsed.success) {
-      throw new AppError(
-        "validation_error",
-        "Invalid subscription filters.",
-      );
+      throw new AppError("validation_error", "Invalid subscription filters.");
     }
 
     const input = parsed.data;
@@ -70,27 +49,16 @@ export function createSubscriptionsReadService({
         subscription_id: cursor,
       }))
     ) {
-      throw new AppError(
-        "validation_error",
-        "Invalid subscription cursor.",
-      );
+      throw new AppError("validation_error", "Invalid subscription cursor.");
     }
 
     const page = await listSubscriptions(db, {
       ...scope,
       limit: Number(input.limit ?? "50"),
-      ...(input.customerId === undefined
-        ? {}
-        : { customer_id: input.customerId.toLowerCase() }),
-      ...(input.priceId === undefined
-        ? {}
-        : { price_id: input.priceId.toLowerCase() }),
-      ...(input.status === undefined
-        ? {}
-        : { status: input.status }),
-      ...(cursor === undefined
-        ? {}
-        : { after_subscription_id: cursor }),
+      ...(input.customerId === undefined ? {} : { customer_id: input.customerId.toLowerCase() }),
+      ...(input.priceId === undefined ? {} : { price_id: input.priceId.toLowerCase() }),
+      ...(input.status === undefined ? {} : { status: input.status }),
+      ...(cursor === undefined ? {} : { after_subscription_id: cursor }),
     });
 
     return {
@@ -122,6 +90,40 @@ export function createSubscriptionsReadService({
   return { list, get };
 }
 
-export type SubscriptionsReadService = ReturnType<
-  typeof createSubscriptionsReadService
->;
+export type SubscriptionsReadService = ReturnType<typeof createSubscriptionsReadService>;
+
+export function createSubscriptionStreamReadService({ db }: SubscriptionsReadServiceOptions) {
+  const { get } = createSubscriptionsReadService({ db });
+
+  async function getSnapshot(
+    context: AuthContext | null,
+    subscriptionId: string,
+    signal: AbortSignal,
+  ): Promise<SubscriptionResponse> {
+    signal.throwIfAborted();
+
+    const { principal } = requireMerchantActor(context);
+
+    if (principal.kind !== "session") {
+      throw new AppError("unauthorized", "Authentication failed.");
+    }
+
+    const session = await findActiveUserSessionById(db, principal.user.id, principal.session.id);
+
+    signal.throwIfAborted();
+
+    if (!session) {
+      throw new AppError("unauthorized", "Authentication failed.");
+    }
+
+    const snapshot = await get(context, subscriptionId);
+
+    signal.throwIfAborted();
+
+    return snapshot;
+  }
+
+  return { getSnapshot };
+}
+
+export type SubscriptionStreamReadService = ReturnType<typeof createSubscriptionStreamReadService>;

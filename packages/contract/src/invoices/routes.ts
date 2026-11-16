@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   AuthenticatedMutationHeadersSchema,
   AuthorizationHeadersSchema,
@@ -99,6 +100,33 @@ export const invoicesContract = {
       response: {
         ...authenticatedErrorResponses,
         200: InvoiceDetailsResponseSchema,
+      },
+    },
+  },
+
+  stream: {
+    method: "GET",
+    url: "/v1/merchants/:merchantId/:mode/invoices/:invoiceId/stream",
+    config: {
+      access: {
+        kind: "merchant",
+        verifiedEmail: true,
+        roles: ["owner", "admin", "developer", "viewer"],
+      },
+    },
+    schema: {
+      operationId: "invoicesStream",
+      tags: ["invoices"],
+      summary: "Stream invoice status and collection balance",
+      security: [{ sessionBearer: [] }, { sessionCookie: [] }],
+      headers: AuthorizationHeadersSchema,
+      params: InvoiceParamsSchema,
+      responseContentTypes: {
+        200: "text/event-stream",
+      },
+      response: {
+        ...authenticatedErrorResponses,
+        200: z.string().describe("UTF-8 SSE stream containing InvoiceStreamEvent messages."),
       },
     },
   },

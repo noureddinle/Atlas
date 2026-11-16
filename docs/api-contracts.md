@@ -19,7 +19,7 @@ contract does not mount an endpoint. Consumers import from the package root.
 | `events`                | 2               |
 | `health`                | 2               |
 | `invitations`           | 6               |
-| `invoices`              | 12              |
+| `invoices`              | 13              |
 | `ledger`                | 3               |
 | `memberships`           | 5               |
 | `merchants`             | 7               |
@@ -33,7 +33,7 @@ contract does not mount an endpoint. Consumers import from the package root.
 | `refunds`               | 5               |
 | `sessions`              | 2               |
 | `settlements`           | 3               |
-| `subscriptions`         | 7               |
+| `subscriptions`         | 8               |
 | `tax-rates`             | 4               |
 | `users`                 | 2               |
 | `verifications`         | 3               |
@@ -105,12 +105,25 @@ the API before repository writes. Default responses omit billing details; the
 authorized detail response contains the decrypted issuer/recipient snapshot.
 Ciphertext, internal actors, and caller-supplied payment status are rejected.
 
+The invoice `/stream` GET exposes the public invoice summary and collection
+balance through SSE. It uses the existing session read roles and omits decrypted
+billing details. Each refresh checks the active session and merchant access,
+then reads invoice and balance in one read-only repeatable-read transaction.
+See [SSE](sse.md) for notifications, reconnection and late-capture behavior.
+
 Subscriptions start pending. Their create request selects the customer, price,
 quantity, currency, and optional billing anchor. The service derives period
 boundaries and the invoice schedule from the stored recurring price. Public
 mutations update metadata, cancel immediately, or set/clear end-of-period
 cancellation. Renewal, receipt recording, capture confirmation, and billing
 status transitions belong to internal application flows.
+
+The subscription `/stream` GET exposes the existing authorized subscription
+response through SSE, including persisted status, billing periods, future tax
+settings and cancellation configuration. It uses session read roles and rechecks
+the active session and merchant permissions on every refresh. Paused and canceled
+states remain observable for later metadata/configuration updates. Observation
+does not issue invoices, retry jobs or collect money. See [SSE](sse.md).
 
 ## Authentication and authorization
 

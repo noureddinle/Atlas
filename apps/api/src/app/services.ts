@@ -120,8 +120,15 @@ export function createAppServices(
   const productsService = createProductsService({ db, cache });
   const plansService = createPlansService({ db, cache });
   const pricesService = createPricesService({ db, cache });
-  const invoicesService = createInvoicesService({ db, crypto });
-  const subscriptionsService = createSubscriptionsService({ db });
+  const invoicesService = createInvoicesService({
+    db,
+    crypto,
+    changes: resourceChanges.source,
+  });
+  const subscriptionsService = createSubscriptionsService({
+    db,
+    changes: resourceChanges.source,
+  });
   const walletsService = createWalletsService({ db });
   const ledgerService = createLedgerService({ db });
   const settlementsService = createSettlementsService({ db });

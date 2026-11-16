@@ -8,14 +8,17 @@ import type {
   SubscriptionListResponse,
   SubscriptionParams,
   SubscriptionResponse,
+  SubscriptionStreamEvent,
   UpdateSubscriptionBody,
 } from "@software/contract";
 import { IDEMPOTENCY_KEY_HEADER } from "@software/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { sendSseEvents } from "../../http/index.js";
 import type { SubscriptionsService } from "./service.js";
 
 export function createSubscriptionsHandlers(
   service: SubscriptionsService,
+  shutdownSignal?: AbortSignal,
 ) {
   async function create(
     request: FastifyRequest<{
@@ -49,10 +52,7 @@ export function createSubscriptionsHandlers(
       Params: SubscriptionParams;
     }>,
   ): Promise<SubscriptionResponse> {
-    return service.get(
-      request.auth,
-      request.params.subscriptionId,
-    );
+    return service.get(request.auth, request.params.subscriptionId);
   }
 
   async function update(
@@ -99,6 +99,20 @@ export function createSubscriptionsHandlers(
     );
   }
 
+  async function stream(
+    request: FastifyRequest<{ Params: SubscriptionParams }>,
+    reply: FastifyReply,
+  ): Promise<void> {
+    return sendSseEvents<SubscriptionStreamEvent>(request, reply, {
+      open: (signal) => service.stream(request.auth ?? null, request.params.subscriptionId, signal),
+      failure: {
+        type: "subscription.stream.error",
+        data: { code: "stream_unavailable" },
+      },
+      shutdownSignal,
+    });
+  }
+
   return {
     create,
     list,
@@ -106,9 +120,8 @@ export function createSubscriptionsHandlers(
     update,
     cancel,
     setCancellation,
+    stream,
   };
 }
 
-export type SubscriptionsHandlers = ReturnType<
-  typeof createSubscriptionsHandlers
->;
+export type SubscriptionsHandlers = ReturnType<typeof createSubscriptionsHandlers>;

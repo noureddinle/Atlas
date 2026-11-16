@@ -47,6 +47,8 @@ import * as kybDecisions from "./0045_kyb_decisions.js";
 import * as verificationProviderEnvironment from "./0046_verification_provider_environment.js";
 import * as hostedVerificationWorkflow from "./0047_hosted_verification_workflow.js";
 import * as verificationResourceNotifications from "./0048_verification_resource_notifications.js";
+import * as invoiceResourceNotifications from "./0049_invoice_resource_notifications.js";
+import * as subscriptionResourceNotifications from "./0050_subscription_resource_notifications.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -99,6 +101,8 @@ export const migrationProvider: MigrationProvider = {
       "0046_verification_provider_environment": verificationProviderEnvironment,
       "0047_hosted_verification_workflow": hostedVerificationWorkflow,
       "0048_verification_resource_notifications": verificationResourceNotifications,
+      "0049_invoice_resource_notifications": invoiceResourceNotifications,
+      "0050_subscription_resource_notifications": subscriptionResourceNotifications,
     };
   },
 };

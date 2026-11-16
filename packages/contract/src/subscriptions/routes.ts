@@ -1,3 +1,4 @@
+import z from "zod";
 import {
   AuthenticatedMutationHeadersSchema,
   AuthorizationHeadersSchema,
@@ -93,6 +94,33 @@ export const subscriptionsContract = {
       response: {
         ...authenticatedErrorResponses,
         200: SubscriptionResponseSchema,
+      },
+    },
+  },
+
+  stream: {
+    method: "GET",
+    url: "/v1/merchants/:merchantId/:mode/subscriptions/:subscriptionId/stream",
+    config: {
+      access: {
+        kind: "merchant",
+        verifiedEmail: true,
+        roles: ["owner", "admin", "developer", "viewer"],
+      },
+    },
+    schema: {
+      operationId: "subscriptionsStream",
+      tags: ["subscriptions"],
+      summary: "Stream subscription status and billing schedule",
+      security: [{ sessionBearer: [] }, { sessionCookie: [] }],
+      headers: AuthorizationHeadersSchema,
+      params: SubscriptionParamsSchema,
+      responseContentTypes: {
+        200: "text/event-stream",
+      },
+      response: {
+        ...authenticatedErrorResponses,
+        200: z.string().describe("UTF-8 SSE stream containing SubscriptionStreamEvent messages."),
       },
     },
   },

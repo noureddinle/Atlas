@@ -7,10 +7,17 @@ export interface SubscriptionsRoutesOptions {
   service: SubscriptionsService;
 }
 
-export const subscriptionsRoutes: FastifyPluginAsyncZod<
-  SubscriptionsRoutesOptions
-> = async (app, { service }) => {
-  const handlers = createSubscriptionsHandlers(service);
+export const subscriptionsRoutes: FastifyPluginAsyncZod<SubscriptionsRoutesOptions> = async (
+  app,
+  { service },
+) => {
+  const shutdown = new AbortController();
+
+  app.addHook("preClose", async () => {
+    shutdown.abort(new Error("Subscription streams are shutting down"));
+  });
+
+  const handlers = createSubscriptionsHandlers(service, shutdown.signal);
 
   app.route({
     ...subscriptionsContract.create,
@@ -25,6 +32,16 @@ export const subscriptionsRoutes: FastifyPluginAsyncZod<
   app.route({
     ...subscriptionsContract.get,
     handler: handlers.get,
+  });
+
+  app.route({
+    ...subscriptionsContract.stream,
+    config: {
+      ...subscriptionsContract.stream.config,
+      cacheControl: "no-store",
+      rateLimit: { bucket: "subscriptions:stream" },
+    },
+    handler: handlers.stream,
   });
 
   app.route({

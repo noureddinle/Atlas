@@ -49,7 +49,7 @@ describe.skipIf(!adminUrl)("resource notification migration PostgreSQL", () => {
       JOIN pg_catalog.pg_class AS relation ON relation.oid = trigger.tgrelid
       JOIN pg_catalog.pg_namespace AS namespace ON namespace.oid = relation.relnamespace
       WHERE namespace.nspname = 'public'
-        AND relation.relname IN ('payments', 'checkout_sessions', 'assistant_jobs', 'payouts', 'refunds', 'verification_cases')
+        AND relation.relname IN ('payments', 'checkout_sessions', 'assistant_jobs', 'payouts', 'refunds', 'verification_cases', 'invoices', 'invoice_payments', 'subscriptions')
         AND NOT trigger.tgisinternal
       ORDER BY trigger.tgname
     `.execute(db);
@@ -162,6 +162,54 @@ describe.skipIf(!adminUrl)("resource notification migration PostgreSQL", () => {
     expect(reapplied.error).toBeUndefined();
     expect(reapplied.results).toEqual([{ migrationName, direction: "Up", status: "Success" }]);
     expect((await triggers()).filter((trigger) => trigger.name !== name)).toEqual(existing);
+    expect((await migrator.migrateTo(migrationName)).results).toEqual([]);
+  }, 30_000);
+  it("rolls back and reapplies invoice wakeups without removing billing guards", async () => {
+    const migrationName = "0049_invoice_resource_notifications";
+    expect((await migrator.migrateTo(migrationName)).error).toBeUndefined();
+    const names = new Set([
+      "invoices_notify_resource_change",
+      "invoice_payments_notify_resource_change",
+    ]);
+    const before = await triggers();
+    expect(before.filter((trigger) => names.has(trigger.name))).toHaveLength(2);
+    const guards = before.filter((trigger) => !names.has(trigger.name));
+    const rollback = await migrator.migrateDown();
+    expect(rollback.error).toBeUndefined();
+    expect(rollback.results).toEqual([{ migrationName, direction: "Down", status: "Success" }]);
+    expect(await triggers()).toEqual(guards);
+    expect(
+      (
+        await sql<{
+          present: boolean;
+        }>`SELECT pg_catalog.to_regprocedure('public.notify_invoice_payment_change()') IS NOT NULL AS present`.execute(
+          db,
+        )
+      ).rows[0]?.present,
+    ).toBe(false);
+    expect(await notificationFunctionExists()).toBe(true);
+    const reapplied = await migrator.migrateTo(migrationName);
+    expect(reapplied.error).toBeUndefined();
+    expect(reapplied.results).toEqual([{ migrationName, direction: "Up", status: "Success" }]);
+    expect((await triggers()).filter((trigger) => !names.has(trigger.name))).toEqual(guards);
+    expect((await migrator.migrateTo(migrationName)).results).toEqual([]);
+  }, 30_000);
+  it("rolls back and reapplies subscription wakeups without changing billing guards", async () => {
+    const migrationName = "0050_subscription_resource_notifications";
+    expect((await migrator.migrateTo(migrationName)).error).toBeUndefined();
+    const before = await triggers();
+    const name = "subscriptions_notify_resource_change";
+    expect(before.some((trigger) => trigger.name === name)).toBe(true);
+    const guards = before.filter((trigger) => trigger.name !== name);
+    const rollback = await migrator.migrateDown();
+    expect(rollback.error).toBeUndefined();
+    expect(rollback.results).toEqual([{ migrationName, direction: "Down", status: "Success" }]);
+    expect(await triggers()).toEqual(guards);
+    expect(await notificationFunctionExists()).toBe(true);
+    const reapplied = await migrator.migrateTo(migrationName);
+    expect(reapplied.error).toBeUndefined();
+    expect(reapplied.results).toEqual([{ migrationName, direction: "Up", status: "Success" }]);
+    expect((await triggers()).filter((trigger) => trigger.name !== name)).toEqual(guards);
     expect((await migrator.migrateTo(migrationName)).results).toEqual([]);
   }, 30_000);
 });

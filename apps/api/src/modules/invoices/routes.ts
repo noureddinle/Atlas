@@ -7,10 +7,17 @@ export interface InvoicesRoutesOptions {
   service: InvoicesService;
 }
 
-export const invoicesRoutes: FastifyPluginAsyncZod<
-  InvoicesRoutesOptions
-> = async (app, { service }) => {
-  const handlers = createInvoicesHandlers(service);
+export const invoicesRoutes: FastifyPluginAsyncZod<InvoicesRoutesOptions> = async (
+  app,
+  { service },
+) => {
+  const shutdown = new AbortController();
+
+  app.addHook("preClose", async () => {
+    shutdown.abort(new Error("Invoice streams are shutting down"));
+  });
+
+  const handlers = createInvoicesHandlers(service, shutdown.signal);
 
   app.route({
     ...invoicesContract.create,
@@ -25,6 +32,16 @@ export const invoicesRoutes: FastifyPluginAsyncZod<
   app.route({
     ...invoicesContract.get,
     handler: handlers.get,
+  });
+
+  app.route({
+    ...invoicesContract.stream,
+    config: {
+      ...invoicesContract.stream.config,
+      cacheControl: "no-store",
+      rateLimit: { bucket: "invoices:stream" },
+    },
+    handler: handlers.stream,
   });
 
   app.route({

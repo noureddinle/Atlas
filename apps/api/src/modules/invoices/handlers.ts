@@ -9,6 +9,7 @@ import type {
   InvoiceParams,
   InvoicePaymentListResponse,
   InvoiceResponse,
+  InvoiceStreamEvent,
   ListInvoicePaymentsQuery,
   ListInvoicesQuery,
   MerchantModeParams,
@@ -18,9 +19,10 @@ import type {
 } from "@software/contract";
 import { IDEMPOTENCY_KEY_HEADER } from "@software/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { sendSseEvents } from "../../http/index.js";
 import type { InvoicesService } from "./service.js";
 
-export function createInvoicesHandlers(service: InvoicesService) {
+export function createInvoicesHandlers(service: InvoicesService, shutdownSignal?: AbortSignal) {
   async function create(
     request: FastifyRequest<{
       Params: MerchantModeParams;
@@ -165,11 +167,21 @@ export function createInvoicesHandlers(service: InvoicesService) {
       Querystring: ListInvoicePaymentsQuery;
     }>,
   ): Promise<InvoicePaymentListResponse> {
-    return service.payments(
-      request.auth,
-      request.params.invoiceId,
-      request.query,
-    );
+    return service.payments(request.auth, request.params.invoiceId, request.query);
+  }
+
+  async function stream(
+    request: FastifyRequest<{ Params: InvoiceParams }>,
+    reply: FastifyReply,
+  ): Promise<void> {
+    return sendSseEvents<InvoiceStreamEvent>(request, reply, {
+      open: (signal) => service.stream(request.auth ?? null, request.params.invoiceId, signal),
+      failure: {
+        type: "invoice.stream.error",
+        data: { code: "stream_unavailable" },
+      },
+      shutdownSignal,
+    });
   }
 
   return {
@@ -185,9 +197,8 @@ export function createInvoicesHandlers(service: InvoicesService) {
     markUncollectible,
     balance,
     payments,
+    stream,
   };
 }
 
-export type InvoicesHandlers = ReturnType<
-  typeof createInvoicesHandlers
->;
+export type InvoicesHandlers = ReturnType<typeof createInvoicesHandlers>;
