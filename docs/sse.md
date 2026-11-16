@@ -15,6 +15,7 @@ All paths below use `GET`. `scope` means `/v1/merchants/:merchantId/:mode`.
 | `{scope}/payouts/:payoutId/stream` | Current merchant session access, or a scoped secret API key with `payouts:read` | `payout.snapshot`, `payout.stream.error` |
 | `{scope}/refunds/:refundId/stream` | Current merchant session access, or a scoped secret API key with `refunds:read` | `refund.snapshot`, `refund.stream.error` |
 | `/v1/public/checkout/:checkoutToken/stream` | Checkout capability token and current merchant eligibility | `checkout.snapshot`, `checkout.stream.error` |
+| `/v1/merchants/:merchantId/verifications/cases/:verificationId/stream` | Verified owner/admin session, current merchant access and personal KYC subject ownership | `verification.case.snapshot`, `verification.case.stream.error` |
 
 Merchant streams accept the browser session cookie or an explicit
 `Authorization: Bearer ...` credential. Browser fetch streams include credentials
@@ -49,9 +50,9 @@ code `access_denied` or `stream_unavailable`, then close. A lost connection may 
 without an error frame.
 
 Each connection begins with the currently authorized snapshot and emits subsequent
-snapshots only when their contents change. All five streams use resource-change
+snapshots only when their contents change. All six streams use resource-change
 notifications to wake fresh authorized reads, with a 15-second fallback read when
-idle. Without a notification source, payment, payout, refund and checkout services
+idle. Without a notification source, payment, payout, refund, checkout and verification services
 retain two-second polling; assistant services poll every two seconds while queued and every 250 ms
 while running.
 
@@ -70,13 +71,20 @@ private metadata and timestamp-only updates stay quiet. These triggers publish
 versioned, ID-only hints on `resource_changes_v1`; rolled-back writes do not produce
 delivered hints.
 Names, tokens, contact data, amounts and assistant text are absent from the payload.
-All five consumers use the shared notification source.
+All six consumers use the shared notification source. Migration
+`0048_verification_resource_notifications` adds verification-case status and
+hosted-link wakeups. Its payload uses `providerEnvironment` (`sandbox` or
+`production`); existing resource notifications retain payment `mode` (`test` or
+`live`). Strict schemas reject mixed scopes. Verification leases, versions and
+timestamp-only writes do not publish wakeups.
 
 Each API runtime owns one PostgreSQL listener, one local `ResourceChangeHub`, and
 an optional dedicated Redis subscriber when `REDIS_URL` is configured. Both listeners
 start after application readiness and close with the runtime. The PostgreSQL listener
 needs a persistent session and uses the configured `DATABASE_URL`.
-Subscribers share this connection and subscribe by resource, merchant, mode and ID.
+Subscribers share this connection and subscribe by resource, merchant, environment
+scope and ID. Verification uses its stored provider environment independently of
+payment mode.
 Notifications are ephemeral hints, not a durable event log or authorization proof.
 After reconnecting and registering `LISTEN` or `SUBSCRIBE` again, each listener wakes
 existing subscriptions so they reconcile current state.
@@ -98,7 +106,7 @@ text, user/session IDs or attempt data. The API reloads the current SQL job, che
 ownership and its lease, and reads/decrypts the current attempt's progress as before.
 Duplicate progress sequences and older attempts remain suppressed in SSE.
 
-Apply migrations through 0043 before deploying these consumers, and deploy API and workers with
+Apply migrations through 0048 before deploying these consumers, and deploy API and workers with
 the updated shared progress store to enable progress wakeups. SQL notifications
 do not depend on Redis. Missing Redis leaves job-state notifications and final SQL
 results available; missed progress hints reconcile on reconnect or fallback.
@@ -118,11 +126,19 @@ and `X-Accel-Buffering: no`.
 | Payout | `requested`, `processing` | `paid`, `failed`, `canceled` |
 | Refund | `requested`, `processing`, `pending` | `succeeded`, `failed`, `canceled` |
 | Checkout | `open`, `redirected` | `complete`, `expired`, `canceled` |
+| Verification case | `pending`, `in_review` | `completed`, `verified`, `rejected`, `expired` |
 
 A payment stream closes after its payment outcome; it does not stay subscribed for
 future refunds. Checkout expiry follows persisted workflow state. Passing
 `expiresAt` does not itself end a redirected checkout whose payment may still
 succeed. Neither server nor consumer should invent an expired outcome from a clock.
+
+Verification snapshots reuse `HostedVerificationCaseResponseSchema`, including
+the currently authorized unexpired hosted URL. They exclude personal subject IDs,
+lease credentials, raw provider status, business facts and private decision codes.
+Every refresh rechecks the active session and existing case authorization. A KYB
+`completed` snapshot means that case processing finished; the existing merchant
+KYB JSON endpoint reports its business assessment and production approval.
 
 Payout snapshots reuse `PayoutResponseSchema` and preserve integer centimes as
 strings. They contain no RIB, encrypted account data, provider reference or internal
@@ -162,7 +178,7 @@ an API subscriber does not cancel the durable assistant job.
 
 | Layer | Responsibility |
 | --- | --- |
-| `packages/contract/src/{assistant,payments,checkout}/stream.ts` | Strict public event schemas and inferred DTOs |
+| Feature `stream.ts` under `packages/contract/src`, including `verifications/cases` | Strict public event schemas and inferred DTOs |
 | Feature `reads.ts`, or checkout `public.ts` | Fresh authorization, scoped repository reads and approved projections |
 | Feature `stream.ts` | Initial read, scoped subscriptions or polling, safe errors and closing states |
 | Feature `handlers.ts` | Typed request/reply adapter through `sendSseEvents` |
@@ -181,7 +197,7 @@ is a suggested order for later work, not an implemented stream surface.
 
 | Priority | Resource | Change worth observing |
 | --- | --- | --- |
-| 1 | Account verifications; merchant identity verification when asynchronous results are integrated | Partner verification moves from pending to verified, rejected or expired |
+| 1 | Partner account and merchant/payment-provider verifications when asynchronous results are integrated | Partner verification moves from pending to verified, rejected or expired |
 | 2 | Invoices and subscriptions | A background-issued invoice is paid or a subscription's stored billing status changes |
 | Optional | Settlements and wallet balances | Partner settlement changes available funds while a caller is observing balances |
 | Optional | Webhook deliveries | Pending delivery succeeds, fails or exhausts retries during developer troubleshooting |

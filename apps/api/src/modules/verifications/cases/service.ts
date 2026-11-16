@@ -16,6 +16,7 @@ import {
   createVerificationCase,
   type DatabaseClient,
   type DatabaseTransaction,
+  findActiveUserSessionById,
   findCaseKybDecision,
   findLatestVerificationCase,
   findVerificationCaseById,
@@ -27,17 +28,19 @@ import {
   withTransaction,
 } from "@software/db";
 import type { VerificationProvider, VerificationWebhook } from "@software/gateways";
-import { createVerificationLinkEncryption } from "@software/infra";
+import { createVerificationLinkEncryption, type ResourceChangeSource } from "@software/infra";
 import { AppError } from "@software/shared";
 import { executeIdempotently } from "../../../idempotency/index.js";
 import { type AuthContext, lockMerchantAccess } from "../../../middleware/index.js";
 import { toKybMerchantReasons } from "../kyb/mappers.js";
 import { requireVerificationCaseActor } from "./access.js";
+import { createVerificationCaseStreamService } from "./stream.js";
 
 export interface VerificationCasesServiceOptions {
   db: DatabaseClient;
   encryption: FieldEncryptor;
   provider?: VerificationProvider;
+  changes?: ResourceChangeSource;
   enqueue(trx: DatabaseTransaction, payload: ProcessVerificationCasePayload): Promise<void>;
 }
 const roles = ["owner", "admin"] as const;
@@ -59,6 +62,7 @@ export function createVerificationCasesService({
   encryption,
   provider,
   enqueue,
+  changes,
 }: VerificationCasesServiceOptions) {
   const links = createVerificationLinkEncryption(encryption);
   function configured() {
@@ -273,6 +277,27 @@ export function createVerificationCasesService({
         });
     });
   }
-  return { start, get, kyb, resubmit, receiveWebhook };
+  const streams = createVerificationCaseStreamService({
+    get: async (context, verificationId) => {
+      const principal = context?.principal;
+      if (principal?.kind !== "session") {
+        throw new AppError("unauthorized", "Authentication failed.");
+      }
+      const session = await findActiveUserSessionById(db, principal.user.id, principal.session.id);
+      if (!session) {
+        throw new AppError("unauthorized", "Authentication failed.");
+      }
+      return get(context, verificationId);
+    },
+    ...(changes ? { changes } : {}),
+  });
+  return {
+    start,
+    get,
+    kyb,
+    resubmit,
+    receiveWebhook,
+    stream: streams.stream,
+  };
 }
 export type VerificationCasesService = ReturnType<typeof createVerificationCasesService>;

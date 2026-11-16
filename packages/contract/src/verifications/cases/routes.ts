@@ -55,6 +55,33 @@ export const verificationCasesContract = {
       response: { ...errors, 200: HostedVerificationCaseResponseSchema },
     },
   },
+  stream: {
+    method: "GET",
+    url: "/v1/merchants/:merchantId/verifications/cases/:verificationId/stream",
+    config: {
+      access: {
+        ...access,
+        roles: ["owner", "admin"],
+      },
+    },
+    schema: {
+      operationId: "verificationCasesStream",
+      tags: ["verifications"],
+      summary: "Stream hosted verification case status",
+      security: [{ sessionBearer: [] }, { sessionCookie: [] }],
+      headers: AuthorizationHeadersSchema,
+      params: VerificationCaseParamsSchema,
+      responseContentTypes: {
+        200: "text/event-stream",
+      },
+      response: {
+        ...authenticatedErrorResponses,
+        200: z
+          .string()
+          .describe("UTF-8 SSE stream containing VerificationCaseStreamEvent messages."),
+      },
+    },
+  },
   kyb: {
     method: "GET",
     url: "/v1/merchants/:merchantId/verifications/kyb",

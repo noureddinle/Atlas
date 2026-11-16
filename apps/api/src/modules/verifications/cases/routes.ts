@@ -1,15 +1,22 @@
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import {
   IDEMPOTENCY_KEY_HEADER,
+  type VerificationCaseStreamEvent,
   verificationCallbacksContract,
   verificationCasesContract,
 } from "@software/contract";
+import { sendSseEvents } from "../../../http/index.js";
 import type { RateLimitMiddleware } from "../../../middleware/index.js";
 import type { VerificationCasesService } from "./service.js";
 
 export const verificationCasesRoutes: FastifyPluginAsyncZod<{
   service: VerificationCasesService;
 }> = async (app, { service }) => {
+  const shutdown = new AbortController();
+
+  app.addHook("preClose", async () => {
+    shutdown.abort(new Error("Verification streams are shutting down"));
+  });
   app.route({
     ...verificationCasesContract.start,
     config: { ...verificationCasesContract.start.config, cacheControl: "no-store" },
@@ -23,6 +30,23 @@ export const verificationCasesRoutes: FastifyPluginAsyncZod<{
     ...verificationCasesContract.get,
     config: { ...verificationCasesContract.get.config, cacheControl: "no-store" },
     handler: (req) => service.get(req.auth, req.params.verificationId),
+  });
+  app.route({
+    ...verificationCasesContract.stream,
+    config: {
+      ...verificationCasesContract.stream.config,
+      cacheControl: "no-store",
+      rateLimit: { bucket: "verifications:stream" },
+    },
+    handler: (req, reply) =>
+      sendSseEvents<VerificationCaseStreamEvent>(req, reply, {
+        open: (signal) => service.stream(req.auth ?? null, req.params.verificationId, signal),
+        failure: {
+          type: "verification.case.stream.error",
+          data: { code: "stream_unavailable" },
+        },
+        shutdownSignal: shutdown.signal,
+      }),
   });
   app.route({
     ...verificationCasesContract.kyb,

@@ -72,6 +72,7 @@ CSRF protections. They omit payment mode from the URL.
 | --- | --- | --- |
 | POST | `/v1/merchants/:merchantId/verifications/cases` | Body `{ "kind": "kyb" }` or `{ "kind": "kyc" }`; idempotency required; returns 202 and `verificationId` |
 | GET | `/v1/merchants/:merchantId/verifications/cases/:verificationId` | Status and currently usable hosted URL, if available |
+| GET | `/v1/merchants/:merchantId/verifications/cases/:verificationId/stream` | Authorized case snapshots through SSE; session and personal ownership checks remain required |
 | GET | `/v1/merchants/:merchantId/verifications/kyb` | Latest configured-environment business result with safe reasons and `productionApproved` |
 | POST | `/v1/merchants/:merchantId/verifications/cases/:verificationId/resubmit` | Empty body, idempotency required; queues supported link renewal |
 | POST | `/webhooks/vove` | Public provider callback authenticated by its Svix signature |
@@ -82,7 +83,8 @@ CSRF protections. They omit payment mode from the URL.
    opaque case UUID is also the provider `refId`.
 3. The worker encrypts the hosted URL using the existing field encryptor, bound
    to case, merchant, person, kind, provider and provider environment.
-4. The merchant polls GET for the link and completes the provider's hosted page.
+4. The merchant observes the case through SSE or GET for the link and completes
+   the provider's hosted page.
 5. The callback verifies original bytes and persists a sanitized receipt plus a
    sync job in one transaction. No raw identity payload is persisted.
 6. The worker fetches current provider evidence. It never decides from the
@@ -96,6 +98,16 @@ Renewal uses a durable request UUID; processing the same request twice does not
 issue two links. The worker's minute recovery job revisits recent pending cases
 and unprocessed webhook receipts after failures. It does not perform scheduled
 re-screening of approved merchants.
+
+Case SSE uses `verification.case.snapshot` and `verification.case.stream.error`.
+Each refresh rechecks the active session, current merchant membership, verified
+user and personal KYC subject. Migration `0048` publishes scoped ID-only wakeups
+for status and hosted-link changes; lease-only writes remain quiet. The API reuses
+the shared listener, transport and 15-second fallback read. A disconnected client
+does not cancel durable verification work. `completed`, `verified`, `rejected`
+and `expired` snapshots close observation; reconnecting returns current state.
+KYB `completed` describes the case, while the merchant KYB endpoint reports the
+business assessment and current production approval. See [SSE](sse.md).
 
 ## Business decisions
 

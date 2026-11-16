@@ -24,6 +24,32 @@ function options(timeoutMs = 1000) {
 }
 
 describe("resource change hub", () => {
+  it.each([
+    { providerEnvironment: "production" as const },
+    { merchantId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" },
+    { resourceId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" },
+  ])("isolates verification subscriptions by scope %j", async (different) => {
+    const verification = {
+      resource: "verification_case" as const,
+      merchantId: target.merchantId,
+      providerEnvironment: "sandbox" as const,
+      resourceId: target.resourceId,
+    };
+    const subscription = hub.subscribe(verification);
+    let resolved = false;
+    const waiting = subscription.wait(options()).then(() => {
+      resolved = true;
+    });
+    hub.notify({ ...verification, ...different });
+    hub.notify(target);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(resolved).toBe(false);
+    hub.notify(verification);
+    await waiting;
+    expect(resolved).toBe(true);
+    subscription.close();
+  });
+
   it("retains a notification while the initial read is in progress", async () => {
     const subscription = hub.subscribe(target);
     hub.notify(target);

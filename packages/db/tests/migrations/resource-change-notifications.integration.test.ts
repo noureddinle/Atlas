@@ -49,7 +49,7 @@ describe.skipIf(!adminUrl)("resource notification migration PostgreSQL", () => {
       JOIN pg_catalog.pg_class AS relation ON relation.oid = trigger.tgrelid
       JOIN pg_catalog.pg_namespace AS namespace ON namespace.oid = relation.relnamespace
       WHERE namespace.nspname = 'public'
-        AND relation.relname IN ('payments', 'checkout_sessions', 'assistant_jobs', 'payouts', 'refunds')
+        AND relation.relname IN ('payments', 'checkout_sessions', 'assistant_jobs', 'payouts', 'refunds', 'verification_cases')
         AND NOT trigger.tgisinternal
       ORDER BY trigger.tgname
     `.execute(db);
@@ -135,5 +135,33 @@ describe.skipIf(!adminUrl)("resource notification migration PostgreSQL", () => {
     const repeated = await migrator.migrateTo(migrationName);
     expect(repeated.error).toBeUndefined();
     expect(repeated.results).toEqual([]);
+  }, 30_000);
+
+  it("rolls back and reapplies verification wakeups without changing lifecycle guards", async () => {
+    const migrationName = "0048_verification_resource_notifications";
+    expect((await migrator.migrateTo(migrationName)).error).toBeUndefined();
+    const before = await triggers();
+    const name = "verification_cases_notify_resource_change";
+    expect(before.some((trigger) => trigger.name === name)).toBe(true);
+    const existing = before.filter((trigger) => trigger.name !== name);
+    const rolledBack = await migrator.migrateDown();
+    expect(rolledBack.error).toBeUndefined();
+    expect(rolledBack.results).toEqual([{ migrationName, direction: "Down", status: "Success" }]);
+    expect(await triggers()).toEqual(existing);
+    expect(
+      (
+        await sql<{
+          present: boolean;
+        }>`SELECT pg_catalog.to_regprocedure('public.notify_verification_case_change()') IS NOT NULL AS present`.execute(
+          db,
+        )
+      ).rows[0]?.present,
+    ).toBe(false);
+    expect(await notificationFunctionExists()).toBe(true);
+    const reapplied = await migrator.migrateTo(migrationName);
+    expect(reapplied.error).toBeUndefined();
+    expect(reapplied.results).toEqual([{ migrationName, direction: "Up", status: "Success" }]);
+    expect((await triggers()).filter((trigger) => trigger.name !== name)).toEqual(existing);
+    expect((await migrator.migrateTo(migrationName)).results).toEqual([]);
   }, 30_000);
 });

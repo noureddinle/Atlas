@@ -1,8 +1,4 @@
-import {
-  assertArgument,
-  assertPositiveInteger,
-  InfraError,
-} from "../shared/errors.js";
+import { assertArgument, assertPositiveInteger, InfraError } from "../shared/errors.js";
 import type {
   ResourceChangeSource,
   ResourceChangeSubscription,
@@ -19,10 +15,12 @@ interface Waiter {
 }
 
 function targetKey(target: ResourceChangeTarget): string {
+  const envirement =
+    target.resource === "verification_case" ? target.providerEnvironment : target.mode;
   return JSON.stringify([
     target.resource,
     target.merchantId.toLowerCase(),
-    target.mode,
+    envirement,
     target.resourceId.toLowerCase(),
   ]);
 }
@@ -44,21 +42,12 @@ function createSubscription(release: () => void): Subscription {
       signal.throwIfAborted();
 
       if (closed) {
-        throw new InfraError(
-          "shutdown_in_progress",
-          "Resource subscription is closed",
-        );
+        throw new InfraError("shutdown_in_progress", "Resource subscription is closed");
       }
 
-      assertArgument(
-        !waiter,
-        "Only one resource change wait is allowed per subscription",
-      );
+      assertArgument(!waiter, "Only one resource change wait is allowed per subscription");
       assertPositiveInteger(timeoutMs, "timeoutMs");
-      assertArgument(
-        timeoutMs <= 2_147_483_647,
-        "timeoutMs exceeds the timer limit",
-      );
+      assertArgument(timeoutMs <= 2_147_483_647, "timeoutMs exceeds the timer limit");
 
       if (pending) {
         pending = false;
@@ -102,12 +91,7 @@ function createSubscription(release: () => void): Subscription {
 
       release();
 
-      waiter?.reject(
-        new InfraError(
-          "shutdown_in_progress",
-          "Resource subscription is closed",
-        ),
-      );
+      waiter?.reject(new InfraError("shutdown_in_progress", "Resource subscription is closed"));
     },
   };
 }
@@ -118,10 +102,7 @@ export class ResourceChangeHub implements ResourceChangeSource {
 
   subscribe(target: ResourceChangeTarget): ResourceChangeSubscription {
     if (this.#closed) {
-      throw new InfraError(
-        "shutdown_in_progress",
-        "Resource change hub is closed",
-      );
+      throw new InfraError("shutdown_in_progress", "Resource change hub is closed");
     }
 
     const key = targetKey(target);

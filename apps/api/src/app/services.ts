@@ -162,10 +162,16 @@ export function createAppServices(
   const verificationCasesService = createVerificationCasesService({
     db,
     encryption: crypto.fieldEncryptor,
+    changes: resourceChanges.source,
     ...(verificationProvider ? { provider: verificationProvider } : {}),
     async enqueue(trx, payload) {
-      const id = await jobs.send(processVerificationCaseJob, payload, { transaction: trx });
-      if (!id) throw new AppError("service_unavailable", "Verification processing is unavailable.");
+      const id = await jobs.send(processVerificationCaseJob, payload, {
+        transaction: trx,
+      });
+
+      if (!id) {
+        throw new AppError("service_unavailable", "Verification processing is unavailable.");
+      }
     },
   });
 

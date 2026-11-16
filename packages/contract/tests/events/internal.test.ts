@@ -11,6 +11,51 @@ const notification = {
 };
 
 describe("internal resource change messages", () => {
+  it.each(["sandbox", "production"])(
+    "preserves verification environment %s",
+    (providerEnvironment) => {
+      const expected = {
+        version: 1,
+        resource: "verification_case",
+        merchantId: id,
+        resourceId: id,
+        providerEnvironment,
+      };
+      expect(ResourceChangeNotificationSchema.parse(JSON.parse(JSON.stringify(expected)))).toEqual(
+        expected,
+      );
+    },
+  );
+
+  it.each([
+    {},
+    { mode: "test" },
+    { providerEnvironment: "test" },
+    { providerEnvironment: "sandbox", mode: "test" },
+    { providerEnvironment: "sandbox", subjectUserId: id },
+    { providerEnvironment: "sandbox", hostedUrl: "https://private.invalid/token" },
+    { providerEnvironment: "sandbox", facts: { companyFound: true } },
+  ])("rejects missing/mixed verification scopes and private data: %j", (extra) => {
+    expect(
+      ResourceChangeNotificationSchema.safeParse({
+        version: 1,
+        resource: "verification_case",
+        merchantId: id,
+        resourceId: id,
+        ...extra,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects provider environment scope on a payment", () => {
+    expect(
+      ResourceChangeNotificationSchema.safeParse({
+        ...notification,
+        providerEnvironment: "sandbox",
+      }).success,
+    ).toBe(false);
+  });
+
   it("preserves scoped identifiers through JSON for every supported resource and mode", () => {
     for (const resource of ["payment", "checkout_session", "assistant_job", "payout", "refund"]) {
       for (const mode of ["test", "live"]) {
