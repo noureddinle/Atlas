@@ -1,2 +1,9 @@
-export type { ProcessAccountVerificationPayload } from "./payload.js";
-export { ProcessAccountVerificationPayloadSchema } from "./payload.js";
+export type {
+  ProcessAccountVerificationPayload,
+  ProcessVerificationCasePayload,
+} from "./payload.js";
+export {
+  ProcessAccountVerificationPayloadSchema,
+  ProcessVerificationCasePayloadSchema,
+  RecoverVerificationCasesPayloadSchema,
+} from "./payload.js";

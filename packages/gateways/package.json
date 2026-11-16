@@ -29,6 +29,7 @@
   },
   "dependencies": {
     "@software/contract": "workspace:*",
-    "@software/shared": "workspace:*"
+    "@software/shared": "workspace:*",
+    "svix": "2.10.0"
   }
 }

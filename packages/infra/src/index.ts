@@ -63,6 +63,10 @@ export {
   systemClock,
 } from "./shared/time.js";
 export {
+  createVerificationLinkEncryption,
+  type VerificationLinkBinding,
+} from "./verifications/encryption.js";
+export {
   PollingWorker,
   type PollingWorkerOptions,
   type PollingWorkerStats,

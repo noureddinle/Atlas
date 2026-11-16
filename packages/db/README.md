@@ -43,6 +43,27 @@ pnpm build
 
 Restart the updated applications after the migration succeeds. Consumers of verification contracts must use `paymentProviderCode`; the hosted identity-verification method is now `provider_kyc`.
 
+## Verification provider environments
+
+Hosted KYB/KYC workflow setup, endpoints and current provider acceptance gaps are
+documented in [docs/kyb-decisions.md](../../docs/kyb-decisions.md).
+
+Hosted KYB/KYC cases and KYB decision history record `provider_environment`
+(`sandbox` or `production`). This is server-configured evidence provenance,
+independent of the payment API's `test`/`live` mode. Merchant KYB is one business
+approval; sandbox evidence must never establish production approval.
+
+Migration `0046_verification_provider_environment` converts the earlier case and
+decision `mode` columns: `test` becomes `sandbox`, and `live` becomes `production`.
+It preserves case IDs, encrypted links, decision history and existing policy
+snapshots and hashes. Historical snapshots retain their original `mode` key;
+new policies use `providerEnvironment`, and the current contract rejects payment
+mode fields. The database policy constraint understands both snapshot formats.
+
+The sandbox policy selector rejects production until a production policy is
+explicitly configured. Payment-provider verifications, wallets and payment
+resources retain their existing payment-mode isolation.
+
 ## Persisted compatibility
 
 Some encoded identifiers deliberately keep their historical bytes:

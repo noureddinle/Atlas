@@ -449,6 +449,33 @@ export interface Invoices {
   voided_at: Timestamp | null;
 }
 
+export interface KybDecisions {
+  created_at: Generated<Timestamp>;
+  decided_by: Generated<string>;
+  decision: string;
+  /**
+   * Validated, normalized KYB facts. Never store raw provider payloads or documents.
+   */
+  facts_snapshot: Json;
+  id: Generated<string>;
+  kind: Generated<string>;
+  merchant_fixable_reasons: Generated<Json>;
+  merchant_id: string;
+  note: string | null;
+  policy_hash: Generated<string | null>;
+  policy_snapshot: Json;
+  policy_version: string;
+  /**
+   * Provider provenance bound to the evidence case, independent of payment mode.
+   */
+  provider_environment: string;
+  reasons: Json;
+  ruleset_version: string;
+  sequence_number: Generated<bigint>;
+  source_version: number;
+  verification_id: string;
+}
+
 export interface LedgerAccounts {
   allow_negative: Generated<boolean>;
   code: string;
@@ -918,6 +945,49 @@ export interface Users {
   updated_at: Generated<Timestamp>;
 }
 
+export interface VerificationCases {
+  created_at: Generated<Timestamp>;
+  dispatch_started_at: Timestamp | null;
+  /**
+   * Application-encrypted hosted URL. Bind encryption to case, merchant, provider environment and provider. Exclude from default projections.
+   */
+  hosted_url_encrypted: string | null;
+  hosted_url_expires_at: Timestamp | null;
+  id: Generated<string>;
+  kind: string;
+  last_synced_at: Timestamp | null;
+  lease_expires_at: Timestamp | null;
+  lease_token: string | null;
+  link_completed_request_id: string | null;
+  link_request_id: string | null;
+  merchant_id: string;
+  provider_code: string;
+  /**
+   * Server-configured verification provider environment. Sandbox evidence is not production KYB approval.
+   */
+  provider_environment: string;
+  provider_status: string | null;
+  sequence_number: Generated<bigint>;
+  status: Generated<string>;
+  subject_user_id: string | null;
+  submitted_at: Timestamp | null;
+  updated_at: Generated<Timestamp>;
+  version: Generated<number>;
+}
+
+export interface VerificationWebhookEvents {
+  event_id: string;
+  id: Generated<string>;
+  kind: string;
+  merchant_id: string;
+  payload_hash: string;
+  processed_at: Timestamp | null;
+  provider_code: string;
+  provider_environment: string;
+  received_at: Generated<Timestamp>;
+  verification_id: string;
+}
+
 export interface WalletBalances {
   available_minor: bigint | null;
   currency: string | null;
@@ -998,6 +1068,7 @@ export interface DB {
   invoice_number_counters: InvoiceNumberCounters;
   invoice_payments: InvoicePayments;
   invoices: Invoices;
+  kyb_decisions: KybDecisions;
   ledger_accounts: LedgerAccounts;
   ledger_entries: LedgerEntries;
   ledger_transactions: LedgerTransactions;
@@ -1024,6 +1095,8 @@ export interface DB {
   subscriptions: Subscriptions;
   tax_rates: TaxRates;
   users: Users;
+  verification_cases: VerificationCases;
+  verification_webhook_events: VerificationWebhookEvents;
   wallet_balances: WalletBalances;
   wallet_tier_limits: WalletTierLimits;
   wallets: Wallets;

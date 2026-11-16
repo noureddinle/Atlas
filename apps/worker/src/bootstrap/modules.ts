@@ -17,10 +17,13 @@ import {
   processPayoutJob,
   processRefundJob,
   processSubscriptionsJob,
+  processVerificationCaseJob,
   publishOutboxJob,
   reconcileProviderJob,
   recoverAssistantJobsJob,
+  recoverVerificationCasesJob,
 } from "@software/infra";
+import { createConfiguredVerificationProvider } from "../clients/index.js";
 import {
   createAssistantHandler,
   createAssistantRecoveryHandler,
@@ -54,6 +57,9 @@ import {
   createSubscriptionsService,
 } from "../modules/subscriptions/index.js";
 import {
+  createVerificationCasesHandler,
+  createVerificationCasesProcessor,
+  createVerificationCasesRecoveryHandler,
   createVerificationsHandler,
   createVerificationsService,
 } from "../modules/verifications/index.js";
@@ -90,7 +96,21 @@ export function createWorkerModules({
   processing: WorkerProcessingOptions;
 }) {
   const { db, encryption, assistantProgress, logger } = runtime;
+  const verificationProvider =
+    processing.hostedVerifications ?? createConfiguredVerificationProvider();
   const modules = [
+    worker(processVerificationCaseJob, () =>
+      createVerificationCasesHandler(
+        createVerificationCasesProcessor({
+          db,
+          encryption,
+          ...(verificationProvider ? { provider: verificationProvider } : {}),
+        }),
+      ),
+    ),
+    worker(recoverVerificationCasesJob, (queue) =>
+      createVerificationCasesRecoveryHandler(db, queue),
+    ),
     worker(processAssistantJob, () =>
       createAssistantHandler(
         createAssistantService({

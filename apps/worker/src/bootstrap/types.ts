@@ -1,7 +1,8 @@
 import type { Config } from "@software/config";
 import type { FieldEncryptor } from "@software/crypto";
 import type { DatabaseClient } from "@software/db";
-import type { Logger, AssistantProgressStore } from "@software/infra";
+import type { VerificationProvider } from "@software/gateways";
+import type { AssistantProgressStore, Logger } from "@software/infra";
 import type { PaymentsServiceOptions } from "../modules/payments/index.js";
 import type { PayoutsServiceOptions } from "../modules/payouts/index.js";
 import type { ReconciliationServiceOptions } from "../modules/reconciliation/index.js";
@@ -19,6 +20,7 @@ export interface WorkerRuntime {
 
 /** Provider workflows are registered only when their authenticated adapters exist. */
 export interface WorkerProcessingOptions {
+  hostedVerifications?: VerificationProvider;
   payments?: Omit<PaymentsServiceOptions, "db">;
   payouts?: Omit<PayoutsServiceOptions, "db">;
   refunds?: Omit<RefundsServiceOptions, "db">;

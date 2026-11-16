@@ -28,6 +28,10 @@ import { subscriptionsContract } from "../subscriptions/index.js";
 import { taxRatesContract } from "../tax-rates/routes.js";
 import { usersContract } from "../users/routes.js";
 import { accountVerificationsContract } from "../verifications/accounts/routes.js";
+import {
+  verificationCallbacksContract,
+  verificationCasesContract,
+} from "../verifications/cases/routes.js";
 import { verificationsContract } from "../verifications/identity/routes.js";
 import { voiceContract } from "../voice/routes.js";
 import { walletsContract } from "../wallets/routes.js";
@@ -48,6 +52,8 @@ export const featureContracts: Readonly<Record<string, ContractGroup>> = {
   subscriptions: subscriptionsContract,
   "tax-rates": taxRatesContract,
   verifications: verificationsContract,
+  "verification-cases": verificationCasesContract,
+  "verification-callbacks": verificationCallbacksContract,
   accounts: accountsContract,
   "account-verifications": accountVerificationsContract,
   wallets: walletsContract,
@@ -82,6 +88,8 @@ export const apiContracts: readonly (
   ...Object.values(customersContract),
   ...Object.values(membershipsContract),
   ...Object.values(verificationsContract),
+  ...Object.values(verificationCasesContract),
+  ...Object.values(verificationCallbacksContract),
   ...Object.values(accountsContract),
   ...Object.values(accountVerificationsContract),
   ...Object.values(walletsContract),

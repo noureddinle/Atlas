@@ -20,6 +20,7 @@
     "@software/contract": "workspace:*",
     "@software/crypto": "workspace:*",
     "@software/db": "workspace:*",
+    "@software/gateways": "workspace:*",
     "@software/infra": "workspace:*",
     "@software/shared": "workspace:*",
     "ioredis": "6.0.0",

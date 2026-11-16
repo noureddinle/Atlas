@@ -25,16 +25,10 @@ const CLEAN_FACTS: KybFacts = {
 };
 
 function evaluate(patch: Partial<KybFacts> = {}) {
-  return decideKyb(
-    { ...CLEAN_FACTS, ...patch },
-    getKybPolicy("test"),
-  );
+  return decideKyb({ ...CLEAN_FACTS, ...patch }, getKybPolicy("sandbox"));
 }
 
-const rejectionCases: [
-  Partial<KybFacts>,
-  KybRejectionReasonCode,
-][] = [
+const rejectionCases: [Partial<KybFacts>, KybRejectionReasonCode][] = [
   [{ companyFound: false }, "company_not_found"],
   [{ companyActive: false }, "company_inactive"],
   [{ sanctionsHit: "confirmed" }, "sanctions_confirmed"],
@@ -42,10 +36,7 @@ const rejectionCases: [
   [{ country: "FR" }, "country_not_supported"],
 ];
 
-const actionCases: [
-  Partial<KybFacts>,
-  KybActionRequiredReasonCode,
-][] = [
+const actionCases: [Partial<KybFacts>, KybActionRequiredReasonCode][] = [
   [{ nameMatches: false }, "name_mismatch"],
   [{ registrationMatches: false }, "registration_mismatch"],
   [{ ownersIdentified: false }, "owner_missing"],
@@ -63,7 +54,7 @@ describe("KYB decision rules", () => {
       decision: "approved",
       reasons: [],
       rulesetVersion: KYB_RULESET_VERSION,
-      policyVersion: getKybPolicy("test").policyVersion,
+      policyVersion: getKybPolicy("sandbox").policyVersion,
     });
   });
 
@@ -81,15 +72,12 @@ describe("KYB decision rules", () => {
     expect(result.reasons).toEqual([reason]);
   });
 
-  it.each(Object.keys(CLEAN_FACTS) as (keyof KybFacts)[])(
-    "holds when %s is unknown",
-    (key) => {
-      const result = evaluate({ [key]: null });
+  it.each(Object.keys(CLEAN_FACTS) as (keyof KybFacts)[])("holds when %s is unknown", (key) => {
+    const result = evaluate({ [key]: null });
 
-      expect(result.decision).toBe("action_required");
-      expect(result.reasons).toEqual(["missing_information"]);
-    },
-  );
+    expect(result.decision).toBe("action_required");
+    expect(result.reasons).toEqual(["missing_information"]);
+  });
 
   it("collects rejection reasons and gives them priority over corrections", () => {
     const result = evaluate({
@@ -138,33 +126,30 @@ describe("KYB decision rules", () => {
     // Deliberately bypass static types to exercise runtime validation.
     const facts = { ...CLEAN_FACTS, ...patch } as unknown as KybFacts;
 
-    const result = decideKyb(facts, getKybPolicy("test"));
+    const result = decideKyb(facts, getKybPolicy("sandbox"));
 
     expect(result.decision).toBe("action_required");
     expect(result.reasons).toEqual(["missing_information"]);
   });
 
   it("rejects conflicting policy classifications", () => {
-    const policy = getKybPolicy("test");
+    const policy = getKybPolicy("sandbox");
 
     expect(() =>
       decideKyb(CLEAN_FACTS, {
         ...policy,
-        prohibitedActivities: [
-          ...policy.prohibitedActivities,
-          ...policy.lowRiskActivities,
-        ],
+        prohibitedActivities: [...policy.prohibitedActivities, ...policy.lowRiskActivities],
       }),
     ).toThrow();
   });
 
-  it("refuses to select the sandbox policy for live mode", () => {
-    expect(() => getKybPolicy("live")).toThrow();
+  it("refuses to select the sandbox policy for a production provider", () => {
+    expect(() => getKybPolicy("production")).toThrow();
   });
 
   it("is deterministic and does not mutate its inputs", () => {
     const facts = { ...CLEAN_FACTS };
-    const policy = getKybPolicy("test");
+    const policy = getKybPolicy("sandbox");
     const before = structuredClone({ facts, policy });
 
     expect(decideKyb(facts, policy)).toEqual(decideKyb(facts, policy));

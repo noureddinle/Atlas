@@ -26,7 +26,11 @@ import { settlementsRoutes } from "../modules/settlements/index.js";
 import { subscriptionsRoutes } from "../modules/subscriptions/index.js";
 import { taxRatesRoutes } from "../modules/tax-rates/index.js";
 import { usersRoutes } from "../modules/users/index.js";
-import { verificationsRoutes } from "../modules/verifications/index.js";
+import {
+  verificationCasesRoutes,
+  verificationsRoutes,
+  verificationWebhookRoutes,
+} from "../modules/verifications/index.js";
 import { walletsRoutes } from "../modules/wallets/index.js";
 import { webhooksRoutes } from "../modules/webhooks/index.js";
 import { echoRoutes, healthRoutes } from "../routes/index.js";
@@ -73,6 +77,11 @@ export async function registerAppRoutes(
   await app.register(paymentsRoutes, { service: services.paymentsService });
   await app.register(payoutsRoutes, { service: services.payoutsService });
   await app.register(verificationsRoutes, { service: services.verificationsService });
+  await app.register(verificationCasesRoutes, { service: services.verificationCasesService });
+  await app.register(verificationWebhookRoutes, {
+    service: services.verificationCasesService,
+    rateLimit: callbackRateLimit,
+  });
   await app.register(checkoutRoutes, { service: services.checkoutService });
   await app.register(paymentLinksRoutes, { service: services.paymentLinksService });
   await app.register(taxRatesRoutes, { service: services.taxRatesService });

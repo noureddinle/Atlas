@@ -8,6 +8,7 @@ import {
   processPaymentJob,
   processPayoutJob,
   processRefundJob,
+  processVerificationCaseJob,
   publishOutboxJob,
 } from "@software/infra";
 import { createApiQueueClient } from "../clients/index.js";
@@ -23,6 +24,7 @@ export function createApiJobQueue(
     processPayoutJob,
     processRefundJob,
     processAccountVerificationJob,
+    processVerificationCaseJob,
     publishOutboxJob,
   ]);
 }

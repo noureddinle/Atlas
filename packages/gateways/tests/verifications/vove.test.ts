@@ -1,0 +1,98 @@
+import { createHmac } from "node:crypto";
+import { describe, expect, it, vi } from "vitest";
+import { createVoveProvider } from "../../src/adapters/vove/provider.js";
+import { mapVoveStatus } from "../../src/adapters/vove/status.js";
+
+const refId = "00000000-0000-4000-8000-000000000001";
+const secretBytes = Buffer.alloc(32, 7);
+const options = {
+  apiKey: "synthetic-api-key",
+  publicKey: "synthetic-public-key",
+  webhookSecret: `whsec_${secretBytes.toString("base64")}`,
+};
+
+describe("VOVE sandbox verification adapter", () => {
+  it.each([
+    ["open", "pending"],
+    ["in-progress", "pending"],
+    ["pending", "pending"],
+    ["successful", "verified"],
+    ["suspected", "in_review"],
+    ["new_unknown_status", null],
+  ] as const)("maps personal status %s to %s", (status, expected) => {
+    expect(mapVoveStatus("kyc", status)).toBe(expected);
+  });
+  it("keeps completed KYB evidence separate from personal verification", () => {
+    expect(mapVoveStatus("kyb", "COMPLETED")).toBe("completed");
+    expect(mapVoveStatus("kyc", "COMPLETED")).toBeNull();
+    expect(mapVoveStatus("kyb", "successful")).toBeNull();
+  });
+  it("rejects production or arbitrary provider origins", () => {
+    expect(() => createVoveProvider({ ...options, apiUrl: "https://api.voveid.com" })).toThrow();
+    expect(() => createVoveProvider({ ...options, webUrl: "https://untrusted.invalid" })).toThrow();
+  });
+  it("creates a person session with a server key and a bounded token lifetime", async () => {
+    const send = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(JSON.stringify({ success: true, token: "synthetic-token" })));
+    const provider = createVoveProvider({ ...options, fetch: send });
+    const started = Date.now();
+    const link = await provider.createHostedLink(refId, "kyc");
+    expect(send.mock.calls[0]?.[0]).toBe("https://api.voveid.net/v2/sessions");
+    expect(send.mock.calls[0]?.[1]).toMatchObject({
+      method: "POST",
+      redirect: "error",
+      body: JSON.stringify({ refId }),
+      headers: { "x-api-key": options.apiKey },
+    });
+    const url = new URL(link.hostedUrl);
+    expect(url.origin).toBe("https://web.voveid.net");
+    expect(url.searchParams.get("authToken")).toBe("synthetic-token");
+    expect(url.searchParams.get("environment")).toBe("Sandbox");
+    expect(link.expiresAt.getTime()).toBeGreaterThanOrEqual(started + 1800000);
+  });
+  it("keeps unconfirmed business facts unknown", async () => {
+    const send = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ refId, status: "COMPLETED", companyActive: true })),
+      );
+    const result = await createVoveProvider({ ...options, fetch: send }).getEvidence(refId, "kyb");
+    expect(result.status).toBe("completed");
+    expect(Object.values(result.facts ?? {}).every((value) => value === null)).toBe(true);
+  });
+  it("does not recreate a business case after an uncertain submission", async () => {
+    const send = vi.fn<typeof fetch>();
+    const provider = createVoveProvider({ ...options, fetch: send });
+    expect(await provider.recoverHostedLink(refId, "kyb")).toBeNull();
+    await expect(provider.renewHostedLink(refId, "kyb")).rejects.toMatchObject({
+      code: "renewal_unavailable",
+    });
+    expect(send).not.toHaveBeenCalled();
+  });
+  it("does not leak credential-bearing HTTP errors", async () => {
+    const send = vi
+      .fn<typeof fetch>()
+      .mockRejectedValue(new Error("synthetic-token-and-private-data"));
+    await expect(
+      createVoveProvider({ ...options, fetch: send }).createHostedLink(refId, "kyc"),
+    ).rejects.toMatchObject({ message: "Verification provider unavailable", code: "unavailable" });
+  });
+  it("verifies original signed bytes and rejects altered or missing signatures", () => {
+    const provider = createVoveProvider(options);
+    const body = Buffer.from(JSON.stringify({ refId, status: "successful" }));
+    const timestamp = Math.floor(Date.now() / 1000).toString();
+    const id = "msg_synthetic_1";
+    const signature = createHmac("sha256", secretBytes)
+      .update(`${id}.${timestamp}.${body.toString()}`)
+      .digest("base64");
+    const headers = {
+      "svix-id": id,
+      "svix-timestamp": timestamp,
+      "svix-signature": `v1,${signature}`,
+    };
+    expect(provider.verifyWebhook(body, headers)).toEqual({ refId, eventId: id });
+    expect(() => provider.verifyWebhook(Buffer.from(`${body.toString()} `), headers)).toThrow();
+    expect(() => provider.verifyWebhook(body, {})).toThrow();
+  });
+});

@@ -1,3 +1,4 @@
+export * from "./hosted.js";
 export type {
   AccountVerificationGateway,
   AccountVerificationMethod,

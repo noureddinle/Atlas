@@ -23,6 +23,10 @@ Licensed partners process payments and hold all funds.
 
 ## Identity verification
 
+- Hosted KYB/KYC uses the shared verification-case workflow described in
+  [KYB decisions](kyb-decisions.md). Its provider environment is evidence
+  provenance, independent of payment mode. KYC binds to a person; KYB evaluates
+  a business. Sandbox outcomes do not grant production payment permissions.
 - No ID cards, selfies, RIB scans or company papers pass through our servers.
   No document uploads, image extraction, OCR or AI document pre-checks.
 - Default verification uses DGSN Mon e-ID through the licensed partner.

@@ -21,7 +21,7 @@ describe.skipIf(!adminUrl)("resource notification migration PostgreSQL", () => {
     "0042_payout_resource_notifications",
     "0043_refund_resource_notifications",
   ];
-  const migrationName = notificationMigrations.at(-1);
+  const migrationName = "0043_refund_resource_notifications";
   let created = false;
 
   beforeAll(async () => {
@@ -64,14 +64,18 @@ describe.skipIf(!adminUrl)("resource notification migration PostgreSQL", () => {
   }
 
   it("applies every migration from empty, rolls back only wakeups, and reapplies them", async () => {
-    const applied = await migrator.migrateToLatest();
+    const applied = await migrator.migrateTo(migrationName);
     expect(applied.error).toBeUndefined();
     expect(applied.results?.at(-1)).toMatchObject({
       migrationName,
       direction: "Up",
       status: "Success",
     });
-    expect((await migrator.getMigrations()).every((migration) => migration.executedAt)).toBe(true);
+    expect(
+      (await migrator.getMigrations())
+        .filter((migration) => migration.name <= migrationName)
+        .every((migration) => migration.executedAt),
+    ).toBe(true);
     expect(await notificationFunctionExists()).toBe(true);
 
     const before = await triggers();
@@ -113,7 +117,7 @@ describe.skipIf(!adminUrl)("resource notification migration PostgreSQL", () => {
       expect(current.filter((trigger) => !isNotification(trigger))).toEqual(guards);
     }
 
-    const reapplied = await migrator.migrateToLatest();
+    const reapplied = await migrator.migrateTo(migrationName);
     expect(reapplied.error).toBeUndefined();
     expect(reapplied.results).toEqual(
       notificationMigrations.map((migrationName) => ({
@@ -128,7 +132,7 @@ describe.skipIf(!adminUrl)("resource notification migration PostgreSQL", () => {
     expect(after.filter(isNotification).map((trigger) => trigger.name)).toEqual(
       before.filter(isNotification).map((trigger) => trigger.name),
     );
-    const repeated = await migrator.migrateToLatest();
+    const repeated = await migrator.migrateTo(migrationName);
     expect(repeated.error).toBeUndefined();
     expect(repeated.results).toEqual([]);
   }, 30_000);

@@ -1,5 +1,5 @@
 import { PasswordHasher } from "@software/crypto";
-import { processPaymentCallbacksJob } from "@software/infra";
+import { processPaymentCallbacksJob, processVerificationCaseJob } from "@software/infra";
 import { AppError } from "@software/shared";
 import {
   type ApiIntegrationOptions,
@@ -13,6 +13,7 @@ import {
   createConfiguredRefundsService,
   createConfiguredVerificationsService,
 } from "../bootstrap/index.js";
+import { createConfiguredVerificationProvider } from "../clients/index.js";
 import { createAccountsService } from "../modules/accounts/index.js";
 import { createApiKeysService } from "../modules/api-keys/index.js";
 import { createAuditLogsService } from "../modules/audit-logs/index.js";
@@ -31,6 +32,7 @@ import { createSettlementsService } from "../modules/settlements/index.js";
 import { createSubscriptionsService } from "../modules/subscriptions/index.js";
 import { createTaxRatesService } from "../modules/tax-rates/index.js";
 import { createUsersService } from "../modules/users/index.js";
+import { createVerificationCasesService } from "../modules/verifications/index.js";
 import { createWalletsService } from "../modules/wallets/index.js";
 import { createWebhooksService } from "../modules/webhooks/index.js";
 import type { AppRuntime } from "./runtime.js";
@@ -156,6 +158,16 @@ export function createAppServices(
     checkout: checkoutService,
   });
   const taxRatesService = createTaxRatesService({ db });
+  const verificationProvider = createConfiguredVerificationProvider();
+  const verificationCasesService = createVerificationCasesService({
+    db,
+    encryption: crypto.fieldEncryptor,
+    ...(verificationProvider ? { provider: verificationProvider } : {}),
+    async enqueue(trx, payload) {
+      const id = await jobs.send(processVerificationCaseJob, payload, { transaction: trx });
+      if (!id) throw new AppError("service_unavailable", "Verification processing is unavailable.");
+    },
+  });
 
   return {
     authService,
@@ -170,6 +182,7 @@ export function createAppServices(
     productsService,
     plansService,
     taxRatesService,
+    verificationCasesService,
     pricesService,
     invoicesService,
     subscriptionsService,

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EnvironmentModeSchema } from "../../common/environment.js";
+import { VerificationProviderEnvironmentSchema } from "../schemas.js";
 
 const ActivityListSchema = z
   .array(z.string().trim().min(1).max(128))
@@ -22,7 +22,7 @@ const AllowedCountriesSchema = z
 export const KybPolicySchema = z
   .strictObject({
     policyVersion: z.string().trim().min(1).max(128),
-    mode: EnvironmentModeSchema,
+    providerEnvironment: VerificationProviderEnvironmentSchema,
     allowedCountries: AllowedCountriesSchema,
     prohibitedActivities: ActivityListSchema,
     lowRiskActivities: ActivityListSchema,

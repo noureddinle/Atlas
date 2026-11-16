@@ -43,6 +43,9 @@ import * as resourceChangeNotifications from "./0041_resource_change_notificatio
 import * as payoutResourceNotifications from "./0042_payout_resource_notifications.js";
 import * as refundResourceNotifications from "./0043_refund_resource_notifications.js";
 import * as verificationCases from "./0044_verification_cases.js";
+import * as kybDecisions from "./0045_kyb_decisions.js";
+import * as verificationProviderEnvironment from "./0046_verification_provider_environment.js";
+import * as hostedVerificationWorkflow from "./0047_hosted_verification_workflow.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -91,6 +94,9 @@ export const migrationProvider: MigrationProvider = {
       "0042_payout_resource_notifications": payoutResourceNotifications,
       "0043_refund_resource_notifications": refundResourceNotifications,
       "0044_verification_cases": verificationCases,
+      "0045_kyb_decisions": kybDecisions,
+      "0046_verification_provider_environment": verificationProviderEnvironment,
+      "0047_hosted_verification_workflow": hostedVerificationWorkflow,
     };
   },
 };

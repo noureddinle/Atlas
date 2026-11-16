@@ -14,7 +14,11 @@ import { ReconcileProviderPayloadSchema } from "./reconciliation/payload.js";
 import { ProcessRefundPayloadSchema } from "./refunds/payload.js";
 import { ImportSettlementPayloadSchema } from "./settlements/payload.js";
 import { ProcessSubscriptionsPayloadSchema } from "./subscriptions/payload.js";
-import { ProcessAccountVerificationPayloadSchema } from "./verifications/payload.js";
+import {
+  ProcessAccountVerificationPayloadSchema,
+  ProcessVerificationCasePayloadSchema,
+  RecoverVerificationCasesPayloadSchema,
+} from "./verifications/payload.js";
 import { DeliverWebhooksPayloadSchema } from "./webhooks/payload.js";
 
 export const JobPayloadSchemas = {
@@ -28,6 +32,8 @@ export const JobPayloadSchemas = {
   [JOB_NAMES.processPayout]: ProcessPayoutPayloadSchema,
   [JOB_NAMES.processRefund]: ProcessRefundPayloadSchema,
   [JOB_NAMES.processAccountVerification]: ProcessAccountVerificationPayloadSchema,
+  [JOB_NAMES.processVerificationCase]: ProcessVerificationCasePayloadSchema,
+  [JOB_NAMES.recoverVerificationCases]: RecoverVerificationCasesPayloadSchema,
   [JOB_NAMES.importSettlement]: ImportSettlementPayloadSchema,
   [JOB_NAMES.reconcileProvider]: ReconcileProviderPayloadSchema,
   [JOB_NAMES.processAssistantJob]: ProcessAssistantJobPayloadSchema,
