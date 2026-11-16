@@ -12,6 +12,18 @@ module "secrets" {
         migrations = module.identity.accounts.migrations.member
       }
     }
+
+    api_database_url = {
+      readers = {
+        api = module.identity.accounts.api.member
+      }
+    }
+
+    worker_database_url = {
+      readers = {
+        worker = module.identity.accounts.worker.member
+      }
+    }
   }
 
   labels = {

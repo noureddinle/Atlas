@@ -7,6 +7,7 @@ resource "google_project_service" "required" {
     "secretmanager.googleapis.com",
     "servicenetworking.googleapis.com",
     "sqladmin.googleapis.com",
+    "cloudkms.googleapis.com",
   ])
 
   project            = var.project_id
