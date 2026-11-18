@@ -6,7 +6,7 @@ import { createAppRuntime } from "../../src/app/runtime.js";
 const mocks = vi.hoisted(() => ({
   createDatabase: vi.fn(),
   createCrypto: vi.fn(),
-  createJobs: vi.fn(),
+  createRuns: vi.fn(),
   createAuthLimiter: vi.fn(),
   createCallbackLimiter: vi.fn(),
   createCache: vi.fn(),
@@ -30,11 +30,11 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@software/db", () => ({ createDatabase: mocks.createDatabase }));
 vi.mock("../../src/bootstrap/index.js", () => ({
   createConfiguredApiCrypto: mocks.createCrypto,
-  createApiJobQueue: mocks.createJobs,
+  createApiJobQueue: mocks.createRuns,
   createConfiguredAuthRateLimiter: mocks.createAuthLimiter,
   createConfiguredCallbackRateLimiter: mocks.createCallbackLimiter,
   createConfiguredCache: mocks.createCache,
-  createConfiguredAssistantProgress: mocks.createProgress,
+  createConfiguredChatProgress: mocks.createProgress,
   createConfiguredResourceChanges: mocks.createChanges,
 }));
 vi.mock("../../src/clients/index.js", () => ({
@@ -52,7 +52,7 @@ const options = {
     DATABASE_URL: "postgresql://synthetic:synthetic@127.0.0.1:1/software_test",
     AI_SERVICE_URL: "http://localhost:8000",
     AI_SERVICE_SECRET: "synthetic-test-internal-secret-value",
-    ASSISTANT_TOOL_SIGNING_KEY: "c".repeat(64),
+    CHAT_TOOL_SIGNING_KEY: "c".repeat(64),
     BLIND_INDEX_KEY: "d".repeat(64),
     ENCRYPTION_KEY: "a".repeat(64),
     CRYPTO_KEY_PROVIDER: "local",
@@ -94,7 +94,7 @@ beforeEach(() => {
   }
   mocks.createDatabase.mockReturnValue(database);
   mocks.createCrypto.mockReturnValue({ fieldEncryptor: encryption });
-  mocks.createJobs.mockReturnValue({ stop: mocks.stopJobs });
+  mocks.createRuns.mockReturnValue({ stop: mocks.stopJobs });
   mocks.createAuthLimiter.mockResolvedValue({ limiter: {}, close: mocks.closeAuth });
   mocks.createCallbackLimiter.mockResolvedValue({ limiter: {}, close: mocks.closeCallbacks });
   mocks.createCache.mockResolvedValue({ cache: {}, close: mocks.closeCache });
@@ -107,7 +107,7 @@ describe("API runtime resource ownership", () => {
   it("exposes managed progress and notifications without reading or starting them", async () => {
     const runtime = await createAppRuntime(options);
     try {
-      expect(runtime.assistantProgress).toBe(progress);
+      expect(runtime.chatProgress).toBe(progress);
       expect(mocks.createProgress).toHaveBeenCalledWith(options.config, encryption);
       expect(mocks.readProgress).not.toHaveBeenCalled();
       expect(runtime.resourceChanges).toBe(changes);
@@ -126,7 +126,7 @@ describe("API runtime resource ownership", () => {
   it("supports a disabled progress resource", async () => {
     mocks.createProgress.mockResolvedValue({ store: undefined, close: mocks.closeProgress });
     const runtime = await createAppRuntime(options);
-    expect(runtime.assistantProgress).toBeUndefined();
+    expect(runtime.chatProgress).toBeUndefined();
     await runtime.close();
     expect(mocks.closeProgress).toHaveBeenCalledTimes(1);
   });

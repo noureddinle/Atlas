@@ -1,0 +1,87 @@
+import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
+import {
+  authenticatedErrorResponses,
+  ChatToolCallSchema,
+  ChatToolResultSchema,
+  chatContract,
+  voiceContract,
+} from "@software/contract";
+import { createChatHandlers } from "./handlers.js";
+import type { ChatService } from "./service.js";
+
+export interface ChatRoutesOptions {
+  service: ChatService;
+}
+
+export const chatRoutes: FastifyPluginAsyncZod<ChatRoutesOptions> = async (app, { service }) => {
+  const shutdown = new AbortController();
+  app.addHook("preClose", async () => {
+    shutdown.abort(new Error("Chat subscriptions are shutting down"));
+  });
+  const handlers = createChatHandlers(service, shutdown.signal);
+
+  app.route({
+    ...chatContract.createRun,
+    config: {
+      ...chatContract.createRun.config,
+      rateLimit: { bucket: "chat:chat" },
+      cacheControl: "no-store",
+    },
+    bodyLimit: 128 * 1024,
+    handler: handlers.createRun,
+  });
+  app.route({
+    ...chatContract.getRun,
+    config: { ...chatContract.getRun.config, cacheControl: "no-store" },
+    handler: handlers.getRun,
+  });
+
+  app.route({
+    ...chatContract.chat,
+    config: {
+      ...chatContract.chat.config,
+      rateLimit: { bucket: "chat:chat" },
+    },
+    bodyLimit: 128 * 1024,
+    handler: handlers.chat,
+  });
+
+  app.route({
+    ...voiceContract.createToken,
+    config: {
+      ...voiceContract.createToken.config,
+      rateLimit: { bucket: "chat:voice-token" },
+    },
+    bodyLimit: 4 * 1024,
+    handler: handlers.createVoiceToken,
+  });
+
+  app.route({
+    method: "POST",
+    url: "/internal/chat/tools",
+    bodyLimit: 4 * 1024,
+    config: {
+      access: { kind: "public" },
+      cacheControl: "no-store",
+    },
+    schema: {
+      hide: true,
+      body: ChatToolCallSchema,
+      response: {
+        ...authenticatedErrorResponses,
+        200: ChatToolResultSchema,
+      },
+    },
+    handler: handlers.executeTool,
+  });
+
+  app.route({
+    ...chatContract.streamRun,
+    config: {
+      ...chatContract.streamRun.config,
+      cacheControl: "no-store",
+      rateLimit: { bucket: "chat:stream" },
+    },
+    handler: handlers.streamRun,
+  });
+};

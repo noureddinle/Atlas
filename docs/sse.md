@@ -10,7 +10,7 @@ All paths below use `GET`. `scope` means `/v1/merchants/:merchantId/:mode`.
 
 | Path | Authorization | Events |
 | --- | --- | --- |
-| `{scope}/assistant/jobs/:assistantJobId/events` | Verified user session, current merchant access and requesting-user ownership | `assistant.job.snapshot`, `assistant.job.progress`, `assistant.stream.error` |
+| `{scope}/chat/runs/:chatRunId/events` | Verified user session, current merchant access and requesting-user ownership | `chat.run.snapshot`, `chat.run.progress`, `chat.stream.error` |
 | `{scope}/payments/:paymentId/stream` | Current merchant session access, or a scoped secret API key with `payments:read` | `payment.snapshot`, `payment.stream.error` |
 | `{scope}/payouts/:payoutId/stream` | Current merchant session access, or a scoped secret API key with `payouts:read` | `payout.snapshot`, `payout.stream.error` |
 | `{scope}/refunds/:refundId/stream` | Current merchant session access, or a scoped secret API key with `refunds:read` | `refund.snapshot`, `refund.stream.error` |
@@ -30,7 +30,7 @@ wallet identifiers, provider instructions or return URLs. Request logs use the
 checkout route template, and responses include `Referrer-Policy: no-referrer`.
 
 `GET {scope}/payments/:paymentId/events` remains paginated JSON payment history.
-The assistant `/events` suffix is an existing SSE endpoint; these paths intentionally
+The chat `/events` suffix is an existing SSE endpoint; these paths intentionally
 have different response types. Existing JSON resource reads remain available.
 
 ## Wire format and lifecycle
@@ -55,7 +55,7 @@ Each connection begins with the currently authorized snapshot and emits subseque
 snapshots only when their contents change. All eight streams use resource-change
 notifications to wake fresh authorized reads, with a 15-second fallback read when
 idle. Without a notification source, payment, payout, refund, checkout, verification, invoice and subscription services
-retain two-second polling; assistant services poll every two seconds while queued and every 250 ms
+retain two-second polling; chat services poll every two seconds while queued and every 250 ms
 while running.
 
 Every refresh rechecks access. A merchant suspension or another access change that
@@ -65,14 +65,17 @@ stream does not promise immediate revocation.
 ## Database wakeups
 
 Migration `0041_resource_change_notifications` adds filtered update triggers for
-payments, checkout sessions and assistant jobs. Migration
+payments, checkout sessions and chat runs. Migration
 `0042_payout_resource_notifications` adds payout status/paid-at update notifications
 using the same function. Migration `0043_refund_resource_notifications` adds refund
 status notifications through that function. Payout/refund intent is immutable;
 private metadata and timestamp-only updates stay quiet. These triggers publish
 versioned, ID-only hints on `resource_changes_v1`; rolled-back writes do not produce
 delivered hints.
-Names, tokens, contact data, amounts and assistant text are absent from the payload.
+Names, tokens, contact data, amounts and chat text are absent from the payload.
+Migration `0051_chat_runs_naming` renames the durable chat resource and its trigger
+to `chat_runs` and publishes `chat_run` hints. Historical migration identifiers
+remain unchanged. See [the coordinated chat upgrade](chat.md).
 All eight consumers use the shared notification source. Migration
 `0048_verification_resource_notifications` adds verification-case status and
 hosted-link wakeups. Its payload uses `providerEnvironment` (`sandbox` or
@@ -113,7 +116,7 @@ the authorized repository result and stays separate from the public DTO. Returni
 an unconsumed iterator allocates no watcher; disconnect, completion and shutdown
 release an allocated subscription.
 
-Accepted assistant progress writes store encrypted cumulative text and publish an
+Accepted chat progress writes store encrypted cumulative text and publish an
 ID-only wakeup in the same Lua script. Stale or duplicate sequences do not publish.
 Redis channels include the client's environment key prefix and database number;
 Pub/Sub itself does not isolate database numbers. The subscriber uses its own socket,
@@ -122,7 +125,7 @@ text, user/session IDs or attempt data. The API reloads the current SQL job, che
 ownership and its lease, and reads/decrypts the current attempt's progress as before.
 Duplicate progress sequences and older attempts remain suppressed in SSE.
 
-Apply migrations through 0050 before deploying these consumers, and deploy API and workers with
+Apply migrations through 0051 before deploying these consumers, and deploy API and workers with
 the updated shared progress store to enable progress wakeups. SQL notifications
 do not depend on Redis. Missing Redis leaves job-state notifications and final SQL
 results available; missed progress hints reconcile on reconnect or fallback.
@@ -137,7 +140,7 @@ and `X-Accel-Buffering: no`.
 
 | Resource | States that keep the stream open | Snapshot that closes it |
 | --- | --- | --- |
-| Assistant job | `queued`, `running` | `succeeded`, `failed` |
+| Chat run | `queued`, `running` | `succeeded`, `failed` |
 | Payment | `created`, `pending` | Any other persisted payment status |
 | Payout | `requested`, `processing` | `paid`, `failed`, `canceled` |
 | Refund | `requested`, `processing`, `pending` | `succeeded`, `failed`, `canceled` |
@@ -187,7 +190,7 @@ currency when absent on the refund; streaming does not adopt legacy routing or
 change immutable historical rows. Snapshots exclude provider references, failure
 diagnostics, reservation/completion journal IDs and encrypted/private data.
 
-## Reconnecting and provisional assistant text
+## Reconnecting and provisional chat text
 
 Consumers stop after a closing-state snapshot or `access_denied`. For a transient
 disconnect or `stream_unavailable`, reconnect to the same GET with bounded backoff
@@ -207,7 +210,7 @@ history where available when historical transitions are required. For resources
 with a closing state, reconnecting after completion sends the final snapshot and
 closes again.
 
-Assistant progress contains the full provisional text for one `attempt` and a
+Chat progress contains the full provisional text for one `attempt` and a
 monotonic `sequence`, rather than append-only token deltas. Replace provisional
 text on a newer sequence; reset it for a newer attempt and ignore older progress.
 The worker reads FastAPI's private `/internal/chat/stream` and writes encrypted
@@ -215,7 +218,7 @@ attempt-scoped progress to optional Redis storage. API reads verify the SQL job
 lease and ownership before exposing it. Missing progress or a Redis outage leaves
 SQL snapshots and the final stored result available. The final succeeded job
 snapshot is authoritative for reply text, citations and proposals. Disconnecting
-an API subscriber does not cancel the durable assistant job.
+an API subscriber does not cancel the durable chat run.
 
 ## Code ownership
 
@@ -230,7 +233,7 @@ an API subscriber does not cancel the durable assistant job.
 | `packages/infra/src/http/sse/` | Encoding, writes, backpressure, heartbeats and connection limits |
 | `packages/infra/src/notifications/` | Scoped local wakeups and reconnecting PostgreSQL/Redis listeners |
 | `apps/api/src/bootstrap/notifications.ts` | Per-runtime notification source and cleanup |
-| `apps/api/src/bootstrap/assistant/` | Assistant service composition and optional Redis progress reader |
+| `apps/api/src/bootstrap/chat/` | Chat service composition and optional Redis progress reader |
 | Worker modules and database repositories | Durable claims, provider outcomes, results and business transactions |
 
 ## Further candidates
@@ -283,8 +286,8 @@ pnpm --filter @software/api exec vitest run \
   tests/modules/refunds/stream.integration.test.ts
 ```
 
-Assistant PostgreSQL/Redis acceptance uses the separate explicit
-`ASSISTANT_TEST_DATABASE_URL` and optional `ASSISTANT_TEST_REDIS_URL` settings.
+Chat PostgreSQL/Redis acceptance uses the separate explicit
+`CHAT_TEST_DATABASE_URL` and optional `CHAT_TEST_REDIS_URL` settings.
 Use an already-migrated disposable database for that suite. Shared listener tests
 use `INFRA_TEST_ADMIN_DATABASE_URL` (unique PostgreSQL child database) and
 `INFRA_TEST_REDIS_URL` (unique Redis key/channel prefixes).

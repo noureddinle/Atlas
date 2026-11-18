@@ -3,7 +3,7 @@
 Import commands and types from `@software/db`. Run mutations inside
 `withTransaction`, authorize the actor in the business service, and propagate
 failures so journals, refund state, payment state, history and audits roll back
-together. Refund mutations use the normal API confirmation flow; assistant tools
+together. Refund mutations use the normal API confirmation flow; chat tools
 remain read-only. Provider adapters authenticate and normalize their results.
 
 ## Requests and cancellation

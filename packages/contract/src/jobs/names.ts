@@ -16,8 +16,10 @@ export const JOB_NAMES = {
   recoverVerificationCases: "recover-verification-cases",
   importSettlement: "import-settlement",
   reconcileProvider: "reconcile-provider",
-  processAssistantJob: "process-assistant-job",
-  recoverAssistantJobs: "recover-assistant-jobs",
+  // Durable transport identifiers: preserve pending deliveries and schedules.
+  // Application resources, payloads and worker APIs use chat runs.
+  processChatRun: "process-assistant-job",
+  recoverChatRuns: "recover-assistant-jobs",
 } as const;
 
 export const JobNameSchema = z.enum(JOB_NAMES);

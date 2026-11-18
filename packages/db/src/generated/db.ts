@@ -133,25 +133,6 @@ export interface ApiKeys {
   revoked_at: Timestamp | null;
 }
 
-export interface AssistantJobs {
-  attempts: Generated<number>;
-  completed_at: Timestamp | null;
-  created_at: Generated<Timestamp>;
-  failure_code: string | null;
-  id: Generated<string>;
-  lease_expires_at: Timestamp | null;
-  lease_token: string | null;
-  merchant_id: string;
-  mode: EnvMode;
-  request_encrypted: string;
-  result_encrypted: string | null;
-  session_id: string;
-  started_at: Timestamp | null;
-  status: Generated<string>;
-  updated_at: Generated<Timestamp>;
-  user_id: string;
-}
-
 export interface AuditLogs {
   action: string;
   actor: string;
@@ -183,6 +164,25 @@ export interface AuthTokens {
   purpose: AuthTokenPurpose;
   revoked_at: Timestamp | null;
   token_hash: Buffer;
+  user_id: string;
+}
+
+export interface ChatRuns {
+  attempts: Generated<number>;
+  completed_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  failure_code: string | null;
+  id: Generated<string>;
+  lease_expires_at: Timestamp | null;
+  lease_token: string | null;
+  merchant_id: string;
+  mode: EnvMode;
+  request_encrypted: string;
+  result_encrypted: string | null;
+  session_id: string;
+  started_at: Timestamp | null;
+  status: Generated<string>;
+  updated_at: Generated<Timestamp>;
   user_id: string;
 }
 
@@ -1052,10 +1052,10 @@ export interface DB {
   account_verifications: AccountVerifications;
   accounts: Accounts;
   api_keys: ApiKeys;
-  assistant_jobs: AssistantJobs;
   audit_logs: AuditLogs;
   auth_sessions: AuthSessions;
   auth_tokens: AuthTokens;
+  chat_runs: ChatRuns;
   checkout_line_item_taxes: CheckoutLineItemTaxes;
   checkout_line_items: CheckoutLineItems;
   checkout_origins: CheckoutOrigins;

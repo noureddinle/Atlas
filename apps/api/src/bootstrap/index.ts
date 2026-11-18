@@ -1,9 +1,13 @@
-export * from "./assistant/index.js";
 export { createConfiguredCache, type ManagedCache } from "./cache.js";
 export { createCallbackGatewayResolver } from "./callbacks.js";
+export * from "./chat/index.js";
 export { createConfiguredCheckoutService } from "./checkout.js";
 export { createConfiguredApiCrypto } from "./crypto.js";
 export { createApiJobQueue } from "./jobs.js";
+export {
+  createConfiguredResourceChanges,
+  type ManagedResourceChanges,
+} from "./notifications.js";
 export {
   createConfiguredPaymentLinkReturnUrls,
   createConfiguredPaymentLinksService,
@@ -17,7 +21,3 @@ export {
 export { createConfiguredRefundsService } from "./refunds.js";
 export type { ApiIntegrationOptions, ApiRuntime } from "./types.js";
 export { createConfiguredVerificationsService } from "./verifications.js";
-export {
-  createConfiguredResourceChanges,
-  type ManagedResourceChanges,
-} from "./notifications.js";

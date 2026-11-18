@@ -6,7 +6,7 @@ import { PaymentProviderSafeguardError } from "./errors.js";
 import type { PaymentProviderSafeguardBalance, PaymentProviderSafeguardScope } from "./types.js";
 import { normalizePaymentProviderSafeguardScope } from "./validation.js";
 
-// Internal platform/worker reads, never an unscoped merchant assistant tool.
+// Internal platform/worker reads, never an unscoped merchant chat tool.
 // Include inactive payment providers: deactivation does not erase financial history.
 export function findPaymentProviderSafeguardAccount(
   db: Kysely<Database>,

@@ -18,7 +18,7 @@ There is no access JWT or refresh-token family to maintain.
 
 Browser responses contain session metadata and a CSRF proof, never the session
 credential. Public checkout capability authentication, merchant API keys and internal
-assistant tool grants keep their existing credential boundaries. MFA and email-change
+chat tool grants keep their existing credential boundaries. MFA and email-change
 contracts remain separate from the currently mounted authentication routes.
 
 ## Cookie policy

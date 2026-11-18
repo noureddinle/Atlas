@@ -1,7 +1,7 @@
 # @software/contract
 
 Browser-safe Zod schemas, inferred DTOs, endpoint definitions and access metadata
-for auth, merchant operations, hosted checkout, integrations and the assistant.
+for auth, merchant operations, hosted checkout, integrations and the chat.
 
 Each feature separates `schemas.ts`, `requests.ts`, `responses.ts`, `routes.ts` and
 `index.ts`, creating only files it needs. `common/` owns HTTP primitives;
@@ -41,8 +41,8 @@ wire conventions, auth decisions, security/service requirements and persistence 
 ## Background jobs
 
 `jobs/` owns job names, strict payload schemas and inferred payload types.
-Assistant HTTP requests, polling responses and routes stay in `assistant/`;
-`jobs/assistant/` contains only the process/recovery queue payload contracts.
+Chat HTTP requests, polling responses and routes stay in `chat/`;
+`jobs/chat/` contains only the process/recovery queue payload contracts.
 `JobPayloadSchemas` covers every `JobName`; `JobPayload<Name>` derives its payload
 from that registry. Import these contracts through `@software/contract`.
 
@@ -59,9 +59,9 @@ processing and scheduling belong to shared infra and the worker application.
 
 ## Server-sent events
 
-`assistant/stream.ts`, `payments/stream.ts` and `checkout/stream.ts` own strict
+`chat/stream.ts`, `payments/stream.ts` and `checkout/stream.ts` own strict
 public event envelopes and inferred types. Import them through `@software/contract`.
-Snapshots reuse existing response schemas; assistant progress adds provisional text
+Snapshots reuse existing response schemas; chat progress adds provisional text
 with an attempt and sequence. Stream error envelopes expose only `access_denied`
 or `stream_unavailable`.
 

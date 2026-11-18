@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AssistantChatResponseSchema } from "../assistant/responses.js";
+import { ChatResponseSchema } from "../chat/responses.js";
 
 export const VoiceTurnIdSchema = z
   .string()
@@ -73,7 +73,7 @@ export type VoiceReplyDeltaEvent = z.infer<typeof VoiceReplyDeltaEventSchema>;
 export const VoiceReplyDoneEventSchema = z.strictObject({
   type: z.literal("reply_done"),
   turn_id: VoiceTurnIdSchema,
-  ...AssistantChatResponseSchema.shape,
+  ...ChatResponseSchema.shape,
 });
 export type VoiceReplyDoneEvent = z.infer<typeof VoiceReplyDoneEventSchema>;
 

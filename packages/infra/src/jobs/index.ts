@@ -1,5 +1,5 @@
-export * from "./assistant/index.js";
 export * from "./callbacks/index.js";
+export * from "./chat/index.js";
 export * from "./checkout/index.js";
 export * from "./outbox/index.js";
 export * from "./payments/index.js";

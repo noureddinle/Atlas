@@ -5,13 +5,13 @@ describe("SSE frame encoding", () => {
   it("preserves Unicode and embedded newlines inside a single JSON event", () => {
     const data = { text: "سلام\nBonjour\r\nevent: forged" };
     const frame = encodeSseMessage({
-      event: "assistant.job.snapshot",
+      event: "chat.run.snapshot",
       id: "revision-1",
       retryMs: 0,
       data,
     });
     const text = frame.toString("utf8");
-    expect(text).toMatch(/^event: assistant\.job\.snapshot\nid: revision-1\nretry: 0\ndata: /);
+    expect(text).toMatch(/^event: chat\.run\.snapshot\nid: revision-1\nretry: 0\ndata: /);
     expect(text.endsWith("\n\n")).toBe(true);
     expect(text.split("\n").filter((line) => line.startsWith("event:"))).toHaveLength(1);
     expect(

@@ -3,18 +3,25 @@ resource "google_service_account" "workload" {
     api        = "Fastify merchant API runtime."
     web        = "Next.js dashboard runtime without database or model permissions."
     worker     = "Continuous background worker runtime."
-    assistant  = "Python assistant chat and voice runtime."
+    chat       = "Python chat and voice runtime."
     gemma      = "Gemma model inference runtime."
     whisper    = "Whisper speech recognition runtime."
     migrations = "Controlled PostgreSQL schema migrations."
   }
 
-  project      = var.project_id
-  account_id   = "${var.name_prefix}-${each.key}"
+  project = var.project_id
+  # Service-account IDs cannot be renamed. Preserve the existing cloud identity
+  # while exposing the workload as chat throughout application configuration.
+  account_id   = "${var.name_prefix}-${each.key == "chat" ? "assistant" : each.key}"
   display_name = "${var.name_prefix} ${each.key}"
   description  = "${each.value} Managed by Terraform."
 
   lifecycle {
     prevent_destroy = true
   }
+}
+
+moved {
+  from = google_service_account.workload["assistant"]
+  to   = google_service_account.workload["chat"]
 }

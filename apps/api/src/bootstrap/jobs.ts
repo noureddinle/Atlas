@@ -3,7 +3,7 @@ import {
   emailJob,
   type JobQueue,
   processAccountVerificationJob,
-  processAssistantJob,
+  processChatRunJob,
   processPaymentCallbacksJob,
   processPaymentJob,
   processPayoutJob,
@@ -18,7 +18,7 @@ export function createApiJobQueue(
 ): JobQueue {
   return createApiQueueClient(config, [
     emailJob,
-    processAssistantJob,
+    processChatRunJob,
     processPaymentCallbacksJob,
     processPaymentJob,
     processPayoutJob,

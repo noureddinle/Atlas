@@ -81,5 +81,5 @@ a payment binding and normalized payload. Rejected adapter results cannot be
 requeued even when their signatures were valid. Legacy rows without a normalized
 snapshot also fail this check.
 
-Callbacks are not merchant-scoped: never expose them to merchant APIs or assistant
+Callbacks are not merchant-scoped: never expose them to merchant APIs or chat
 tools. The default projection omits payloads and request content.

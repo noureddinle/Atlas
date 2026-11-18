@@ -40,7 +40,7 @@ async function assertOwnedLive(
 // subject: a rule firing again returns the existing alert instead of flooding
 // the review queue. Raising is serialized per (merchant, rule) with an
 // advisory lock, so concurrent workers cannot create duplicates.
-// Alerts are internal: never expose them to merchants or assistant tools.
+// Alerts are internal: never expose them to merchants or chat tools.
 // Their audit records therefore carry no merchant_id, so they never appear in
 // the merchant's own audit log (no "tipping off"); the alert links the merchant.
 export async function raiseMonitoringAlert(

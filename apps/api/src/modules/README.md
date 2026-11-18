@@ -45,7 +45,7 @@ Transport schemas and DTO types come from `@software/contract`; database access 
 Anything else is exported only when another module or a composition root uses it,
 for example `toUserDto` (auth), `toSessionDto` (sessions), `toPaymentDto` (customers),
 `createCustomerEncryption` (checkout), the payments/payouts read services and the
-assistant factories (`bootstrap/assistant/`). Do not add a global barrel for all
+chat factories (`bootstrap/chat/`). Do not add a global barrel for all
 modules.
 
 ## Import rules
@@ -74,11 +74,11 @@ modules.
 - `callbacks`: `receipts.ts` holds the receive workflow (signature verification, storage,
   transactional enqueue). `validation.ts` checks the raw body, and `parser.ts` keeps the
   body as an unparsed buffer for signature verification.
-- `assistant`: `conversations.ts` (chat, voice tokens) and `tool-calls.ts` (signed tool
+- `chat`: `conversations.ts` (chat, voice tokens) and `tool-calls.ts` (signed tool
   callback) sit on top of `access.ts`, `grants.ts` and `tools.ts`. Background job
   submission lives in `writes.ts`, authorized job/progress reads in `reads.ts`, and
-  SSE iteration in `stream.ts`. `bootstrap/assistant/service.ts` assembles the service;
-  `bootstrap/assistant/progress.ts` manages the optional encrypted Redis progress reader.
+  SSE iteration in `stream.ts`. `bootstrap/chat/service.ts` assembles the service;
+  `bootstrap/chat/progress.ts` manages the optional encrypted Redis progress reader.
 - `checkout`: `service.ts` composes `origins.ts`, `merchant.ts`, `public.ts`, `stream.ts`,
   `payments.ts` and `links.ts`. `origins.ts` manages approved merchant return domains
   through the same routes, handlers, facade and public index. Checkout sessions and
@@ -90,7 +90,7 @@ modules.
   `webhooks/README.md`.
 - `payments`: JSON history uses `createPaymentEventsReadService`; SSE uses
   `createPaymentStreamReadService` and `stream.ts`. Both are composed in `service.ts`,
-  so the shared `PaymentsReadService` used by the assistant keeps its `list`/`get` shape.
+  so the shared `PaymentsReadService` used by the chat keeps its `list`/`get` shape.
 - `payment-links`, `refunds`: `mappers.ts` provides a DTO-mapper factory because mapping
   needs configuration (public base URL) or a database lookup (currency).
 - `payouts`: `events.ts` appends public snapshots. New requests enqueue processing
@@ -106,7 +106,7 @@ are explicit injected policies; missing policies return unavailable errors.
 
 ## Server-sent events
 
-Assistant jobs, merchant payments and public checkout expose SSE. Contracts live
+Chat jobs, merchant payments and public checkout expose SSE. Contracts live
 in each feature's `stream.ts` under `@software/contract`. Feature handlers delegate
 to `apps/api/src/http/sse.ts`; the reusable Node response transport is
 `createSseStream` from `@software/infra`.

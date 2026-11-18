@@ -42,7 +42,7 @@ const config = getConfig({
   DATABASE_URL: "postgresql://synthetic@127.0.0.1:1/unused",
   AI_SERVICE_URL: "http://127.0.0.1:1",
   AI_SERVICE_SECRET: "synthetic-test-internal-secret-value",
-  ASSISTANT_TOOL_SIGNING_KEY: "c".repeat(64),
+  CHAT_TOOL_SIGNING_KEY: "c".repeat(64),
   BLIND_INDEX_KEY: "d".repeat(64),
   ENCRYPTION_KEY: "a".repeat(64),
   CRYPTO_KEY_PROVIDER: "local",

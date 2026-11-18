@@ -3,13 +3,13 @@ import { createConfiguredKeyProvider, FieldEncryptor } from "@software/crypto";
 import { createDatabase } from "@software/db";
 import type { EmailTransport, Logger } from "@software/infra";
 import { errorFields, JobQueue } from "@software/infra";
+import {
+  createConfiguredChatProgress,
+  type ManagedChatProgress,
+} from "./bootstrap/chat/progress.js";
 import type { WorkerProcessingOptions, WorkerRuntime } from "./bootstrap/index.js";
 import { createWorkerModules, recoveryJobs, waitForWorkerDatabase } from "./bootstrap/index.js";
 import { createConfiguredEmailTransport } from "./clients/index.js";
-import {
-  createConfiguredAssistantProgress,
-  type ManagedAssistantProgress,
-} from "./bootstrap/assistant/progress.js";
 
 export interface WorkerAppOptions {
   config: Config;
@@ -32,7 +32,7 @@ export function createWorkerApp({
   const lifecycle = new AbortController();
 
   let queue: JobQueue | undefined;
-  let assistantProgress: ManagedAssistantProgress | undefined;
+  let chatProgress: ManagedChatProgress | undefined;
   let stopRequested = false;
   let startTask: Promise<void> | undefined;
   let stopTask: Promise<void> | undefined;
@@ -47,7 +47,7 @@ export function createWorkerApp({
         await queue?.stop();
       } finally {
         try {
-          await assistantProgress?.close();
+          await chatProgress?.close();
         } finally {
           encryption.clearCache();
           await db.destroy();
@@ -62,11 +62,7 @@ export function createWorkerApp({
     lifecycle.signal.throwIfAborted();
     await waitForWorkerDatabase({ config, logger, signal: lifecycle.signal });
     lifecycle.signal.throwIfAborted();
-    assistantProgress = await createConfiguredAssistantProgress(
-      config,
-      encryption,
-      logger,
-    );
+    chatProgress = await createConfiguredChatProgress(config, encryption, logger);
 
     lifecycle.signal.throwIfAborted();
 
@@ -75,9 +71,7 @@ export function createWorkerApp({
       logger,
       db,
       encryption,
-      ...(assistantProgress.store
-        ? { assistantProgress: assistantProgress.store }
-        : {}),
+      ...(chatProgress.store ? { chatProgress: chatProgress.store } : {}),
     };
     const processing = configureProcessing?.(runtime) ?? {};
     const modules = createWorkerModules({ runtime, transport, processing });

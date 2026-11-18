@@ -51,7 +51,7 @@ prefix is limited to 2-19 characters so every generated account ID fits GCP's
 | `api` | `checkout-dev-api` | Fastify API service. |
 | `web` | `checkout-dev-web` | Next.js dashboard, without database or model permissions. |
 | `worker` | `checkout-dev-worker` | Continuous worker process, including its Cloud Run worker pool. |
-| `assistant` | `checkout-dev-assistant` | Python chat and voice service. |
+| `chat` | `checkout-dev-chat` | Python chat and voice service. |
 | `gemma` | `checkout-dev-gemma` | Gemma inference VM. |
 | `whisper` | `checkout-dev-whisper` | Whisper inference VM. |
 | `migrations` | `checkout-dev-migrations` | Controlled database migration job. |
@@ -65,7 +65,7 @@ The migration identity is separate from API and worker identities so deployment
 can give it the SQL privileges needed to create extensions and apply schema
 changes. PostgreSQL users and SQL privileges are configured in the database
 integration step. A GCP service account alone does not grant database login or
-table access. The Python assistant continues requesting merchant data through
+table access. The Python chat continues requesting merchant data through
 the Fastify API.
 
 ## Consuming outputs and assigning permissions
@@ -77,7 +77,7 @@ Use these output fields when composing the remaining modules:
 | `module.identity.accounts.api.email` | API runtime service account attachment. |
 | `module.identity.accounts.web.email` | Dashboard runtime service account attachment. |
 | `module.identity.accounts.worker.email` | Worker runtime service account attachment. |
-| `module.identity.accounts.assistant.email` | Python runtime service account attachment. |
+| `module.identity.accounts.chat.email` | Python runtime service account attachment. |
 | `module.identity.accounts.gemma.email` | Gemma VM service account attachment. |
 | `module.identity.accounts.whisper.email` | Whisper VM service account attachment. |
 | `module.identity.accounts.migrations.email` | Migration job service account attachment. |

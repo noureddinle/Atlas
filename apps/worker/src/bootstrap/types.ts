@@ -3,7 +3,7 @@ import type { KybPolicy } from "@software/contract";
 import type { FieldEncryptor } from "@software/crypto";
 import type { DatabaseClient } from "@software/db";
 import type { VerificationProvider } from "@software/gateways";
-import type { AssistantProgressStore, Logger } from "@software/infra";
+import type { ChatProgressStore, Logger } from "@software/infra";
 import type { PaymentsServiceOptions } from "../modules/payments/index.js";
 import type { PayoutsServiceOptions } from "../modules/payouts/index.js";
 import type { ReconciliationServiceOptions } from "../modules/reconciliation/index.js";
@@ -16,7 +16,7 @@ export interface WorkerRuntime {
   logger: Logger;
   db: DatabaseClient;
   encryption: FieldEncryptor;
-  assistantProgress?: AssistantProgressStore;
+  chatProgress?: ChatProgressStore;
 }
 
 /** Provider workflows are registered only when their authenticated adapters exist. */

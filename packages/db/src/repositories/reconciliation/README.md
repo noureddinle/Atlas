@@ -1,7 +1,7 @@
 # Payment provider reconciliation snapshots
 
 Internal platform worker operations from `@software/db`.
-Never expose payment provider-wide totals or these commands to a merchant assistant.
+Never expose payment provider-wide totals or these commands to a merchant chat.
 
 Fetch and authenticate the payment provider's normalized safeguarding statement through
 `packages/gateways` first. Bind its payment provider, currency, environment, reference and

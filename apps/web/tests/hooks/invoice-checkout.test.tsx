@@ -12,7 +12,7 @@ it("uses the existing checkout hook for invoice collection and keeps its capabil
   const target = { merchantId: ids.merchantA, mode: "test" as const };
   const at = "2026-11-13T10:00:00.000Z";
   const checkoutSession = {
-    id: ids.job,
+    id: ids.chatRun,
     ...target,
     invoiceId: ids.taxRateA,
     customerId: ids.user,

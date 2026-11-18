@@ -32,7 +32,7 @@ export function findAccountVerificationById(
 }
 
 // Trusted gateway callback routing only. Provider references stay out of UI
-// account projections and the assistant's tool interface.
+// account projections and the chat's tool interface.
 export function findAccountVerificationByProviderReference(
   db: Kysely<Database>,
   input: AccountVerificationProviderReference,

@@ -20,18 +20,54 @@ port 3000. Keep its `WEB_ORIGIN=http://localhost:5173`. The optional
 
 ## Routes and boundaries
 
-| Route        | Behavior                                                  |
-| ------------ | --------------------------------------------------------- |
-| `/`          | Redirects to `/dashboard`.                                |
-| `/dashboard` | Existing dashboard page shell.                            |
-| `/c/[token]` | Existing public checkout page shell.                      |
-| `/health`    | Process-only JSON health response, without backend calls. |
-| Unknown path | Page-not-found response.                                  |
+| Route                                   | Behavior                                                        |
+| --------------------------------------- | --------------------------------------------------------------- |
+| `/`                                     | Redirects to `/dashboard`.                                      |
+| `/dashboard`                            | Home.                                                           |
+| `/payments`, `/transactions`            | Payments (side panel on selection) and the ledger.              |
+| `/balance`, `/balance/payouts`          | Balances and payouts.                                           |
+| `/customers`, `/products`, `/payment-links`, `/invoices`, `/invoices/new` | Merchant screens.          |
+| `/cards`                                | Cards (no API yet).                                             |
+| `/settings`, `/settings/[section]`      | Settings, one page per section.                                 |
+| `/login`, `/signup`, `/activate`        | Sign-in, sign-up; `/activate` opens activation on Home.         |
+| `/c/[token]`                            | Public hosted checkout.                                         |
+| `/health`                               | Process-only JSON health response, without backend calls.       |
+| Unknown path                            | Page-not-found response.                                        |
 
-`src/app/` owns route files, the root layout and the client provider boundary.
-Hook implementations declare `"use client"`. Pure API functions, cache keys and
-domain types retain their existing responsibilities. The page shells do not yet
-implement merchant screens or hosted payment behavior.
+`src/app/` owns route files, the root layout and the client provider boundary. Merchant screens
+sit in the `(app)` route group, which wraps them in the dashboard shell (sidebar, top bar, Ask
+Mizan). Hook implementations declare `"use client"`. Pure API functions, cache keys and domain
+types retain their existing responsibilities.
+
+### The UI layer
+
+- `src/components/` holds the screens and the design system (`ui/`), `src/lib/{utils,nav,money,morocco,clipboard}.ts` its helpers.
+- Styles: `src/styles.css` (Tailwind 4 theme) on top of the design tokens in `src/tokens.css`. Sizes are written in px and converted to rem by `postcss-pxtorem`.
+- **The screens are not connected yet.** They read sample data from `src/mock/`. See [src/mock/README.md](src/mock/README.md) for which of your hooks replaces each function, and the contract differences to fix along the way.
+- The UI's providers (`src/components/app/providers.tsx`: theme, URL state, tooltips, toasts, test/live mode) sit inside `AppProviders`, so they share its QueryClient and session.
+- Screens render after hydration (`src/components/ui/client-only.tsx`) because they read query data the shell may already have cached.
+
+### Visual system
+
+The shared UI follows [Mercury's public demo](https://demo.mercury.com/dashboard):
+white pages, a cool off-white sidebar, blue primary actions (`#5266eb`), light text
+weights, solid hairline dividers, pill buttons, and 8px input/menu corners. Palette,
+type weights, and surfaces live in `src/tokens.css`; reusable controls live in
+`src/components/ui/`. Dark mode uses the same blue accent family with dark surfaces.
+Inter and IBM Plex Sans Arabic remain bundled locally; Mercury's custom Arcadia
+fonts are not included. Merchant-configured branding remains separate.
+
+The [Lazyweb reference report](https://www.lazyweb.com/report/lazyweb/cef0464a-e8bb-404d-83a6-918d63469e47/?source=create)
+was generated from the existing app shell, supplemented during implementation by
+computed styles captured from Mercury's live demo.
+
+### Languages
+
+English, French and Arabic (RTL) with `next-intl`. Strings live in `messages/{en,fr,ar}.json`.
+The locale is **not in the URL**: it comes from the `NEXT_LOCALE` cookie (set by the language
+pickers), then `Accept-Language`, then English. `src/i18n/navigation.ts` keeps next-intl's
+`Link` / `useRouter` / `redirect` API, so `router.replace(pathname, { locale })` sets the cookie
+and refreshes.
 
 Session restoration starts in the browser after hydration. Server rendering
 creates an isolated runtime with no shared credentials or cache. Future private
@@ -42,7 +78,7 @@ or create a server-wide authenticated QueryClient.
 Microphone capture loads `/worklets/pcm-capture.worklet.js` from `public/` only
 when capture starts. This preserves the same-origin audio module without a
 bundler-specific worker import. Actual microphone capture needs HTTPS (or
-localhost), browser permission and a connected assistant provider.
+localhost), browser permission and a connected chat provider.
 
 ## Production and containers
 

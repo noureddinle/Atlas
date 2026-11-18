@@ -12,7 +12,7 @@ an active payment provider; existing accounts remain accessible after deactivati
 
 `findPaymentProviderSafeguardAccount` and `findPaymentProviderSafeguardBalance` require the complete
 scope. They are platform/worker operations, not merchant-wide totals exposed to
-an assistant. Balance reads fail on missing caches rather than reporting zero.
+an chat. Balance reads fail on missing caches rather than reporting zero.
 
 Migration 0010 leaves all historical accounts and entries unchanged. New entries
 cannot use the old `platform:partner_safeguard:*` accounts. The existing

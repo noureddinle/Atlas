@@ -20,7 +20,7 @@ it("declares unique HTTP routes and operation ids", () => {
       "payouts",
       "checkout",
       "webhooks",
-      "assistant",
+      "chat",
       "voice",
     ]),
   );

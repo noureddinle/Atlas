@@ -4,7 +4,7 @@ import { UuidSchema } from "../common/identifiers.js";
 import { VerificationProviderEnvironmentSchema } from "../verifications/schemas.js";
 
 export const ResourceChangeKindSchema = z.enum([
-  "assistant_job",
+  "chat_run",
   "payment",
   "payout",
   "refund",

@@ -100,7 +100,7 @@ numeric secret version before creating an executable release configuration.
 Use ready outputs as shown so private networking and secret-reader grants are
 dependencies. The secret reference is a same-project short ID and pinned numeric
 version; `latest` is rejected. No password or secret payload enters this module.
-Only `DATABASE_URL` is required by the migration CLI; assistant, Redis, email and
+Only `DATABASE_URL` is required by the migration CLI; chat, Redis, email and
 field-encryption secrets are not mounted.
 
 The secret's URL points at the local proxy and the actual application database:

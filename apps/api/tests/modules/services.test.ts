@@ -1,21 +1,21 @@
 import { LocalKeyProvider } from "@software/crypto";
 import type { DatabaseClient } from "@software/db";
-import { createAssistantJobEncryption } from "@software/infra";
+import { createChatRunEncryption } from "@software/infra";
 import { describe, expect, it, vi } from "vitest";
-import type { AssistantClient } from "../../src/clients/index.js";
+import type { ChatClient } from "../../src/clients/index.js";
 import { accountsRoutes, createAccountsService } from "../../src/modules/accounts/index.js";
 import { apiKeysRoutes, createApiKeysService } from "../../src/modules/api-keys/index.js";
-import {
-  type AssistantAccess,
-  type AssistantToolsService,
-  assistantRoutes,
-  createAssistantService,
-} from "../../src/modules/assistant/index.js";
 import { auditLogsRoutes, createAuditLogsService } from "../../src/modules/audit-logs/index.js";
 import {
   createPaymentCallbacksService,
   paymentCallbacksRoutes,
 } from "../../src/modules/callbacks/index.js";
+import {
+  type ChatAccess,
+  type ChatToolsService,
+  chatRoutes,
+  createChatService,
+} from "../../src/modules/chat/index.js";
 import { createApiCrypto } from "../../src/modules/crypto/index.js";
 import { createCustomersService, customersRoutes } from "../../src/modules/customers/index.js";
 import { createLedgerService, ledgerRoutes } from "../../src/modules/ledger/index.js";
@@ -70,18 +70,18 @@ const services = [
     methods: ["create", "list", "get", "rename", "revoke", "rotate"],
   },
   {
-    module: "assistant",
-    routes: assistantRoutes,
+    module: "chat",
+    routes: chatRoutes,
     build: () =>
-      createAssistantService({
+      createChatService({
         db,
-        client: {} as AssistantClient,
-        access: {} as AssistantAccess,
-        tools: {} as AssistantToolsService,
-        encryption: createAssistantJobEncryption(crypto.fieldEncryptor),
+        client: {} as ChatClient,
+        access: {} as ChatAccess,
+        tools: {} as ChatToolsService,
+        encryption: createChatRunEncryption(crypto.fieldEncryptor),
         enqueueProcessing: vi.fn(),
       }),
-    methods: ["chat", "createVoiceToken", "executeTool", "createJob", "getJob", "streamJob"],
+    methods: ["chat", "createVoiceToken", "executeTool", "createRun", "getRun", "streamRun"],
   },
   {
     module: "audit-logs",
@@ -214,7 +214,7 @@ describe("service composition", () => {
   });
 
   it("keeps payment events out of the shared payments read service", () => {
-    // The assistant tools depend on PaymentsReadService having exactly list/get.
+    // The chat tools depend on PaymentsReadService having exactly list/get.
     expect(Object.keys(createPaymentsReadService({ db }))).toEqual(["list", "get"]);
   });
 

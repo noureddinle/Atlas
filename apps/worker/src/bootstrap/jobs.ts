@@ -4,13 +4,13 @@ import {
   processPaymentCallbacksJob,
   processSubscriptionsJob,
   publishOutboxJob,
-  recoverAssistantJobsJob,
+  recoverChatRunsJob,
   recoverVerificationCasesJob,
 } from "@software/infra";
 
 export const recoveryJobs = [
   recoverVerificationCasesJob,
-  recoverAssistantJobsJob,
+  recoverChatRunsJob,
   publishOutboxJob,
   deliverWebhooksJob,
   processPaymentCallbacksJob,

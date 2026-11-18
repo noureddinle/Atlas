@@ -72,7 +72,7 @@ variable "access" {
 }
 
 variable "request_timeout_seconds" {
-  description = "Cloud Run request timeout; coordinate with upstream assistant and client timeouts."
+  description = "Cloud Run request timeout; coordinate with upstream chat and client timeouts."
   type        = number
   default     = 300
   nullable    = false

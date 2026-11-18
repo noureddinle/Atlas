@@ -1,7 +1,7 @@
-export * from "./assistant/index.js";
 export { Cache, type CacheOptions, type LoadOptions } from "./cache/cache.js";
 export { type Codec, jsonCodec } from "./cache/codec.js";
 export { type CacheStore, MemoryCacheStore, type MemoryCacheStoreOptions } from "./cache/store.js";
+export * from "./chat/index.js";
 export * from "./email/index.js";
 export {
   type CheckOutcome,

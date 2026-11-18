@@ -39,7 +39,7 @@ export const envSchema = z
     AI_SERVICE_SECRET: z
       .string()
       .regex(/^[!-~]{32,256}$/, "Must contain 32–256 printable ASCII characters without spaces"),
-    ASSISTANT_TOOL_SIGNING_KEY: z
+    CHAT_TOOL_SIGNING_KEY: z
       .string()
       .regex(/^[a-fA-F0-9]{64}$/, "Must be 32 bytes encoded as 64 hex characters"),
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),

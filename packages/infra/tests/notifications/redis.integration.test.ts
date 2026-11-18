@@ -4,18 +4,18 @@ import { ResourceChangeNotificationSchema } from "@software/contract";
 import { FieldEncryptor, LocalKeyProvider } from "@software/crypto";
 import type { Redis } from "ioredis";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { createAssistantProgressEncryption } from "../../src/assistant/progress/encrypt.js";
-import { createAssistantProgressStore } from "../../src/assistant/progress/store.js";
+import { createChatProgressEncryption } from "../../src/chat/progress/encrypt.js";
+import { createChatProgressStore } from "../../src/chat/progress/store.js";
 import { resourceChangeRedisChannel } from "../../src/notifications/channel.js";
 import { ResourceChangeHub } from "../../src/notifications/hub.js";
 import { RedisResourceChangeListener } from "../../src/notifications/redis.js";
 import { createRedisClient } from "../../src/redis/client.js";
 
 const url = process.env.INFRA_TEST_REDIS_URL;
-describe.skipIf(!url)("Redis resource notifications and encrypted assistant progress", () => {
+describe.skipIf(!url)("Redis resource notifications and encrypted chat progress", () => {
   const prefix = `notifications:${randomUUID()}:`;
   const target = {
-    resource: "assistant_job" as const,
+    resource: "chat_run" as const,
     merchantId: randomUUID(),
     mode: "test" as const,
     resourceId: randomUUID(),
@@ -23,15 +23,15 @@ describe.skipIf(!url)("Redis resource notifications and encrypted assistant prog
   const binding = {
     merchantId: target.merchantId,
     mode: target.mode,
-    assistantJobId: target.resourceId,
+    chatRunId: target.resourceId,
     userId: randomUUID(),
     sessionId: randomUUID(),
     attempt: 1,
   };
   const event = {
-    type: "assistant.job.progress" as const,
+    type: "chat.run.progress" as const,
     data: {
-      assistantJobId: target.resourceId,
+      chatRunId: target.resourceId,
       attempt: 1,
       sequence: 1,
       text: "Private provisional answer",
@@ -89,9 +89,9 @@ describe.skipIf(!url)("Redis resource notifications and encrypted assistant prog
     }
   });
   const store = () =>
-    createAssistantProgressStore({
+    createChatProgressStore({
       client: writer,
-      encryption: createAssistantProgressEncryption(encryption),
+      encryption: createChatProgressEncryption(encryption),
     });
 
   it("publishes only IDs after storing decryptable progress and rejects duplicate/stale sequences", async () => {

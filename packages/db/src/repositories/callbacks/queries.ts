@@ -12,7 +12,7 @@ import type {
 } from "./types.js";
 
 // Operations views. Callbacks are not merchant-scoped: never expose them to
-// merchant APIs or assistant tools.
+// merchant APIs or chat tools.
 export async function findPaymentProviderCallbackById(
   db: Kysely<Database>,
   input: CallbackTarget,

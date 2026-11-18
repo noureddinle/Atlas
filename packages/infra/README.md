@@ -146,10 +146,10 @@ no-store/no-transform and no-buffering response headers.
 
 The API's `http/sse.ts` adapts Fastify replies to this transport. Feature modules
 own access checks, snapshot projection, notification subscriptions and closing states; workers keep
-ownership of business processing. Assistant provisional progress uses separate
+ownership of business processing. Chat provisional progress uses separate
 encrypted Redis storage while SQL retains the job and final result. Accepted progress
 writes publish ID-only Redis hints in the same Lua script, and SQL updates notify
-through migrations 0041 (payments, checkout sessions and assistant jobs) and
+through migrations 0041 (payments, checkout sessions and chat runs) and
 0042 (payouts) and 0043 (refunds). Listeners share a local hub; consumers reread authorized
 state after hints, reconnection and a 15-second fallback. Redis channels include
 the configured key prefix and database number. See the

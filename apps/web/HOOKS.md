@@ -7,7 +7,7 @@ and what is still missing.
 
 **Validation status.** Everything here is checked by typechecking and by tests
 against a fake `fetch` that uses the real contract schemas. None of it has been
-run against a live API, database, assistant service or browser microphone. No
+run against a live API, database, chat service or browser microphone. No
 screen uses these hooks yet, and the existing pages and routes are unchanged.
 
 ## Architecture and import boundaries
@@ -54,7 +54,7 @@ Use the current feature names when consuming this layer:
 
 - Accounts and their verification flows use `api/accounts.ts` and
   `hooks/accounts/index.ts`. Account responses contain `account`; payout inputs,
-  payout responses, and assistant payout proposals identify it with `accountId`.
+  payout responses, and chat payout proposals identify it with `accountId`.
 - Checkout sessions and approved redirect origins share `api/checkout.ts` and
   `hooks/checkout/index.ts`. Origin implementations use the `origins-*` files
   inside that hook folder. Existing checkout URLs and operation IDs are unchanged;
@@ -106,7 +106,7 @@ hooks. Cookie session restoration runs in an effect after hydration; server
 rendering performs no private API reads and stores no shared session state.
 
 The API's CORS configuration (`WEB_ORIGIN`) must allow the web origin, and the
-assistant service's allowed voice origins must include it too.
+chat service's allowed voice origins must include it too.
 
 ## Authentication: storage and reload behaviour
 
@@ -193,7 +193,7 @@ contain every input that affects the response:
 | `configuration`                  | 5 min                                    | products, plans, prices, API keys, webhook endpoints, checkout origins, bank accounts and bank verifications                                           |
 | `records`                        | 30 s                                     | merchants, members, customers, invoices, subscriptions, payment links, checkout sessions, audit logs, webhook deliveries, wallet limits                |
 | `financial`                      | 0                                        | payments and events, refunds, payouts and quotes, settlements and lines, wallets and balances, ledger, invoice balance and payments, customer payments |
-| assistant jobs                   | 0 while active, `Infinity` once terminal | `useAssistantJob`                                                                                                                                      |
+| chat jobs                   | 0 while active, `Infinity` once terminal | `useChatRun`                                                                                                                                      |
 | public checkout and payment link | 0                                        | `usePublicCheckout`, `usePublicPaymentLink`                                                                                                            |
 
 - **Retries.** Reads retry at most twice, and only for transient failures:
@@ -291,16 +291,16 @@ await queryClient.prefetchQuery(
 );
 ```
 
-## Assistant
+## Chat
 
-All assistant HTTP calls live in `api/assistant.ts` and `hooks/assistant/`.
+All chat HTTP calls live in `api/chat.ts` and `hooks/chat/`.
 There is no generic jobs framework.
 
-- **Chat.** `useAssistantChat(target)` is a mutation for `POST .../assistant/chat`.
+- **Chat.** `useChat(target)` is a mutation for `POST .../chat/messages`.
 - **Background jobs.**
-  1. `useCreateAssistantJob(target)` queues a request with an idempotency key
+  1. `useCreateChatRun(target)` queues a request with an idempotency key
      and seeds the job cache with the 202 response.
-  2. `useAssistantJob(target, jobId)` polls the job while it is queued or
+  2. `useChatRun(target, jobId)` polls the job while it is queued or
      running: every 2 s (the API's documented `Retry-After: 2`), then 5 s,
      then 10 s, stopping after 138 polls (about 15 minutes).
   3. Polling stops on `succeeded` or `failed`, on any non-transient error
@@ -313,14 +313,14 @@ There is no generic jobs framework.
 
   ```tsx
   const refund = useRequestRefund(target);
-  const confirm = (card: AssistantActionCard) => {
+  const confirm = (card: ChatActionCard) => {
     if (card.type !== "refund_proposal") return;
     refund.mutate({ paymentId: card.paymentId, amountMinor: card.amountMinor, currency: "MAD", reason: card.reason });
   };
   ```
 
   Nothing in this layer executes a card automatically.
-- **Voice.** `useAssistantVoice(target)` follows the existing protocol:
+- **Voice.** `useChatVoice(target)` follows the existing protocol:
   1. `connect()` requests a 60-second token from the public voice-token
      endpoint.
   2. It opens the `websocketUrl` the server returns and sends
@@ -469,10 +469,10 @@ hook, and every read also exports its `…Options` factory.
 | `webhooksDelivery`             | `GET {mm}/webhook-endpoints/:endpointId/deliveries/:deliveryId`        | `api/webhooks.ts` `getWebhookDelivery`               | `useWebhookDelivery`                                                      |
 | `webhooksRetry`                | `POST {mm}/webhook-endpoints/:endpointId/deliveries/:deliveryId/retry` | `api/webhooks.ts` `retryWebhookDelivery`             | `useRetryWebhookDelivery`                                                 |
 | `auditLogsList`                | `GET {m}/audit-logs`                                                   | `api/audit-logs.ts` `listAuditLogs`                  | `useAuditLogs`, `useInfiniteAuditLogs`                                    |
-| `assistantJobsCreate`          | `POST {mm}/assistant/jobs`                                             | `api/assistant.ts` `createAssistantJob`              | `useCreateAssistantJob`                                                   |
-| `assistantJobsGet`             | `GET {mm}/assistant/jobs/:assistantJobId`                              | `api/assistant.ts` `getAssistantJob`                 | `useAssistantJob`                                                         |
-| `assistantChat`                | `POST {mm}/assistant/chat`                                             | `api/assistant.ts` `chatWithAssistant`               | `useAssistantChat`                                                        |
-| `voiceCreateToken`             | `POST {mm}/assistant/voice-token`                                      | `api/assistant.ts` `createVoiceToken`                | `useAssistantVoice`                                                       |
+| `chatRunsCreate`          | `POST {mm}/chat/runs`                                             | `api/chat.ts` `createChatRun`              | `useCreateChatRun`                                                   |
+| `chatRunsGet`             | `GET {mm}/chat/runs/:chatRunId`                              | `api/chat.ts` `getChatRun`                 | `useChatRun`                                                         |
+| `chat`                | `POST {mm}/chat/messages`                                             | `api/chat.ts` `sendChatMessage`               | `useChat`                                                        |
+| `voiceCreateToken`             | `POST {mm}/chat/voice-token`                                      | `api/chat.ts` `createVoiceToken`                | `useChatVoice`                                                       |
 | `checkoutOriginsCreate`        | `POST {mm}/checkout-origins`                                           | `api/checkout.ts` `createCheckoutOrigin`             | `useCreateCheckoutOrigin`                                                 |
 | `checkoutOriginsList`          | `GET {mm}/checkout-origins`                                            | `api/checkout.ts` `listCheckoutOrigins`              | `useCheckoutOrigins`, `useInfiniteCheckoutOrigins`                        |
 | `checkoutOriginsGet`           | `GET {mm}/checkout-origins/:checkoutOriginId`                          | `api/checkout.ts` `getCheckoutOrigin`                | `useCheckoutOrigin`                                                       |
@@ -497,7 +497,7 @@ implemented, so no client function exists to call a route that would 404:
 
 - `POST /v1/callbacks/payments/:paymentId` (payment provider callbacks);
 - `/health`, `/health/db` and `/v1/_echo`;
-- `POST /internal/assistant/tools`;
+- `POST /internal/chat/tools`;
 - FastAPI and model routes;
 - queue and job payload schemas;
 - worker administration.
@@ -513,13 +513,13 @@ implemented, so no client function exists to call a route that would 404:
 - **No merchant selection yet.** No route or state selects a merchant or mode.
   Consumers pass `{ merchantId, mode }` explicitly until screens and routing
   for that exist.
-- **Assistant jobs depend on backend capacity.** Job execution depends on the
-  assistant backend capacity work, which is a separate, unfinished task.
+- **Chat jobs depend on backend capacity.** Job execution depends on the
+  chat backend capacity work, which is a separate, unfinished task.
   Polling is capped at about 15 minutes regardless.
 - **Voice is unverified in browsers.** Voice has not been tried against the
-  running assistant service or a real microphone. It requires:
+  running chat service or a real microphone. It requires:
   - AudioWorklet support;
-  - the web origin in the assistant service's allowed origins;
+  - the web origin in the chat service's allowed origins;
   - a WSS `websocketUrl` when deployed.
 - **No live backend run.** The checks below use a fake `fetch` with real
   contract schemas. They prove the client's behaviour, not the deployed API's.
@@ -545,7 +545,7 @@ Tests live in `apps/web/tests/`. They cover:
 - renamed account and payout payloads, account default invalidation, and checkout
   origin updates through the combined checkout exports;
 - cursor pagination;
-- assistant polling termination;
+- chat polling termination;
 - the voice socket lifecycle and PCM encoding.
 
 Hook tests run under happy-dom. TanStack Query disables interval refetching

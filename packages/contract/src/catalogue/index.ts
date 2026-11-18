@@ -1,9 +1,9 @@
 import { accountsContract } from "../accounts/routes.js";
 import { apiKeysContract } from "../api-keys/routes.js";
-import { assistantContract } from "../assistant/routes.js";
 import { auditLogsContract } from "../audit-logs/routes.js";
 import { authContract } from "../auth/routes.js";
 import { paymentCallbacksContract } from "../callbacks/routes.js";
+import { chatContract } from "../chat/routes.js";
 import { checkoutContract } from "../checkout/routes.js";
 import type { ContractGroup, HttpContract } from "../common/http.js";
 import { customersContract } from "../customers/routes.js";
@@ -68,7 +68,7 @@ export const featureContracts: Readonly<Record<string, ContractGroup>> = {
   events: eventsContract,
   webhooks: webhooksContract,
   "audit-logs": auditLogsContract,
-  assistant: assistantContract,
+  chat: chatContract,
   voice: voiceContract,
   invitations: invitationsContract,
   "payment-callbacks": paymentCallbacksContract,
@@ -104,7 +104,7 @@ export const apiContracts: readonly (
   ...Object.values(eventsContract),
   ...Object.values(webhooksContract),
   ...Object.values(auditLogsContract),
-  ...Object.values(assistantContract),
+  ...Object.values(chatContract),
   ...Object.values(voiceContract),
   ...Object.values(invitationsContract),
   ...Object.values(paymentCallbacksContract),

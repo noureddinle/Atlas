@@ -19,7 +19,7 @@ developer permissions. Sessions and origins retain their distinct database table
 `accounts` means merchant bank payout destinations. Ledger, safeguarding,
 receivable, and payment-provider accounts retain their separate domain names.
 The new names apply to contracts, SQL tables, repositories, API services, gateway
-interfaces, workers, assistant tools, and web API functions/hooks.
+interfaces, workers, chat tools, and web API functions/hooks.
 
 | Previous                                            | Current                                    |
 | --------------------------------------------------- | ------------------------------------------ |
@@ -33,7 +33,7 @@ interfaces, workers, assistant tools, and web API functions/hooks.
 | `/:mode/bank-accounts/:bankAccountId/verifications` | `/:mode/accounts/:accountId/verifications` |
 | `{ bankAccount: ... }`                              | `{ account: ... }`                         |
 
-Payout requests, quotes, responses, and assistant payout proposals use `accountId`.
+Payout requests, quotes, responses, and chat payout proposals use `accountId`.
 Banking fields such as `bankName`, `holderName`, and `ribLast4` retain their meaning.
 
 Apply migration `0037_accounts_naming` before starting the renamed application:
@@ -43,7 +43,7 @@ pnpm db:migrate
 pnpm db:codegen
 ```
 
-This is a coordinated database/API/worker/web/assistant deployment: old binaries
+This is a coordinated database/API/worker/web/chat deployment: old binaries
 query the previous SQL names, and existing API clients must adopt the new paths
 and fields. Earlier migration files remain unchanged so existing and fresh
 databases advance through the same history. The migration renames tables,
@@ -64,7 +64,7 @@ method enum in place; it refreshes PL/pgSQL guard bodies after column renames.
   verification action/target names; new audit writes use the new names.
 - New payout events use `accountId`. Historical event snapshots retain
   `bankAccountId` and remain deliverable without rewriting an existing event.
-- Previously encrypted assistant payout proposals normalize `bankAccountId` on
+- Previously encrypted chat payout proposals normalize `bankAccountId` on
   read and then validate against the current response contract.
 
 The generated database type snapshot reflects the new schema. Regenerate it

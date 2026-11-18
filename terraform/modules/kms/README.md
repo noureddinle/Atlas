@@ -80,7 +80,7 @@ Key material is generated and held inside KMS, and is not exported by Terraform.
 Each `key_users` entry receives `roles/cloudkms.cryptoKeyEncrypterDecrypter` on
 this CryptoKey. That role supports the provider's `encrypt` and `decrypt` calls.
 It does not grant key administration or permission to disable or destroy key
-versions. The example grants it to API and worker identities; the assistant,
+versions. The example grants it to API and worker identities; the chat,
 model and migration identities receive no grant from that configuration.
 
 Use stable workload names as the map keys. Service-account member strings can

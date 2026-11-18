@@ -105,8 +105,8 @@ describe.skipIf(!adminUrl)("verification SSE with PostgreSQL and real API authen
       config: getConfig({
         DATABASE_URL: postgres.databaseUrl,
         AI_SERVICE_URL: "http://127.0.0.1:1",
-        AI_SERVICE_SECRET: "synthetic-assistant-internal-secret-value",
-        ASSISTANT_TOOL_SIGNING_KEY: "c".repeat(64),
+        AI_SERVICE_SECRET: "synthetic-chat-internal-secret-value",
+        CHAT_TOOL_SIGNING_KEY: "c".repeat(64),
         BLIND_INDEX_KEY: "d".repeat(64),
         ENCRYPTION_KEY: "a".repeat(64),
         CRYPTO_KEY_PROVIDER: "local",

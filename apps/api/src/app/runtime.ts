@@ -1,16 +1,16 @@
 import { getCheckoutConfig, getConfig, getPaymentLinksConfig } from "@software/config";
-import { type Logger, noopLogger } from "@software/infra";
 import { createDatabase } from "@software/db";
+import { type Logger, noopLogger } from "@software/infra";
 import {
   createApiJobQueue,
   createConfiguredApiCrypto,
-  createConfiguredAssistantProgress,
   createConfiguredAuthRateLimiter,
   createConfiguredCache,
   createConfiguredCallbackRateLimiter,
+  createConfiguredChatProgress,
   createConfiguredResourceChanges,
-  type ManagedAssistantProgress,
   type ManagedCache,
+  type ManagedChatProgress,
   type ManagedResourceChanges,
 } from "../bootstrap/index.js";
 import { createApiEmailPublisher } from "../clients/index.js";
@@ -18,10 +18,7 @@ import { createRateLimitMiddleware } from "../middleware/index.js";
 import { createAuthEmailScheduler } from "../modules/auth/index.js";
 import type { AppOptions } from "./types.js";
 
-export async function createAppRuntime(
-  options: AppOptions,
-  looger: Logger = noopLogger,
-) {
+export async function createAppRuntime(options: AppOptions, looger: Logger = noopLogger) {
   const config = options.config ?? getConfig();
   const checkoutConfig = options.checkoutConfig ?? getCheckoutConfig();
   const paymentLinksConfig = options.paymentLinksConfig ?? getPaymentLinksConfig();
@@ -55,7 +52,7 @@ export async function createAppRuntime(
   const authEmails = createAuthEmailScheduler({ config, publisher: emailPublisher });
 
   let managedCache: ManagedCache | undefined;
-  let managedAssistantProgress: ManagedAssistantProgress | undefined;
+  let managedChatProgress: ManagedChatProgress | undefined;
   let managedResourceChanges: ManagedResourceChanges | undefined;
   let closing: Promise<void> | undefined;
 
@@ -68,7 +65,7 @@ export async function createAppRuntime(
           () => authRateLimiter.close(),
           () => callbackRateLimiter.close(),
           () => managedCache?.close(),
-          () => managedAssistantProgress?.close(),
+          () => managedChatProgress?.close(),
           () => managedResourceChanges?.close(),
         ];
         const results = await Promise.allSettled(
@@ -97,15 +94,9 @@ export async function createAppRuntime(
   }
 
   try {
-    managedResourceChanges = await createConfiguredResourceChanges(
-      config,
-      looger
-    );
+    managedResourceChanges = await createConfiguredResourceChanges(config, looger);
     managedCache = await createConfiguredCache(config);
-    managedAssistantProgress = await createConfiguredAssistantProgress(
-      config,
-      crypto.fieldEncryptor,
-    );
+    managedChatProgress = await createConfiguredChatProgress(config, crypto.fieldEncryptor);
   } catch (error) {
     try {
       await close();
@@ -126,7 +117,7 @@ export async function createAppRuntime(
     rateLimit,
     callbackRateLimit,
     cache: managedCache.cache,
-    assistantProgress: managedAssistantProgress.store,
+    chatProgress: managedChatProgress.store,
     resourceChanges: managedResourceChanges,
     close,
   };

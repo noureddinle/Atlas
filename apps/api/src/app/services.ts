@@ -4,7 +4,7 @@ import { AppError } from "@software/shared";
 import {
   type ApiIntegrationOptions,
   createCallbackGatewayResolver,
-  createConfiguredAssistantService,
+  createConfiguredChatService,
   createConfiguredCheckoutService,
   createConfiguredPaymentLinkReturnUrls,
   createConfiguredPaymentLinksService,
@@ -81,7 +81,7 @@ export function createAppServices(
     jobs,
     cache,
     paymentLinksConfig,
-    assistantProgress,
+    chatProgress,
     resourceChanges,
   }: AppRuntime,
   integrations: ApiIntegrationOptions,
@@ -108,13 +108,13 @@ export function createAppServices(
       }
     },
   });
-  const assistantService = createConfiguredAssistantService({
+  const chatService = createConfiguredChatService({
     db,
     changes: resourceChanges.source,
     config,
     crypto,
     queue: jobs,
-    ...(assistantProgress ? { progress: assistantProgress } : {}),
+    ...(chatProgress ? { progress: chatProgress } : {}),
   });
   const customersService = createCustomersService({ db, crypto });
   const productsService = createProductsService({ db, cache });
@@ -190,7 +190,7 @@ export function createAppServices(
     membershipsService,
     apiKeysService,
     callbacksService,
-    assistantService,
+    chatService,
     customersService,
     productsService,
     plansService,

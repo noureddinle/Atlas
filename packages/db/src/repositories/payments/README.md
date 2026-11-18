@@ -3,7 +3,7 @@
 Import from `@software/db`. Run mutations in
 `withTransaction` and propagate failures: payment, versioned event, journal and
 audits must commit or roll back together. Authentication supplies merchant/mode;
-services authorize actors and server-trusted prices. The assistant has no access
+services authorize actors and server-trusted prices. The chat has no access
 to these commands. Gateways alone contact/verify the licensed payment provider.
 
 ## Create and claim

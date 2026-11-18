@@ -1,6 +1,6 @@
 # Artifact Registry module
 
-Creates one regional Docker repository for the API, worker, assistant and model
+Creates one regional Docker repository for the API, worker, chat and model
 serving images. Image builds, pushes and runtime deployment belong to the
 release process.
 
@@ -99,7 +99,7 @@ without an HTTPS scheme, for example:
 europe-west1-docker.pkg.dev/PROJECT/checkout-dev
 ```
 
-Append image names such as `/api`, `/worker`, `/assistant`, `/gemma` and
+Append image names such as `/api`, `/worker`, `/chat`, `/gemma` and
 `/whisper`. Push a unique release tag and deploy the resulting digest, for
 example `/api@sha256:DIGEST`. Outputs wait for configured IAM grants; they do
 not imply that an image has been built or uploaded.

@@ -1,8 +1,8 @@
 import { getVerificationConfig } from "@software/config";
 import {
-  createAssistantClient,
-  createAssistantGrants,
-  createAssistantJobEncryption,
+  createChatClient,
+  createChatGrants,
+  createChatRunEncryption,
   createPublicHttpsSender,
   deliverWebhooksJob,
   emailJob,
@@ -12,7 +12,7 @@ import {
   type JobHandler,
   type JobQueue,
   processAccountVerificationJob,
-  processAssistantJob,
+  processChatRunJob,
   processPaymentCallbacksJob,
   processPaymentJob,
   processPayoutJob,
@@ -21,19 +21,19 @@ import {
   processVerificationCaseJob,
   publishOutboxJob,
   reconcileProviderJob,
-  recoverAssistantJobsJob,
+  recoverChatRunsJob,
   recoverVerificationCasesJob,
 } from "@software/infra";
 import { createConfiguredVerificationProvider } from "../clients/index.js";
 import {
-  createAssistantHandler,
-  createAssistantRecoveryHandler,
-  createAssistantService,
-} from "../modules/assistant/index.js";
-import {
   createPaymentCallbacksHandler,
   createPaymentCallbacksService,
 } from "../modules/callbacks/index.js";
+import {
+  createChatHandler,
+  createChatRecoveryHandler,
+  createChatService,
+} from "../modules/chat/index.js";
 import {
   createCheckoutExpiryHandler,
   createCheckoutExpiryService,
@@ -97,7 +97,7 @@ export function createWorkerModules({
   transport: EmailsHandlerOptions["transport"];
   processing: WorkerProcessingOptions;
 }) {
-  const { db, encryption, assistantProgress, logger } = runtime;
+  const { db, encryption, chatProgress, logger } = runtime;
   const verificationConfig = getVerificationConfig();
   const verificationProvider =
     processing.hostedVerifications ?? createConfiguredVerificationProvider(verificationConfig);
@@ -116,21 +116,19 @@ export function createWorkerModules({
     worker(recoverVerificationCasesJob, (queue) =>
       createVerificationCasesRecoveryHandler(db, queue),
     ),
-    worker(processAssistantJob, () =>
-      createAssistantHandler(
-        createAssistantService({
+    worker(processChatRunJob, () =>
+      createChatHandler(
+        createChatService({
           db,
-          client: createAssistantClient(runtime.config),
-          grants: createAssistantGrants(
-            Buffer.from(runtime.config.ASSISTANT_TOOL_SIGNING_KEY, "hex"),
-          ),
-          encryption: createAssistantJobEncryption(encryption),
-          ...(assistantProgress ? { progress: assistantProgress } : {}),
+          client: createChatClient(runtime.config),
+          grants: createChatGrants(Buffer.from(runtime.config.CHAT_TOOL_SIGNING_KEY, "hex")),
+          encryption: createChatRunEncryption(encryption),
+          ...(chatProgress ? { progress: chatProgress } : {}),
           logger,
         }),
       ),
     ),
-    worker(recoverAssistantJobsJob, (queue) => createAssistantRecoveryHandler({ db, queue })),
+    worker(recoverChatRunsJob, (queue) => createChatRecoveryHandler({ db, queue })),
     worker(emailJob, () => createEmailsHandler({ encryption, transport })),
     worker(publishOutboxJob, (queue) =>
       createOutboxHandler({ service: createOutboxService({ db }), queue }),

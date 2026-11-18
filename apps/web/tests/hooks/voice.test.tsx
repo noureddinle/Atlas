@@ -2,11 +2,7 @@
 import { voiceProtocol } from "@software/contract";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  createPcm16Encoder,
-  splitPcmChunks,
-  useAssistantVoice,
-} from "../../src/hooks/assistant/index";
+import { createPcm16Encoder, splitPcmChunks, useChatVoice } from "../../src/hooks/chat/index";
 import { ids, tokens } from "../support/fixtures";
 import { createFakeFetch, Deferred, json } from "../support/http";
 import { createTestRuntime, signIn, wrapperFor } from "../support/runtime";
@@ -74,10 +70,10 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe("assistant voice", () => {
+describe("chat voice", () => {
   it("authenticates in the first frame, never in the socket URL", async () => {
     const { runtime, requests } = voiceRuntime(grant);
-    const { result } = renderHook(() => useAssistantVoice(target), {
+    const { result } = renderHook(() => useChatVoice(target), {
       wrapper: wrapperFor(runtime),
     });
 
@@ -85,9 +81,7 @@ describe("assistant voice", () => {
     const socket = FakeWebSocket.instances[0];
     act(() => socket?.serverOpen());
 
-    expect(requests[0]?.url.pathname).toBe(
-      `/v1/merchants/${ids.merchantA}/test/assistant/voice-token`,
-    );
+    expect(requests[0]?.url.pathname).toBe(`/v1/merchants/${ids.merchantA}/test/chat/voice-token`);
     expect(requests[0]?.headers.get("authorization")).toBe(`Bearer ${tokens.one}`);
     expect(socket?.url).toBe(websocketUrl);
     expect(socket?.json()[0]).toEqual({ type: "authenticate", token: voiceToken });
@@ -97,7 +91,7 @@ describe("assistant voice", () => {
 
   it("streams one turn, splits audio frames and ignores late events from other turns", async () => {
     const { runtime } = voiceRuntime(grant);
-    const { result } = renderHook(() => useAssistantVoice(target), {
+    const { result } = renderHook(() => useChatVoice(target), {
       wrapper: wrapperFor(runtime),
     });
     await act(() => result.current.connect());
@@ -145,12 +139,12 @@ describe("assistant voice", () => {
 
   it("closes the socket on unmount and when the session ends", async () => {
     const { runtime } = voiceRuntime(grant);
-    const first = renderHook(() => useAssistantVoice(target), { wrapper: wrapperFor(runtime) });
+    const first = renderHook(() => useChatVoice(target), { wrapper: wrapperFor(runtime) });
     await act(() => first.result.current.connect());
     first.unmount();
     expect(FakeWebSocket.instances[0]?.closeCode).toBe(1000);
 
-    const second = renderHook(() => useAssistantVoice(target), { wrapper: wrapperFor(runtime) });
+    const second = renderHook(() => useChatVoice(target), { wrapper: wrapperFor(runtime) });
     await act(() => second.result.current.connect());
     act(() => FakeWebSocket.instances[1]?.serverOpen());
     act(() => {
@@ -163,7 +157,7 @@ describe("assistant voice", () => {
   it("aborts a pending token request on disconnect and never opens a socket", async () => {
     const pending = new Deferred<Response>();
     const { runtime, requests } = voiceRuntime(() => pending.promise);
-    const { result } = renderHook(() => useAssistantVoice(target), {
+    const { result } = renderHook(() => useChatVoice(target), {
       wrapper: wrapperFor(runtime),
     });
 

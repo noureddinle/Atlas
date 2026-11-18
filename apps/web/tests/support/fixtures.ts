@@ -8,7 +8,7 @@ export const ids = {
   sessionOne: "a1b2c3d4-0001-4000-8000-000000000001",
   sessionTwo: "a1b2c3d4-0002-4000-8000-000000000002",
   user: "b1c2d3e4-0003-4000-8000-000000000003",
-  job: "c1d2e3f4-0004-4000-8000-000000000004",
+  chatRun: "c1d2e3f4-0004-4000-8000-000000000004",
   taxRateA: "d1e2f3a4-0005-4000-8000-000000000005",
   taxRateB: "d1e2f3a4-0006-4000-8000-000000000006",
 } as const;
@@ -84,10 +84,10 @@ export function authentication(sessionId: string, token: string) {
   return { user: user(), session: session(sessionId), token, tokenType: "Bearer" };
 }
 
-type JobStatus = "queued" | "running" | "succeeded" | "failed";
+type ChatRunStatus = "queued" | "running" | "succeeded" | "failed";
 
-export function assistantJob(status: JobStatus, merchantId: string = ids.merchantA) {
-  const base = { id: ids.job, merchantId, mode: "test", createdAt: at, updatedAt: at };
+export function chatRun(status: ChatRunStatus, merchantId: string = ids.merchantA) {
+  const base = { id: ids.chatRun, merchantId, mode: "test", createdAt: at, updatedAt: at };
   switch (status) {
     case "queued":
       return {
@@ -116,7 +116,7 @@ export function assistantJob(status: JobStatus, merchantId: string = ids.merchan
         startedAt: at,
         completedAt: at,
         result: null,
-        failureCode: "assistant_unavailable",
+        failureCode: "chat_unavailable",
       };
   }
 }

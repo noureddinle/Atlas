@@ -8,7 +8,7 @@ contract does not mount an endpoint. Consumers import from the package root.
 | Feature                 | HTTP operations |
 | ----------------------- | --------------- |
 | `api-keys`              | 6               |
-| `assistant`             | 4               |
+| `chat`             | 4               |
 | `audit-logs`            | 1               |
 | `auth`                  | 20              |
 | `accounts`              | 5               |
@@ -157,7 +157,7 @@ and apply email verification/MFA/reauthentication policy. Path merchant ids sele
 a resource; they never establish authority. API keys are accepted only on routes
 with `apiKeyPermission`, must match the path merchant/mode, and need that exact
 permission. Write permissions do not imply read permissions. Keys cannot manage
-other keys, invite members, access identity/bank secrets, or call the assistant.
+other keys, invite members, access identity/bank secrets, or call the chat.
 
 ## Wire conventions
 
@@ -217,17 +217,17 @@ inbox, outbox publishing, monitoring-alert review and operator approvals remain
 internal. They need a distinct operator authority; merchant `admin` is not platform
 staff. Adding HTTP endpoints for those tables would incorrectly expose authority.
 
-## Assistant and voice
+## Chat and voice
 
-Chat requests contain message text and optional untrusted user/assistant history.
+Chat requests contain message text and optional untrusted user/chat history.
 They accept no merchant id, system role, tool calls or write authority. The service
 resolves the authenticated path scope and supplies only read tools. Citations are
 public HTTPS links. Action cards are proposals requiring user confirmation; only
 normal authenticated money endpoints may execute a confirmed request.
 
-Background requests use `POST .../assistant/jobs` with `Idempotency-Key` and return
-`202 { job }`. The requesting user polls `GET .../assistant/jobs/:assistantJobId`
-or streams `GET .../assistant/jobs/:assistantJobId/events` for status, provisional
+Background requests use `POST .../chat/runs` with `Idempotency-Key` and return
+`202 { run }`. The requesting user polls `GET .../chat/runs/:chatRunId`
+or streams `GET .../chat/runs/:chatRunId/events` for status, provisional
 progress and the existing chat result. Input/results are encrypted; the durable
 row and scoped ID-only queue message commit together. The TypeScript worker owns
 retries and recovery and calls FastAPI's private `/internal/chat/stream` endpoint
@@ -238,12 +238,12 @@ ownership checks, reconnect behavior and the worker/API boundary.
 The voice token endpoint is a declared browser-session endpoint. Browser sockets
 connect to `/voice/stream`, authenticate in the first JSON frame, and send mono
 16 kHz signed little-endian 16-bit PCM in binary frames. JSON control/event schemas
-match `apps/assistant/src/voice/contracts.py`; limits match `voice/audio.py`. Tokens last
+match `apps/chat/src/voice/contracts.py`; limits match `voice/audio.py`. Tokens last
 60 seconds. Use WSS in deployed environments. Tokens never go into socket URLs.
 
 ## Server-sent events
 
-Implemented streams are assistant job events, merchant payment snapshots and
+Implemented streams are chat run events, merchant payment snapshots and
 public checkout snapshots. Success uses `text/event-stream`; errors before streaming
 remain JSON. Payment `/events` remains JSON history. The strict SSE envelopes reuse
 existing response DTOs and are exported through `@software/contract`.

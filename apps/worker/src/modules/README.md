@@ -25,7 +25,7 @@ come from `@software/infra`; database mutations come from `@software/db`.
 
 | Module         | Work                                                                                          |
 | -------------- | --------------------------------------------------------------------------------------------- |
-| assistant      | Run private background requests through FastAPI with fresh grants, fenced leases and recovery |
+| chat      | Run private background requests through FastAPI with fresh grants, fenced leases and recovery |
 | emails         | Decrypt, enforce expiry, send with the stable email idempotency key, clear plaintext          |
 | callbacks      | Claim authenticated inbox snapshots, apply outcomes, publish outbox snapshots                 |
 | outbox         | Create delivery rows and mark events published atomically                                     |
@@ -52,7 +52,7 @@ uses a dedicated connection with five-second connection and query timeouts, then
 closes it. No consumers or recovery schedules start during this wait.
 
 The default entry point runs email, callback, outbox, webhook, checkout expiry,
-subscription and assistant workers.
+subscription and chat workers.
 `clients/email.ts` selects the configured email transport. `createWorkerApp` also
 accepts an `emailTransport` implementation; only the default Resend transport
 requires `RESEND_API_KEY`. Shared delivery and retry logic stays in `@software/infra`.

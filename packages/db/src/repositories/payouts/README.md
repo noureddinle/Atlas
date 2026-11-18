@@ -2,7 +2,7 @@
 
 All mutations run inside `withTransaction`; propagate failures. Authentication
 supplies merchant/mode and the business service authorizes the actor, computes
-the trusted fee and obtains user confirmation. No assistant may call these
+the trusted fee and obtains user confirmation. No chat may call these
 mutations. The repository never contacts a gateway or decrypts a bank account.
 
 ## Request and cancel

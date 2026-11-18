@@ -1,7 +1,7 @@
 variable "configuration" {
   description = "Explicit public URLs and email sender used by the existing API contracts. Configure both payment-link return URLs together, or leave both unavailable."
   type = object({
-    assistant_url                = string
+    chat_url                     = string
     web_origin                   = string
     email_from                   = string
     checkout_public_base_url     = string
@@ -15,7 +15,7 @@ variable "configuration" {
   validation {
     condition = alltrue([
       for url in [
-        var.configuration.assistant_url,
+        var.configuration.chat_url,
         var.configuration.web_origin,
         var.configuration.checkout_public_base_url,
         var.configuration.api_public_origin,
@@ -64,12 +64,12 @@ variable "secret_env" {
     condition = length(setsubtract(toset([
       "DATABASE_URL",
       "AI_SERVICE_SECRET",
-      "ASSISTANT_TOOL_SIGNING_KEY",
+      "CHAT_TOOL_SIGNING_KEY",
       "API_KEY_PEPPER",
       "BLIND_INDEX_KEY",
       "REDIS_URL",
     ]), toset(keys(var.secret_env)))) == 0
-    error_message = "Provide DATABASE_URL, AI_SERVICE_SECRET, ASSISTANT_TOOL_SIGNING_KEY, API_KEY_PEPPER, BLIND_INDEX_KEY and REDIS_URL secret references."
+    error_message = "Provide DATABASE_URL, AI_SERVICE_SECRET, CHAT_TOOL_SIGNING_KEY, API_KEY_PEPPER, BLIND_INDEX_KEY and REDIS_URL secret references."
   }
 
   validation {

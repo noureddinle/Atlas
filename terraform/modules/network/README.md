@@ -1,6 +1,6 @@
 # Network module
 
-Creates the shared network for the API, worker, assistant and inference models
+Creates the shared network for the API, worker, chat and inference models
 in one GCP project and region.
 
 ## Responsibilities

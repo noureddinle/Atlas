@@ -55,7 +55,7 @@ module "secrets" {
       readers = {
         api       = module.identity.accounts.api.member
         worker    = module.identity.accounts.worker.member
-        assistant = module.identity.accounts.assistant.member
+        chat = module.identity.accounts.chat.member
       }
     }
     redis_url = {
@@ -65,7 +65,7 @@ module "secrets" {
     }
     tavily_api_key = {
       readers = {
-        assistant = module.identity.accounts.assistant.member
+        chat = module.identity.accounts.chat.member
       }
     }
   }
@@ -85,18 +85,18 @@ the selected deployment configuration. Current inputs include:
 | --- | --- | --- |
 | `database_url` | `DATABASE_URL` | API, worker. |
 | `migration_database_url` | `DATABASE_URL` | Migrations, using a separate database login. |
-| `ai_service_secret` | `AI_SERVICE_SECRET` | API, worker, assistant. |
-| `assistant_tool_signing_key` | `ASSISTANT_TOOL_SIGNING_KEY` | API, worker. |
+| `ai_service_secret` | `AI_SERVICE_SECRET` | API, worker, chat. |
+| `chat_tool_signing_key` | `CHAT_TOOL_SIGNING_KEY` | API, worker. |
 | `api_key_pepper` | `API_KEY_PEPPER` | API, worker. |
 | `blind_index_key` | `BLIND_INDEX_KEY` | API, worker. |
 | `resend_api_key` | `RESEND_API_KEY` | API, worker when email delivery is configured. |
 | `redis_url` | `REDIS_URL` | API shared rate limiting. |
-| `voice_token_signing_key` | `VOICE_TOKEN_SIGNING_KEY` | Assistant voice transport. |
-| `tavily_api_key` | `TAVILY_API_KEY` | Assistant when public search is configured. |
+| `voice_token_signing_key` | `VOICE_TOKEN_SIGNING_KEY` | Chat voice transport. |
+| `tavily_api_key` | `TAVILY_API_KEY` | Chat when public search is configured. |
 | `hf_token` | `HF_TOKEN` | Gemma when gated model downloads require authentication. |
 
 The API and worker currently load the shared Node configuration schema. It
-requires the assistant service secret and tool signing key in the worker even
+requires the chat service secret and tool signing key in the worker even
 though those fields are not used by its processing modules. Respect the current
 schema when composing runtimes; narrowing configuration is a separate change.
 `GCP_KMS_KEY_NAME`, public URLs and the Redis CA bundle are configuration

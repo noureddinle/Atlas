@@ -2,7 +2,7 @@
 
 Import from `@software/db`. Alerts are internal
 compliance and risk records. Never expose them to merchants, merchant APIs or
-assistant tools.
+chat tools.
 
 `raiseMonitoringAlert` is for rules engines and workers. It takes an
 UPPER_SNAKE_CASE rule code, a severity from 1 to 5, rule evidence (JSON object,

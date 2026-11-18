@@ -61,7 +61,7 @@ module "api" {
   }
 
   configuration = {
-    assistant_url                = "https://assistant.example.com"
+    chat_url                = "https://chat.example.com"
     web_origin                   = "https://dashboard.example.com"
     email_from                   = var.email_from
     checkout_public_base_url     = "https://checkout.example.com/sessions"
@@ -75,7 +75,7 @@ module "api" {
     for name, key in {
       DATABASE_URL               = "database_url"
       AI_SERVICE_SECRET          = "ai_service_secret"
-      ASSISTANT_TOOL_SIGNING_KEY = "assistant_tool_signing_key"
+      CHAT_TOOL_SIGNING_KEY = "chat_tool_signing_key"
       API_KEY_PEPPER             = "api_key_pepper"
       BLIND_INDEX_KEY            = "blind_index_key"
       REDIS_URL                  = "redis_url"
@@ -146,7 +146,7 @@ background certificate refresh work while request-based CPU is throttled.
 
 `access.allow_unauthenticated` is required. For a browser-facing API, `true`
 disables the Cloud Run IAM invocation check; Fastify's existing session, API-key,
-assistant-secret and merchant authorization rules still apply to their routes.
+chat-secret and merchant authorization rules still apply to their routes.
 For `false`, use `access.invokers` for email-based IAM members. Callers must then
 supply Google identity tokens as well as the application's credentials. Use
 `X-Serverless-Authorization` when preserving the application's `Authorization`
@@ -162,7 +162,7 @@ the network's outbound NAT path for public destinations.
 Provide explicit HTTPS application URLs. This module does not create DNS,
 custom-domain mappings or a load balancer. Inputs must be known independently
 of this module's generated service URL to avoid a Terraform dependency cycle.
-The API and assistant must also have independently resolvable addresses.
+The API and chat must also have independently resolvable addresses.
 Payment-link return URLs must be supplied as a pair; omitting both preserves the
 API's unavailable response for that checkout flow. No fallback destinations are
 invented.
@@ -189,12 +189,12 @@ database connection limits. Deployments route all traffic to the latest
 revision; there is no canary rollout controller in this module.
 
 When Redis is configured, resource notifications also own one dedicated subscriber
-connection per API instance, shared by assistant streams. Keep it separate from
+connection per API instance, shared by chat streams. Keep it separate from
 Redis command connections used for progress, caching and rate limiting.
 
 ## SSE deployment checks
 
-The API implements assistant-job, merchant-payment, merchant-payout, merchant-refund
+The API implements chat-run, merchant-payment, merchant-payout, merchant-refund
 and public-checkout SSE streams. Apply database migrations through `0043_refund_resource_notifications`
 before deploying all five notification-backed consumers. They share the existing
 listener connection; adding payout or refund subscribers does not allocate a
@@ -218,7 +218,7 @@ URL. Local tests and Terraform defaults do not replace this check. See the
 Deletion protection defaults to true. Builds, secret publication, database
 users/grants/migrations and cloud applies are separate deployment steps. The
 module does not configure payment provider adapters, payout fee policy or the
-assistant runtime. Deploying the API does not enable those deferred features.
+chat runtime. Deploying the API does not enable those deferred features.
 
 Format locally, then initialize and validate the composed environment root:
 
@@ -228,7 +228,7 @@ terraform fmt -check -recursive terraform
 
 Review the real environment plan before deployment. Provider validation alone
 does not establish IAM propagation, available quota, certificate validation or
-successful database, Redis, assistant and email connectivity.
+successful database, Redis, chat and email connectivity.
 
 Implementation references: [Cloud Run container startup order](https://docs.cloud.google.com/run/docs/configuring/services/containers),
 [health probes](https://docs.cloud.google.com/run/docs/configuring/healthchecks),

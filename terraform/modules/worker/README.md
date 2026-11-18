@@ -60,7 +60,7 @@ module "worker" {
   kms_key_name = module.kms.key_name
 
   configuration = {
-    assistant_url = "https://assistant.example.com"
+    chat_url = "https://chat.example.com"
     web_origin    = "https://dashboard.example.com"
   }
 
@@ -69,7 +69,7 @@ module "worker" {
       DATABASE_URL               = "database_url"
       RESEND_API_KEY             = "resend_api_key"
       AI_SERVICE_SECRET          = "ai_service_secret"
-      ASSISTANT_TOOL_SIGNING_KEY = "assistant_tool_signing_key"
+      CHAT_TOOL_SIGNING_KEY = "chat_tool_signing_key"
       API_KEY_PEPPER             = "api_key_pepper"
       BLIND_INDEX_KEY            = "blind_index_key"
       } : name => {
@@ -96,8 +96,8 @@ deploying the pool. No image is built or pushed by Terraform.
 ## Configuration and identity
 
 The module uses the existing shared `getConfig()` schema. This currently requires
-the assistant URL, web origin, assistant service secret and tool signing key even
-though the default worker neither calls the assistant nor serves HTTP. Preserve
+the chat URL, web origin, chat service secret and tool signing key even
+though the default worker neither calls the chat nor serves HTTP. Preserve
 the same configured values as the API. These settings do not grant merchant
 access or expose an HTTP endpoint. No runtime configuration refactor is included.
 

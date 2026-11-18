@@ -43,7 +43,7 @@ The frontend example consumes an existing API reference; it cannot configure or
 verify that service's actual ingress or authentication settings.
 
 Only `/v1` routes go to Fastify. API `/internal/*` and process health routes are
-not exposed on its public backend. The Python assistant's internal Fastify calls
+not exposed on its public backend. The Python chat's internal Fastify calls
 need a separately configured internal network path; they must not use this
 public app origin for internal routes. Hosted checkout and payment-link page
 URLs must point to implemented frontend routes; this module does not create them.

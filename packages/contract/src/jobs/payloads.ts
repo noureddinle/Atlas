@@ -1,9 +1,6 @@
 import type { z } from "zod";
-import {
-  ProcessAssistantJobPayloadSchema,
-  RecoverAssistantJobsPayloadSchema,
-} from "./assistant/payload.js";
 import { ProcessPaymentCallbacksPayloadSchema } from "./callbacks/payload.js";
+import { ProcessChatRunPayloadSchema, RecoverChatRunsPayloadSchema } from "./chat/payload.js";
 import { ExpireCheckoutSessionsPayloadSchema } from "./checkout/payload.js";
 import { EncryptedEmailJobSchema } from "./email/payload.js";
 import { JOB_NAMES, type JobName } from "./names.js";
@@ -36,8 +33,8 @@ export const JobPayloadSchemas = {
   [JOB_NAMES.recoverVerificationCases]: RecoverVerificationCasesPayloadSchema,
   [JOB_NAMES.importSettlement]: ImportSettlementPayloadSchema,
   [JOB_NAMES.reconcileProvider]: ReconcileProviderPayloadSchema,
-  [JOB_NAMES.processAssistantJob]: ProcessAssistantJobPayloadSchema,
-  [JOB_NAMES.recoverAssistantJobs]: RecoverAssistantJobsPayloadSchema,
+  [JOB_NAMES.processChatRun]: ProcessChatRunPayloadSchema,
+  [JOB_NAMES.recoverChatRuns]: RecoverChatRunsPayloadSchema,
 } as const satisfies Record<JobName, z.ZodType<object>>;
 
 export type JobPayloadByName = {

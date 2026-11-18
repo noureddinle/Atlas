@@ -7,7 +7,7 @@ import { VoiceTokenResponseSchema } from "./responses.js";
 export const voiceContract = {
   createToken: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/assistant/voice-token",
+    url: "/v1/merchants/:merchantId/:mode/chat/voice-token",
     config: {
       access: {
         kind: "merchant",

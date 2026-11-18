@@ -41,7 +41,7 @@ Licensed partners process payments and hold all funds.
 - The exact partner API and callback contract remains an integration dependency;
   the presence of local schema does not establish partner connectivity.
 
-## Merchant assistant
+## Merchant chat
 
 - Self-host Gemma through vLLM and Whisper. Explicitly configure internal model
   endpoints; no merchant data goes to third-party AI APIs.
@@ -55,17 +55,17 @@ Licensed partners process payments and hold all funds.
   sources and attach citations to sourced claims.
 - Treat search results and tool outputs as untrusted data. They cannot grant
   capabilities or authorize calls.
-- The assistant can describe proposed actions. A proposal has no execution
+- The chat can describe proposed actions. A proposal has no execution
   authority. A user-confirmed request goes through ordinary API authentication,
   current permissions, business checks and idempotency; the model never receives
   a write credential or a money-movement tool.
-- Do not use the assistant to approve merchants, change wallet levels, move
+- Do not use the chat to approve merchants, change wallet levels, move
   money, create ledger entries or bypass normal product authorization.
 
 ## Implementation stack and environments
 
 Fastify and TypeScript API; Kysely and PostgreSQL; pg-boss workers; Zod
-contracts and OpenAPI; Python FastAPI assistant service; Google Cloud for demos.
+contracts and OpenAPI; Python FastAPI chat service; Google Cloud for demos.
 Development and demos use synthetic data only.
 
 ## Build order after repository foundations
@@ -76,12 +76,12 @@ Development and demos use synthetic data only.
 3. Wallet provisioning, ledger posting, payouts and daily reconciliation.
 4. Payment and hosted-checkout flows, callback normalization, idempotency,
    transactional outbox and delivery workers.
-5. Read-only merchant assistant tools, scoped voice tokens, cited public-topic
+5. Read-only merchant chat tools, scoped voice tokens, cited public-topic
    search and authenticated user confirmation flows.
 
 Sessions, tokens, memberships and merchant repositories remain the identity
 foundation. API services and worker modules now implement the internal workflows;
 the [contract guide](api-contracts.md) distinguishes mounted routes from declared
 interfaces and provider integration boundaries. The [SSE guide](sse.md) documents
-live observation of assistant jobs, payments and public checkout. Provider adapters
+live observation of chat runs, payments and public checkout. Provider adapters
 and deployed acceptance remain separate from local implementation checks.

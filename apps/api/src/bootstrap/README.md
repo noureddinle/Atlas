@@ -70,7 +70,7 @@ Keep provider configuration lookups local when a database transaction is supplie
 
 ## Jobs and events
 
-The shared API producer registers auth email, assistant processing, payment callback,
+The shared API producer registers auth email, chat processing, payment callback,
 payment, payout, refund, account verification and outbox publication jobs. Feature bootstrap factories
 pass the business transaction to `queue.send`; enqueue failure rolls the mutation
 back. Job payloads carry scoped stored identifiers.
@@ -80,10 +80,10 @@ Replays do not append events or enqueue duplicate processing. The worker's
 provider-backed consumers must be configured separately with real adapters;
 registering a producer does not activate those consumers.
 
-## Assistant transport
+## Chat transport
 
-`assistant/` groups configured assistant dependencies. `service.ts` composes the
-HTTP client from `clients/assistant.ts`, read tools, signed grants, job encryption
+`chat/` groups configured chat dependencies. `service.ts` composes the
+HTTP client from `clients/chat.ts`, read tools, signed grants, job encryption
 and transactional enqueue. `progress.ts` owns a separate optional Redis reader
 for encrypted, attempt-scoped provisional text. `index.ts` exports both factories.
 `app/runtime.ts` closes the managed progress reader with the other shared resources.
@@ -92,12 +92,12 @@ job results available.
 
 Chat, voice-token and job-stream routes use the shared route limiter with separate buckets;
 job creation shares the chat bucket.
-`VoiceReplyDoneEventSchema` reuses `AssistantChatResponseSchema` fields so final
+`VoiceReplyDoneEventSchema` reuses `ChatResponseSchema` fields so final
 voice events carry the same reply, citations and proposal cards as text chat.
 
 ## SSE composition
 
-Assistant, payment, payout, refund and checkout services are mounted through the existing
+Chat, payment, payout, refund and checkout services are mounted through the existing
 `app/services.ts` and `app/routes.ts` composition. Each feature's route plugin owns
 the shutdown signal for its subscribers. `http/sse.ts` adapts Fastify replies to
 the shared `@software/infra` transport. SSE GET requests do not enqueue jobs or
@@ -109,11 +109,11 @@ the existing mapper and also needs no provider adapter.
 `notifications.ts` constructs the shared resource-change hub, PostgreSQL listener and
 optional dedicated Redis subscriber for one API runtime. `app/build.ts` starts
 the listeners after readiness, and `app/runtime.ts` awaits construction and closes
-both listeners. Assistant, payment, payout, refund and checkout bootstrap factories accept the
+both listeners. Chat, payment, payout, refund and checkout bootstrap factories accept the
 source through their service options. Checkout is created in `createAppAccessServices`,
 where `resourceChanges.source` is supplied before access middleware is registered.
 The internal checkout stream reader keeps its subscription target separate from
-the public REST/SSE snapshot. Assistant job state wakes from SQL updates; accepted
+the public REST/SSE snapshot. Chat run state wakes from SQL updates; accepted
 encrypted progress writes wake the same hub through Redis Pub/Sub. Progress reads
 continue to use their separate command client and verify ownership and the current
 attempt's SQL lease.

@@ -1,14 +1,14 @@
 variable "configuration" {
-  description = "URL settings required by the existing shared runtime configuration schema. The default worker does not call the assistant or serve HTTP."
+  description = "URL settings required by the existing shared runtime configuration schema. The default worker does not call the chat or serve HTTP."
   type = object({
-    assistant_url = string
-    web_origin    = string
+    chat_url   = string
+    web_origin = string
   })
   nullable = false
 
   validation {
     condition = alltrue([
-      for url in [var.configuration.assistant_url, var.configuration.web_origin] :
+      for url in [var.configuration.chat_url, var.configuration.web_origin] :
       can(regex("^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[^@?#\\s]*)?$", url)) && length(url) <= 2048
     ])
     error_message = "Use explicit HTTPS URLs without credentials, query strings, fragments or whitespace (maximum 2048 characters)."
@@ -33,11 +33,11 @@ variable "secret_env" {
       "DATABASE_URL",
       "RESEND_API_KEY",
       "AI_SERVICE_SECRET",
-      "ASSISTANT_TOOL_SIGNING_KEY",
+      "CHAT_TOOL_SIGNING_KEY",
       "API_KEY_PEPPER",
       "BLIND_INDEX_KEY",
     ]), toset(keys(var.secret_env)))) == 0
-    error_message = "Provide DATABASE_URL, RESEND_API_KEY, AI_SERVICE_SECRET, ASSISTANT_TOOL_SIGNING_KEY, API_KEY_PEPPER and BLIND_INDEX_KEY secret references."
+    error_message = "Provide DATABASE_URL, RESEND_API_KEY, AI_SERVICE_SECRET, CHAT_TOOL_SIGNING_KEY, API_KEY_PEPPER and BLIND_INDEX_KEY secret references."
   }
 
   validation {

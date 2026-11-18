@@ -50,6 +50,8 @@ import * as verificationResourceNotifications from "./0048_verification_resource
 import * as invoiceResourceNotifications from "./0049_invoice_resource_notifications.js";
 import * as subscriptionResourceNotifications from "./0050_subscription_resource_notifications.js";
 
+import * as chatRunsNaming from "./0051_chat_runs_naming.js";
+
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
     return {
@@ -103,6 +105,7 @@ export const migrationProvider: MigrationProvider = {
       "0048_verification_resource_notifications": verificationResourceNotifications,
       "0049_invoice_resource_notifications": invoiceResourceNotifications,
       "0050_subscription_resource_notifications": subscriptionResourceNotifications,
+      "0051_chat_runs_naming": chatRunsNaming,
     };
   },
 };

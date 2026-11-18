@@ -5,7 +5,7 @@ const env = {
   DATABASE_URL: "postgresql://synthetic:synthetic@localhost/software_test",
   AI_SERVICE_URL: "http://localhost:8000",
   AI_SERVICE_SECRET: "synthetic-internal-secret-for-tests",
-  ASSISTANT_TOOL_SIGNING_KEY: "d".repeat(64),
+  CHAT_TOOL_SIGNING_KEY: "d".repeat(64),
   CRYPTO_KEY_PROVIDER: "local",
   API_KEY_PEPPER: "b".repeat(64),
   BLIND_INDEX_KEY: "c".repeat(64),

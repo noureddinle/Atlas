@@ -36,7 +36,7 @@ const config = getConfig({
     process.env.DATABASE_URL ?? "postgresql://synthetic:synthetic@127.0.0.1:1/software_test",
   AI_SERVICE_URL: "http://localhost:8000",
   AI_SERVICE_SECRET: "synthetic-test-internal-secret-value",
-  ASSISTANT_TOOL_SIGNING_KEY: "c".repeat(64),
+  CHAT_TOOL_SIGNING_KEY: "c".repeat(64),
   BLIND_INDEX_KEY: "d".repeat(64),
   ENCRYPTION_KEY: "a".repeat(64),
   CRYPTO_KEY_PROVIDER: "local",

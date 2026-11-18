@@ -1,8 +1,503 @@
+@import "./tokens.css";
 @import "tailwindcss";
 
-body {
-  margin: 0;
-  background: #fafafa;
-  color: #171717;
-  font-family: system-ui, sans-serif;
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Map the shared tokens into Tailwind utilities: bg-bg, text-fg-muted, border-border, bg-accent… */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-subtle: var(--bg-subtle);
+  --color-bg-muted: var(--bg-muted);
+  --color-bg-hover: var(--bg-hover);
+  --color-sidebar: var(--sidebar);
+  --color-canvas: var(--canvas);
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-soft: var(--soft);
+  --color-soft-hover: var(--soft-hover);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-active: var(--sidebar-active);
+  --shadow-card: var(--shadow-card);
+  --shadow-pill: var(--shadow-pill);
+  --shadow-sheet: var(--shadow-sheet);
+  --color-panel: var(--panel);
+  --color-popover: var(--popover);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-border-input: var(--border-input);
+  --color-border-input-hover: var(--border-input-hover);
+  --color-focus: var(--focus);
+  --color-input: var(--input);
+  --color-scrim: var(--scrim);
+  --color-fg: var(--fg);
+  --color-fg-secondary: var(--fg-secondary);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-tertiary: var(--fg-tertiary);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-fg: var(--accent-soft-fg);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-icon: var(--success-icon);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-icon: var(--warning-icon);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-icon: var(--danger-icon);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  /* Explicit weights (Inter is variable, so in-between values render exactly). One place to tune
+     the whole app's ink; --font-weight-body is the default for all text. */
+  --font-weight-normal: 400;
+  --font-weight-medium: 450;
+  --font-weight-semibold: 500;
+  --font-weight-bold: 600;
+  --color-avatar: var(--avatar);
+  --color-avatar-fg: var(--avatar-fg);
+  --color-ring: var(--ring);
+
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+
+  --shadow-pop: var(--shadow-pop);
+
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+
+  --animate-in: in 0.16s ease-out;
+  --animate-slide-in: slide-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+@keyframes slide-in {
+  from {
+    transform: translateX(16px);
+    opacity: 0;
+  }
+}
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    background: var(--bg);
+    /* Mercury: body copy is text-default (#363644); titles and emphasized figures are #1e1e2a */
+    color: var(--fg-secondary);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    font-weight: var(--font-weight-body);
+    font-feature-settings: "cv11";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  :is(h1, h2, h3, h4) {
+    color: var(--fg);
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-weight: var(--font-weight-display);
+  }
+  [dir="rtl"] body {
+    font-family: var(--font-arabic);
+    font-feature-settings: normal;
+  }
+  [dir="rtl"] h1 {
+    font-family: var(--font-arabic);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--accent-soft);
+  }
+}
+
+/* Tabular figures everywhere numbers line up */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thin scrollbars, Linear-style */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Empty-state illustrations (src/components/illustrations) */
+.iso-face {
+  fill: var(--bg);
+  stroke: color-mix(in srgb, var(--fg) 88%, transparent);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.iso-line {
+  stroke: color-mix(in srgb, var(--fg) 88%, transparent);
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.iso-ink {
+  fill: var(--fg);
+}
+.iso-float {
+  animation: iso-float 5s ease-in-out infinite;
+}
+@keyframes iso-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .iso-float {
+    animation: none;
+  }
+}
+
+/* ── Motion: small, quick, and off for people who turn animations off ───────── */
+/* Entrance animations only move things; they never start invisible, so content always shows
+   even where animations don't run (previews, throttled tabs, screenshots). */
+@keyframes rise {
+  from {
+    transform: translateY(10px);
+  }
+}
+@keyframes page {
+  from {
+    transform: translateY(6px);
+  }
+}
+@keyframes flash {
+  0%,
+  35% {
+    background-color: var(--accent-soft);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes ping-dot {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  80%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Staggered entrance: give children style={{"--i": n}} */
+.rise {
+  animation: rise 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+.page-enter {
+  animation: page 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+/* Effects that would look wrong if frozen only run once animations are confirmed working */
+.motion-ok .flash {
+  animation: flash 2.6s ease-out both;
+}
+.shimmer {
+  background: linear-gradient(90deg, var(--bg-muted) 0%, var(--bg-hover) 40%, var(--bg-muted) 80%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+.live-dot {
+  position: relative;
+}
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: inherit;
+  animation: ping-dot 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+.motion-ok .grow-y {
+  transform-origin: bottom;
+  animation: grow-y 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 18ms);
+}
+.motion-ok .grow-x {
+  transform-origin: left;
+  animation: grow-x 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+[dir="rtl"] .grow-x {
+  transform-origin: right;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .page-enter,
+  .motion-ok .flash,
+  .motion-ok .grow-y,
+  .motion-ok .grow-x,
+  .shimmer,
+  .live-dot::after {
+    animation: none !important;
+  }
+}
+
+/* Keep rem-based controls at their authored size and honor browser text scaling. */
+html {
+  font-size: 100%;
+}
+
+/* Solid, cool-neutral dividers and quiet row hovers, as in Mercury's data tables. */
+.table-card {
+  margin: 0 16px 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: clip;
+}
+@media (min-width: 768px) {
+  .table-card { margin: 0 24px 20px; }
+}
+.table-card table { font-size: 14px; }
+.table-card :is(th, td) { border-style: solid; border-color: var(--border); }
+.table-card thead th {
+  border-top-width: 0 !important;
+  background: var(--card);
+  font-size: 13px;
+  font-weight: var(--font-weight-normal);
+  color: var(--color-fg-muted); /* Mercury table headers: text-secondary */
+}
+.table-card tbody td { transition: background-color 0.12s ease; }
+.table-card tbody tr:last-child td { border-bottom-width: 0 !important; }
+.table-card tr > :first-child { padding-inline-start: 16px !important; }
+.table-card tr > :last-child { padding-inline-end: 16px !important; }
+.table-card tbody tr:is(:hover, [aria-selected="true"], [data-state="selected"]) td,
+.table-card tbody tr.bg-bg-subtle td { background: var(--color-bg-subtle); }
+.table-card tbody tr { background: transparent !important; }
+
+.settings-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  overflow: clip;
+}
+.settings-card > * + * { border-top: 1px solid var(--border); }
+
+/* Sidebar panels slide between the app and settings navigation (only when motion runs) */
+.motion-ok .sidebar-panel {
+  transition:
+    translate 420ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 260ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .motion-ok .sidebar-panel { transition: opacity 150ms ease; }
+}
+.motion-ok .sidebar-width { transition: width 200ms ease-out; }
+.motion-ok .sidebar-peek { transition: translate 200ms ease-out, opacity 200ms ease-out; }
+
+/* Checkout success tick */
+@keyframes success-pop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+.motion-ok .success-pop { animation: success-pop 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+/* Print only the receipt card on the checkout success page */
+@media print {
+  body * { visibility: hidden; }
+  main, main * { visibility: visible; }
+  main { position: absolute; inset: 0; }
+}
+
+/* Onboarding: steps fade in, no movement */
+.motion-ok .step-in {
+  animation: fade 0.2s ease-out both;
+}
+
+/* Sign in / sign up: steps slide and fade, the column eases to each step's height */
+@keyframes auth-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--dx, 0) * var(--auth-rtl, 1) * 14px));
+    filter: blur(2px);
+  }
+}
+@keyframes auth-out {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--dx, 0) * var(--auth-rtl, 1) * -14px));
+    filter: blur(2px);
+  }
+}
+@keyframes shake {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(2px); }
+  30%, 50%, 70% { transform: translateX(-4px); }
+  40%, 60% { transform: translateX(4px); }
+}
+[dir="rtl"] {
+  --auth-rtl: -1;
+}
+.motion-ok .auth-in {
+  animation: auth-in 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) var(--auth-delay, 0s) both;
+}
+.motion-ok .auth-out {
+  animation: auth-out 0.16s ease-in both;
+}
+.motion-ok .auth-height {
+  transition: height 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.motion-ok .shake {
+  animation: shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Money: big figures (.hero-num) quiet the currency and raise the cents; lists stay plain */
+.hero-num .money-cur { font-size: 0.86em; opacity: 0.5; }
+.hero-num .money-cents { position: relative; top: -0.42em; font-size: 0.68em; opacity: 0.55; }
+
+/* Animated amounts (Skiper UI · skiper37 / Number Flow): same quiet currency and raised cents */
+.hero-num number-flow-react::part(left),
+.hero-num number-flow-react::part(right) { font-size: 0.86em; opacity: 0.5; }
+.hero-num number-flow-react::part(fraction) { position: relative; top: -0.42em; font-size: 0.68em; opacity: 0.55; }
+
+/* Theme reveal (Skiper UI · skiper26): the new theme grows as a circle from where you clicked */
+:root[data-theme-reveal]::view-transition-old(root),
+:root[data-theme-reveal]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+:root[data-theme-reveal]::view-transition-old(root) { z-index: 0; }
+:root[data-theme-reveal]::view-transition-new(root) {
+  z-index: 1;
+  animation: theme-reveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes theme-reveal {
+  from { clip-path: circle(0 at var(--tt-x, 50%) var(--tt-y, 50%)); }
+  to { clip-path: circle(150vmax at var(--tt-x, 50%) var(--tt-y, 50%)); }
+}
+
+/* Ask Mizan: the chat window grows out of the corner, and "thinking" text shimmers */
+@keyframes ask-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+.ask-in {
+  transform-origin: bottom right;
+  animation: ask-in 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+[dir="rtl"] .ask-in {
+  transform-origin: bottom left;
+}
+.ask-shimmer {
+  color: transparent;
+  background: linear-gradient(90deg, var(--fg-subtle) 0%, var(--fg) 50%, var(--fg-subtle) 100%) 0 0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: shimmer 1.8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask-in,
+  .ask-shimmer {
+    animation: none;
+  }
+  .ask-shimmer {
+    color: var(--fg-muted);
+  }
+}
+
+/* Ask Mizan dictation: four bars that breathe while listening, and a soft ring on the mic */
+.ask-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 12px;
+}
+.ask-bars i {
+  width: 2px;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--danger-icon);
+  transform-origin: center;
+  animation: ask-bar 0.9s ease-in-out infinite;
+}
+.ask-bars i:nth-child(2) { animation-delay: 0.15s; }
+.ask-bars i:nth-child(3) { animation-delay: 0.3s; }
+.ask-bars i:nth-child(4) { animation-delay: 0.45s; }
+@keyframes ask-bar {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+.ask-ping {
+  box-shadow: 0 0 0 0 var(--danger-soft);
+  animation: ask-ping 1.4s ease-out infinite;
+}
+@keyframes ask-ping {
+  0% { box-shadow: 0 0 0 0 rgb(208 50 117 / 0.25); }
+  100% { box-shadow: 0 0 0 8px rgb(208 50 117 / 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask-bars i, .ask-ping { animation: none; }
 }

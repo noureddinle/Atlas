@@ -60,7 +60,7 @@ describe("internal resource change messages", () => {
     for (const resource of [
       "payment",
       "checkout_session",
-      "assistant_job",
+      "chat_run",
       "payout",
       "refund",
       "invoice",

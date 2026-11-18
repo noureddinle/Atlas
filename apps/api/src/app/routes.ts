@@ -4,10 +4,10 @@ import type { SessionCookies } from "../http/index.js";
 import type { RateLimitMiddleware } from "../middleware/index.js";
 import { accountsRoutes } from "../modules/accounts/index.js";
 import { apiKeysRoutes } from "../modules/api-keys/index.js";
-import { assistantRoutes } from "../modules/assistant/index.js";
 import { auditLogsRoutes } from "../modules/audit-logs/index.js";
 import { authRoutes } from "../modules/auth/index.js";
 import { paymentCallbacksRoutes } from "../modules/callbacks/index.js";
+import { chatRoutes } from "../modules/chat/index.js";
 import { checkoutRoutes } from "../modules/checkout/index.js";
 import { customersRoutes } from "../modules/customers/index.js";
 import { invoicesRoutes } from "../modules/invoices/index.js";
@@ -60,7 +60,7 @@ export async function registerAppRoutes(
     service: services.callbacksService,
     rateLimit: callbackRateLimit,
   });
-  await app.register(assistantRoutes, { service: services.assistantService });
+  await app.register(chatRoutes, { service: services.chatService });
   await app.register(customersRoutes, { service: services.customersService });
   await app.register(productsRoutes, { service: services.productsService });
   await app.register(plansRoutes, { service: services.plansService });
