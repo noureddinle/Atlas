@@ -49,8 +49,8 @@ import * as hostedVerificationWorkflow from "./0047_hosted_verification_workflow
 import * as verificationResourceNotifications from "./0048_verification_resource_notifications.js";
 import * as invoiceResourceNotifications from "./0049_invoice_resource_notifications.js";
 import * as subscriptionResourceNotifications from "./0050_subscription_resource_notifications.js";
-
 import * as chatRunsNaming from "./0051_chat_runs_naming.js";
+import * as sdkApiKeyPermissions from "./0052_sdk_api_key_permissions.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -106,6 +106,7 @@ export const migrationProvider: MigrationProvider = {
       "0049_invoice_resource_notifications": invoiceResourceNotifications,
       "0050_subscription_resource_notifications": subscriptionResourceNotifications,
       "0051_chat_runs_naming": chatRunsNaming,
+      "0052_sdk_api_key_permissions": sdkApiKeyPermissions,
     };
   },
 };

@@ -9,7 +9,7 @@ export type AccountVerificationMethod = "name_check" | "test_transfer";
 
 export type AlertStatus = "dismissed" | "escalated" | "open" | "reviewing";
 
-export type ApiKeyPermission = "checkout:read" | "checkout:write" | "payment_links:read" | "payment_links:write" | "payments:read" | "payments:write" | "payouts:read" | "payouts:write" | "refunds:read" | "refunds:write" | "wallets:read" | "webhooks:read" | "webhooks:write";
+export type ApiKeyPermission = "checkout:read" | "checkout:write" | "customers:read" | "customers:write" | "invoices:read" | "invoices:write" | "payment_links:read" | "payment_links:write" | "payments:read" | "payments:write" | "payouts:read" | "payouts:write" | "plans:read" | "plans:write" | "prices:read" | "prices:write" | "products:read" | "products:write" | "refunds:read" | "refunds:write" | "subscriptions:read" | "subscriptions:write" | "tax_rates:read" | "tax_rates:write" | "wallets:read" | "webhooks:read" | "webhooks:write";
 
 export type ArrayType<T> = ArrayTypeImpl<T> extends (infer U)[]
   ? U[]

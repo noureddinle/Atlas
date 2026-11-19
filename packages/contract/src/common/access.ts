@@ -17,5 +17,21 @@ export const ApiKeyPermissionSchema = z.enum([
   "payouts:write",
   "webhooks:read",
   "webhooks:write",
+
+  "customers:read",
+  "customers:write",
+  "products:read",
+  "products:write",
+  "prices:read",
+  "prices:write",
+  "plans:read",
+  "plans:write",
+  "invoices:read",
+  "invoices:write",
+  "subscriptions:read",
+  "subscriptions:write",
+  "tax_rates:read",
+  "tax_rates:write",
 ]);
+
 export type ApiKeyPermission = z.infer<typeof ApiKeyPermissionSchema>;
