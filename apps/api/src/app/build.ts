@@ -25,6 +25,13 @@ export async function buildApp(options: AppOptions = {}) {
             redact: logRedaction,
           },
     bodyLimit: 64 * 1024,
+    requestTimeout: config.API_REQUEST_TIMEOUT_MS,
+    keepAliveTimeout: config.API_KEEP_ALIVE_TIMEOUT_MS,
+    maxRequestsPerSocket: config.API_MAX_REQUESTS_PER_SOCKET,
+    trustProxy:
+      config.API_TRUSTED_PROXIES.length > 0
+        ? config.API_TRUSTED_PROXIES
+        : false,
   }).withTypeProvider<ZodTypeProvider>();
 
   let runtime: AppRuntime | undefined;

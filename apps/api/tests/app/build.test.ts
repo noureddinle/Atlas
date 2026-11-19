@@ -1,5 +1,5 @@
 import { getConfig } from "@atlas/config";
-import type { FastifyServerOptions } from "fastify";
+import type { FastifyInstance, FastifyServerOptions } from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../../src/app/build.js";
 
@@ -33,7 +33,9 @@ vi.mock("../../src/app/services.js", () => ({
 }));
 vi.mock("../../src/app/routes.js", () => ({
   registerAppRoutes: async () => {},
-  registerBaseRoutes: async () => {},
+  registerBaseRoutes: async (app: FastifyInstance) => {
+    app.get("/test/request-ip", (request) => ({ ip: request.ip }));
+  },
 }));
 vi.mock("../../src/middleware/index.js", () => ({ registerMiddleware() {} }));
 vi.mock("../../src/documentation/index.js", () => ({ registerDocumentation: async () => {} }));
@@ -103,5 +105,83 @@ describe("application logger and startup ownership", () => {
     });
     expect(mocks.closeRuntime).toHaveBeenCalledTimes(1);
     expect(mocks.apps[0]?.close).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("application HTTP hardening", () => {
+  it("applies configured receiving deadlines and socket reuse limits to the HTTP server", async () => {
+    const app = await buildApp({
+      config: {
+        ...config,
+        API_REQUEST_TIMEOUT_MS: 12_000,
+        API_KEEP_ALIVE_TIMEOUT_MS: 45_000,
+        API_MAX_REQUESTS_PER_SOCKET: 250,
+      },
+      logger: false,
+    });
+
+    expect(app.server.requestTimeout).toBe(12_000);
+    expect(app.server.keepAliveTimeout).toBe(45_000);
+    expect(app.server.maxRequestsPerSocket).toBe(250);
+  });
+
+  it("ignores forged forwarding headers when no proxy is trusted", async () => {
+    const app = await buildApp({ config, logger: false });
+    const response = await app.inject({
+      method: "GET",
+      url: "/test/request-ip",
+      remoteAddress: "198.51.100.20",
+      headers: { "x-forwarded-for": "203.0.113.9" },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ ip: "198.51.100.20" });
+  });
+
+  it.each([
+    {
+      name: "accepts forwarding from an explicitly trusted IPv4 proxy",
+      remoteAddress: "127.0.0.1",
+      forwardedFor: "203.0.113.9",
+      expectedIp: "203.0.113.9",
+    },
+    {
+      name: "accepts forwarding from an explicitly trusted IPv6 proxy",
+      remoteAddress: "::1",
+      forwardedFor: "2001:db8::42",
+      expectedIp: "2001:db8::42",
+    },
+    {
+      name: "ignores forwarding from an untrusted peer",
+      remoteAddress: "198.51.100.20",
+      forwardedFor: "203.0.113.9",
+      expectedIp: "198.51.100.20",
+    },
+    {
+      name: "stops at the first untrusted intermediary in a forwarding chain",
+      remoteAddress: "127.0.0.1",
+      forwardedFor: "203.0.113.9, 198.51.100.20",
+      expectedIp: "198.51.100.20",
+    },
+    {
+      name: "uses the peer address when a trusted proxy sends no forwarding header",
+      remoteAddress: "127.0.0.1",
+      forwardedFor: undefined,
+      expectedIp: "127.0.0.1",
+    },
+  ])("$name", async ({ remoteAddress, forwardedFor, expectedIp }) => {
+    const app = await buildApp({
+      config: { ...config, API_TRUSTED_PROXIES: ["127.0.0.1/32", "::1/128"] },
+      logger: false,
+    });
+    const response = await app.inject({
+      method: "GET",
+      url: "/test/request-ip",
+      remoteAddress,
+      headers: forwardedFor ? { "x-forwarded-for": forwardedFor } : {},
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ ip: expectedIp });
   });
 });

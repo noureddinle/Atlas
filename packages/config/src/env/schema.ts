@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { authEnvSchema } from "./auth.js";
+import { httpEnvSchema } from "./http.js";
 import { cryptoEnvSchema } from "./crypto.js";
 import { emailEnvSchema } from "./email.js";
 import { redisEnvSchema } from "./redis.js";
@@ -54,6 +55,7 @@ export const envSchema = z
   .and(cryptoEnvSchema)
   .and(emailEnvSchema)
   .and(redisEnvSchema)
-  .and(authEnvSchema);
+  .and(authEnvSchema)
+  .and(httpEnvSchema);
 
 export type Config = z.infer<typeof envSchema>;
