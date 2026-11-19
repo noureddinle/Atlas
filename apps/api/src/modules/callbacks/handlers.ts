@@ -1,14 +1,9 @@
-import type {
-  AcknowledgedResponse,
-  PaymentCallbackParams,
-} from "@software/contract";
-import { AppError } from "@software/shared";
+import type { AcknowledgedResponse, PaymentCallbackParams } from "@atlas/contract";
+import { AppError } from "@atlas/shared";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { PaymentCallbacksService } from "./service.js";
 
-export function createPaymentCallbacksHandlers(
-  service: PaymentCallbacksService,
-) {
+export function createPaymentCallbacksHandlers(service: PaymentCallbacksService) {
   async function receive(
     request: FastifyRequest<{
       Params: PaymentCallbackParams;
@@ -16,24 +11,14 @@ export function createPaymentCallbacksHandlers(
     }>,
     reply: FastifyReply,
   ): Promise<AcknowledgedResponse> {
-    const receipt = await service.receive(
-      request.params.paymentId,
-      request.body,
-      request.headers,
-    );
+    const receipt = await service.receive(request.params.paymentId, request.body, request.headers);
 
     switch (receipt.outcome) {
       case "invalid_signature":
-        throw new AppError(
-          "unauthorized",
-          "Invalid payment provider signature.",
-        );
+        throw new AppError("unauthorized", "Invalid payment provider signature.");
 
       case "invalid_payload":
-        throw new AppError(
-          "validation_error",
-          "Invalid payment provider callback.",
-        );
+        throw new AppError("validation_error", "Invalid payment provider callback.");
 
       case "verified":
       case "unsupported_event":
@@ -48,6 +33,4 @@ export function createPaymentCallbacksHandlers(
   return { receive };
 }
 
-export type PaymentCallbacksHandlers = ReturnType<
-  typeof createPaymentCallbacksHandlers
->;
+export type PaymentCallbacksHandlers = ReturnType<typeof createPaymentCallbacksHandlers>;

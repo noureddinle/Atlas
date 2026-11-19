@@ -1,12 +1,12 @@
-import type { FieldEncryptor } from "@software/crypto";
+import type { FieldEncryptor } from "@atlas/crypto";
 import {
   claimDueWebhookDeliveries,
   type DatabaseClient,
   recordWebhookDeliveryFailed,
   recordWebhookDeliverySucceeded,
   withTransaction,
-} from "@software/db";
-import { type PublicHttpsSender, parseRetry } from "@software/infra";
+} from "@atlas/db";
+import { type PublicHttpsSender, parseRetry } from "@atlas/infra";
 import { sendWebhookDelivery } from "./delivery.js";
 
 const LEASE_SECONDS = 120;

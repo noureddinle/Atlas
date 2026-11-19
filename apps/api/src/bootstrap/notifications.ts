@@ -1,11 +1,11 @@
-import type { Config } from "@software/config";
+import type { Config } from "@atlas/config";
 import {
   type Logger,
   noopLogger,
   RedisResourceChangeListener,
   ResourceChangeHub,
   type ResourceChangeSource,
-} from "@software/infra";
+} from "@atlas/infra";
 import type { Redis } from "ioredis";
 import {
   type ApiRedisConfig,

@@ -1,5 +1,5 @@
-import { type AccessPolicy, MerchantParamsSchema } from "@software/contract";
-import { AppError } from "@software/shared";
+import { type AccessPolicy, MerchantParamsSchema } from "@atlas/contract";
+import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../middleware/index.js";
 
 type MerchantPolicy = Extract<AccessPolicy, { kind: "merchant" }>;

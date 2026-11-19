@@ -3,9 +3,9 @@ import {
   ApiKeyParamsSchema,
   type MerchantModeParams,
   MerchantModeParamsSchema,
-} from "@software/contract";
-import type { ApiKeyScope, ApiKeyTarget } from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import type { ApiKeyScope, ApiKeyTarget } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 
 export function parseScope(params: MerchantModeParams): ApiKeyScope {
   const parsed = MerchantModeParamsSchema.safeParse(params);

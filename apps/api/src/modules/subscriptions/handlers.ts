@@ -10,8 +10,8 @@ import type {
   SubscriptionResponse,
   SubscriptionStreamEvent,
   UpdateSubscriptionBody,
-} from "@software/contract";
-import { IDEMPOTENCY_KEY_HEADER } from "@software/contract";
+} from "@atlas/contract";
+import { IDEMPOTENCY_KEY_HEADER } from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { sendSseEvents } from "../../http/index.js";
 import type { SubscriptionsService } from "./service.js";

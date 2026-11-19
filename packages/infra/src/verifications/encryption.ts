@@ -1,5 +1,5 @@
-import type { VerificationCaseKind, VerificationProviderEnvironment } from "@software/contract";
-import type { FieldEncryptor } from "@software/crypto";
+import type { VerificationCaseKind, VerificationProviderEnvironment } from "@atlas/contract";
+import type { FieldEncryptor } from "@atlas/crypto";
 
 export interface VerificationLinkBinding {
   id: string;

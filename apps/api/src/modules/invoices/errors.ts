@@ -1,5 +1,5 @@
-import { InvoiceError } from "@software/db";
-import { AppError } from "@software/shared";
+import { InvoiceError } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 
 export function throwInvoiceError(error: unknown): never {
   if (error instanceof RangeError) {

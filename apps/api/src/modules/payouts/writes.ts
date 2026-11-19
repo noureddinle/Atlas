@@ -5,7 +5,7 @@ import {
   PayoutResponseSchema,
   payoutsContract,
   type RequestPayoutBody,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   cancelPayoutRequest,
   type DatabaseTransaction,
@@ -17,8 +17,8 @@ import {
   type PayoutScope,
   requestPayout,
   withTransaction,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
 import { authorizePayoutWrite, requirePayoutActor } from "./access.js";

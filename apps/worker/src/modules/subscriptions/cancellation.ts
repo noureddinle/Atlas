@@ -3,7 +3,7 @@ import {
   type DatabaseTransaction,
   type LockDueSubscriptionsInput,
   lockSubscriptionsDueForCancellation,
-} from "@software/db";
+} from "@atlas/db";
 
 export async function cancelDueSubscriptions(
   trx: DatabaseTransaction,

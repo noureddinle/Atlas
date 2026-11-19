@@ -10,7 +10,7 @@ import {
   type MerchantModeParams,
   type PaginationQuery,
   type RenameApiKeyBody,
-} from "@software/contract";
+} from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { requireSessionPrincipal } from "../../middleware/index.js";
 import type { ApiKeysService } from "./service.js";

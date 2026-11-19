@@ -4,8 +4,8 @@ import {
   PaymentLinkSchema,
   type PublicPaymentLink as PublicPaymentLinkDto,
   PublicPaymentLinkSchema,
-} from "@software/contract";
-import type { PaymentLink, PublicPaymentLink } from "@software/db";
+} from "@atlas/contract";
+import type { PaymentLink, PublicPaymentLink } from "@atlas/db";
 
 export function toPaymentLinkDto(link: PaymentLink, url: string): PaymentLinkDto {
   return PaymentLinkSchema.parse({

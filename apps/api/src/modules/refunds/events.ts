@@ -1,6 +1,6 @@
-import type { Refund } from "@software/contract";
-import { appendOutboxEvent, type DatabaseTransaction } from "@software/db";
-import { AppError } from "@software/shared";
+import type { Refund } from "@atlas/contract";
+import { appendOutboxEvent, type DatabaseTransaction } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 
 export async function appendRefundEvent(trx: DatabaseTransaction, refund: Refund): Promise<void> {
   if (refund.status === "processing") {

@@ -3,7 +3,7 @@ import type {
   SettlementLineListResponse,
   SettlementListResponse,
   SettlementResponse,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   type DatabaseClient,
   findSettlementById,
@@ -11,8 +11,8 @@ import {
   listSettlementLines,
   type Settlement,
   type SettlementTarget,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../middleware/index.js";
 import { requireSettlementScope } from "./access.js";
 import { toSettlementDto, toSettlementLineDto } from "./mappers.js";

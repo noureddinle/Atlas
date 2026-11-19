@@ -1,4 +1,4 @@
-# @software/contract
+# @atlas/contract
 
 Browser-safe Zod schemas, inferred DTOs, endpoint definitions and access metadata
 for auth, merchant operations, hosted checkout, integrations and the chat.
@@ -9,8 +9,8 @@ Each feature separates `schemas.ts`, `requests.ts`, `responses.ts`, `routes.ts` 
 
 ```ts
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
-import { paymentsContract } from "@software/contract";
-import type { CreatePaymentBody, PaymentResponse } from "@software/contract";
+import { paymentsContract } from "@atlas/contract";
+import type { CreatePaymentBody, PaymentResponse } from "@atlas/contract";
 
 // Future handler registration: authentication, authorization and idempotency
 // must already be configured before mounting this contract.
@@ -19,7 +19,7 @@ export const routes: FastifyPluginAsyncZod = async (app) => {
 };
 ```
 
-Use named imports from `@software/contract` by default. The root barrel preserves
+Use named imports from `@atlas/contract` by default. The root barrel preserves
 precise Fastify request/reply inference. Feature barrels organize those exports;
 external consumers use the package root. The catalogue intentionally uses a common route type
 for inspection; it does not register handlers.
@@ -44,7 +44,7 @@ wire conventions, auth decisions, security/service requirements and persistence 
 Chat HTTP requests, polling responses and routes stay in `chat/`;
 `jobs/chat/` contains only the process/recovery queue payload contracts.
 `JobPayloadSchemas` covers every `JobName`; `JobPayload<Name>` derives its payload
-from that registry. Import these contracts through `@software/contract`.
+from that registry. Import these contracts through `@atlas/contract`.
 
 Subscription processing and checkout expiry use reference-free periodic wake-ups:
 
@@ -60,7 +60,7 @@ processing and scheduling belong to shared infra and the worker application.
 ## Server-sent events
 
 `chat/stream.ts`, `payments/stream.ts` and `checkout/stream.ts` own strict
-public event envelopes and inferred types. Import them through `@software/contract`.
+public event envelopes and inferred types. Import them through `@atlas/contract`.
 Snapshots reuse existing response schemas; chat progress adds provisional text
 with an attempt and sequence. Stream error envelopes expose only `access_denied`
 or `stream_unavailable`.
@@ -74,9 +74,9 @@ closing states and reconnect rules.
 ## Checks
 
 ```sh
-pnpm --filter @software/api... build
-pnpm --filter @software/contract --filter @software/api typecheck
-pnpm --filter @software/contract --filter @software/api test
+pnpm --filter @atlas/api... build
+pnpm --filter @atlas/contract --filter @atlas/api typecheck
+pnpm --filter @atlas/contract --filter @atlas/api test
 ```
 
 Swagger describes the API's mounted routes through its registered documentation

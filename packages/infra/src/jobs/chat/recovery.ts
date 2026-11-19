@@ -1,4 +1,4 @@
-import { JOB_NAMES, type JobPayload, JobPayloadSchemas } from "@software/contract";
+import { JOB_NAMES, type JobPayload, JobPayloadSchemas } from "@atlas/contract";
 import { defineJob } from "../../queue/definition.js";
 
 export const recoverChatRunsJob = defineJob<JobPayload<typeof JOB_NAMES.recoverChatRuns>>({

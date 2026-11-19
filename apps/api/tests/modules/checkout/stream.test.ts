@@ -1,6 +1,6 @@
-import type { PublicCheckoutSessionResponse } from "@software/contract";
-import { PublicCheckoutSessionResponseSchema } from "@software/contract";
-import { AppError } from "@software/shared";
+import type { PublicCheckoutSessionResponse } from "@atlas/contract";
+import { PublicCheckoutSessionResponseSchema } from "@atlas/contract";
+import { AppError } from "@atlas/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthContext } from "../../../src/middleware/index.js";
 import type { CheckoutPublicService } from "../../../src/modules/checkout/public.js";

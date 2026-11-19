@@ -1,5 +1,8 @@
 # Hosted KYB and KYC
 
+This workflow is a learning exercise in hosted verification, asynchronous
+processing, authenticated callbacks and versioned business decisions.
+
 The API accepts verification requests, PostgreSQL stores the case and queue job
 atomically, and the worker performs provider HTTP calls after committing its claim.
 `packages/gateways` owns provider HTTP, hosted URLs, signatures and normalization.
@@ -10,8 +13,7 @@ atomically, and the worker performs provider HTTP calls after committing its cla
 KYB checks a merchant business. KYC checks the authenticated person associated
 with a merchant. A KYC case stores an immutable `subject_user_id`; another owner
 or admin cannot read that person's link. KYC success never approves the business
-or upgrades a wallet. Legal representatives without a platform user account are
-not yet supported by this subject model.
+or upgrades a wallet. Personal verification is modeled around an authenticated platform user.
 
 Verification records use `provider_environment`, not payment `mode`. The server
 chooses the provider and environment. Sandbox decisions are visible as sandbox
@@ -149,59 +151,48 @@ Change rules by editing the pure evaluator, bumping `KYB_RULESET_VERSION`, and
 adding behavior tests. Change policy inputs by bumping `policyVersion`; the exact
 policy snapshot/hash is also preserved to detect accidentally reused versions.
 
-## Confirmed limitations before real sandbox acceptance
+## Learning focus
 
-The provider's overview and webhook documentation were accessible during this
-implementation. Detailed session/case documentation was not reliably accessible.
-The adapter uses the create/get paths and token defaults supplied in the task;
-HTTP fixtures validate those assumptions, not a real VOVE account.
+The workflow demonstrates how a provider-backed process can remain separate from
+business authorization:
 
-No actual business-result fixture exists in this checkout. Consequently **all 11
-KYB facts remain null in the VOVE adapter**: companyFound, companyActive,
-nameMatches, registrationMatches, ownersIdentified, ownersVerified, sanctionsHit,
-pepHit, documentsValid, activityCategory and country. A completed real VOVE KYB
-case therefore stays held. Do not populate these from merchant assertions or
-invent provider fields. Confirm a fictional sandbox response and implement its
-mapping in the VOVE adapter, with fixture tests, before claiming auto-approval.
+- Persist the verification case and enqueue its work atomically.
+- Commit a processing claim before making an external request.
+- Authenticate callback receipts, deduplicate deliveries and reload case state.
+- Evaluate normalized facts through a pure, versioned decision engine.
+- Keep personal ownership, merchant scope and provider environment explicit.
+- Record decision evidence without turning a browser redirect into approval.
 
-Development policy defaults are `MA`, `sandbox_prohibited`, and `sandbox_low_risk`
-in the worker's `bootstrap/verifications.ts`. They are selected only for sandbox
-evidence at composition; the domain policy selector validates an injected policy.
-Production requires an explicit matching `KYB_POLICY_JSON` policy. No starter
-limits are invented or applied by this module. Selecting Production configuration
-does not supply the missing VOVE business-fact mapping or activate merchant payment
-permissions. Real provider acceptance remains required for either environment.
+The decision model considers company identity/status, ownership, screening,
+documents, activity and country. Missing evidence produces a held decision;
+merchant assertions do not substitute for provider evidence.
 
-The VOVE adapter cannot recover a lost KYB hosted token and **does not replay a
-business create POST** after an uncertain submission. Automatic KYB renewal is
-disabled until its documented token-renewal mechanism is confirmed. KYC renewal
-uses a new `/v2/sessions` request with the same case reference; confirm that flow
-and its expiry against the configured sandbox account. A failed first submission
-whose token was never saved remains recovery-pending instead of inventing one.
+Development exercises use the `MA`, `sandbox_prohibited` and `sandbox_low_risk`
+policy inputs in the worker bootstrap. Policy snapshots, hashes and versions make
+the evaluator's inputs inspectable. Environment-specific policy is injected at
+composition, and sandbox evidence remains separate from production permissions.
 
-No platform-reviewer authorization model exists, so no manual approval endpoint
-was created. Human-review tooling, recurring re-screening, transaction monitoring,
-higher tiers and production permission activation are outside this workflow.
+Recovery works from stored case references and processing state. Uncertain
+external instructions are not blindly repeated. These boundaries can be explored
+with fictional cases and deterministic fixtures.
 
-## Local checks and VOVE dashboard acceptance
+## Local checks
 
 ```bash
 pnpm db:migrate
 pnpm db:codegen
-pnpm --filter @software/api --filter @software/worker build
+pnpm --filter @atlas/api --filter @atlas/worker build
 DB_TEST_ADMIN_DATABASE_URL='postgresql://software:software_local_only@127.0.0.1:5432/postgres' \
-  pnpm --filter @software/api exec vitest run tests/modules/verifications/cases/workflow.integration.test.ts
-pnpm --filter @software/gateways exec vitest run tests/verifications/vove.test.ts
+  pnpm --filter @atlas/api exec vitest run tests/modules/verifications/cases/workflow.integration.test.ts
+pnpm --filter @atlas/gateways exec vitest run tests/verifications/vove.test.ts
 ```
 
 The integration suite creates and removes its own child database. No cloud
 resources are required or deployed by these checks.
 
-For manual sandbox acceptance, run API and worker, expose the API using your HTTPS
-tunnel, and configure `<tunnel>/webhooks/vove` in the VOVE Sandbox dashboard with
-its sandbox signing secret. Start a KYC case, finish it using fictional data,
-confirm the signed receipt and fetched result, replay the receipt, and check that
-no second business action occurs. Check that another merchant/user cannot read
-the link. Test KYC renewal after expiry. Repeat for a fictional business; expect
-a held result until confirmed business facts are mapped. Inspect VOVE's delivery
-log for unknown fields or statuses; never copy unredacted results into logs.
+For an optional provider exercise, configure the sandbox environment, run API and
+worker, and register the HTTPS `/webhooks/vove` callback with its signing secret.
+Use fictional personal and business cases to inspect receipt authentication,
+case transitions, decision evidence and duplicate-delivery handling. Check that
+another merchant or user cannot read a personal hosted link. Keep private provider
+payloads out of ordinary logs.

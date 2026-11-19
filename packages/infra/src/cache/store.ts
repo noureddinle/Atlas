@@ -4,7 +4,7 @@ import { type Clock, systemClock } from "../shared/time.js";
 /**
  * A key/value backend with TTLs. Keys arrive fully qualified (namespace
  * included); values are already encoded. Implementations: `MemoryCacheStore`
- * here, `RedisCacheStore` in `@software/infra/redis`.
+ * here, `RedisCacheStore` in `@atlas/infra/redis`.
  */
 export interface CacheStore {
   readonly kind: string;

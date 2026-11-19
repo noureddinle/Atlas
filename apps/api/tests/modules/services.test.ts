@@ -1,6 +1,6 @@
-import { LocalKeyProvider } from "@software/crypto";
-import type { DatabaseClient } from "@software/db";
-import { createChatRunEncryption } from "@software/infra";
+import { LocalKeyProvider } from "@atlas/crypto";
+import type { DatabaseClient } from "@atlas/db";
+import { createChatRunEncryption } from "@atlas/infra";
 import { describe, expect, it, vi } from "vitest";
 import type { ChatClient } from "../../src/clients/index.js";
 import { accountsRoutes, createAccountsService } from "../../src/modules/accounts/index.js";

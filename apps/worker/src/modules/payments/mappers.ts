@@ -1,6 +1,6 @@
-import type { Payment as PaymentDto } from "@software/contract";
-import { PaymentSchema } from "@software/contract";
-import type { Payment } from "@software/db";
+import type { Payment as PaymentDto } from "@atlas/contract";
+import { PaymentSchema } from "@atlas/contract";
+import type { Payment } from "@atlas/db";
 
 export function toPaymentDto(payment: Payment): PaymentDto {
   return PaymentSchema.parse({

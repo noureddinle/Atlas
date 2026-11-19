@@ -1,9 +1,9 @@
-import type { ChatRunProgressEvent, ChatRunResponse } from "@software/contract";
-import { ChatRunParamsSchema, ChatRunProgressEventSchema, chatContract } from "@software/contract";
-import type { DatabaseClient, StoredChatRun } from "@software/db";
-import { findActiveUserSessionById, findUserChatRun, hasChatRunLease } from "@software/db";
-import type { ChatProgressStore, ChatRunEncryption } from "@software/infra";
-import { AppError } from "@software/shared";
+import type { ChatRunProgressEvent, ChatRunResponse } from "@atlas/contract";
+import { ChatRunParamsSchema, ChatRunProgressEventSchema, chatContract } from "@atlas/contract";
+import type { DatabaseClient, StoredChatRun } from "@atlas/db";
+import { findActiveUserSessionById, findUserChatRun, hasChatRunLease } from "@atlas/db";
+import type { ChatProgressStore, ChatRunEncryption } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../middleware/index.js";
 import { authorizeMerchantRead } from "../../middleware/index.js";
 import { requireChatSessionActor } from "./access.js";

@@ -1,7 +1,7 @@
-# CHECKOUT dev/demo deployment; all values are public infrastructure settings.
-project_id  = "savvy-primacy-514816-p8"
+# Atlas dev/demo deployment; all values are public infrastructure settings.
+project_id  = "atlas-example"
 region      = "europe-west9"
-name_prefix = "checkout-dev"
+name_prefix = "atlas-dev"
 
 network = {
   cloud_run_subnet_cidr = "10.20.0.0/24"

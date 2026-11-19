@@ -1,7 +1,7 @@
-import { type CheckoutConfig, checkoutEnvSchema } from "@software/config";
-import { paymentCallbacksContract } from "@software/contract";
-import type { Payment } from "@software/db";
-import { listActiveCheckoutOrigins } from "@software/db";
+import { type CheckoutConfig, checkoutEnvSchema } from "@atlas/config";
+import { paymentCallbacksContract } from "@atlas/contract";
+import type { Payment } from "@atlas/db";
+import { listActiveCheckoutOrigins } from "@atlas/db";
 import {
   type CheckoutGatewayResolution,
   type CheckoutServiceOptions,

@@ -1,12 +1,12 @@
 # Merchant webhooks API
 
 Nine routes manage endpoints, secret rotation, delivery history and manual retry.
-Handlers reuse `@software/contract`; all queries/mutations use `@software/db`.
+Handlers reuse `@atlas/contract`; all queries/mutations use `@atlas/db`.
 This module configures outbound merchant notifications, separate from incoming
 payment-provider callbacks. No notification is sent by these API methods.
 
 Supply `db` and the configured field encryptor. New secrets are envelope-encrypted
-with `webhookSecretEncryptionOptions` from `@software/crypto`, bound to the stored
+with `webhookSecretEncryptionOptions` from `@atlas/crypto`, bound to the stored
 merchant, mode and endpoint UUID. The optional server-generated repository UUID
 allows encryption before insertion. Existing repository callers retain database
 UUID defaults. Credential reads are explicit and scoped, only for trusted rotation

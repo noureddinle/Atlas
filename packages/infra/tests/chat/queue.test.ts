@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { ProcessChatRunPayloadSchema } from "@software/contract";
+import { ProcessChatRunPayloadSchema } from "@atlas/contract";
 import { describe, expect, it } from "vitest";
 import { processChatRunJob } from "../../src/jobs/chat/job.js";
 import { parsePayload } from "../../src/queue/definition.js";

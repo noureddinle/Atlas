@@ -1,4 +1,4 @@
-import type { DatabaseClient } from "@software/db";
+import type { DatabaseClient } from "@atlas/db";
 import { createMerchantsReadService } from "./reads.js";
 import { createMerchantsWriteService } from "./writes.js";
 

@@ -2,7 +2,7 @@ import {
   type KybActionRequiredReasonCode,
   type KybDecisionResult,
   KybRejectionReasonCodeSchema,
-} from "@software/contract";
+} from "@atlas/contract";
 import { describe, expect, it } from "vitest";
 import { toKybMerchantReasons } from "../../../../src/modules/verifications/kyb/mappers.js";
 
@@ -16,9 +16,7 @@ const pendingMessage = {
   fixable: false,
 };
 
-function actionRequired(
-  reasons: KybActionRequiredReasonCode[],
-): KybDecisionResult {
+function actionRequired(reasons: KybActionRequiredReasonCode[]): KybDecisionResult {
   return {
     ...versions,
     decision: "action_required",
@@ -56,18 +54,15 @@ describe("merchant-facing KYB reasons", () => {
   );
 
   it("does not advertise corrections without confirmation", () => {
-    const result = toKybMerchantReasons(
-      actionRequired(["name_mismatch", "document_invalid"]),
-    );
+    const result = toKybMerchantReasons(actionRequired(["name_mismatch", "document_invalid"]));
 
     expect(result).toEqual([pendingMessage]);
   });
 
   it("marks only the confirmed correction as fixable", () => {
-    const result = toKybMerchantReasons(
-      actionRequired(["name_mismatch", "document_invalid"]),
-      ["name_mismatch"],
-    );
+    const result = toKybMerchantReasons(actionRequired(["name_mismatch", "document_invalid"]), [
+      "name_mismatch",
+    ]);
 
     expect(result).toEqual([
       {
@@ -78,17 +73,10 @@ describe("merchant-facing KYB reasons", () => {
     ]);
   });
 
-  it.each([
-    "missing_information",
-    "sanctions_possible_match",
-    "pep_match",
-  ] as const)(
+  it.each(["missing_information", "sanctions_possible_match", "pep_match"] as const)(
     "keeps %s neutral even when supplied as a confirmed correction",
     (reason) => {
-      const result = toKybMerchantReasons(
-        actionRequired([reason]),
-        [reason],
-      );
+      const result = toKybMerchantReasons(actionRequired([reason]), [reason]);
 
       expect(result).toEqual([pendingMessage]);
     },
@@ -116,10 +104,7 @@ describe("merchant-facing KYB reasons", () => {
   });
 
   it("does not invent a correction absent from the decision", () => {
-    const result = toKybMerchantReasons(
-      actionRequired(["pep_match"]),
-      ["name_mismatch"],
-    );
+    const result = toKybMerchantReasons(actionRequired(["pep_match"]), ["name_mismatch"]);
 
     expect(result).toEqual([pendingMessage]);
   });

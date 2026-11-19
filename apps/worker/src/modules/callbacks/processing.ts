@@ -1,4 +1,4 @@
-import { PaymentCallbackSchema } from "@software/contract";
+import { PaymentCallbackSchema } from "@atlas/contract";
 import {
   completeCheckoutSession,
   confirmPaymentCanceled,
@@ -14,7 +14,7 @@ import {
   type PaymentProviderCallbackPayload,
   type ProviderPaymentOutcomeInput,
   recordInvoicePayment,
-} from "@software/db";
+} from "@atlas/db";
 import { CallbackRejectedError } from "./errors.js";
 
 export async function processPaymentCallback(
@@ -144,9 +144,7 @@ export async function processPaymentCallback(
   }
 
   const session =
-    callback.status === "succeeded"
-      ? await findCheckoutSessionByPaymentId(trx, target)
-      : undefined;
+    callback.status === "succeeded" ? await findCheckoutSessionByPaymentId(trx, target) : undefined;
 
   const checkout = session
     ? await completeCheckoutSession(trx, {

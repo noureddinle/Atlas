@@ -1,6 +1,6 @@
-import type { MerchantModeParams } from "@software/contract";
-import type { AccountVerificationTarget, DatabaseClient, DatabaseTransaction } from "@software/db";
-import type { AccountVerificationGateway } from "@software/gateways";
+import type { MerchantModeParams } from "@atlas/contract";
+import type { AccountVerificationTarget, DatabaseClient, DatabaseTransaction } from "@atlas/db";
+import type { AccountVerificationGateway } from "@atlas/gateways";
 
 export interface VerificationsServiceOptions {
   db: DatabaseClient;

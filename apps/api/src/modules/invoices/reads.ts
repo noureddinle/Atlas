@@ -7,14 +7,14 @@ import type {
   InvoiceStreamSnapshot,
   ListInvoicePaymentsQuery,
   ListInvoicesQuery,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   InvoiceStreamSnapshotSchema,
   invoicesContract,
   ListInvoicePaymentsQuerySchema,
   ListInvoicesQuerySchema,
-} from "@software/contract";
-import type { DatabaseClient, InvoiceScope, InvoiceTarget } from "@software/db";
+} from "@atlas/contract";
+import type { DatabaseClient, InvoiceScope, InvoiceTarget } from "@atlas/db";
 import {
   findActiveUserSessionById,
   findInvoiceById,
@@ -23,8 +23,8 @@ import {
   listInvoiceItems,
   listInvoicePayments,
   listInvoices,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../middleware/index.js";
 import { authorizeMerchantRead, requireMerchantActor } from "../../middleware/index.js";
 import type { InvoiceEncryption } from "./encryption.js";

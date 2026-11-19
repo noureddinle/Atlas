@@ -1,14 +1,11 @@
-import { UuidSchema } from "@software/contract";
-import { AppError } from "@software/shared";
+import { UuidSchema } from "@atlas/contract";
+import { AppError } from "@atlas/shared";
 
 export function parseProductId(value: string): string {
   const parsed = UuidSchema.safeParse(value);
 
   if (!parsed.success) {
-    throw new AppError(
-      "validation_error",
-      "Invalid product identifier.",
-    );
+    throw new AppError("validation_error", "Invalid product identifier.");
   }
 
   return parsed.data.toLowerCase();

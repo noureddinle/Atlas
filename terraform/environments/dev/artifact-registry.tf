@@ -8,7 +8,7 @@ module "artifact_registry" {
   immutable_tags = true
 
   labels = {
-    application = "checkout"
+    application = "atlas"
     environment = "dev"
   }
 

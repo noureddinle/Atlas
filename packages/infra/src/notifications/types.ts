@@ -1,6 +1,6 @@
-import type { ResourceChangeTarget as ContractResourceChangeTarget } from "@software/contract";
+import type { ResourceChangeTarget as ContractResourceChangeTarget } from "@atlas/contract";
 
-export type { ResourceChangeKind } from "@software/contract";
+export type { ResourceChangeKind } from "@atlas/contract";
 
 export type ResourceChangeTarget = Readonly<ContractResourceChangeTarget>;
 

@@ -1,5 +1,5 @@
-import { getConfig } from "@software/config";
-import { JobQueue, noopLogger } from "@software/infra";
+import { getConfig } from "@atlas/config";
+import { JobQueue, noopLogger } from "@atlas/infra";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createWorkerApp } from "../src/app.js";
 import { createWorkerModules } from "../src/bootstrap/index.js";

@@ -2,8 +2,8 @@ import {
   type KybPolicy,
   type ProcessVerificationCasePayload,
   UNKNOWN_KYB_FACTS,
-} from "@software/contract";
-import type { FieldEncryptor } from "@software/crypto";
+} from "@atlas/contract";
+import type { FieldEncryptor } from "@atlas/crypto";
 import {
   acknowledgeVerificationWebhook,
   claimVerificationCase,
@@ -15,9 +15,9 @@ import {
   recordVerificationCaseResult,
   releaseVerificationCase,
   withTransaction,
-} from "@software/db";
-import { type VerificationProvider, VerificationProviderError } from "@software/gateways";
-import { createVerificationLinkEncryption } from "@software/infra";
+} from "@atlas/db";
+import { type VerificationProvider, VerificationProviderError } from "@atlas/gateways";
+import { createVerificationLinkEncryption } from "@atlas/infra";
 import { decideKyb, KYB_RULESET_VERSION } from "../kyb/decide.js";
 import { getKybPolicy } from "../kyb/policy.js";
 

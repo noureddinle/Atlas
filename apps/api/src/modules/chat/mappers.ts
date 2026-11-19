@@ -1,7 +1,7 @@
-import type { ChatRun } from "@software/contract";
-import { ChatRunSchema } from "@software/contract";
-import type { StoredChatRun } from "@software/db";
-import type { ChatRunEncryption } from "@software/infra";
+import type { ChatRun } from "@atlas/contract";
+import { ChatRunSchema } from "@atlas/contract";
+import type { StoredChatRun } from "@atlas/db";
+import type { ChatRunEncryption } from "@atlas/infra";
 
 export function createChatRunMapper(encryption: ChatRunEncryption) {
   return async function toChatRunDto(run: StoredChatRun): Promise<ChatRun> {

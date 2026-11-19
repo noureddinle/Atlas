@@ -44,7 +44,7 @@ data: {"type":"checkout.stream.error","data":{"code":"stream_unavailable"}}
 ```
 
 Public envelope schemas and inferred types live in each feature's `stream.ts` in
-`packages/contract/src` and are exported through `@software/contract`. Successful
+`packages/contract/src` and are exported through `@atlas/contract`. Successful
 responses use `text/event-stream; charset=utf-8`. Authentication, validation and
 initial read failures remain ordinary JSON errors before the response is hijacked.
 After streaming starts, a failure can emit the feature's error event with the safe
@@ -279,7 +279,7 @@ PAYMENTS_TEST_ADMIN_DATABASE_URL="$SSE_TEST_ADMIN_DATABASE_URL" \
 CHECKOUT_TEST_ADMIN_DATABASE_URL="$SSE_TEST_ADMIN_DATABASE_URL" \
 PAYOUTS_TEST_ADMIN_DATABASE_URL="$SSE_TEST_ADMIN_DATABASE_URL" \
 REFUNDS_TEST_ADMIN_DATABASE_URL="$SSE_TEST_ADMIN_DATABASE_URL" \
-pnpm --filter @software/api exec vitest run \
+pnpm --filter @atlas/api exec vitest run \
   tests/modules/payments/stream.integration.test.ts \
   tests/modules/checkout/stream.integration.test.ts \
   tests/modules/payouts/stream.integration.test.ts \

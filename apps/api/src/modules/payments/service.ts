@@ -1,9 +1,5 @@
-import type {
-  DatabaseClient,
-  DatabaseTransaction,
-  PaymentTarget,
-} from "@software/db";
-import type { ResourceChangeSource } from "@software/infra";
+import type { DatabaseClient, DatabaseTransaction, PaymentTarget } from "@atlas/db";
+import type { ResourceChangeSource } from "@atlas/infra";
 import {
   createPaymentEventsReadService,
   createPaymentStreamReadService,
@@ -19,17 +15,10 @@ export interface PaymentsServiceOptions {
   changes?: ResourceChangeSource;
 
   /** Persist the processing job using the supplied transaction. */
-  enqueueProcessing(
-    trx: DatabaseTransaction,
-    target: PaymentTarget,
-  ): Promise<void>;
+  enqueueProcessing(trx: DatabaseTransaction, target: PaymentTarget): Promise<void>;
 }
 
-export function createPaymentsService({
-  db,
-  enqueueProcessing,
-  changes,
-}: PaymentsServiceOptions) {
+export function createPaymentsService({ db, enqueueProcessing, changes }: PaymentsServiceOptions) {
   const reads = createPaymentsReadService({ db });
   const eventReads = createPaymentEventsReadService({ db });
   const streamReads = createPaymentStreamReadService({ db });
@@ -49,6 +38,4 @@ export function createPaymentsService({
   };
 }
 
-export type PaymentsService = ReturnType<
-  typeof createPaymentsService
->;
+export type PaymentsService = ReturnType<typeof createPaymentsService>;

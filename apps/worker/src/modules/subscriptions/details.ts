@@ -1,5 +1,5 @@
-import { InvoiceBillingDetailsSchema } from "@software/contract";
-import type { FieldEncryptor } from "@software/crypto";
+import { InvoiceBillingDetailsSchema } from "@atlas/contract";
+import type { FieldEncryptor } from "@atlas/crypto";
 import {
   type CustomerPrivate,
   findCustomerPrivateById,
@@ -8,7 +8,7 @@ import {
   findProductById,
   InvoiceError,
   lockMerchantById,
-} from "@software/db";
+} from "@atlas/db";
 import type { SubscriptionsServiceOptions } from "./types.js";
 
 type CustomerField = "name" | "email" | "phone";
@@ -70,9 +70,7 @@ export function createSubscriptionInvoiceDetailsPreparer({
     }
 
     if (customer.name_encrypted === null) {
-      throw new RangeError(
-        "Customer name is required for automatic invoicing",
-      );
+      throw new RangeError("Customer name is required for automatic invoicing");
     }
 
     const price = await findMerchantPriceById(trx, {
@@ -80,11 +78,7 @@ export function createSubscriptionInvoiceDetailsPreparer({
       price_id: subscription.price_id,
     });
 
-    if (
-      !price ||
-      price.pricing_type !== "recurring" ||
-      price.currency !== subscription.currency
-    ) {
+    if (!price || price.pricing_type !== "recurring" || price.currency !== subscription.currency) {
       throw new InvoiceError("price_not_eligible");
     }
 

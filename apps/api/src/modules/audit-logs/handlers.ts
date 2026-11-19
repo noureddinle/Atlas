@@ -2,13 +2,11 @@ import type {
   MerchantAuditLogListResponse,
   MerchantParams,
   PaginationQuery,
-} from "@software/contract";
+} from "@atlas/contract";
 import type { FastifyRequest } from "fastify";
 import type { AuditLogsService } from "./service.js";
 
-export function createAuditLogsHandlers(
-  service: AuditLogsService,
-) {
+export function createAuditLogsHandlers(service: AuditLogsService) {
   async function list(
     request: FastifyRequest<{
       Params: MerchantParams;
@@ -21,6 +19,4 @@ export function createAuditLogsHandlers(
   return { list };
 }
 
-export type AuditLogsHandlers = ReturnType<
-  typeof createAuditLogsHandlers
->;
+export type AuditLogsHandlers = ReturnType<typeof createAuditLogsHandlers>;

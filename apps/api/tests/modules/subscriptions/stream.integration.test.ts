@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { getConfig } from "@software/config";
-import { SubscriptionStreamEventSchema } from "@software/contract";
-import { createSecretToken } from "@software/crypto";
+import { getConfig } from "@atlas/config";
+import { SubscriptionStreamEventSchema } from "@atlas/contract";
+import { createSecretToken } from "@atlas/crypto";
 import {
   advanceSubscriptionPeriod,
   cancelSubscription,
@@ -15,12 +15,12 @@ import {
   type Subscription,
   setSubscriptionCancellation,
   updateSubscription,
-} from "@software/db";
+} from "@atlas/db";
 import {
   MemoryRateLimiter,
   PostgresResourceChangeListener,
   type ResourceChangeTarget,
-} from "@software/infra";
+} from "@atlas/infra";
 import { sql } from "kysely";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../../../src/app/index.js";

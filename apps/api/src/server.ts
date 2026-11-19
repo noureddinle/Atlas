@@ -1,4 +1,4 @@
-import { getConfig } from "@software/config";
+import { getConfig } from "@atlas/config";
 import { buildApp } from "./app/index.js";
 
 const config = getConfig();

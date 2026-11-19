@@ -16,6 +16,6 @@ variable "name_prefix" {
 
   validation {
     condition     = can(regex("^[a-z][a-z0-9-]{0,17}[a-z0-9]$", var.name_prefix))
-    error_message = "Use 2-19 lowercase letters, digits or hyphens; start with a letter and end with a letter or digit, such as checkout-dev."
+    error_message = "Use 2-19 lowercase letters, digits or hyphens; start with a letter and end with a letter or digit, such as atlas-dev."
   }
 }

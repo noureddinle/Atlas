@@ -6,7 +6,7 @@ import {
   type PaginationQuery,
   type SessionListResponse,
   type SessionParams,
-} from "@software/contract";
+} from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { requireSessionPrincipal } from "../../middleware/index.js";
 import type { SessionsService } from "./service.js";

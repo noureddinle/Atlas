@@ -1,4 +1,4 @@
-import { AppError } from "@software/shared";
+import { AppError } from "@atlas/shared";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { createAuthentication } from "./authentication.js";
 import { createAuthorization } from "./authorization.js";

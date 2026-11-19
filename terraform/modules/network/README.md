@@ -43,7 +43,7 @@ module "network" {
 
   project_id = var.project_id
   region     = var.region
-  name       = "checkout-dev"
+  name       = "atlas-dev"
 
   cloud_run_subnet_cidr = "10.20.0.0/24"
   inference_subnet_cidr = "10.20.1.0/24"

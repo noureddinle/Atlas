@@ -1,12 +1,5 @@
-import {
-  CreateTaxRateBodySchema,
-  UpdateTaxRateBodySchema,
-} from "@software/contract";
-import {
-  billingAuditContext,
-  billingScope,
-  billingUuid,
-} from "../shared/billing.js";
+import { CreateTaxRateBodySchema, UpdateTaxRateBodySchema } from "@atlas/contract";
+import { billingAuditContext, billingScope, billingUuid } from "../shared/billing.js";
 import { pageLimit } from "../shared/validation.js";
 import type {
   CreateTaxRateInput,
@@ -15,9 +8,7 @@ import type {
   UpdateTaxRateInput,
 } from "./types.js";
 
-export function normalizeTaxRateTarget(
-  input: TaxRateTarget,
-): TaxRateTarget {
+export function normalizeTaxRateTarget(input: TaxRateTarget): TaxRateTarget {
   return {
     ...billingScope(input),
     tax_rate_id: billingUuid(input.tax_rate_id),
@@ -64,23 +55,15 @@ export function normalizeTaxRateChanges(
   });
 
   if (!parsed.success) {
-    throw new RangeError(
-      "Provide a valid tax rate name, description or active status",
-    );
+    throw new RangeError("Provide a valid tax rate name, description or active status");
   }
 
   const value = parsed.data;
 
   return {
-    ...(value.displayName === undefined
-      ? {}
-      : { display_name: value.displayName.trim() }),
-    ...(value.description === undefined
-      ? {}
-      : { description: value.description }),
-    ...(value.active === undefined
-      ? {}
-      : { active: value.active }),
+    ...(value.displayName === undefined ? {} : { display_name: value.displayName.trim() }),
+    ...(value.description === undefined ? {} : { description: value.description }),
+    ...(value.active === undefined ? {} : { active: value.active }),
   };
 }
 

@@ -1,5 +1,5 @@
-import { type ApiKey, type ApiKeyTarget, type DatabaseClient, findApiKeyById } from "@software/db";
-import { AppError } from "@software/shared";
+import { type ApiKey, type ApiKeyTarget, type DatabaseClient, findApiKeyById } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 
 export async function loadApiKey(db: DatabaseClient, target: ApiKeyTarget): Promise<ApiKey> {
   const key = await findApiKeyById(db, target);

@@ -1,6 +1,6 @@
-import { SettlementSchema } from "@software/contract";
-import type { DatabaseTransaction, RecordConfirmedSettlementInput, Settlement } from "@software/db";
-import { appendOutboxEvent } from "@software/db";
+import { SettlementSchema } from "@atlas/contract";
+import type { DatabaseTransaction, RecordConfirmedSettlementInput, Settlement } from "@atlas/db";
+import { appendOutboxEvent } from "@atlas/db";
 
 export async function appendSettlementEvent(
   trx: DatabaseTransaction,

@@ -1,9 +1,9 @@
-import type { Config } from "@software/config";
-import type { KybPolicy } from "@software/contract";
-import type { FieldEncryptor } from "@software/crypto";
-import type { DatabaseClient } from "@software/db";
-import type { VerificationProvider } from "@software/gateways";
-import type { ChatProgressStore, Logger } from "@software/infra";
+import type { Config } from "@atlas/config";
+import type { KybPolicy } from "@atlas/contract";
+import type { FieldEncryptor } from "@atlas/crypto";
+import type { DatabaseClient } from "@atlas/db";
+import type { VerificationProvider } from "@atlas/gateways";
+import type { ChatProgressStore, Logger } from "@atlas/infra";
 import type { PaymentsServiceOptions } from "../modules/payments/index.js";
 import type { PayoutsServiceOptions } from "../modules/payouts/index.js";
 import type { ReconciliationServiceOptions } from "../modules/reconciliation/index.js";

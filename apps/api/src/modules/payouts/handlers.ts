@@ -11,7 +11,7 @@ import {
   type PayoutResponse,
   type PayoutStreamEvent,
   type RequestPayoutBody,
-} from "@software/contract";
+} from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { sendSseEvents } from "../../http/sse.js";
 import type { PayoutsService } from "./service.js";

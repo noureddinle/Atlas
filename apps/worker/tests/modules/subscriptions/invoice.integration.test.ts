@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { FieldEncryptor, LocalKeyProvider } from "@software/crypto";
+import { FieldEncryptor, LocalKeyProvider } from "@atlas/crypto";
 import {
   createDatabase,
   createSubscription,
@@ -11,7 +11,7 @@ import {
   updateInvoiceDraft,
   updateMerchantProfile,
   updateSubscription,
-} from "@software/db";
+} from "@atlas/db";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import {
   decryptInvoiceBillingDetails,

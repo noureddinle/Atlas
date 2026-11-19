@@ -1,5 +1,5 @@
-import { getConfig } from "@software/config";
-import type { DatabaseClient } from "@software/db";
+import { getConfig } from "@atlas/config";
+import type { DatabaseClient } from "@atlas/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createAppRuntime } from "../../src/app/runtime.js";
 
@@ -27,7 +27,7 @@ const mocks = vi.hoisted(() => ({
   readProgress: vi.fn(),
 }));
 
-vi.mock("@software/db", () => ({ createDatabase: mocks.createDatabase }));
+vi.mock("@atlas/db", () => ({ createDatabase: mocks.createDatabase }));
 vi.mock("../../src/bootstrap/index.js", () => ({
   createConfiguredApiCrypto: mocks.createCrypto,
   createApiJobQueue: mocks.createRuns,

@@ -8,7 +8,7 @@ import {
   type TaxRateParams,
   type TaxRateResponse,
   type UpdateTaxRateBody,
-} from "@software/contract";
+} from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { TaxRatesService } from "./service.js";
 
@@ -66,6 +66,4 @@ export function createTaxRatesHandlers(service: TaxRatesService) {
   return { create, list, get, update };
 }
 
-export type TaxRatesHandlers = ReturnType<
-  typeof createTaxRatesHandlers
->;
+export type TaxRatesHandlers = ReturnType<typeof createTaxRatesHandlers>;

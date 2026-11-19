@@ -108,7 +108,7 @@ export class PostgresResourceChangeListener {
     try {
       const client = new Client({
         connectionString: this.#connectionString,
-        application_name: "software-resource-notifications",
+        application_name: "atlas-resource-notifications",
         connectionTimeoutMillis: 5_000,
         query_timeout: 5_000,
         statement_timeout: 5_000,

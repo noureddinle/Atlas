@@ -7,9 +7,9 @@ import {
   ChatScopeSchema,
   chatContract,
   voiceContract,
-} from "@software/contract";
-import { type DatabaseClient, findActiveUserSessionById, findUserById } from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import { type DatabaseClient, findActiveUserSessionById, findUserById } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import {
   type AuthContext,
   createAuthorization,

@@ -1,6 +1,6 @@
-import type { Plan as PlanDto } from "@software/contract";
-import { PlanSchema } from "@software/contract";
-import type { Plan } from "@software/db";
+import type { Plan as PlanDto } from "@atlas/contract";
+import { PlanSchema } from "@atlas/contract";
+import type { Plan } from "@atlas/db";
 
 export function toPlanDto(plan: Plan): PlanDto {
   return PlanSchema.parse({

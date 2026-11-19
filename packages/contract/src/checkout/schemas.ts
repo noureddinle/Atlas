@@ -1,4 +1,4 @@
-import { MAX_CHECKOUT_ITEM_QUANTITY, MAX_CHECKOUT_LINE_ITEMS } from "@software/shared";
+import { MAX_CHECKOUT_ITEM_QUANTITY, MAX_CHECKOUT_LINE_ITEMS } from "@atlas/shared";
 import { z } from "zod";
 import { TimestampSchema } from "../common/dates.js";
 import { EnvironmentModeSchema } from "../common/environment.js";

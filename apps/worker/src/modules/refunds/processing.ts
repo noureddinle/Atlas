@@ -1,4 +1,4 @@
-import type { ProcessRefundPayload } from "@software/contract";
+import type { ProcessRefundPayload } from "@atlas/contract";
 import {
   claimRefundForProcessing,
   confirmRefundFailed,
@@ -8,7 +8,7 @@ import {
   RefundError,
   recordRefundSubmission,
   withTransaction,
-} from "@software/db";
+} from "@atlas/db";
 import { appendPaymentEvent } from "../payments/index.js";
 import { RefundProcessingError } from "./errors.js";
 import { appendRefundEvent } from "./events.js";

@@ -1,5 +1,5 @@
-import { checkoutContract } from "@software/contract";
-import type { CheckoutScope, DatabaseClient, DatabaseTransaction } from "@software/db";
+import { checkoutContract } from "@atlas/contract";
+import type { CheckoutScope, DatabaseClient, DatabaseTransaction } from "@atlas/db";
 import {
   type AuthContext,
   authorizeMerchantRead,

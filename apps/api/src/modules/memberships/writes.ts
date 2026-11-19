@@ -10,7 +10,7 @@ import {
   membershipsContract,
   type RemoveMemberBody,
   RemoveMemberBodySchema,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   addMerchantMember,
   appendAuditLog,
@@ -19,8 +19,8 @@ import {
   findUserById,
   MembershipConflictError,
   removeMerchantMember,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import { lockMerchantAccess } from "../../middleware/index.js";
 import { toMembershipDto } from "./mappers.js";

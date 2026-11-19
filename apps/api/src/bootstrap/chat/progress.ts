@@ -1,4 +1,4 @@
-import type { FieldEncryptor } from "@software/crypto";
+import type { FieldEncryptor } from "@atlas/crypto";
 import {
   type ChatProgressStore,
   closeRedis,
@@ -7,7 +7,7 @@ import {
   createChatProgressStore,
   type Logger,
   noopLogger,
-} from "@software/infra";
+} from "@atlas/infra";
 import { type ApiRedisConfig, createConfiguredRedisClient } from "../../clients/index.js";
 
 export interface ManagedChatProgress {

@@ -1,5 +1,5 @@
-import { type Account as AccountDto, AccountSchema } from "@software/contract";
-import type { Account } from "@software/db";
+import { type Account as AccountDto, AccountSchema } from "@atlas/contract";
+import type { Account } from "@atlas/db";
 
 export function toAccountDto(account: Account): AccountDto {
   return AccountSchema.parse({

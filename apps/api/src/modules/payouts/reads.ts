@@ -1,11 +1,11 @@
-import type { PaginationQuery, PayoutListResponse, PayoutResponse } from "@software/contract";
+import type { PaginationQuery, PayoutListResponse, PayoutResponse } from "@atlas/contract";
 import {
   type DatabaseClient,
   findActiveUserSessionById,
   findPayoutById,
   listMerchantPayouts,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../middleware/index.js";
 import { requireMerchantActor } from "../../middleware/index.js";
 import { authorizePayoutRead } from "./access.js";

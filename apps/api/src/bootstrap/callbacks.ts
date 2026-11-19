@@ -1,12 +1,12 @@
-import type { Config } from "@software/config";
+import type { Config } from "@atlas/config";
 import {
   type DatabaseClient,
   findPaymentProviderById,
   findProviderAccount,
   type Payment,
-} from "@software/db";
-import { getPaymentGateway, type PaymentGateway } from "@software/gateways";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { getPaymentGateway, type PaymentGateway } from "@atlas/gateways";
+import { AppError } from "@atlas/shared";
 
 export function createCallbackGatewayResolver({
   db,

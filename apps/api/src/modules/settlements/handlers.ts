@@ -5,7 +5,7 @@ import type {
   SettlementListResponse,
   SettlementParams,
   SettlementResponse,
-} from "@software/contract";
+} from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { SettlementsService } from "./service.js";
 

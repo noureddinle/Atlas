@@ -1,4 +1,4 @@
-import type { MerchantTaxProfile, TaxCalculation } from "@software/contract";
+import type { MerchantTaxProfile, TaxCalculation } from "@atlas/contract";
 import type { Selectable } from "kysely";
 import type { Database } from "../../client/types.js";
 import type { JsonObject } from "../../generated/db.js";

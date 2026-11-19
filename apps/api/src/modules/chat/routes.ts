@@ -5,7 +5,7 @@ import {
   ChatToolResultSchema,
   chatContract,
   voiceContract,
-} from "@software/contract";
+} from "@atlas/contract";
 import { createChatHandlers } from "./handlers.js";
 import type { ChatService } from "./service.js";
 

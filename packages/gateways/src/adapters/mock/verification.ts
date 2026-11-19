@@ -4,7 +4,7 @@ import {
   UNKNOWN_KYB_FACTS,
   type VerificationCaseKind,
   type VerificationCaseStatus,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   type VerificationProvider,
   VerificationProviderError,

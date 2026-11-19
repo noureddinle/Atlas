@@ -1,5 +1,5 @@
 {
-  "name": "@software/db",
+  "name": "@atlas/db",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -17,9 +17,9 @@
     "db:codegen": "node --env-file-if-exists=../../.env dist/cli/codegen.js"
   },
   "dependencies": {
-    "@software/config": "workspace:*",
-    "@software/contract": "workspace:*",
-    "@software/shared": "workspace:*",
+    "@atlas/config": "workspace:*",
+    "@atlas/contract": "workspace:*",
+    "@atlas/shared": "workspace:*",
     "kysely": "0.29.8",
     "pg": "8.23.1"
   },

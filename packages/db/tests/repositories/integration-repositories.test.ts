@@ -1,10 +1,10 @@
 // Integration tests for the callback inbox, outbox, webhooks, payment links,
 // checkout sessions, HTTP idempotency and monitoring alerts.
-// Run against a migrated database: DATABASE_URL=… pnpm --filter @software/db test
+// Run against a migrated database: DATABASE_URL=… pnpm --filter @atlas/db test
 // Every test runs in a transaction that is rolled back, except the explicit
 // concurrency test, which cleans up after itself.
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import type { PaymentCallbackVerification } from "@software/contract";
+import type { PaymentCallbackVerification } from "@atlas/contract";
 import { type Kysely, sql, type Transaction } from "kysely";
 import { afterAll, describe, expect, it } from "vitest";
 import { createDatabase } from "../../src/client/index.js";

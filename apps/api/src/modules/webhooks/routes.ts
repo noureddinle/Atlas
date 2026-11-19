@@ -1,5 +1,5 @@
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
-import { webhooksContract } from "@software/contract";
+import { webhooksContract } from "@atlas/contract";
 import { createWebhooksHandlers } from "./handlers.js";
 import type { WebhooksService } from "./service.js";
 

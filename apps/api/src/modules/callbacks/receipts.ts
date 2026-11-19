@@ -1,7 +1,7 @@
 import {
   type PaymentCallbackVerification,
   PaymentCallbackVerificationSchema,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   type DatabaseClient,
   type DatabaseTransaction,
@@ -9,9 +9,9 @@ import {
   type Payment,
   recordPaymentProviderCallback,
   withTransaction,
-} from "@software/db";
-import type { PaymentGateway } from "@software/gateways";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import type { PaymentGateway } from "@atlas/gateways";
+import { AppError } from "@atlas/shared";
 import { assertCallbackBody, parseCallbackPaymentId } from "./validation.js";
 
 export interface PaymentCallbackReceiptsOptions {

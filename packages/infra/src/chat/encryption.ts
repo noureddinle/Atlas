@@ -1,12 +1,12 @@
-import type { ChatBody, ChatGrantScope, ChatResponse } from "@software/contract";
+import type { ChatBody, ChatGrantScope, ChatResponse } from "@atlas/contract";
 import {
   ChatBodySchema,
   ChatGrantScopeSchema,
   ChatResponseSchema,
   UuidSchema,
-} from "@software/contract";
-import type { FieldEncryptor } from "@software/crypto";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import type { FieldEncryptor } from "@atlas/crypto";
+import { AppError } from "@atlas/shared";
 
 export interface ChatRunBinding extends ChatGrantScope {
   chatRunId: string;

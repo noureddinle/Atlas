@@ -1,8 +1,5 @@
-import {
-  type ApiKey as ApiKeyDto,
-  ApiKeySchema,
-} from "@software/contract";
-import type { ApiKey } from "@software/db";
+import { type ApiKey as ApiKeyDto, ApiKeySchema } from "@atlas/contract";
+import type { ApiKey } from "@atlas/db";
 
 export function toApiKeyDto(key: ApiKey): ApiKeyDto {
   return ApiKeySchema.parse({

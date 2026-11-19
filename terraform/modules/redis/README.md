@@ -35,7 +35,7 @@ module "redis" {
 
   project_id = var.project_id
   region     = var.region
-  name       = "checkout-dev-redis"
+  name       = "atlas-dev-redis"
 
   private_services_access = module.network.private_services_access
   tier                    = "BASIC"

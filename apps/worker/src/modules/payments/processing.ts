@@ -1,10 +1,10 @@
-import type { ProcessPaymentPayload } from "@software/contract";
+import type { ProcessPaymentPayload } from "@atlas/contract";
 import {
   claimPaymentForProcessing,
   lockPaymentById,
   PaymentError,
   withTransaction,
-} from "@software/db";
+} from "@atlas/db";
 import { PaymentRecoveryPendingError } from "./errors.js";
 import { appendPaymentEvent } from "./events.js";
 import type { PaymentProcessingResult, PaymentsServiceOptions } from "./types.js";

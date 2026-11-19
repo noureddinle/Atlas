@@ -1,5 +1,5 @@
-import { CheckoutSessionSchema } from "@software/contract";
-import { appendOutboxEvent, type DatabaseTransaction } from "@software/db";
+import { CheckoutSessionSchema } from "@atlas/contract";
+import { appendOutboxEvent, type DatabaseTransaction } from "@atlas/db";
 import { toPaymentDto } from "../payments/index.js";
 import type { processPaymentCallback } from "./processing.js";
 

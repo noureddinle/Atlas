@@ -1,7 +1,7 @@
 # Payment provider safeguarding accounts
 
 Internal platform setup and reconciliation reads. Import from
-`@software/db`.
+`@atlas/db`.
 
 Call `provisionPaymentProviderSafeguardAccount(trx, {payment_provider_id, mode, currency, actor})`
 in `withTransaction`. It creates one debit-normal, non-overdraft account and a

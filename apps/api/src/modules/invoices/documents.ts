@@ -1,6 +1,6 @@
-import type { InvoiceResponse, MerchantTaxProfile } from "@software/contract";
-import { invoicesContract, MerchantTaxProfileSchema } from "@software/contract";
-import type { DatabaseClient, InvoiceTarget } from "@software/db";
+import type { InvoiceResponse, MerchantTaxProfile } from "@atlas/contract";
+import { invoicesContract, MerchantTaxProfileSchema } from "@atlas/contract";
+import type { DatabaseClient, InvoiceTarget } from "@atlas/db";
 import {
   finalizeInvoice,
   findMerchantById,
@@ -9,7 +9,7 @@ import {
   markInvoiceUncollectible,
   updateInvoiceDraft,
   voidInvoice,
-} from "@software/db";
+} from "@atlas/db";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
 import { authorizeMerchantWrite, requireMerchantActor } from "../../middleware/index.js";

@@ -1,9 +1,5 @@
-import type { ProcessSubscriptionsPayload } from "@software/contract";
-import {
-  type JobHandler,
-  type JobQueue,
-  processSubscriptionsJob,
-} from "@software/infra";
+import type { ProcessSubscriptionsPayload } from "@atlas/contract";
+import { type JobHandler, type JobQueue, processSubscriptionsJob } from "@atlas/infra";
 import type { SubscriptionsService } from "./service.js";
 
 export interface SubscriptionsHandlerOptions {
@@ -35,10 +31,7 @@ export function createSubscriptionsHandler({
       if (failure.status === "retry_scheduled") {
         context.logger.warn(fields, "Subscription retry scheduled");
       } else {
-        context.logger.debug(
-          fields,
-          "Subscription changed before retry scheduling",
-        );
+        context.logger.debug(fields, "Subscription changed before retry scheduling");
       }
     }
 

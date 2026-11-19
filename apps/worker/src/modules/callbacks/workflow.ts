@@ -6,7 +6,7 @@ import {
   recordPaymentProviderCallbackFailure,
   rejectPaymentProviderCallback,
   withTransaction,
-} from "@software/db";
+} from "@atlas/db";
 import { describeCallbackFailure } from "./errors.js";
 import { appendCallbackEvents } from "./events.js";
 import { processPaymentCallback } from "./processing.js";

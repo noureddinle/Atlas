@@ -1,18 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { getConfig } from "@software/config";
-import { VerificationCaseStreamEventSchema } from "@software/contract";
-import { createSecretToken, type FieldEncryptor } from "@software/crypto";
-import {
-  claimVerificationCase,
-  createVerificationCase,
-  releaseVerificationCase,
-} from "@software/db";
-import { createMockVerificationProvider } from "@software/gateways";
+import { getConfig } from "@atlas/config";
+import { VerificationCaseStreamEventSchema } from "@atlas/contract";
+import { createSecretToken, type FieldEncryptor } from "@atlas/crypto";
+import { claimVerificationCase, createVerificationCase, releaseVerificationCase } from "@atlas/db";
+import { createMockVerificationProvider } from "@atlas/gateways";
 import {
   MemoryRateLimiter,
   PostgresResourceChangeListener,
   type ResourceChangeTarget,
-} from "@software/infra";
+} from "@atlas/infra";
 import { sql } from "kysely";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createVerificationCasesProcessor } from "../../../../../worker/src/modules/verifications/cases/processing.js";

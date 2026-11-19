@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { getConfig } from "@software/config";
-import { RefundStreamEventSchema } from "@software/contract";
-import { type ApiKeyHasher, createSecretToken } from "@software/crypto";
+import { getConfig } from "@atlas/config";
+import { RefundStreamEventSchema } from "@atlas/contract";
+import { type ApiKeyHasher, createSecretToken } from "@atlas/crypto";
 import {
   cancelRefundRequest,
   claimPaymentForProcessing,
@@ -18,12 +18,12 @@ import {
   recordConfirmedSettlement,
   recordRefundSubmission,
   requestRefund,
-} from "@software/db";
+} from "@atlas/db";
 import {
   MemoryRateLimiter,
   PostgresResourceChangeListener,
   type ResourceChangeTarget,
-} from "@software/infra";
+} from "@atlas/infra";
 import { sql } from "kysely";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../../../src/app/index.js";

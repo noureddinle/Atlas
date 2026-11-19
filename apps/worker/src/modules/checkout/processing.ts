@@ -1,11 +1,11 @@
-import { CheckoutSessionSchema } from "@software/contract";
+import { CheckoutSessionSchema } from "@atlas/contract";
 import {
   appendAuditLog,
   appendOutboxEvent,
   type DatabaseClient,
   expireCheckoutSessions,
   withTransaction,
-} from "@software/db";
+} from "@atlas/db";
 
 export interface CheckoutExpiryServiceOptions {
   db: DatabaseClient;

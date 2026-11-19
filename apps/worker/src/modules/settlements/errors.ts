@@ -1,4 +1,4 @@
-import { SettlementConflictError, SettlementError } from "@software/db";
+import { SettlementConflictError, SettlementError } from "@atlas/db";
 
 export class SettlementBindingError extends Error {
   constructor() {

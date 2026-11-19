@@ -4,7 +4,7 @@ import type {
   VerificationCaseKind,
   VerificationCaseStatus,
   VerificationProviderEnvironment,
-} from "@software/contract";
+} from "@atlas/contract";
 
 export interface VerificationHostedLink {
   hostedUrl: string;

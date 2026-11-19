@@ -11,8 +11,8 @@ import {
   paymentLinksContract,
   type UpdatePaymentLinkBody,
   UpdatePaymentLinkBodySchema,
-} from "@software/contract";
-import { randomBase62 } from "@software/crypto";
+} from "@atlas/contract";
+import { randomBase62 } from "@atlas/crypto";
 import {
   changePaymentLinkExpiry,
   createPaymentLink,
@@ -23,8 +23,8 @@ import {
   reactivatePaymentLink,
   renamePaymentLink,
   updatePaymentLinkTaxSettings,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
 import { throwTaxRateError, toTaxConfigurationInput } from "../tax-rates/index.js";

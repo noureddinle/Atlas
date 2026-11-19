@@ -37,7 +37,7 @@ module "kms" {
 
   project_id = var.project_id
   region     = var.region
-  name       = "checkout-dev"
+  name       = "atlas-dev"
 
   key_users = {
     api    = module.identity.accounts.api.member
@@ -60,7 +60,7 @@ The default short key ID is `field-encryption`. The module exports its full
 resource name through `module.kms.key_name`, for example:
 
 ```text
-projects/PROJECT/locations/REGION/keyRings/checkout-dev/cryptoKeys/field-encryption
+projects/PROJECT/locations/REGION/keyRings/atlas-dev/cryptoKeys/field-encryption
 ```
 
 Configure both API and worker deployments with:

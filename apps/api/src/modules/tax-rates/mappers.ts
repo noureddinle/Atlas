@@ -1,6 +1,6 @@
-import type { TaxRate as TaxRateDto } from "@software/contract";
-import { TaxRateSchema } from "@software/contract";
-import type { TaxRate } from "@software/db";
+import type { TaxRate as TaxRateDto } from "@atlas/contract";
+import { TaxRateSchema } from "@atlas/contract";
+import type { TaxRate } from "@atlas/db";
 
 export function toTaxRateDto(rate: TaxRate): TaxRateDto {
   return TaxRateSchema.parse({

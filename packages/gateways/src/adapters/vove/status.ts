@@ -1,4 +1,4 @@
-import type { VerificationCaseKind, VerificationCaseStatus } from "@software/contract";
+import type { VerificationCaseKind, VerificationCaseStatus } from "@atlas/contract";
 
 export function mapVoveStatus(
   kind: VerificationCaseKind,

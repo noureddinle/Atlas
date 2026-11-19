@@ -3,7 +3,7 @@ import type {
   SetSubscriptionCancellationBody,
   SubscriptionResponse,
   UpdateSubscriptionBody,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   BillingIntervalCountSchema,
   BillingIntervalSchema,
@@ -13,8 +13,8 @@ import {
   SubscriptionResponseSchema,
   subscriptionsContract,
   UpdateSubscriptionBodySchema,
-} from "@software/contract";
-import type { DatabaseClient, SubscriptionTarget } from "@software/db";
+} from "@atlas/contract";
+import type { DatabaseClient, SubscriptionTarget } from "@atlas/db";
 import {
   cancelSubscription,
   createSubscription,
@@ -22,8 +22,8 @@ import {
   SubscriptionError,
   setSubscriptionCancellation,
   updateSubscription,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
 import { authorizeMerchantWrite, requireMerchantActor } from "../../middleware/index.js";

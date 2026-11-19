@@ -6,7 +6,7 @@ import {
   MerchantTaxSettingsSchema,
   type UpdateMerchantDraftBody,
   type UpdateMerchantProfileBody,
-} from "@software/contract";
+} from "@atlas/contract";
 
 import type {
   CreateMerchantInput,
@@ -14,7 +14,7 @@ import type {
   MerchantTaxSettings,
   UpdateMerchantDraftInput,
   UpdateMerchantProfileInput,
-} from "@software/db";
+} from "@atlas/db";
 
 export function toMerchantDto(merchant: Merchant): MerchantDto {
   return MerchantSchema.parse({

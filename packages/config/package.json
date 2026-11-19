@@ -1,5 +1,5 @@
 {
-  "name": "@software/config",
+  "name": "@atlas/config",
   "version": "0.0.0",
   "private": true,
   "description": "Server configuration validation and log redaction.",

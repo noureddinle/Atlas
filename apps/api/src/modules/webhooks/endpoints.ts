@@ -13,8 +13,8 @@ import {
   type WebhookEndpointResponse,
   WebhookEndpointResponseSchema,
   webhooksContract,
-} from "@software/contract";
-import { generateWebhookSecret } from "@software/crypto";
+} from "@atlas/contract";
+import { generateWebhookSecret } from "@atlas/crypto";
 import {
   createWebhookEndpoint,
   disableWebhookEndpoint,
@@ -24,8 +24,8 @@ import {
   listWebhookEndpoints,
   rotateWebhookEndpointSecret,
   updateWebhookEndpoint,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
 import { authorizeWebhookWrite, requireWebhookAccess } from "./access.js";

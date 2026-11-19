@@ -11,12 +11,9 @@ import {
   SubscriptionError,
   type SubscriptionTarget,
   withTransaction,
-} from "@software/db";
+} from "@atlas/db";
 import { cancelDueSubscriptions } from "./cancellation.js";
-import type {
-  SubscriptionProcessingResult,
-  SubscriptionsProcessor,
-} from "./processing.js";
+import type { SubscriptionProcessingResult, SubscriptionsProcessor } from "./processing.js";
 
 const RETRY_DELAY_MS = 5 * 60 * 1_000;
 
@@ -56,9 +53,7 @@ export function createSubscriptionsWorkflow({
   db: DatabaseClient;
   processor: SubscriptionsProcessor;
 }) {
-  async function processNext(
-    signal?: AbortSignal,
-  ): Promise<SubscriptionWorkflowResult> {
+  async function processNext(signal?: AbortSignal): Promise<SubscriptionWorkflowResult> {
     signal?.throwIfAborted();
 
     let claimed: Subscription | undefined;
@@ -122,69 +117,62 @@ export function createSubscriptionsWorkflow({
         subscription_id: original.id,
       };
 
-      const status = await withTransaction<"retry_scheduled" | "stale">(
-        db,
-        async (trx) => {
-          signal?.throwIfAborted();
+      const status = await withTransaction<"retry_scheduled" | "stale">(db, async (trx) => {
+        signal?.throwIfAborted();
 
-          if (!(await lockMerchantById(trx, target.merchant_id))) {
-            return "stale";
-          }
+        if (!(await lockMerchantById(trx, target.merchant_id))) {
+          return "stale";
+        }
 
-          const current = await lockSubscriptionById(trx, target);
-          if (!current) return "stale";
+        const current = await lockSubscriptionById(trx, target);
+        if (!current) return "stale";
 
-          const currentStatus = current.status;
+        const currentStatus = current.status;
 
-          if (
-            currentStatus !== "pending" &&
-            currentStatus !== "active" &&
-            currentStatus !== "past_due"
-          ) {
-            return "stale";
-          }
+        if (
+          currentStatus !== "pending" &&
+          currentStatus !== "active" &&
+          currentStatus !== "past_due"
+        ) {
+          return "stale";
+        }
 
-          if (
-            currentStatus !== original.status ||
-            current.updated_at.getTime() !== original.updated_at.getTime() ||
-            current.current_period_start.getTime() !==
-              original.current_period_start.getTime() ||
-            current.current_period_end.getTime() !==
-              original.current_period_end.getTime() ||
-            current.price_id !== original.price_id ||
-            current.quantity !== original.quantity ||
-            current.cancel_at_period_end !== original.cancel_at_period_end ||
-            current.next_invoice_at?.getTime() !==
-              original.next_invoice_at?.getTime()
-          ) {
-            return "stale";
-          }
+        if (
+          currentStatus !== original.status ||
+          current.updated_at.getTime() !== original.updated_at.getTime() ||
+          current.current_period_start.getTime() !== original.current_period_start.getTime() ||
+          current.current_period_end.getTime() !== original.current_period_end.getTime() ||
+          current.price_id !== original.price_id ||
+          current.quantity !== original.quantity ||
+          current.cancel_at_period_end !== original.cancel_at_period_end ||
+          current.next_invoice_at?.getTime() !== original.next_invoice_at?.getTime()
+        ) {
+          return "stale";
+        }
 
-          const now = await readClock(trx);
+        const now = await readClock(trx);
 
-          if (
-            current.next_invoice_at === null ||
-            current.next_invoice_at.getTime() > now.getTime() ||
-            (current.cancel_at_period_end &&
-              current.current_period_end.getTime() <= now.getTime())
-          ) {
-            return "stale";
-          }
+        if (
+          current.next_invoice_at === null ||
+          current.next_invoice_at.getTime() > now.getTime() ||
+          (current.cancel_at_period_end && current.current_period_end.getTime() <= now.getTime())
+        ) {
+          return "stale";
+        }
 
-          signal?.throwIfAborted();
+        signal?.throwIfAborted();
 
-          await changeSubscriptionStatus(trx, {
-            ...target,
-            status: currentStatus,
-            next_invoice_at: new Date(now.getTime() + RETRY_DELAY_MS),
-            actor: { kind: "system", name: "scheduler" },
-          });
+        await changeSubscriptionStatus(trx, {
+          ...target,
+          status: currentStatus,
+          next_invoice_at: new Date(now.getTime() + RETRY_DELAY_MS),
+          actor: { kind: "system", name: "scheduler" },
+        });
 
-          signal?.throwIfAborted();
+        signal?.throwIfAborted();
 
-          return "retry_scheduled";
-        },
-      );
+        return "retry_scheduled";
+      });
 
       return { status, target, errorCode: failureCode(error) };
     }

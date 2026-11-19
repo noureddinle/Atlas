@@ -9,8 +9,8 @@ import {
   StartVerificationCaseBodySchema,
   UuidSchema,
   verificationCasesContract,
-} from "@software/contract";
-import type { FieldEncryptor } from "@software/crypto";
+} from "@atlas/contract";
+import type { FieldEncryptor } from "@atlas/crypto";
 import {
   appendAuditLog,
   createVerificationCase,
@@ -26,10 +26,10 @@ import {
   requestVerificationCaseLink,
   type VerificationCase,
   withTransaction,
-} from "@software/db";
-import type { VerificationProvider, VerificationWebhook } from "@software/gateways";
-import { createVerificationLinkEncryption, type ResourceChangeSource } from "@software/infra";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import type { VerificationProvider, VerificationWebhook } from "@atlas/gateways";
+import { createVerificationLinkEncryption, type ResourceChangeSource } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../../idempotency/index.js";
 import { type AuthContext, lockMerchantAccess } from "../../../middleware/index.js";
 import { toKybMerchantReasons } from "../kyb/mappers.js";

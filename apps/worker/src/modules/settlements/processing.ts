@@ -1,5 +1,5 @@
-import type { ImportSettlementPayload } from "@software/contract";
-import { recordConfirmedSettlement, withTransaction } from "@software/db";
+import type { ImportSettlementPayload } from "@atlas/contract";
+import { recordConfirmedSettlement, withTransaction } from "@atlas/db";
 import { SettlementBindingError } from "./errors.js";
 import { appendSettlementEvent } from "./events.js";
 import type { SettlementsServiceOptions } from "./types.js";

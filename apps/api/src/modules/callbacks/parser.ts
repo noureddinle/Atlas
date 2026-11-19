@@ -1,17 +1,11 @@
-import { MAX_CALLBACK_BODY_BYTES } from "@software/db";
+import { MAX_CALLBACK_BODY_BYTES } from "@atlas/db";
 import type { FastifyInstance } from "fastify";
 
-export function registerCallbackBodyParser(
-  app: FastifyInstance,
-): void {
+export function registerCallbackBodyParser(app: FastifyInstance): void {
   app.removeAllContentTypeParsers();
 
   app.addContentTypeParser<Buffer>(
-    [
-      "application/json",
-      "application/x-www-form-urlencoded",
-      "text/plain",
-    ],
+    ["application/json", "application/x-www-form-urlencoded", "text/plain"],
     {
       parseAs: "buffer",
       bodyLimit: MAX_CALLBACK_BODY_BYTES,

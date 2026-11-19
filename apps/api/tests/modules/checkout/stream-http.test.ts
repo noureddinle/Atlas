@@ -5,8 +5,8 @@ import {
   checkoutContract,
   PublicCheckoutSessionResponseSchema,
   PublicCheckoutStreamEventSchema,
-} from "@software/contract";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import { AppError } from "@atlas/shared";
 import Fastify from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerDocumentation } from "../../../src/documentation/index.js";

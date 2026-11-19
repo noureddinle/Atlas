@@ -2,11 +2,11 @@ import type {
   ListSubscriptionsQuery,
   SubscriptionListResponse,
   SubscriptionResponse,
-} from "@software/contract";
-import { ListSubscriptionsQuerySchema, subscriptionsContract } from "@software/contract";
-import type { DatabaseClient, SubscriptionScope } from "@software/db";
-import { findActiveUserSessionById, findSubscriptionById, listSubscriptions } from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import { ListSubscriptionsQuerySchema, subscriptionsContract } from "@atlas/contract";
+import type { DatabaseClient, SubscriptionScope } from "@atlas/db";
+import { findActiveUserSessionById, findSubscriptionById, listSubscriptions } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../middleware/index.js";
 import { authorizeMerchantRead, requireMerchantActor } from "../../middleware/index.js";
 import { toSubscriptionDto } from "./mappers.js";

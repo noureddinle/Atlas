@@ -1,7 +1,7 @@
-# Illustrative values only; publish the real Next.js image before deployment.
-project_id  = "checkout-example"
+# Illustrative values only; publish the external frontend image before deployment.
+project_id  = "atlas-example"
 region      = "europe-west1"
-name_prefix = "checkout-dev"
+name_prefix = "atlas-dev"
 
 domains = {
   app             = "app.example.com"
@@ -9,15 +9,15 @@ domains = {
   interface_aliases = ["www.example.com"]
 }
 
-web_image = "europe-west1-docker.pkg.dev/checkout-example/apps/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+web_image = "europe-west1-docker.pkg.dev/atlas-example/apps/frontend@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 web_service_account = {
-  email  = "checkout-dev-web@checkout-example.iam.gserviceaccount.com"
-  member = "serviceAccount:checkout-dev-web@checkout-example.iam.gserviceaccount.com"
+  email  = "atlas-dev-web@atlas-example.iam.gserviceaccount.com"
+  member = "serviceAccount:atlas-dev-web@atlas-example.iam.gserviceaccount.com"
 }
 web_capacity = { max_instances = 3 }
-api_service  = { name = "checkout-dev-api", region = "europe-west1" }
+api_service  = { name = "atlas-dev-api", region = "europe-west1" }
 
-interface_bucket_name = "checkout-example-dev-interface"
+interface_bucket_name = "atlas-example-dev-interface"
 interface_publishers = {
-  release = "serviceAccount:frontend-release@checkout-example.iam.gserviceaccount.com"
+  release = "serviceAccount:frontend-release@atlas-example.iam.gserviceaccount.com"
 }

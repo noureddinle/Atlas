@@ -1,4 +1,4 @@
-import { MerchantTaxProfileSchema } from "@software/contract";
+import { MerchantTaxProfileSchema } from "@atlas/contract";
 import { sql, type Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
 import { findMerchantById } from "../merchants/queries.js";

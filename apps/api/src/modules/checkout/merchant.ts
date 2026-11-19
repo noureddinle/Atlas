@@ -8,14 +8,14 @@ import {
   checkoutContract,
   type PaginationQuery,
   PaginationQuerySchema,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   createCheckoutSession,
   expireCheckoutSession,
   findCheckoutSessionById,
   listMerchantCheckoutSessions,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
 import { toTaxConfigurationInput } from "../tax-rates/index.js";

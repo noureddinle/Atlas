@@ -1,5 +1,5 @@
-import type { FieldEncryptor } from "@software/crypto";
-import type { DatabaseClient } from "@software/db";
+import type { FieldEncryptor } from "@atlas/crypto";
+import type { DatabaseClient } from "@atlas/db";
 
 export interface AccountsServiceOptions {
   db: DatabaseClient;

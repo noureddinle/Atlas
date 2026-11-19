@@ -1,6 +1,6 @@
-import type { UserResponse } from "@software/contract";
-import { type DatabaseClient, findUserById } from "@software/db";
-import { AppError } from "@software/shared";
+import type { UserResponse } from "@atlas/contract";
+import { type DatabaseClient, findUserById } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { toUserDto } from "./mappers.js";
 
 export interface UsersReadServiceOptions {

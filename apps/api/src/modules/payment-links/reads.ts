@@ -4,14 +4,14 @@ import {
   type PaymentLinkListResponse,
   type PaymentLinkResponse,
   type PublicPaymentLinkResponse,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   type DatabaseClient,
   findPaymentLinkById,
   findPublicPaymentLinkBySlug,
   listMerchantPaymentLinks,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../middleware/index.js";
 import { requireAccess } from "./access.js";
 import { type PaymentLinkDtoMapper, toPublicPaymentLinkDto } from "./mappers.js";

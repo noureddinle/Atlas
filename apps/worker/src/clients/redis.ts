@@ -1,18 +1,12 @@
-import type { Config } from "@software/config";
-import {
-  createRedisClient,
-  type RedisClientOptions,
-} from "@software/infra";
+import type { Config } from "@atlas/config";
+import { createRedisClient, type RedisClientOptions } from "@atlas/infra";
 
 export type WorkerRedisConfig = Pick<
   Config,
   "NODE_ENV" | "REDIS_URL" | "REDIS_TLS_CA" | "REDIS_TLS_SERVERNAME"
 >;
 
-type WorkerRedisClientOptions = Omit<
-  RedisClientOptions,
-  "url" | "tls" | "keyPrefix"
->;
+type WorkerRedisClientOptions = Omit<RedisClientOptions, "url" | "tls" | "keyPrefix">;
 
 export function createConfiguredRedisClient(
   config: WorkerRedisConfig,
@@ -24,12 +18,8 @@ export function createConfiguredRedisClient(
 
   const tls = config.REDIS_URL.startsWith("rediss://")
     ? {
-        ...(config.REDIS_TLS_CA
-          ? { ca: config.REDIS_TLS_CA }
-          : {}),
-        ...(config.REDIS_TLS_SERVERNAME
-          ? { servername: config.REDIS_TLS_SERVERNAME }
-          : {}),
+        ...(config.REDIS_TLS_CA ? { ca: config.REDIS_TLS_CA } : {}),
+        ...(config.REDIS_TLS_SERVERNAME ? { servername: config.REDIS_TLS_SERVERNAME } : {}),
       }
     : undefined;
 

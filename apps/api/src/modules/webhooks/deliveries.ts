@@ -5,9 +5,9 @@ import {
   type WebhookDeliveryListResponse,
   type WebhookDeliveryResponse,
   webhooksContract,
-} from "@software/contract";
-import { findWebhookDeliveryById, listWebhookDeliveries, retryWebhookDelivery } from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import { findWebhookDeliveryById, listWebhookDeliveries, retryWebhookDelivery } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
 import { authorizeWebhookWrite, requireWebhookAccess } from "./access.js";

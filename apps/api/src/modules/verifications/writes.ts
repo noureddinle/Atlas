@@ -5,15 +5,15 @@ import {
   type StartAccountVerificationBody,
   StartAccountVerificationBodySchema,
   UuidSchema,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   appendAuditLog,
   createAccountVerificationRequest,
   findAccountById,
   findLatestAccountVerification,
   findPaymentProviderByCode,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import { type AuthContext, lockMerchantAccess } from "../../middleware/index.js";
 import { requireActor } from "./access.js";

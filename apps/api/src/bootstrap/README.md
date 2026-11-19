@@ -100,7 +100,7 @@ voice events carry the same reply, citations and proposal cards as text chat.
 Chat, payment, payout, refund and checkout services are mounted through the existing
 `app/services.ts` and `app/routes.ts` composition. Each feature's route plugin owns
 the shutdown signal for its subscribers. `http/sse.ts` adapts Fastify replies to
-the shared `@software/infra` transport. SSE GET requests do not enqueue jobs or
+the shared `@atlas/infra` transport. SSE GET requests do not enqueue jobs or
 invoke providers. Checkout status streaming remains available without a payment
 provider resolver. Payout streaming also remains available without a configured fee
 policy or payout provider adapter. Refund streaming observes stored state through

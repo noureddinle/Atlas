@@ -1,5 +1,5 @@
-import type { DatabaseClient } from "@software/db";
-import { ResourceChangeHub } from "@software/infra";
+import type { DatabaseClient } from "@atlas/db";
+import { ResourceChangeHub } from "@atlas/infra";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createConfiguredRefundsService } from "../../../src/bootstrap/refunds.js";
 import type { AuthContext } from "../../../src/middleware/index.js";
@@ -16,8 +16,8 @@ const mocks = vi.hoisted(() => ({
   findPaymentById: vi.fn(),
 }));
 
-vi.mock("@software/db", async (original) => ({
-  ...(await original<typeof import("@software/db")>()),
+vi.mock("@atlas/db", async (original) => ({
+  ...(await original<typeof import("@atlas/db")>()),
   ...mocks,
 }));
 

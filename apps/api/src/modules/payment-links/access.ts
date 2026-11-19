@@ -1,11 +1,11 @@
-import { MerchantModeParamsSchema, paymentLinksContract } from "@software/contract";
+import { MerchantModeParamsSchema, paymentLinksContract } from "@atlas/contract";
 import {
   type AuditActor,
   type DatabaseTransaction,
   lockActiveApiKeyByHash,
   type PaymentLinkScope,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { type AuthContext, lockMerchantAccess } from "../../middleware/index.js";
 
 type MerchantOperation = "create" | "list" | "get" | "update";

@@ -3,7 +3,7 @@ import {
   MAX_CHECKOUT_LIFETIME_SECONDS,
   MAX_CHECKOUT_LINE_ITEMS,
   MIN_CHECKOUT_LIFETIME_SECONDS,
-} from "@software/shared";
+} from "@atlas/shared";
 import { z } from "zod";
 import { UuidSchema } from "../common/identifiers.js";
 import { CurrencySchema, MinorAmountSchema, PositiveMinorAmountSchema } from "../common/money.js";

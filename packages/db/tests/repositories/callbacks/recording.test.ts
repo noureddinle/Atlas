@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { PaymentCallbackVerification } from "@software/contract";
+import type { PaymentCallbackVerification } from "@atlas/contract";
 import {
   type CompiledQuery,
   type DatabaseConnection,

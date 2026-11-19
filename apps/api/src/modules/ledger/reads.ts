@@ -3,7 +3,7 @@ import type {
   LedgerTransactionResponse,
   PaginationQuery,
   WalletLedgerEntryListResponse,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   type DatabaseClient,
   findLedgerTransactionById,
@@ -12,8 +12,8 @@ import {
   listMerchantLedgerTransactions,
   listWalletLedgerEntries,
   type WalletTarget,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../middleware/index.js";
 import { requireScope, requireSessionScope } from "./access.js";
 import { toLedgerTransactionDto, toWalletLedgerEntryDto } from "./mappers.js";

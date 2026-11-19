@@ -1,5 +1,5 @@
-import type { TaxCalculation } from "@software/contract";
-import type { TaxConfigurationInput } from "@software/db";
+import type { TaxCalculation } from "@atlas/contract";
+import type { TaxConfigurationInput } from "@atlas/db";
 
 /** Preserve omission and explicit null through validation, hashing and persistence. */
 export function toTaxConfigurationInput(input: {

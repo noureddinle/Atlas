@@ -1,4 +1,4 @@
-import type { FieldEncryptor } from "@software/crypto";
+import type { FieldEncryptor } from "@atlas/crypto";
 import type {
   CompleteIdempotentRequestInput,
   DatabaseClient,
@@ -6,7 +6,7 @@ import type {
   IdempotencyScope,
   IdempotentMethod,
   IdempotentRequest,
-} from "@software/db";
+} from "@atlas/db";
 import type { z } from "zod";
 
 export type IdempotencyPayload = CompleteIdempotentRequestInput["response_body"];

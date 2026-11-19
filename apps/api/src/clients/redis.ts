@@ -1,5 +1,5 @@
-import type { Config } from "@software/config";
-import { createRedisClient, type RedisClientOptions } from "@software/infra";
+import type { Config } from "@atlas/config";
+import { createRedisClient, type RedisClientOptions } from "@atlas/infra";
 
 export type ApiRedisConfig = Pick<
   Config,

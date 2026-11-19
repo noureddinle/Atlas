@@ -1,5 +1,5 @@
-import { type JobQueue, processPayoutJob, publishOutboxJob } from "@software/infra";
-import { AppError } from "@software/shared";
+import { type JobQueue, processPayoutJob, publishOutboxJob } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
 import { createPayoutsService, type PayoutsServiceOptions } from "../modules/payouts/index.js";
 
 export interface PayoutsBootstrapOptions extends Pick<PayoutsServiceOptions, "db" | "changes"> {

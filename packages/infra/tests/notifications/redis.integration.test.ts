@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createServer, type Socket } from "node:net";
-import { ResourceChangeNotificationSchema } from "@software/contract";
-import { FieldEncryptor, LocalKeyProvider } from "@software/crypto";
+import { ResourceChangeNotificationSchema } from "@atlas/contract";
+import { FieldEncryptor, LocalKeyProvider } from "@atlas/crypto";
 import type { Redis } from "ioredis";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createChatProgressEncryption } from "../../src/chat/progress/encrypt.js";

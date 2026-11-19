@@ -1,4 +1,4 @@
-import type { ResourceChangeSource } from "@software/infra";
+import type { ResourceChangeSource } from "@atlas/infra";
 import { createRefundDtoMapper } from "./mappers.js";
 import { createRefundStreamReadService, createRefundsReadService } from "./reads.js";
 import { createRefundStreamService } from "./stream.js";

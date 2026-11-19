@@ -7,7 +7,7 @@ import {
   paymentsContract,
   SequenceIdSchema,
   UuidSchema,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   type DatabaseClient,
   findActiveUserSessionById,
@@ -16,8 +16,8 @@ import {
   listPaymentEvents,
   type Payment,
   type PaymentTarget,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import {
   type AuthContext,
   authorizeMerchantRead,

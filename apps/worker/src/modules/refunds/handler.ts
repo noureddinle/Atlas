@@ -1,6 +1,6 @@
-import type { ProcessRefundPayload } from "@software/contract";
-import type { JobHandler, JobQueue } from "@software/infra";
-import { PermanentJobError, processRefundJob, publishOutboxJob } from "@software/infra";
+import type { ProcessRefundPayload } from "@atlas/contract";
+import type { JobHandler, JobQueue } from "@atlas/infra";
+import { PermanentJobError, processRefundJob, publishOutboxJob } from "@atlas/infra";
 import { describeRefundFailure } from "./errors.js";
 import type { RefundsService } from "./service.js";
 

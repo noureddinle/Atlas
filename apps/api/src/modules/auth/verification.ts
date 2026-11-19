@@ -1,11 +1,11 @@
-import { type VerifyEmailBody, VerifyEmailBodySchema } from "@software/contract";
+import { type VerifyEmailBody, VerifyEmailBodySchema } from "@atlas/contract";
 import {
   consumeAuthToken,
   revokeUserAuthTokens,
   verifyUserEmail,
   withTransaction,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import {
   type AuthRuntime,
   authTokenHash,

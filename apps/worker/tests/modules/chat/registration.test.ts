@@ -1,7 +1,7 @@
-import type { Config } from "@software/config";
-import type { FieldEncryptor } from "@software/crypto";
-import type { DatabaseClient } from "@software/db";
-import { type JobQueue, noopLogger, processChatRunJob, recoverChatRunsJob } from "@software/infra";
+import type { Config } from "@atlas/config";
+import type { FieldEncryptor } from "@atlas/crypto";
+import type { DatabaseClient } from "@atlas/db";
+import { type JobQueue, noopLogger, processChatRunJob, recoverChatRunsJob } from "@atlas/infra";
 import { describe, expect, it, vi } from "vitest";
 import { createWorkerModules, recoveryJobs } from "../../../src/bootstrap/index.js";
 

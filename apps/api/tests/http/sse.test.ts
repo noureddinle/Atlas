@@ -1,6 +1,6 @@
 import { type ClientRequest, get } from "node:http";
-import { sleep } from "@software/infra";
-import { AppError } from "@software/shared";
+import { sleep } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
 import Fastify from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type SseResponseOptions, sendSseEvents } from "../../src/http/sse.js";

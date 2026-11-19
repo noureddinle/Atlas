@@ -1,4 +1,4 @@
-import type { PaymentCallbackVerification } from "@software/contract";
+import type { PaymentCallbackVerification } from "@atlas/contract";
 import type { Selectable } from "kysely";
 import type { Database } from "../../client/types.js";
 import type { AuditActor } from "../audit-logs/types.js";

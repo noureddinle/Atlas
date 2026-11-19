@@ -1,4 +1,4 @@
-import { JOB_NAMES, JobPayloadSchemas } from "@software/contract";
+import { JOB_NAMES, JobPayloadSchemas } from "@atlas/contract";
 import { defineJob } from "../../queue/definition.js";
 
 export const processVerificationCaseJob = defineJob({

@@ -1,5 +1,5 @@
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
-import { sessionsContract } from "@software/contract";
+import { sessionsContract } from "@atlas/contract";
 import { createSessionsHandlers } from "./handlers.js";
 import type { SessionsService } from "./service.js";
 

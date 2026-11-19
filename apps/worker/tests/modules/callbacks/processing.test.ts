@@ -1,4 +1,4 @@
-import type { PaymentCallback } from "@software/contract";
+import type { PaymentCallback } from "@atlas/contract";
 import {
   type DatabaseTransaction,
   type Invoice,
@@ -6,7 +6,7 @@ import {
   type InvoicePaymentResult,
   type Payment,
   type PaymentProviderCallbackPayload,
-} from "@software/db";
+} from "@atlas/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { describeCallbackFailure } from "../../../src/modules/callbacks/errors.js";
 import { processPaymentCallback } from "../../../src/modules/callbacks/processing.js";
@@ -23,8 +23,8 @@ const mocks = vi.hoisted(() => ({
   completeCheckoutSession: vi.fn(),
 }));
 
-vi.mock("@software/db", async (original) => ({
-  ...(await original<typeof import("@software/db")>()),
+vi.mock("@atlas/db", async (original) => ({
+  ...(await original<typeof import("@atlas/db")>()),
   ...mocks,
 }));
 

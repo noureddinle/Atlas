@@ -4,9 +4,9 @@ import {
   type UserResponse,
   UserResponseSchema,
   usersContract,
-} from "@software/contract";
-import { appendAuditLog, type DatabaseClient, lockUserById, updateUserProfile } from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import { appendAuditLog, type DatabaseClient, lockUserById, updateUserProfile } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import { toUserDto, toUserProfileChanges } from "./mappers.js";
 

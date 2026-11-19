@@ -1,5 +1,5 @@
-import { type Payout as PayoutDto, PayoutSchema } from "@software/contract";
-import type { Payout } from "@software/db";
+import { type Payout as PayoutDto, PayoutSchema } from "@atlas/contract";
+import type { Payout } from "@atlas/db";
 
 export function toPayoutDto(payout: Payout): PayoutDto {
   return PayoutSchema.parse({

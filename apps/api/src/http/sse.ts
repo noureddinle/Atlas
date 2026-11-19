@@ -1,4 +1,4 @@
-import { createSseStream, type SseStream } from "@software/infra";
+import { createSseStream, type SseStream } from "@atlas/infra";
 import type { FastifyReply, FastifyRequest } from "fastify";
 
 export interface SseResponseOptions<T extends { type: string }> {

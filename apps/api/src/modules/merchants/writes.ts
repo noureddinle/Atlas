@@ -11,7 +11,7 @@ import {
   UpdateMerchantProfileBodySchema,
   type UpdateMerchantTaxSettingsBody,
   UpdateMerchantTaxSettingsBodySchema,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   addMerchantMember,
   appendAuditLog,
@@ -20,8 +20,8 @@ import {
   updateMerchantDraft,
   updateMerchantProfile,
   updateMerchantTaxSettings,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import {
   type AuthContext,

@@ -1,6 +1,6 @@
-import { type Refund as RefundDto, RefundSchema } from "@software/contract";
-import { type DatabaseClient, findPaymentById, type Refund, type RefundScope } from "@software/db";
-import { AppError } from "@software/shared";
+import { type Refund as RefundDto, RefundSchema } from "@atlas/contract";
+import { type DatabaseClient, findPaymentById, type Refund, type RefundScope } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 
 export function toRefundDto(refund: Refund, owner: RefundScope & { currency: string }): RefundDto {
   return RefundSchema.parse({

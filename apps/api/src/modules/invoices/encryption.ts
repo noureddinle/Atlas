@@ -1,17 +1,8 @@
-import type { InvoiceBillingDetails } from "@software/contract";
-import {
-  InvoiceBillingDetailsSchema,
-  InvoiceParamsSchema,
-} from "@software/contract";
-import type {
-  EncryptOptions,
-  FieldEncryptor,
-} from "@software/crypto";
-import type {
-  InvoicePrivate,
-  InvoiceTarget,
-} from "@software/db";
-import { AppError } from "@software/shared";
+import type { InvoiceBillingDetails } from "@atlas/contract";
+import { InvoiceBillingDetailsSchema, InvoiceParamsSchema } from "@atlas/contract";
+import type { EncryptOptions, FieldEncryptor } from "@atlas/crypto";
+import type { InvoicePrivate, InvoiceTarget } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 
 export interface InvoiceEncryptionOptions {
   encryptor: Pick<FieldEncryptor, "encrypt" | "decrypt">;
@@ -25,10 +16,7 @@ function normalizeTarget(input: InvoiceTarget): InvoiceTarget {
   });
 
   if (!parsed.success) {
-    throw new AppError(
-      "validation_error",
-      "Invalid invoice context.",
-    );
+    throw new AppError("validation_error", "Invalid invoice context.");
   }
 
   return {
@@ -38,18 +26,14 @@ function normalizeTarget(input: InvoiceTarget): InvoiceTarget {
   };
 }
 
-function encryptionOptions(
-  target: InvoiceTarget,
-): EncryptOptions {
+function encryptionOptions(target: InvoiceTarget): EncryptOptions {
   return {
     context: "invoice_billing_details",
     aad: `invoice:v1:${target.merchant_id}:${target.mode}:${target.invoice_id}:billing_details_encrypted`,
   };
 }
 
-export function createInvoiceEncryption({
-  encryptor,
-}: InvoiceEncryptionOptions) {
+export function createInvoiceEncryption({ encryptor }: InvoiceEncryptionOptions) {
   async function encryptDetails(
     input: InvoiceTarget,
     billingDetails: InvoiceBillingDetails | null,
@@ -58,39 +42,24 @@ export function createInvoiceEncryption({
 
     if (billingDetails === null) return null;
 
-    const parsed =
-      InvoiceBillingDetailsSchema.safeParse(billingDetails);
+    const parsed = InvoiceBillingDetailsSchema.safeParse(billingDetails);
 
     if (!parsed.success) {
-      throw new AppError(
-        "validation_error",
-        "Invalid invoice billing details.",
-      );
+      throw new AppError("validation_error", "Invalid invoice billing details.");
     }
 
-    const plaintext = Buffer.from(
-      JSON.stringify(parsed.data),
-      "utf8",
-    );
+    const plaintext = Buffer.from(JSON.stringify(parsed.data), "utf8");
 
     try {
-      return await encryptor.encrypt(
-        plaintext,
-        encryptionOptions(target),
-      );
+      return await encryptor.encrypt(plaintext, encryptionOptions(target));
     } catch {
-      throw new AppError(
-        "service_unavailable",
-        "Invoice data protection is unavailable.",
-      );
+      throw new AppError("service_unavailable", "Invoice data protection is unavailable.");
     } finally {
       plaintext.fill(0);
     }
   }
 
-  async function decryptDetails(
-    invoice: InvoicePrivate,
-  ): Promise<InvoiceBillingDetails | null> {
+  async function decryptDetails(invoice: InvoicePrivate): Promise<InvoiceBillingDetails | null> {
     const target = normalizeTarget({
       merchant_id: invoice.merchant_id,
       mode: invoice.mode,
@@ -107,16 +76,11 @@ export function createInvoiceEncryption({
         encryptionOptions(target),
       );
 
-      const decoded: unknown = JSON.parse(
-        plaintext.toString("utf8"),
-      );
+      const decoded: unknown = JSON.parse(plaintext.toString("utf8"));
 
       return InvoiceBillingDetailsSchema.parse(decoded);
     } catch {
-      throw new AppError(
-        "service_unavailable",
-        "Invoice data protection is unavailable.",
-      );
+      throw new AppError("service_unavailable", "Invoice data protection is unavailable.");
     } finally {
       plaintext?.fill(0);
     }
@@ -125,6 +89,4 @@ export function createInvoiceEncryption({
   return { encryptDetails, decryptDetails };
 }
 
-export type InvoiceEncryption = ReturnType<
-  typeof createInvoiceEncryption
->;
+export type InvoiceEncryption = ReturnType<typeof createInvoiceEncryption>;

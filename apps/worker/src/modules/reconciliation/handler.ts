@@ -1,6 +1,6 @@
-import type { ReconcileProviderPayload } from "@software/contract";
-import type { JobHandler } from "@software/infra";
-import { PermanentJobError } from "@software/infra";
+import type { ReconcileProviderPayload } from "@atlas/contract";
+import type { JobHandler } from "@atlas/infra";
+import { PermanentJobError } from "@atlas/infra";
 import { describeReconciliationFailure } from "./errors.js";
 import type { ReconciliationService } from "./service.js";
 

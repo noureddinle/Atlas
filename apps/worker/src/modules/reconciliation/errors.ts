@@ -1,4 +1,4 @@
-import { ReconciliationConflictError, ReconciliationError } from "@software/db";
+import { ReconciliationConflictError, ReconciliationError } from "@atlas/db";
 
 export class ReconciliationBindingError extends Error {
   constructor() {

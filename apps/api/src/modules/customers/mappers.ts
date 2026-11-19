@@ -3,8 +3,8 @@ import {
   type CustomerDetails as CustomerDetailsDto,
   CustomerDetailsSchema,
   CustomerSchema,
-} from "@software/contract";
-import type { Customer } from "@software/db";
+} from "@atlas/contract";
+import type { Customer } from "@atlas/db";
 
 export function toCustomerDto(customer: Customer): CustomerDto {
   return CustomerSchema.parse({

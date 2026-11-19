@@ -2,9 +2,9 @@ import {
   InvoiceSnapshotEventSchema,
   InvoiceStreamErrorEventSchema,
   type InvoiceStreamEvent,
-} from "@software/contract";
-import { type ResourceChangeSource, type ResourceChangeSubscription, sleep } from "@software/infra";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import { type ResourceChangeSource, type ResourceChangeSubscription, sleep } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../middleware/index.js";
 import type { InvoiceStreamReadService } from "./reads.js";
 

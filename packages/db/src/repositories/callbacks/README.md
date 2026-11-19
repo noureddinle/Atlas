@@ -1,6 +1,6 @@
 # Payment provider callback inbox
 
-Import from `@software/db`. The API resolves the gateway from the stored payment's
+Import from `@atlas/db`. The API resolves the gateway from the stored payment's
 pinned provider/account and verifies the original bounded UTF-8 request body.
 It records the callback and enqueues processing in the same PostgreSQL transaction,
 then responds to the provider after commit. Enqueue failure rolls back recording.

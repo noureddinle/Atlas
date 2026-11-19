@@ -1,5 +1,5 @@
-import { WebhookError } from "@software/db";
-import { AppError } from "@software/shared";
+import { WebhookError } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 
 export function throwWebhookError(error: unknown): never {
   if (error instanceof WebhookError) {

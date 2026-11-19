@@ -1,5 +1,5 @@
-import { ChatToolCallSchema, type ChatToolResult } from "@software/contract";
-import { AppError } from "@software/shared";
+import { ChatToolCallSchema, type ChatToolResult } from "@atlas/contract";
+import { AppError } from "@atlas/shared";
 import type { ChatAccess } from "./access.js";
 import type { ChatToolsService } from "./tools.js";
 

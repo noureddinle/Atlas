@@ -1,5 +1,5 @@
-import type { PaymentCallbackVerification } from "@software/contract";
-import type { Minor } from "@software/shared";
+import type { PaymentCallbackVerification } from "@atlas/contract";
+import type { Minor } from "@atlas/shared";
 
 export interface CreatePaymentInput {
   /** Stable across creation and recovery. */

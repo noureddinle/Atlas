@@ -1,5 +1,5 @@
-import { accountVerificationsContract, MerchantModeParamsSchema } from "@software/contract";
-import { AppError } from "@software/shared";
+import { accountVerificationsContract, MerchantModeParamsSchema } from "@atlas/contract";
+import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../middleware/index.js";
 
 export function requireActor(context: AuthContext | null) {

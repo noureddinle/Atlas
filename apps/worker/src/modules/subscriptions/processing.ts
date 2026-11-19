@@ -11,7 +11,7 @@ import {
   type Subscription,
   SubscriptionError,
   type SubscriptionTarget,
-} from "@software/db";
+} from "@atlas/db";
 import { createSubscriptionInvoiceIssuer } from "./invoice.js";
 import { calculateNextSubscriptionPeriod } from "./schedule.js";
 import type { SubscriptionsServiceOptions } from "./types.js";
@@ -27,10 +27,7 @@ export interface SubscriptionProcessingResult {
 }
 
 export function createSubscriptionsProcessor(
-  options: Pick<
-    SubscriptionsServiceOptions,
-    "encryption" | "prepareInvoiceDetails"
-  >,
+  options: Pick<SubscriptionsServiceOptions, "encryption" | "prepareInvoiceDetails">,
 ) {
   const issuer = createSubscriptionInvoiceIssuer(options);
 
@@ -53,15 +50,10 @@ export function createSubscriptionsProcessor(
       !paid &&
       !voided &&
       (invoice.status === "uncollectible" ||
-        (invoice.due_at ?? subscription.current_period_end).getTime() <=
-          asOf.getTime());
+        (invoice.due_at ?? subscription.current_period_end).getTime() <= asOf.getTime());
 
     const nextStatus =
-      status === "pending"
-        ? "pending"
-        : status === "past_due" || overdue
-          ? "past_due"
-          : "active";
+      status === "pending" ? "pending" : status === "past_due" || overdue ? "past_due" : "active";
 
     const futureDates = [
       subscription.current_period_end,
@@ -205,13 +197,7 @@ export function createSubscriptionsProcessor(
       }
     }
 
-    result.outcome = await scheduleNextCheck(
-      trx,
-      subscription,
-      issued.invoice,
-      asOf,
-      signal,
-    );
+    result.outcome = await scheduleNextCheck(trx, subscription, issued.invoice, asOf, signal);
 
     return result;
   }
@@ -219,6 +205,4 @@ export function createSubscriptionsProcessor(
   return { process };
 }
 
-export type SubscriptionsProcessor = ReturnType<
-  typeof createSubscriptionsProcessor
->;
+export type SubscriptionsProcessor = ReturnType<typeof createSubscriptionsProcessor>;

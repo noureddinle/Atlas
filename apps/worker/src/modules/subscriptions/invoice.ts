@@ -3,7 +3,7 @@ import {
   type InvoiceBillingDetails,
   type MerchantTaxProfile,
   MerchantTaxProfileSchema,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   allocateInvoiceNumber,
   createSubscriptionInvoice,
@@ -18,7 +18,7 @@ import {
   type Subscription,
   type UpdateInvoiceDraftInput,
   updateInvoiceDraft,
-} from "@software/db";
+} from "@atlas/db";
 import { decryptInvoiceBillingDetails, encryptInvoiceBillingDetails } from "./encryption.js";
 import type { SubscriptionsServiceOptions } from "./types.js";
 

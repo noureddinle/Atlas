@@ -1,5 +1,5 @@
-import { SecretTokenSchema } from "@software/contract";
-import { createSecretToken, hashSecretToken } from "@software/crypto";
+import { SecretTokenSchema } from "@atlas/contract";
+import { createSecretToken, hashSecretToken } from "@atlas/crypto";
 import {
   type AuthTokenPurpose,
   type DatabaseTransaction,
@@ -7,8 +7,8 @@ import {
   issueAuthToken,
   lockUserById,
   type User,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import type { AuthenticatedSession, AuthServiceOptions } from "./types.js";
 
 export function authenticationFailed(): AppError {

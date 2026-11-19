@@ -1,6 +1,6 @@
-import type { CheckoutConfig, Config, PaymentLinksConfig } from "@software/config";
-import type { DatabaseClient } from "@software/db";
-import type { RateLimiter } from "@software/infra";
+import type { CheckoutConfig, Config, PaymentLinksConfig } from "@atlas/config";
+import type { DatabaseClient } from "@atlas/db";
+import type { RateLimiter } from "@atlas/infra";
 import type { ApiIntegrationOptions, ApiRuntime } from "../bootstrap/index.js";
 
 export interface AppOptions {

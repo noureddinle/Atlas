@@ -2,28 +2,20 @@ import {
   PaymentSnapshotEventSchema,
   PaymentStreamErrorEventSchema,
   type PaymentStreamEvent,
-} from "@software/contract";
-import {
-  type ResourceChangeSource,
-  type ResourceChangeSubscription,
-  sleep,
-} from "@software/infra";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import { type ResourceChangeSource, type ResourceChangeSubscription, sleep } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../middleware/index.js";
 import type { PaymentStreamReadService } from "./reads.js";
 
 const POLL_INTERVAL_MS = 2_000;
 const NOTIFICATION_FALLBACK_MS = 15_000;
 
-export interface PaymentStreamServiceOptions
-  extends Pick<PaymentStreamReadService, "getSnapshot"> {
+export interface PaymentStreamServiceOptions extends Pick<PaymentStreamReadService, "getSnapshot"> {
   changes?: ResourceChangeSource;
 }
 
-export function createPaymentStreamService({
-  getSnapshot,
-  changes,
-}: PaymentStreamServiceOptions) {
+export function createPaymentStreamService({ getSnapshot, changes }: PaymentStreamServiceOptions) {
   async function stream(
     context: AuthContext | null,
     paymentId: string,
@@ -47,8 +39,7 @@ export function createPaymentStreamService({
 
         if (
           changes &&
-          (current.payment.status === "created" ||
-            current.payment.status === "pending")
+          (current.payment.status === "created" || current.payment.status === "pending")
         ) {
           const { payment } = PaymentSnapshotEventSchema.parse({
             type: "payment.snapshot",
@@ -113,16 +104,12 @@ export function createPaymentStreamService({
 
         const accessDenied =
           error instanceof AppError &&
-          ["unauthorized", "forbidden", "not_found"].includes(
-            error.code,
-          );
+          ["unauthorized", "forbidden", "not_found"].includes(error.code);
 
         yield PaymentStreamErrorEventSchema.parse({
           type: "payment.stream.error",
           data: {
-            code: accessDenied
-              ? "access_denied"
-              : "stream_unavailable",
+            code: accessDenied ? "access_denied" : "stream_unavailable",
           },
         });
       } finally {
@@ -137,6 +124,4 @@ export function createPaymentStreamService({
   return { stream };
 }
 
-export type PaymentStreamService = ReturnType<
-  typeof createPaymentStreamService
->;
+export type PaymentStreamService = ReturnType<typeof createPaymentStreamService>;

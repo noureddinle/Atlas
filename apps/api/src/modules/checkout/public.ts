@@ -2,13 +2,13 @@ import {
   type PublicCheckoutSessionResponse,
   type ResourceChangeTarget,
   ResourceChangeTargetSchema,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   type DatabaseClient,
   findCheckoutSessionByTokenHash,
   findPublicCheckoutSessionByTokenHash,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import type { AuthContext, CheckoutPrincipal } from "../../middleware/index.js";
 import { toPublicCheckoutSessionDto } from "./mappers.js";
 import { hashCheckoutToken } from "./tokens.js";

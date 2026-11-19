@@ -2,9 +2,9 @@ import {
   type SubscriptionResponse,
   SubscriptionResponseSchema,
   type SubscriptionStreamEvent,
-} from "@software/contract";
-import { ResourceChangeHub } from "@software/infra";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import { ResourceChangeHub } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SubscriptionStreamReadService } from "../../../src/modules/subscriptions/reads.js";
 import { createSubscriptionStreamService } from "../../../src/modules/subscriptions/stream.js";

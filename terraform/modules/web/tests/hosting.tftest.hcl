@@ -6,7 +6,7 @@ variables {
   project_id = "checkout-test"
   region     = "europe-west1"
   name       = "checkout-web"
-  image      = "europe-west1-docker.pkg.dev/checkout-test/apps/web@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  image      = "europe-west1-docker.pkg.dev/checkout-test/apps/frontend@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
   service_account = {
     email  = "checkout-web@checkout-test.iam.gserviceaccount.com"
     member = "serviceAccount:checkout-web@checkout-test.iam.gserviceaccount.com"
@@ -51,7 +51,7 @@ run "restricted_dashboard_runtime" {
 run "reject_mutable_image" {
   command = plan
   variables {
-    image = "europe-west1-docker.pkg.dev/checkout-test/apps/web:latest"
+    image = "europe-west1-docker.pkg.dev/checkout-test/apps/frontend:latest"
   }
   expect_failures = [var.image]
 }

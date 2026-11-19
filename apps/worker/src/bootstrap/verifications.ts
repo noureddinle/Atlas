@@ -1,5 +1,5 @@
-import type { VerificationConfig } from "@software/config";
-import { type KybPolicy, KybPolicySchema } from "@software/contract";
+import type { VerificationConfig } from "@atlas/config";
+import { type KybPolicy, KybPolicySchema } from "@atlas/contract";
 
 /** Development defaults are selected at composition, outside the decision engine. */
 const sandboxPolicy = {

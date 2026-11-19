@@ -4,7 +4,7 @@ import {
   type VerificationCaseStreamEvent,
   verificationCallbacksContract,
   verificationCasesContract,
-} from "@software/contract";
+} from "@atlas/contract";
 import { sendSseEvents } from "../../../http/index.js";
 import type { RateLimitMiddleware } from "../../../middleware/index.js";
 import type { VerificationCasesService } from "./service.js";

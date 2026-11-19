@@ -1,5 +1,5 @@
-import type { Config } from "@software/config";
-import { createResendTransport, type EmailTransport } from "@software/infra";
+import type { Config } from "@atlas/config";
+import { createResendTransport, type EmailTransport } from "@atlas/infra";
 
 export function createConfiguredEmailTransport(
   config: Pick<Config, "RESEND_API_KEY">,

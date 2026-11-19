@@ -1,1 +1,1 @@
-export { type ChatGrants, createChatGrants } from "@software/infra";
+export { type ChatGrants, createChatGrants } from "@atlas/infra";

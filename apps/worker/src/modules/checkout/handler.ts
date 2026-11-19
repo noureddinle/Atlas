@@ -1,10 +1,10 @@
-import type { ExpireCheckoutSessionsPayload } from "@software/contract";
+import type { ExpireCheckoutSessionsPayload } from "@atlas/contract";
 import {
   expireCheckoutSessionsJob,
   type JobHandler,
   type JobQueue,
   publishOutboxJob,
-} from "@software/infra";
+} from "@atlas/infra";
 import type { CheckoutExpiryService } from "./service.js";
 
 export interface CheckoutExpiryHandlerOptions {

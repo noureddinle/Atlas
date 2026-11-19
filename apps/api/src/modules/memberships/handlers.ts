@@ -10,7 +10,7 @@ import {
   type MerchantParams,
   type PaginationQuery,
   type RemoveMemberBody,
-} from "@software/contract";
+} from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { requireSessionPrincipal } from "../../middleware/index.js";
 import type { MembershipsService } from "./service.js";

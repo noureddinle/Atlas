@@ -1,6 +1,6 @@
-import type { Config } from "@software/config";
-import type { AuthTokenPurpose, DatabaseTransaction } from "@software/db";
-import type { EmailPublisher } from "@software/infra";
+import type { Config } from "@atlas/config";
+import type { AuthTokenPurpose, DatabaseTransaction } from "@atlas/db";
+import type { EmailPublisher } from "@atlas/infra";
 
 export interface AuthEmailScheduler {
   prepare(): Promise<void>;
@@ -43,8 +43,8 @@ export function createAuthEmailScheduler(options: {
         from: config.EMAIL_FROM,
         to: message.email,
         subject: verify
-          ? "Software — vérifiez votre adresse e-mail"
-          : "Software — réinitialisez votre mot de passe",
+          ? "Atlas — vérifiez votre adresse e-mail"
+          : "Atlas — réinitialisez votre mot de passe",
         text: `${verify ? "Confirmez votre adresse e-mail" : "Choisissez un nouveau mot de passe"} :\n\n${link.href}\n\nCe lien expire le ${message.expiresAt.toISOString()}. Si vous n’êtes pas à l’origine de cette demande, ignorez ce message.`,
         expiresAt: message.expiresAt.toISOString(),
       });

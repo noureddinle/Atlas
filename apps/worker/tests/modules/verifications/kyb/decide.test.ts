@@ -3,7 +3,7 @@ import type {
   KybFacts,
   KybPolicy,
   KybRejectionReasonCode,
-} from "@software/contract";
+} from "@atlas/contract";
 import { describe, expect, it } from "vitest";
 import {
   decideKyb,

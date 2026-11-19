@@ -1,5 +1,5 @@
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
-import { pricesContract } from "@software/contract";
+import { pricesContract } from "@atlas/contract";
 import { createPricesHandlers } from "./handler.js";
 import type { PricesService } from "./service.js";
 
@@ -7,9 +7,10 @@ export interface PricesRoutesOptions {
   service: PricesService;
 }
 
-export const pricesRoutes: FastifyPluginAsyncZod<
-  PricesRoutesOptions
-> = async (app, { service }) => {
+export const pricesRoutes: FastifyPluginAsyncZod<PricesRoutesOptions> = async (
+  app,
+  { service },
+) => {
   const handlers = createPricesHandlers(service);
 
   app.route({

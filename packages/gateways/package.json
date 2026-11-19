@@ -1,5 +1,5 @@
 {
-  "name": "@software/gateways",
+  "name": "@atlas/gateways",
   "version": "0.0.0",
   "private": true,
   "description": "PaymentProvider payment interfaces, adapter registry and provider integrations.",
@@ -28,8 +28,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@software/contract": "workspace:*",
-    "@software/shared": "workspace:*",
+    "@atlas/contract": "workspace:*",
+    "@atlas/shared": "workspace:*",
     "svix": "2.10.0"
   }
 }

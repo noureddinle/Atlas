@@ -7,10 +7,10 @@ TypeScript runtime package for queues, Redis, rate limiting and health checks.
 
 - `bootstrap/`: state bucket provisioning with its own state.
 - `modules/`: reusable infrastructure components.
-- `examples/frontend/`: dashboard, static interface and HTTPS edge composition.
-- `environments/dev/`: CHECKOUT dev/demo root, initially composing private
-  networking and PostgreSQL in `savvy-primacy-514816-p8`, `europe-west9`. Environment
-  roots configure providers, API activation, backend state and dependency locks.
+- `examples/frontend/`: optional external frontend, static interface and HTTPS edge composition.
+- `environments/dev/`: Atlas dev/demo root for private networking, database,
+  runtime support resources and an optional migration job. Supply your own explicit
+  project, region, backend and resource names; examples do not imply deployed resources.
 
 | Module | Responsibility |
 | --- | --- |
@@ -24,7 +24,7 @@ TypeScript runtime package for queues, Redis, rate limiting and health checks.
 | [api](modules/api/README.md) | Fastify on Cloud Run, private Cloud SQL proxy, runtime configuration and invocation access. |
 | [worker](modules/worker/README.md) | Continuous pg-boss consumers on a Cloud Run worker pool with a private Cloud SQL proxy. |
 | [migrations](modules/migrations/README.md) | Explicitly executed PostgreSQL schema migration job with a dedicated identity and private SQL proxy. |
-| [web](modules/web/README.md) | Next.js Cloud Run runtime with a dedicated identity and explicit capacity. |
+| [web](modules/web/README.md) | Optional externally built frontend container on Cloud Run; no frontend source is included. |
 | [interface](modules/interface/README.md) | Public versioned bucket for built static Astro assets and scoped publishers. |
 | [edge](modules/edge/README.md) | HTTPS load balancer, same-origin app/API routing, interface CDN, certificate and DNS record outputs. |
 
@@ -59,12 +59,11 @@ restore behavior or successful deployments.
 ## Local checks
 
 Frontend hosting is prepared by the [composition example](examples/frontend/README.md).
-The app hostname serves Next.js and routes `/v1/*` to Fastify, preserving the
-browser session origin. The canonical interface hostname serves static Astro
-assets through CDN. App builds, uploads, actual environment
-composition, reviewed cloud plans, DNS and certificate activation are still
-separate steps. The dashboard now uses Next.js; the static Astro app still
-needs to be created.
+The optional app hostname serves an externally built frontend and routes `/v1/*`
+to Fastify, preserving the browser session origin. The interface hostname serves
+static assets through CDN. Atlas includes neither frontend source nor interface
+assets. External builds, uploads, environment composition, reviewed cloud plans,
+DNS and certificate activation are separate steps.
 
 ```bash
 terraform fmt -check -recursive terraform

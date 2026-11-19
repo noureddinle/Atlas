@@ -3,8 +3,8 @@ import {
   type PaymentEvent as PaymentEventDto,
   PaymentEventSchema,
   PaymentSchema,
-} from "@software/contract";
-import type { Payment, PaymentEvent } from "@software/db";
+} from "@atlas/contract";
+import type { Payment, PaymentEvent } from "@atlas/db";
 
 export function toPaymentDto(payment: Payment): PaymentDto {
   return PaymentSchema.parse({

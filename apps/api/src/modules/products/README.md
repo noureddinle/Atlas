@@ -24,13 +24,13 @@ eligibility continue to be checked by their database operations.
 Run focused unit coverage:
 
 ```sh
-pnpm --filter @software/api test tests/modules/products/cache.test.ts tests/modules/products/service.test.ts
+pnpm --filter @atlas/api test tests/modules/products/cache.test.ts tests/modules/products/service.test.ts
 ```
 
 Run the configured-client integration tests against a disposable Redis instance:
 
 ```sh
-PRODUCTS_TEST_REDIS_URL=redis://127.0.0.1:6379 pnpm --filter @software/api test tests/modules/products/redis.integration.test.ts
+PRODUCTS_TEST_REDIS_URL=redis://127.0.0.1:6379 pnpm --filter @atlas/api test tests/modules/products/redis.integration.test.ts
 ```
 
 The Redis tests use a random merchant scope and delete only their own keys.

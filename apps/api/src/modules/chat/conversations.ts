@@ -4,8 +4,8 @@ import {
   type ChatResponse,
   LocaleSchema,
   type VoiceTokenResponse,
-} from "@software/contract";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import { AppError } from "@atlas/shared";
 import type { ChatClient } from "../../clients/index.js";
 import { type AuthContext, requireSessionPrincipal } from "../../middleware/index.js";
 import type { ChatAccess } from "./access.js";

@@ -1,5 +1,5 @@
-import type { Price } from "@software/db";
-import { Cache, type CacheStore, MemoryCacheStore } from "@software/infra";
+import type { Price } from "@atlas/db";
+import { Cache, type CacheStore, MemoryCacheStore } from "@atlas/infra";
 import { toPriceDto } from "../../../src/modules/prices/mappers.js";
 
 export const id = (value: number) =>

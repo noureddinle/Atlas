@@ -1,4 +1,4 @@
-import type { DatabaseClient } from "@software/db";
+import type { DatabaseClient } from "@atlas/db";
 import type { FastifyInstance } from "fastify";
 import type { SessionCookies } from "../http/index.js";
 import type { RateLimitMiddleware } from "../middleware/index.js";

@@ -1,13 +1,7 @@
-import {
-  InfraError,
-  type PublicHostLookup,
-  resolvePublicHttpsDestination,
-} from "@software/infra";
-import { AppError } from "@software/shared";
+import { InfraError, type PublicHostLookup, resolvePublicHttpsDestination } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
 
-export type {
-  PublicHostLookup as WebhookHostLookup,
-} from "@software/infra";
+export type { PublicHostLookup as WebhookHostLookup } from "@atlas/infra";
 
 export async function assertPublicWebhookDestination(
   value: string,
@@ -18,10 +12,7 @@ export async function assertPublicWebhookDestination(
   } catch (error) {
     if (error instanceof InfraError) {
       if (error.code === "invalid_argument") {
-        throw new AppError(
-          "validation_error",
-          "Webhook URLs must target the public Internet.",
-        );
+        throw new AppError("validation_error", "Webhook URLs must target the public Internet.");
       }
 
       if (error.code === "backend_unavailable") {

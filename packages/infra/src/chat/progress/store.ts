@@ -4,8 +4,8 @@ import {
   type ChatRunProgressEvent,
   ChatRunProgressEventSchema,
   ResourceChangeNotificationSchema,
-} from "@software/contract";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import { AppError } from "@atlas/shared";
 import type { Redis } from "ioredis";
 import type { z } from "zod";
 import { resourceChangeRedisChannel } from "../../notifications/channel.js";

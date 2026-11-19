@@ -1,5 +1,5 @@
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
-import { echoContract } from "@software/contract";
+import { echoContract } from "@atlas/contract";
 
 export const echoRoutes: FastifyPluginAsyncZod = async (app) => {
   app.route({

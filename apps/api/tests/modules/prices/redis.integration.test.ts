@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { closeRedis, connectRedis, createRedisClient } from "@software/infra";
+import { closeRedis, connectRedis, createRedisClient } from "@atlas/infra";
 import type { Redis } from "ioredis";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createConfiguredCache, type ManagedCache } from "../../../src/bootstrap/index.js";

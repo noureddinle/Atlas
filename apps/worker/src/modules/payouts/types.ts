@@ -3,7 +3,7 @@ import type {
   PaymentProviderPayoutResultInput,
   PayoutFailureCode,
   PayoutProcessingResult,
-} from "@software/db";
+} from "@atlas/db";
 
 type PayoutResultBinding = Omit<PaymentProviderPayoutResultInput, "actor" | "request_id"> & {
   /** The adapter must verify the actual recipient against this stored account. */

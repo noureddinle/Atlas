@@ -2,9 +2,9 @@ import {
   ChatGrantScopeSchema,
   type ChatRunProgressEvent,
   ChatRunProgressEventSchema,
-} from "@software/contract";
-import type { FieldEncryptor } from "@software/crypto";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import type { FieldEncryptor } from "@atlas/crypto";
+import { AppError } from "@atlas/shared";
 import { z } from "zod";
 
 const ProgressBindingSchema = ChatGrantScopeSchema.extend(

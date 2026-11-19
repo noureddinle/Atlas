@@ -12,7 +12,7 @@ import {
   type MerchantModeParams,
   type PaymentListResponse,
   type UpdateCustomerBody,
-} from "@software/contract";
+} from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { CustomersService } from "./service.js";
 
@@ -87,11 +87,7 @@ export function createCustomersHandlers(service: CustomersService) {
       Querystring: ListCustomerPaymentsQuery;
     }>,
   ): Promise<PaymentListResponse> {
-    return service.payments(
-      request.auth,
-      request.params.customerId,
-      request.query,
-    );
+    return service.payments(request.auth, request.params.customerId, request.query);
   }
 
   return { create, list, get, update, anonymize, payments };

@@ -6,7 +6,7 @@ import {
   publishOutboxJob,
   recoverChatRunsJob,
   recoverVerificationCasesJob,
-} from "@software/infra";
+} from "@atlas/infra";
 
 export const recoveryJobs = [
   recoverVerificationCasesJob,

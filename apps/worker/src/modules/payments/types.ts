@@ -1,4 +1,4 @@
-import type { DatabaseClient, PaymentClaimResult } from "@software/db";
+import type { DatabaseClient, PaymentClaimResult } from "@atlas/db";
 
 export interface PaymentsServiceOptions {
   db: DatabaseClient;

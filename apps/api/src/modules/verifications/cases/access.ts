@@ -1,4 +1,4 @@
-import { AppError } from "@software/shared";
+import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../../middleware/index.js";
 export function requireVerificationCaseActor(context: AuthContext | null) {
   if (context?.principal.kind !== "session")

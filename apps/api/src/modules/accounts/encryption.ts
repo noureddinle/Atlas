@@ -1,5 +1,5 @@
-import type { EncryptOptions } from "@software/crypto";
-import type { AccountTarget } from "@software/db";
+import type { EncryptOptions } from "@atlas/crypto";
+import type { AccountTarget } from "@atlas/db";
 
 export function accountRibEncryptionOptions(target: AccountTarget): EncryptOptions {
   const merchantId = target.merchant_id.toLowerCase();

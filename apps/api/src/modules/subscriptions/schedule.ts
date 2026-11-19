@@ -1,5 +1,5 @@
 export type {
   SubscriptionPeriod,
   SubscriptionPeriodInput,
-} from "@software/shared";
-export { calculateSubscriptionPeriod } from "@software/shared";
+} from "@atlas/shared";
+export { calculateSubscriptionPeriod } from "@atlas/shared";

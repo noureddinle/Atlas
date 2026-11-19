@@ -1,5 +1,5 @@
-import type { DatabaseClient } from "@software/db";
-import type { ResourceChangeSource } from "@software/infra";
+import type { DatabaseClient } from "@atlas/db";
+import type { ResourceChangeSource } from "@atlas/infra";
 import { createSubscriptionStreamReadService, createSubscriptionsReadService } from "./reads.js";
 import { createSubscriptionStreamService } from "./stream.js";
 import { createSubscriptionsWriteService } from "./writes.js";

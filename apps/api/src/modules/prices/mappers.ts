@@ -1,6 +1,6 @@
-import type { Price as PriceDto } from "@software/contract";
-import { PriceSchema } from "@software/contract";
-import type { Price } from "@software/db";
+import type { Price as PriceDto } from "@atlas/contract";
+import { PriceSchema } from "@atlas/contract";
+import type { Price } from "@atlas/db";
 
 export function toPriceDto(price: Price): PriceDto {
   return PriceSchema.parse({

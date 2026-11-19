@@ -1,6 +1,6 @@
-import { EnvironmentModeSchema, UuidSchema } from "@software/contract";
-import { type DatabaseClient, touchApiKey, withTransaction } from "@software/db";
-import { AppError } from "@software/shared";
+import { EnvironmentModeSchema, UuidSchema } from "@atlas/contract";
+import { type DatabaseClient, touchApiKey, withTransaction } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { z } from "zod";
 import { requireMerchantAccess } from "./merchant-membership.js";
 import type { AuthorizeRequest, MerchantScope } from "./types.js";

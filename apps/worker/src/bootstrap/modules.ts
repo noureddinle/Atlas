@@ -1,4 +1,4 @@
-import { getVerificationConfig } from "@software/config";
+import { getVerificationConfig } from "@atlas/config";
 import {
   createChatClient,
   createChatGrants,
@@ -23,7 +23,7 @@ import {
   reconcileProviderJob,
   recoverChatRunsJob,
   recoverVerificationCasesJob,
-} from "@software/infra";
+} from "@atlas/infra";
 import { createConfiguredVerificationProvider } from "../clients/index.js";
 import {
   createPaymentCallbacksHandler,

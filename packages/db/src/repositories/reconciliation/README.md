@@ -1,6 +1,6 @@
 # Payment provider reconciliation snapshots
 
-Internal platform worker operations from `@software/db`.
+Internal platform worker operations from `@atlas/db`.
 Never expose payment provider-wide totals or these commands to a merchant chat.
 
 Fetch and authenticate the payment provider's normalized safeguarding statement through

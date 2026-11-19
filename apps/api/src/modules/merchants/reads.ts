@@ -6,11 +6,11 @@ import {
   type PaginationQuery,
   PaginationQuerySchema,
   UuidSchema,
-} from "@software/contract";
+} from "@atlas/contract";
 
-import { type DatabaseClient, findMerchantTaxSettings, listUserMerchants } from "@software/db";
+import { type DatabaseClient, findMerchantTaxSettings, listUserMerchants } from "@atlas/db";
 
-import { AppError } from "@software/shared";
+import { AppError } from "@atlas/shared";
 
 import {
   type AuthContext,

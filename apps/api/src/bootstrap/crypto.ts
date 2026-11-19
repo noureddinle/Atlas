@@ -1,4 +1,4 @@
-import type { Config } from "@software/config";
+import type { Config } from "@atlas/config";
 import { createConfiguredKeyProvider } from "../clients/index.js";
 import { type ApiCrypto, createApiCrypto } from "../modules/crypto/index.js";
 

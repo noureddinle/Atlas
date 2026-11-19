@@ -1,4 +1,4 @@
-import { withTransaction } from "@software/db";
+import { withTransaction } from "@atlas/db";
 import {
   claimIdempotency,
   finishIdempotency,

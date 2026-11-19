@@ -6,7 +6,7 @@ import {
   payoutEventTypes,
   refundEventTypes,
   settlementEventTypes,
-} from "@software/shared";
+} from "@atlas/shared";
 import { z } from "zod";
 import { CheckoutSessionSchema } from "../checkout/schemas.js";
 import { TimestampSchema } from "../common/dates.js";

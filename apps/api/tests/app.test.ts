@@ -1,5 +1,5 @@
-import { getConfig } from "@software/config";
-import { createDatabase } from "@software/db";
+import { getConfig } from "@atlas/config";
+import { createDatabase } from "@atlas/db";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../src/app/index.js";
 import {

@@ -1,50 +1,42 @@
-# Dashboard runtime
+# Optional frontend runtime
 
-Deploys a digest-pinned Next.js container to Cloud Run, using the dedicated
-`module.identity.accounts.web` identity. The service accepts load-balancer and
-internal ingress, disables the Google invocation check for browser traffic, and
-delegates authentication to the application. It receives public origins only;
-it has no database, Redis, KMS or model permissions.
+This reusable module hosts an **externally built frontend image** on Cloud Run.
+Atlas no longer includes a frontend application or Dockerfile. Keeping this module
+available does not build or deploy a frontend from this repository.
+
+The runtime uses `module.identity.accounts.web`, load-balancer/internal ingress,
+and application-level authentication. It receives public origins only and has no
+database, Redis, KMS or model permissions.
 
 ## Composition
 
 Enable `run.googleapis.com` in the environment root. Pass `service` to the
-[edge module](../edge/README.md). See the
+[edge module](../edge/README.md). See the optional
 [frontend composition example](../../examples/frontend/README.md) for inputs.
-The deployer needs permission to deploy Cloud Run and act as the web service
-account. Image pulls use the Cloud Run service agent; grant it repository access
-in the Artifact Registry module when required, especially across projects.
+The deployer needs Cloud Run deployment and service-account attachment permissions;
+the Cloud Run service agent needs permission to pull the supplied image.
 
-`app_origin` must be the canonical HTTPS app origin. The edge routes its `/v1`
-paths to Fastify, so browser sessions use the same origin as the dashboard.
-The generated `run.app` URL is restricted by ingress. Every request is public at
-the Cloud Run IAM layer; protect merchant pages and APIs in the application.
+`app_origin` is the external client's canonical HTTPS origin. The edge can route
+its `/v1` requests to Fastify for same-origin browser sessions. Cloud Run IAM is
+public for browser traffic, while ingress restricts direct access. Protect private
+pages and API operations in their owning applications.
 
-## Container contract
+## External container contract
 
-`apps/web` now uses Next.js App Router and supplies a standalone
-[Dockerfile](../../../apps/web/Dockerfile). Its container contract is:
+Supply a published, digest-pinned image from the frontend's own source/build:
 
-- Next.js `output: "standalone"`, including `public` and `.next/static` assets.
-- A server listening on `0.0.0.0:$PORT`; Cloud Run supplies port `8080`.
-- A public `GET /health` returning `200` based on process health without querying
-  Fastify, PostgreSQL, Redis or model services.
-- Application API requests targeting the exact `app_origin`, under `/v1`.
+- Listen on `0.0.0.0:$PORT`; the module configures the port and readiness probe.
+- Own application authentication, private-page behavior and graceful shutdown.
+- Bundle the assets required by that frontend framework.
+- Configure the intended API origin at build/runtime as that framework requires.
+  Public browser configuration must never include backend secrets.
 
-`NODE_ENV`, `HOSTNAME`, `APP_ORIGIN` and `API_PUBLIC_ORIGIN` are supplied at runtime.
-The frontend defaults to the browser origin in production. If overriding
-`NEXT_PUBLIC_API_BASE_URL`, set it to `app_origin` **during image build**: Next.js inlines `NEXT_PUBLIC_*` values into client bundles.
-Runtime environment variables do not replace those values. Relative `/v1` URLs
-are also suitable for browser requests. Server-side requests need an absolute
-origin and must deliberately forward the current session cookie; keep private
-responses and fetches uncached. Never put credentials in public build variables.
+The module does not require a particular frontend framework. Its previous Next.js
+source application has been removed; there is no local frontend build command.
 
-## Capacity and checks
-
-`capacity.max_instances` is mandatory. Defaults are zero warm instances, one CPU,
-512 MiB memory and 80 concurrent requests. Tune them for the actual Next.js
-workload; deletion protection defaults to true. The request timeout defaults to
-300 seconds. Backend API streams have their own concurrency and timeout budget.
+Default capacity is zero-to-two instances, one vCPU, 512 MiB and 80 concurrent
+requests, with a 300-second request timeout and deletion protection enabled.
+Review the actual inputs and tune them for the external application.
 
 ```bash
 terraform -chdir=terraform/modules/web init -backend=false
@@ -52,9 +44,5 @@ terraform -chdir=terraform/modules/web validate
 terraform -chdir=terraform/modules/web test
 ```
 
-Tests use a mock Google provider and plan-only runs. Real image startup, SSR
-session forwarding and browser authentication require staging acceptance.
-
-References: [Next.js deployment](https://nextjs.org/docs/app/getting-started/deploying),
-[self-hosting](https://nextjs.org/docs/app/guides/self-hosting),
-[Cloud Run ingress](https://docs.cloud.google.com/run/docs/securing/ingress).
+Tests use a mock Google provider and plan-only runs. Real image startup,
+browser authentication and deployed proxy behavior require separate acceptance.

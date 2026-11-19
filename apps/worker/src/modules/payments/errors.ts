@@ -1,4 +1,4 @@
-import { PaymentError, PaymentOutcomeConflictError } from "@software/db";
+import { PaymentError, PaymentOutcomeConflictError } from "@atlas/db";
 
 const permanentCodes = new Set<PaymentError["code"]>([
   "merchant_not_found",

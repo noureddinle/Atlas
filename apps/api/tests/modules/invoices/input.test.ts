@@ -1,4 +1,4 @@
-import { CreateInvoiceBodySchema, UpdateInvoiceDraftBodySchema } from "@software/contract";
+import { CreateInvoiceBodySchema, UpdateInvoiceDraftBodySchema } from "@atlas/contract";
 import { describe, expect, it } from "vitest";
 import { toInvoiceDraftFields, toInvoiceItemInputs } from "../../../src/modules/invoices/input.js";
 

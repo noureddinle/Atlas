@@ -7,7 +7,7 @@ import {
   IDEMPOTENCY_KEY_HEADER,
   type PaginationQuery,
   type StartAccountVerificationBody,
-} from "@software/contract";
+} from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { VerificationsService } from "./service.js";
 

@@ -1,4 +1,4 @@
-import { AppError, assertPositiveMinor } from "@software/shared";
+import { AppError, assertPositiveMinor } from "@atlas/shared";
 import type {
   CallbackResult,
   CreatePaymentInput,
@@ -7,12 +7,8 @@ import type {
 } from "../../payments/types.js";
 import type { CmiTestOptions } from "./types.js";
 
-export function createCmiTestGateway(
-  options: CmiTestOptions = {},
-): PaymentGateway {
-  async function buildHostedForm(
-    input: CreatePaymentInput,
-  ): Promise<CreatePaymentResult> {
+export function createCmiTestGateway(options: CmiTestOptions = {}): PaymentGateway {
+  async function buildHostedForm(input: CreatePaymentInput): Promise<CreatePaymentResult> {
     assertPositiveMinor(input.amountMinor);
 
     if (!options.hostedPageUrl) {

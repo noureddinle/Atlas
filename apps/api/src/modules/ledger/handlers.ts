@@ -6,13 +6,11 @@ import type {
   PaginationQuery,
   WalletLedgerEntryListResponse,
   WalletParams,
-} from "@software/contract";
+} from "@atlas/contract";
 import type { FastifyRequest } from "fastify";
 import type { LedgerService } from "./service.js";
 
-export function createLedgerHandlers(
-  service: LedgerService,
-) {
+export function createLedgerHandlers(service: LedgerService) {
   async function list(
     request: FastifyRequest<{
       Params: MerchantModeParams;
@@ -27,10 +25,7 @@ export function createLedgerHandlers(
       Params: LedgerTransactionParams;
     }>,
   ): Promise<LedgerTransactionResponse> {
-    return service.get(
-      request.auth,
-      request.params.transactionId,
-    );
+    return service.get(request.auth, request.params.transactionId);
   }
 
   async function walletEntries(
@@ -39,16 +34,10 @@ export function createLedgerHandlers(
       Querystring: PaginationQuery;
     }>,
   ): Promise<WalletLedgerEntryListResponse> {
-    return service.walletEntries(
-      request.auth,
-      request.params.walletId,
-      request.query,
-    );
+    return service.walletEntries(request.auth, request.params.walletId, request.query);
   }
 
   return { list, get, walletEntries };
 }
 
-export type LedgerHandlers = ReturnType<
-  typeof createLedgerHandlers
->;
+export type LedgerHandlers = ReturnType<typeof createLedgerHandlers>;

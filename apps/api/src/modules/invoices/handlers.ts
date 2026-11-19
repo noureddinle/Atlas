@@ -16,8 +16,8 @@ import type {
   ReplaceInvoiceItemsBody,
   UpdateInvoiceDraftBody,
   UpdateInvoiceMetadataBody,
-} from "@software/contract";
-import { IDEMPOTENCY_KEY_HEADER } from "@software/contract";
+} from "@atlas/contract";
+import { IDEMPOTENCY_KEY_HEADER } from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { sendSseEvents } from "../../http/index.js";
 import type { InvoicesService } from "./service.js";

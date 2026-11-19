@@ -1,5 +1,5 @@
-import { TaxRateError } from "@software/db";
-import { AppError } from "@software/shared";
+import { TaxRateError } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 
 export function throwTaxRateError(error: unknown): never {
   if (error instanceof TaxRateError) {

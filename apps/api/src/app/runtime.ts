@@ -1,6 +1,6 @@
-import { getCheckoutConfig, getConfig, getPaymentLinksConfig } from "@software/config";
-import { createDatabase } from "@software/db";
-import { type Logger, noopLogger } from "@software/infra";
+import { getCheckoutConfig, getConfig, getPaymentLinksConfig } from "@atlas/config";
+import { createDatabase } from "@atlas/db";
+import { type Logger, noopLogger } from "@atlas/infra";
 import {
   createApiJobQueue,
   createConfiguredApiCrypto,

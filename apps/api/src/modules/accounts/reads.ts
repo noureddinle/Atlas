@@ -4,9 +4,9 @@ import {
   accountsContract,
   type ListAccountsQuery,
   ListAccountsQuerySchema,
-} from "@software/contract";
-import { type DatabaseClient, findAccountById, listMerchantAccounts } from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import { type DatabaseClient, findAccountById, listMerchantAccounts } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../middleware/index.js";
 import { requireActor } from "./access.js";
 import { toAccountDto } from "./mappers.js";

@@ -1,7 +1,7 @@
 import { setTimeout as delay } from "node:timers/promises";
-import type { DatabaseConfig } from "@software/config";
-import { checkDatabaseConnection } from "@software/db";
-import { errorFields, InfraError, type Logger } from "@software/infra";
+import type { DatabaseConfig } from "@atlas/config";
+import { checkDatabaseConnection } from "@atlas/db";
+import { errorFields, InfraError, type Logger } from "@atlas/infra";
 
 const startupTimeoutMs = 120_000;
 const retryDelayMs = 2_000;

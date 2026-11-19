@@ -1,16 +1,12 @@
-import {
-  type ApiKeyPermission,
-  type MemberRole,
-  MerchantModeParamsSchema,
-} from "@software/contract";
+import { type ApiKeyPermission, type MemberRole, MerchantModeParamsSchema } from "@atlas/contract";
 import {
   type AuditActor,
   type DatabaseClient,
   type DatabaseTransaction,
   findActiveApiKeyByHash,
   lockActiveApiKeyByHash,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { lockMerchantAccess, requireMerchantAccess } from "./merchant-membership.js";
 import type { AuthContext } from "./types.js";
 

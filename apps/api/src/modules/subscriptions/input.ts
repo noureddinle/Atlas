@@ -1,5 +1,5 @@
-import type { UpdateSubscriptionBody } from "@software/contract";
-import type { UpdateSubscriptionInput } from "@software/db";
+import type { UpdateSubscriptionBody } from "@atlas/contract";
+import type { UpdateSubscriptionInput } from "@atlas/db";
 import { toTaxConfigurationInput } from "../tax-rates/index.js";
 
 export function toSubscriptionUpdateFields(

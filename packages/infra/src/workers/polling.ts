@@ -17,7 +17,7 @@ export interface PollingWorkerOptions {
    * claimed. Claim with `FOR UPDATE SKIP LOCKED` (or a lease) so parallel
    * runners and other instances never take the same row.
    *
-   * Two shapes fit, matching the repositories in `@software/db`:
+   * Two shapes fit, matching the repositories in `@atlas/db`:
    * - lock held: open a transaction, claim, process, mark done, commit
    *   (outbox events, payment provider callbacks);
    * - lease: claim and commit, process outside the transaction, record the

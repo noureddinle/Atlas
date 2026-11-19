@@ -1,4 +1,4 @@
-import type { Config } from "@software/config";
+import type { Config } from "@atlas/config";
 import {
   emailJob,
   type JobQueue,
@@ -10,7 +10,7 @@ import {
   processRefundJob,
   processVerificationCaseJob,
   publishOutboxJob,
-} from "@software/infra";
+} from "@atlas/infra";
 import { createApiQueueClient } from "../clients/index.js";
 
 export function createApiJobQueue(

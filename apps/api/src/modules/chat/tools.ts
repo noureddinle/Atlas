@@ -3,9 +3,9 @@ import {
   type ChatToolResult,
   ChatToolResultSchema,
   walletsContract,
-} from "@software/contract";
-import { type DatabaseClient, findActiveUserSessionById } from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import { type DatabaseClient, findActiveUserSessionById } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import {
   type AuthContext,
   authorizeMerchantRead,

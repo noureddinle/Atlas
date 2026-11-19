@@ -1,5 +1,5 @@
-import { PaymentLinkSlugSchema, UuidSchema } from "@software/contract";
-import { AppError } from "@software/shared";
+import { PaymentLinkSlugSchema, UuidSchema } from "@atlas/contract";
+import { AppError } from "@atlas/shared";
 
 export function parseLinkId(value: string): string {
   const parsed = UuidSchema.safeParse(value);

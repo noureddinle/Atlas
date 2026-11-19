@@ -1,9 +1,9 @@
 import { Writable } from "node:stream";
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
-import { BlindIndexer, FieldEncryptor, LocalKeyProvider, sha256 } from "@software/crypto";
-import type { CheckoutSession, Payment } from "@software/db";
-import { CheckoutSessionError, PaymentError } from "@software/db";
-import type { CreatePaymentInput, CreatePaymentResult } from "@software/gateways";
+import { BlindIndexer, FieldEncryptor, LocalKeyProvider, sha256 } from "@atlas/crypto";
+import type { CheckoutSession, Payment } from "@atlas/db";
+import { CheckoutSessionError, PaymentError } from "@atlas/db";
+import type { CreatePaymentInput, CreatePaymentResult } from "@atlas/gateways";
 import Fastify from "fastify";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { IdempotencyPayload } from "../../../src/idempotency/index.js";
@@ -28,8 +28,8 @@ const mocks = vi.hoisted(() => ({
   expire: vi.fn(),
 }));
 
-vi.mock("@software/db", async (original) => ({
-  ...(await original<typeof import("@software/db")>()),
+vi.mock("@atlas/db", async (original) => ({
+  ...(await original<typeof import("@atlas/db")>()),
   withTransaction: async (_db: unknown, fn: (trx: unknown) => Promise<unknown>) => {
     mocks.depth++;
     try {
@@ -154,7 +154,7 @@ function fixture() {
     allowedHostedOrigins: ["https://provider.example"],
   }));
   const options = {
-    db: {} as import("@software/db").DatabaseClient,
+    db: {} as import("@atlas/db").DatabaseClient,
     crypto: {
       fieldEncryptor: encryption,
       blindIndexer: new BlindIndexer({ key: Buffer.alloc(32, 9) }),

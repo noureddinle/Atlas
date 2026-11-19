@@ -1,4 +1,4 @@
-import { type EmailMessage, EmailMessageSchema, type EncryptedEmailJob } from "@software/contract";
+import { type EmailMessage, EmailMessageSchema, type EncryptedEmailJob } from "@atlas/contract";
 import type { JobHandler } from "../queue/types.js";
 import { PermanentJobError } from "../shared/errors.js";
 import { emailEncryptionOptions } from "./job.js";

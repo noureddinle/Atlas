@@ -1,11 +1,7 @@
 import { type ClientRequest, get } from "node:http";
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
-import {
-  PaymentResponseSchema,
-  PaymentStreamEventSchema,
-  paymentsContract,
-} from "@software/contract";
-import { AppError } from "@software/shared";
+import { PaymentResponseSchema, PaymentStreamEventSchema, paymentsContract } from "@atlas/contract";
+import { AppError } from "@atlas/shared";
 import Fastify from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerDocumentation } from "../../../src/documentation/index.js";

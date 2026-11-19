@@ -1,5 +1,5 @@
-import type { DeliverWebhooksPayload } from "@software/contract";
-import { deliverWebhooksJob, type JobHandler, type JobQueue } from "@software/infra";
+import type { DeliverWebhooksPayload } from "@atlas/contract";
+import { deliverWebhooksJob, type JobHandler, type JobQueue } from "@atlas/infra";
 import type { WebhookDeliveryService } from "./service.js";
 
 const PARALLEL_DELIVERIES = 4;

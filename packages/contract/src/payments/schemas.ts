@@ -1,4 +1,4 @@
-import { paymentStatuses } from "@software/shared";
+import { paymentStatuses } from "@atlas/shared";
 import { z } from "zod";
 
 export const PaymentStatusSchema = z.enum(paymentStatuses);

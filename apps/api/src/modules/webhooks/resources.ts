@@ -5,8 +5,8 @@ import {
   type WebhookDelivery,
   type WebhookEndpoint,
   type WebhookEndpointTarget,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 
 export async function loadWebhookEndpoint(
   db: DatabaseClient,

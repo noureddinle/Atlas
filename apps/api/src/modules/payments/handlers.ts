@@ -9,7 +9,7 @@ import {
   type PaymentParams,
   type PaymentResponse,
   type PaymentStreamEvent,
-} from "@software/contract";
+} from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { sendSseEvents } from "../../http/sse.js";
 import type { PaymentsService } from "./service.js";

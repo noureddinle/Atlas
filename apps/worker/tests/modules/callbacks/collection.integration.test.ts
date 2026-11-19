@@ -20,7 +20,7 @@ import {
   provisionWallet,
   updateTaxRate,
   voidInvoice,
-} from "@software/db";
+} from "@atlas/db";
 import { afterAll, describe, expect, it } from "vitest";
 import { appendCallbackEvents } from "../../../src/modules/callbacks/events.js";
 import { processPaymentCallback } from "../../../src/modules/callbacks/processing.js";

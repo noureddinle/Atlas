@@ -17,7 +17,7 @@ from src.core.middleware import RequestContextMiddleware
 
 def create_app() -> FastAPI:
     app = FastAPI(
-        title="Merchant chat",
+        title="Atlas merchant chat",
         lifespan=lifespan,
     )
 

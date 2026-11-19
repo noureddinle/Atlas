@@ -1,4 +1,4 @@
-import type { ResourceChangeSource } from "@software/infra";
+import type { ResourceChangeSource } from "@atlas/infra";
 import type { ChatClient } from "../../clients/index.js";
 import type { ChatAccess } from "./access.js";
 import { createChatConversations } from "./conversations.js";

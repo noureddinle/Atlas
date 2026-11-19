@@ -1,6 +1,6 @@
 # Payments repository
 
-Import from `@software/db`. Run mutations in
+Import from `@atlas/db`. Run mutations in
 `withTransaction` and propagate failures: payment, versioned event, journal and
 audits must commit or roll back together. Authentication supplies merchant/mode;
 services authorize actors and server-trusted prices. The chat has no access
@@ -26,7 +26,7 @@ direct SQL admissions and invoice voiding during an unsettled payment.
 
 `claimPaymentForProcessing` rechecks wallet/payments/verification, payment link and
 single-transaction eligibility. Provision a scoped payment provider receivable through
-`@software/db` before claiming submissions.
+`@atlas/db` before claiming submissions.
 Claim admission includes current pending+available+reserved wallet liabilities,
 all unresolved pending payment admissions and the new principal. Monthly capacity
 includes gross confirmed incoming amounts plus unresolved admissions. Claims are

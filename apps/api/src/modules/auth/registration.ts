@@ -1,6 +1,6 @@
-import { type RegisterBody, RegisterBodySchema } from "@software/contract";
-import { createUser, withTransaction } from "@software/db";
-import { AppError } from "@software/shared";
+import { type RegisterBody, RegisterBodySchema } from "@atlas/contract";
+import { createUser, withTransaction } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import type { AuthRuntime } from "./runtime.js";
 
 export function createAuthRegistration(runtime: AuthRuntime) {

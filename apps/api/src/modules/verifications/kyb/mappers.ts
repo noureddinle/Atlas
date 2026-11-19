@@ -4,7 +4,7 @@ import {
   KybDecisionResultSchema,
   type KybMerchantReason,
   KybMerchantReasonSchema,
-} from "@software/contract";
+} from "@atlas/contract";
 
 const PENDING_REASON = {
   messageKey: "kyb.verification_pending",
@@ -61,23 +61,14 @@ export function toKybMerchantReasons(
   }
 
   const confirmed = new Set(confirmedFixableReasons);
-  const messages = new Map<
-    KybMerchantReason["messageKey"],
-    KybMerchantReason
-  >();
+  const messages = new Map<KybMerchantReason["messageKey"], KybMerchantReason>();
 
   for (const reason of result.reasons) {
     const candidate = ACTION_MESSAGES[reason];
 
-    const message =
-      candidate.fixable && confirmed.has(reason)
-        ? candidate
-        : PENDING_REASON;
+    const message = candidate.fixable && confirmed.has(reason) ? candidate : PENDING_REASON;
 
-    messages.set(
-      message.messageKey,
-      KybMerchantReasonSchema.parse(message),
-    );
+    messages.set(message.messageKey, KybMerchantReasonSchema.parse(message));
   }
 
   return [...messages.values()];

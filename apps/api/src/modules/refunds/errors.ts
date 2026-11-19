@@ -5,8 +5,8 @@ import {
   RefundError,
   RefundIdempotencyConflictError,
   RefundOutcomeConflictError,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 
 export function throwRefundError(error: unknown): never {
   if (error instanceof RefundIdempotencyConflictError) {

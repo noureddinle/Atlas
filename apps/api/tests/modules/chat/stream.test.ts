@@ -1,6 +1,6 @@
-import type { ChatRunResponse } from "@software/contract";
-import { ChatRunResponseSchema } from "@software/contract";
-import { AppError } from "@software/shared";
+import type { ChatRunResponse } from "@atlas/contract";
+import { ChatRunResponseSchema } from "@atlas/contract";
+import { AppError } from "@atlas/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChatReadService } from "../../../src/modules/chat/reads.js";
 import { createChatStreamService as createStreamService } from "../../../src/modules/chat/stream.js";

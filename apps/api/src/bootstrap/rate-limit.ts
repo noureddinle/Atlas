@@ -1,4 +1,4 @@
-import type { Config } from "@software/config";
+import type { Config } from "@atlas/config";
 import {
   closeRedis,
   connectRedis,
@@ -6,7 +6,7 @@ import {
   type RateLimiter,
   RedisRateLimiter,
   type TokenBucketRule,
-} from "@software/infra";
+} from "@atlas/infra";
 import { createConfiguredRedisClient } from "../clients/index.js";
 
 interface ManagedRateLimiter {

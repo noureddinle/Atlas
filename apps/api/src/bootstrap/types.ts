@@ -1,5 +1,5 @@
-import type { Config } from "@software/config";
-import type { DatabaseClient } from "@software/db";
+import type { Config } from "@atlas/config";
+import type { DatabaseClient } from "@atlas/db";
 import type { CheckoutServiceOptions } from "../modules/checkout/index.js";
 import type { ApiCrypto } from "../modules/crypto/index.js";
 import type { PayoutsServiceOptions } from "../modules/payouts/index.js";

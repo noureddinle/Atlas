@@ -1,5 +1,5 @@
-import { sha256 } from "@software/crypto";
-import type { CheckoutScope, DatabaseClient, PublicCheckoutSession } from "@software/db";
+import { sha256 } from "@atlas/crypto";
+import type { CheckoutScope, DatabaseClient, PublicCheckoutSession } from "@atlas/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthContext } from "../../../src/middleware/index.js";
 import {
@@ -8,8 +8,8 @@ import {
 } from "../../../src/modules/checkout/public.js";
 
 const mocks = vi.hoisted(() => ({ view: vi.fn() }));
-vi.mock("@software/db", async (original) => ({
-  ...(await original<typeof import("@software/db")>()),
+vi.mock("@atlas/db", async (original) => ({
+  ...(await original<typeof import("@atlas/db")>()),
   findPublicCheckoutSessionByTokenHash: mocks.view,
 }));
 

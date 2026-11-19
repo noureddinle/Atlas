@@ -1,6 +1,6 @@
-import type { ProductResponse } from "@software/contract";
-import type { CacheStore } from "@software/infra";
-import { MemoryCacheStore } from "@software/infra";
+import type { ProductResponse } from "@atlas/contract";
+import type { CacheStore } from "@atlas/infra";
+import { MemoryCacheStore } from "@atlas/infra";
 import { describe, expect, it, vi } from "vitest";
 import { createProductsCache, type ProductsCache } from "../../../src/modules/products/cache.js";
 import { deferred, id, responseFor, scope, target, testCache } from "./helpers.js";

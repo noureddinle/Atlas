@@ -1,10 +1,5 @@
-import { RefundSchema } from "@software/contract";
-import {
-  appendOutboxEvent,
-  type DatabaseTransaction,
-  type Refund,
-  RefundError,
-} from "@software/db";
+import { RefundSchema } from "@atlas/contract";
+import { appendOutboxEvent, type DatabaseTransaction, type Refund, RefundError } from "@atlas/db";
 
 export async function appendRefundEvent(trx: DatabaseTransaction, refund: Refund): Promise<void> {
   if (refund.merchant_id === null || refund.mode === null || refund.currency === null) {

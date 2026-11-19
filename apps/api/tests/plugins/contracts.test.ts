@@ -1,5 +1,5 @@
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
-import { PaymentSchema, paymentsContract } from "@software/contract";
+import { PaymentSchema, paymentsContract } from "@atlas/contract";
 import Fastify from "fastify";
 import { expect, expectTypeOf, it } from "vitest";
 import { apiErrorHandler } from "../../src/plugins/errors.js";

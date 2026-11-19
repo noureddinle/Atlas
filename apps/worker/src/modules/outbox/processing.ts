@@ -4,7 +4,7 @@ import {
   enqueueWebhookDeliveries,
   markOutboxEventsPublished,
   withTransaction,
-} from "@software/db";
+} from "@atlas/db";
 
 export interface OutboxServiceOptions {
   db: DatabaseClient;

@@ -4,8 +4,6 @@
 node_modules/
 dist/
 .turbo/
-.next/
-apps/web/next-env.d.ts
 coverage/
 *.tsbuildinfo
 .venv/
@@ -14,3 +12,24 @@ __pycache__/
 *.pyc
 .DS_Store
 .local/
+
+# Local credentials, tool state and generated diagnostics.
+.aws/
+.codex/
+.agents/
+*.log
+*.dump
+*.sql.gz
+*.pem
+*.key
+
+# Terraform state/plans and local values are never public source.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+backend.hcl
+!*.tfvars.example
+!*.tfvars.json.example

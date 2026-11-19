@@ -3,17 +3,17 @@ import type {
   CreateProductBody,
   ProductResponse,
   UpdateProductBody,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   ChangeProductStatusBodySchema,
   CreateProductBodySchema,
   ProductResponseSchema,
   productsContract,
   UpdateProductBodySchema,
-} from "@software/contract";
-import type { DatabaseClient, ProductTarget } from "@software/db";
-import { changeProductStatus, createProduct, ProductError, updateProduct } from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import type { DatabaseClient, ProductTarget } from "@atlas/db";
+import { changeProductStatus, createProduct, ProductError, updateProduct } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
 import { authorizeMerchantWrite, requireMerchantActor } from "../../middleware/index.js";

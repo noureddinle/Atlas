@@ -1,6 +1,6 @@
-import type { InvoiceBillingDetails } from "@software/contract";
-import type { FieldEncryptor } from "@software/crypto";
-import type { DatabaseClient, DatabaseTransaction, Subscription } from "@software/db";
+import type { InvoiceBillingDetails } from "@atlas/contract";
+import type { FieldEncryptor } from "@atlas/crypto";
+import type { DatabaseClient, DatabaseTransaction, Subscription } from "@atlas/db";
 
 export interface SubscriptionInvoiceDetails {
   description: string;

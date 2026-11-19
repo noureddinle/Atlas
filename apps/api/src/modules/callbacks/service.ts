@@ -1,5 +1,5 @@
-import type { DatabaseClient, DatabaseTransaction, Payment } from "@software/db";
-import type { PaymentGateway } from "@software/gateways";
+import type { DatabaseClient, DatabaseTransaction, Payment } from "@atlas/db";
+import type { PaymentGateway } from "@atlas/gateways";
 import { createPaymentCallbackReceipts } from "./receipts.js";
 
 export interface PaymentCallbacksServiceOptions {

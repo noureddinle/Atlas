@@ -1,4 +1,4 @@
-import type { DatabaseClient } from "@software/db";
+import type { DatabaseClient } from "@atlas/db";
 import type { ApiCrypto } from "../crypto/index.js";
 import { createCustomerEncryption } from "./encryption.js";
 import { createCustomersReadService } from "./reads.js";
@@ -9,10 +9,7 @@ export interface CustomersServiceOptions {
   crypto: Pick<ApiCrypto, "fieldEncryptor" | "blindIndexer">;
 }
 
-export function createCustomersService({
-  db,
-  crypto,
-}: CustomersServiceOptions) {
+export function createCustomersService({ db, crypto }: CustomersServiceOptions) {
   const encryption = createCustomerEncryption({
     encryptor: crypto.fieldEncryptor,
     indexer: crypto.blindIndexer,

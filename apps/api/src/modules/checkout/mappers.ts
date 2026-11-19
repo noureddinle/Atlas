@@ -7,8 +7,8 @@ import {
   CheckoutSessionSchema,
   type PublicCheckoutSession as PublicCheckoutSessionDto,
   PublicCheckoutSessionSchema,
-} from "@software/contract";
-import type { CheckoutOrigin, CheckoutSession, PublicCheckoutSession } from "@software/db";
+} from "@atlas/contract";
+import type { CheckoutOrigin, CheckoutSession, PublicCheckoutSession } from "@atlas/db";
 
 function toQuoteTotals(
   session: Pick<

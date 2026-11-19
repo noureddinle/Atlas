@@ -1,5 +1,5 @@
-import type { DatabaseClient } from "@software/db";
-import type { ResourceChangeSource } from "@software/infra";
+import type { DatabaseClient } from "@atlas/db";
+import type { ResourceChangeSource } from "@atlas/infra";
 import type { ApiCrypto } from "../crypto/index.js";
 import { createInvoicesDocumentService } from "./documents.js";
 import { createInvoiceEncryption } from "./encryption.js";

@@ -1,8 +1,8 @@
-import { getConfig } from "@software/config";
-import type { ChatRunProgressEvent } from "@software/contract";
-import { LocalKeyProvider } from "@software/crypto";
-import type { DatabaseClient, StoredChatRun } from "@software/db";
-import { Cache, MemoryCacheStore, ResourceChangeHub } from "@software/infra";
+import { getConfig } from "@atlas/config";
+import type { ChatRunProgressEvent } from "@atlas/contract";
+import { LocalKeyProvider } from "@atlas/crypto";
+import type { DatabaseClient, StoredChatRun } from "@atlas/db";
+import { Cache, MemoryCacheStore, ResourceChangeHub } from "@atlas/infra";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppRuntime } from "../../../src/app/runtime.js";
 import { createAppServices } from "../../../src/app/services.js";
@@ -17,8 +17,8 @@ const mocks = vi.hoisted(() => ({
   readProgress: vi.fn(),
 }));
 
-vi.mock("@software/db", async (original) => ({
-  ...(await original<typeof import("@software/db")>()),
+vi.mock("@atlas/db", async (original) => ({
+  ...(await original<typeof import("@atlas/db")>()),
   findActiveUserSessionById: mocks.findActiveUserSessionById,
   findUserChatRun: mocks.findUserChatRun,
   hasChatRunLease: mocks.hasChatRunLease,

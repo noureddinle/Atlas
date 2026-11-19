@@ -1,9 +1,9 @@
-import type { ReconcileProviderPayload } from "@software/contract";
+import type { ReconcileProviderPayload } from "@atlas/contract";
 import type {
   DatabaseClient,
   ReconciliationTransactionOptions,
   RecordReconciliationInput,
-} from "@software/db";
+} from "@atlas/db";
 
 export type ProviderReconciliationStatement = Omit<
   RecordReconciliationInput,

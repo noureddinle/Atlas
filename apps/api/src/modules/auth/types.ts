@@ -1,5 +1,5 @@
-import type { PasswordHasher } from "@software/crypto";
-import type { DatabaseClient, Session, User } from "@software/db";
+import type { PasswordHasher } from "@atlas/crypto";
+import type { DatabaseClient, Session, User } from "@atlas/db";
 import type { AuthEmailScheduler } from "./email.js";
 
 export interface AuthenticatedSession {

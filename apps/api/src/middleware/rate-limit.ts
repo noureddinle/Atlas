@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
-import type { RateLimiter, RateLimitResult } from "@software/infra";
-import { AppError } from "@software/shared";
+import type { RateLimiter, RateLimitResult } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
 import type { FastifyReply, FastifyRequest } from "fastify";
 
 export interface RateLimitPolicy {

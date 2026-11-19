@@ -1,9 +1,4 @@
-import type {
-  ApiKeyHasher,
-  BlindIndexer,
-  FieldEncryptor,
-  KeyProvider,
-} from "@software/crypto";
+import type { ApiKeyHasher, BlindIndexer, FieldEncryptor, KeyProvider } from "@atlas/crypto";
 
 export interface ApiCryptoOptions {
   apiKeyPepper: Buffer;

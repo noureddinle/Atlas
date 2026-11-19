@@ -1,8 +1,5 @@
 import { randomUUID } from "node:crypto";
-import {
-  type EmailMessage,
-  EmailMessageSchema,
-} from "@software/contract";
+import { type EmailMessage, EmailMessageSchema } from "@atlas/contract";
 import type { KyselyTransactionLike } from "pg-boss";
 import type { JobQueue } from "../queue/job-queue.js";
 import { emailEncryptionOptions, emailJob } from "./job.js";
@@ -10,10 +7,7 @@ import type { EmailEncryption } from "./types.js";
 
 export interface EmailPublisher {
   prepare(): Promise<void>;
-  enqueue(
-    transaction: KyselyTransactionLike,
-    message: EmailMessage,
-  ): Promise<void>;
+  enqueue(transaction: KyselyTransactionLike, message: EmailMessage): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -30,22 +24,17 @@ export function createEmailPublisher(options: {
       throw new Error("Email publisher is closing");
     }
 
-    starting ??= (
-      options.ownsQueue === false
-        ? Promise.resolve()
-        : options.queue.start()
-    ).catch((error: unknown) => {
-      starting = undefined;
-      throw error;
-    });
+    starting ??= (options.ownsQueue === false ? Promise.resolve() : options.queue.start()).catch(
+      (error: unknown) => {
+        starting = undefined;
+        throw error;
+      },
+    );
 
     await starting;
   }
 
-  async function enqueue(
-    transaction: KyselyTransactionLike,
-    input: EmailMessage,
-  ): Promise<void> {
+  async function enqueue(transaction: KyselyTransactionLike, input: EmailMessage): Promise<void> {
     if (!starting || closing) {
       throw new Error("Email publisher is unavailable");
     }
@@ -55,10 +44,7 @@ export function createEmailPublisher(options: {
     const plaintext = Buffer.from(JSON.stringify(message));
 
     try {
-      const ciphertext = await options.encryption.encrypt(
-        plaintext,
-        emailEncryptionOptions(id),
-      );
+      const ciphertext = await options.encryption.encrypt(plaintext, emailEncryptionOptions(id));
 
       const queued = await options.queue.send(
         emailJob,

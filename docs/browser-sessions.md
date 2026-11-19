@@ -101,7 +101,7 @@ payment SSE with revocation. The admin connection needs `CREATEDB`:
 
 ```sh
 : "${AUTH_TEST_ADMIN_DATABASE_URL:?Set a disposable PostgreSQL admin URL}"
-pnpm --filter @software/api exec vitest run tests/modules/auth/browser.integration.test.ts
+pnpm --filter @atlas/api exec vitest run tests/modules/auth/browser.integration.test.ts
 ```
 
 Before release, check cookie flags and reload persistence through the deployed

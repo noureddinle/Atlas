@@ -1,4 +1,4 @@
-import { noopLogger } from "@software/infra";
+import { noopLogger } from "@atlas/infra";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createConfiguredResourceChanges,

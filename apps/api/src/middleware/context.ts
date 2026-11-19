@@ -1,4 +1,4 @@
-import { AppError } from "@software/shared";
+import { AppError } from "@atlas/shared";
 import type { AuthContext, SessionPrincipal } from "./types.js";
 
 /** Read the identity established by middleware; this performs no authentication I/O. */

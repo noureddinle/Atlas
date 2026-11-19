@@ -1,6 +1,6 @@
 # Reusable backend, Docker, and SSE architecture
 
-This guide describes the patterns implemented in CHECKOUT/Mizan and how to reuse
+This guide describes the patterns implemented in Atlas and how to reuse
 them in another project. It is an architecture reference and implementation plan;
 it does not provision infrastructure or change application behavior.
 
@@ -15,8 +15,7 @@ that expose authorized snapshots of existing workflows.
 ├── apps/
 │   ├── api/                  # Fastify public API and browser SSE endpoints
 │   ├── worker/               # Durable background processing with pg-boss
-│   ├── chat/            # Python/FastAPI inference orchestration and voice
-│   └── web/                  # Next.js App Router application
+│   └── chat/                 # Python/FastAPI inference orchestration and voice
 ├── packages/
 │   ├── contract/             # Zod schemas, DTOs, HTTP contracts, job payloads
 │   ├── shared/               # Pure helpers and shared domain primitives
@@ -56,7 +55,7 @@ workspaces, and Turbo. The current container toolchain uses Node 22 and pnpm
 | `config` | Environment parsing and runtime configuration | Configuration is injected into services |
 | `shared` | Pure, stable helpers | No application startup or hidden connections |
 
-Import packages through their public `@software/<package>` entry points. Within
+Import packages through their public `@atlas/<package>` entry points. Within
 a package, use direct internal imports. Avoid cross-package `src/` imports and
 dependencies that force browser code to load server libraries.
 
@@ -175,7 +174,6 @@ Python orchestration, and background workers have separate capacity limits.
 | [API](../apps/api/Dockerfile) | Repository root | `node dist/server.js` |
 | [Worker](../apps/worker/Dockerfile) | Repository root | `node dist/index.js` |
 | [Database job](../packages/db/Dockerfile) | Repository root | Finite migration command |
-| [Web](../apps/web/Dockerfile) | Repository root | Next.js standalone server |
 | [Chat](../apps/chat/Dockerfile) | `apps/chat` | `python -m src` |
 | [Gemma](../apps/chat/docker/gemma/Dockerfile) / [Whisper](../apps/chat/docker/whisper/Dockerfile) | Their own Dockerfile directories | Dedicated inference servers |
 
@@ -205,15 +203,11 @@ receives termination signals directly. HTTP services listen on the configured
 `PORT` and an externally reachable interface. The current worker is a background
 process without an HTTP listener; hosting must support that execution model.
 
-### Python, Next.js, and model differences
+### Python and model differences
 
 - **Python:** `uv.lock` is installed with `uv sync --locked --no-dev --no-install-project`
   in a build stage. A BuildKit cache mount preserves package downloads. The final
   stage copies the virtual environment and source, then runs as UID/GID 10001.
-- **Next.js:** `output: "standalone"` and workspace tracing produce the deployable
-  server. Copy standalone output, `.next/static`, and `public` into the runtime
-  image. `NEXT_PUBLIC_API_BASE_URL` is a public build input; changing only runtime
-  environment variables does not rewrite already-built browser assets.
 - **Inference:** model servers use pinned vLLM images, including image digests in
   the current model Dockerfiles. Configuration and entry points are separate from
   application orchestration. Named volumes retain downloaded models and caches;
@@ -230,15 +224,13 @@ Example builds from the repository root:
 docker build -f apps/api/Dockerfile -t example-api:local .
 docker build -f apps/worker/Dockerfile -t example-worker:local .
 docker build -f packages/db/Dockerfile -t example-migrations:local .
-docker build -f apps/web/Dockerfile -t example-web:local .
 docker build -f apps/chat/Dockerfile -t example-chat:local apps/chat
 ```
 
 ### Local orchestration and release order
 
 The current base `compose.yaml` starts PostgreSQL 16 with a named data volume,
-loopback-only port binding, and a readiness check. It does not start API, worker,
-web, or Redis. The separate chat Compose file starts Python and its model
+loopback-only port binding, and a readiness check. It does not start API, worker, or Redis. The separate chat Compose file starts Python and its model
 services with readiness dependencies, persistent model caches, and GPU allocation.
 Its default model configuration expects two GPU device IDs; adapt it to the target
 hardware.

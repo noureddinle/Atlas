@@ -1,8 +1,8 @@
-import type { ListPricesQuery, PriceListResponse, PriceResponse } from "@software/contract";
-import { ListPricesQuerySchema, pricesContract } from "@software/contract";
-import type { DatabaseClient, ListPricesInput, PriceScope } from "@software/db";
-import { findPlanById, findPriceById, findProductById, listPrices } from "@software/db";
-import { AppError } from "@software/shared";
+import type { ListPricesQuery, PriceListResponse, PriceResponse } from "@atlas/contract";
+import { ListPricesQuerySchema, pricesContract } from "@atlas/contract";
+import type { DatabaseClient, ListPricesInput, PriceScope } from "@atlas/db";
+import { findPlanById, findPriceById, findProductById, listPrices } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../middleware/index.js";
 import { authorizeMerchantRead, requireMerchantActor } from "../../middleware/index.js";
 import type { PricesCache } from "./cache.js";

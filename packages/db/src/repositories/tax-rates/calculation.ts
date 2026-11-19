@@ -1,4 +1,4 @@
-import { TaxRatePercentageSchema } from "@software/contract";
+import { TaxRatePercentageSchema } from "@atlas/contract";
 import { assertBillingAmount } from "../shared/billing.js";
 
 export interface CalculateLineTaxInput {
@@ -15,9 +15,7 @@ export interface CalculatedLineTax {
   total_minor: bigint;
 }
 
-export function calculateLineTax(
-  input: CalculateLineTaxInput,
-): CalculatedLineTax {
+export function calculateLineTax(input: CalculateLineTaxInput): CalculatedLineTax {
   const discount = input.discount_minor ?? 0n;
 
   assertBillingAmount(input.line_amount_minor, "Line amount");
@@ -40,17 +38,12 @@ export function calculateLineTax(
   }
 
   const [whole = "0", fraction = ""] = percentage.data.split(".");
-  const basisPoints =
-    BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
+  const basisPoints = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
 
   const discountedAmount = input.line_amount_minor - discount;
-  const denominator = input.inclusive
-    ? 10000n + basisPoints
-    : 10000n;
+  const denominator = input.inclusive ? 10000n + basisPoints : 10000n;
 
-  const tax =
-    (2n * discountedAmount * basisPoints + denominator) /
-    (2n * denominator);
+  const tax = (2n * discountedAmount * basisPoints + denominator) / (2n * denominator);
 
   const inclusiveTax = input.inclusive ? tax : 0n;
   const total = discountedAmount + tax - inclusiveTax;

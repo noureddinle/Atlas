@@ -1,12 +1,5 @@
-import {
-  type UpdateUserProfileBody,
-  type User as UserDto,
-  UserSchema,
-} from "@software/contract";
-import type {
-  UpdateUserProfileInput,
-  User,
-} from "@software/db";
+import { type UpdateUserProfileBody, type User as UserDto, UserSchema } from "@atlas/contract";
+import type { UpdateUserProfileInput, User } from "@atlas/db";
 
 export function toUserDto(user: User): UserDto {
   return UserSchema.parse({
@@ -21,9 +14,7 @@ export function toUserDto(user: User): UserDto {
   });
 }
 
-export function toUserProfileChanges(
-  input: UpdateUserProfileBody,
-): UpdateUserProfileInput {
+export function toUserProfileChanges(input: UpdateUserProfileBody): UpdateUserProfileInput {
   const changes: UpdateUserProfileInput = {};
 
   if (input.fullName !== undefined) {

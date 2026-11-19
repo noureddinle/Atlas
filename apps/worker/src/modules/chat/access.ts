@@ -1,7 +1,7 @@
-import { chatContract } from "@software/contract";
-import type { DatabaseClient, StoredChatRun } from "@software/db";
-import { findActiveUserSessionById, findMerchantForUser, findUserById } from "@software/db";
-import { AppError } from "@software/shared";
+import { chatContract } from "@atlas/contract";
+import type { DatabaseClient, StoredChatRun } from "@atlas/db";
+import { findActiveUserSessionById, findMerchantForUser, findUserById } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 
 export async function authorizeChatRun(db: DatabaseClient, run: StoredChatRun): Promise<void> {
   const [user, session, merchant] = await Promise.all([

@@ -1,7 +1,7 @@
-import type { Config } from "@software/config";
-import type { DatabaseClient } from "@software/db";
-import { createChatRunEncryption, type JobQueue, processChatRunJob } from "@software/infra";
-import { AppError } from "@software/shared";
+import type { Config } from "@atlas/config";
+import type { DatabaseClient } from "@atlas/db";
+import { createChatRunEncryption, type JobQueue, processChatRunJob } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
 import { createChatClient } from "../../clients/index.js";
 import {
   type ChatServiceOptions,

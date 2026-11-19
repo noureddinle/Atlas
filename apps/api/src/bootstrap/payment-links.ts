@@ -1,6 +1,6 @@
-import { type PaymentLinksConfig, paymentLinksEnvSchema } from "@software/config";
-import type { DatabaseClient } from "@software/db";
-import { AppError } from "@software/shared";
+import { type PaymentLinksConfig, paymentLinksEnvSchema } from "@atlas/config";
+import type { DatabaseClient } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import type { CheckoutService, CheckoutServiceOptions } from "../modules/checkout/index.js";
 import { createPaymentLinksService } from "../modules/payment-links/index.js";
 

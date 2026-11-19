@@ -6,16 +6,16 @@ import {
   type OpenPaymentLinkResponse,
   OpenPaymentLinkResponseSchema,
   PaymentLinkSlugSchema,
-} from "@software/contract";
-import { sha256 } from "@software/crypto";
+} from "@atlas/contract";
+import { sha256 } from "@atlas/crypto";
 import {
   calculateCheckoutQuote,
   createCheckoutSession,
   findPublicPaymentLinkBySlug,
   findWalletByScope,
   lockPublicPaymentLinkBySlug,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import { throwCheckoutError } from "./errors.js";
 import type { CheckoutServiceOptions } from "./service.js";

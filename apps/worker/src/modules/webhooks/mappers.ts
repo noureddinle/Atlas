@@ -1,5 +1,5 @@
-import { MerchantEventSchema } from "@software/contract";
-import type { ClaimedWebhookDelivery } from "@software/db";
+import { MerchantEventSchema } from "@atlas/contract";
+import type { ClaimedWebhookDelivery } from "@atlas/db";
 
 export function serializeWebhookEvent(event: ClaimedWebhookDelivery["event"]): Buffer {
   const payload = MerchantEventSchema.parse({

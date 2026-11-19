@@ -1,5 +1,5 @@
-import { webhooksContract } from "@software/contract";
-import type { DatabaseClient, DatabaseTransaction } from "@software/db";
+import { webhooksContract } from "@atlas/contract";
+import type { DatabaseClient, DatabaseTransaction } from "@atlas/db";
 import {
   type AuthContext,
   authorizeMerchantRead,

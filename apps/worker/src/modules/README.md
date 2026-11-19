@@ -18,8 +18,8 @@ transaction orchestration and `processing.ts` for authenticated payment-outcome 
 Email processing is already implemented in shared infra; its worker handler delegates to it.
 
 Import across modules through the target's `index.js`. Import sibling implementation
-files directly. Transport/job schemas come from `@software/contract`; queue definitions
-come from `@software/infra`; database mutations come from `@software/db`.
+files directly. Transport/job schemas come from `@atlas/contract`; queue definitions
+come from `@atlas/infra`; database mutations come from `@atlas/db`.
 
 ## Supported workflows
 
@@ -47,7 +47,7 @@ Each recovery schedule and initial wakeup is registered once.
 `bootstrap/database.ts` waits up to 120 seconds for an authenticated database
 connection before queue startup. It retries connection failures every two seconds,
 fails immediately for invalid authentication, database selection or access grants,
-and honors the runtime shutdown signal. The driver-level probe in `@software/db`
+and honors the runtime shutdown signal. The driver-level probe in `@atlas/db`
 uses a dedicated connection with five-second connection and query timeouts, then
 closes it. No consumers or recovery schedules start during this wait.
 
@@ -55,7 +55,7 @@ The default entry point runs email, callback, outbox, webhook, checkout expiry,
 subscription and chat workers.
 `clients/email.ts` selects the configured email transport. `createWorkerApp` also
 accepts an `emailTransport` implementation; only the default Resend transport
-requires `RESEND_API_KEY`. Shared delivery and retry logic stays in `@software/infra`.
+requires `RESEND_API_KEY`. Shared delivery and retry logic stays in `@atlas/infra`.
 Provider-backed modules are enabled by supplying `configureProcessing(runtime)` to
 `createWorkerApp`. The callback receives the shared database/encryption clients and
 returns real provider operations described by `WorkerProcessingOptions`. A configured

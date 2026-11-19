@@ -1,12 +1,12 @@
-import type { Config } from "@software/config";
+import type { Config } from "@atlas/config";
 import {
   CSRF_TOKEN_HEADER,
   CsrfTokenSchema,
   SESSION_ID_HEADER,
   SecretTokenSchema,
-} from "@software/contract";
-import { deriveKey, hmacSha256, safeEqual } from "@software/crypto";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import { deriveKey, hmacSha256, safeEqual } from "@atlas/crypto";
+import { AppError } from "@atlas/shared";
 import type { FastifyReply } from "fastify";
 
 type CookieConfig = Pick<

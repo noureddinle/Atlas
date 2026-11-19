@@ -1,15 +1,15 @@
 import { randomUUID } from "node:crypto";
-import type { ChatRunResponse, CreateChatRunBody, ProcessChatRunPayload } from "@software/contract";
+import type { ChatRunResponse, CreateChatRunBody, ProcessChatRunPayload } from "@atlas/contract";
 import {
   ChatRunResponseSchema,
   CreateChatRunBodySchema,
   chatContract,
   LocaleSchema,
-} from "@software/contract";
-import type { DatabaseClient, DatabaseTransaction } from "@software/db";
-import { findActiveUserSessionById, insertChatRun } from "@software/db";
-import type { ChatRunEncryption } from "@software/infra";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import type { DatabaseClient, DatabaseTransaction } from "@atlas/db";
+import { findActiveUserSessionById, insertChatRun } from "@atlas/db";
+import type { ChatRunEncryption } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
 import { authorizeMerchantWrite } from "../../middleware/index.js";

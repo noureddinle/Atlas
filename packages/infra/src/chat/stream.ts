@@ -1,4 +1,4 @@
-import { type ChatGenerationEvent, ChatGenerationEventSchema } from "@software/contract";
+import { type ChatGenerationEvent, ChatGenerationEventSchema } from "@atlas/contract";
 
 const MAX_FRAME_CHARS = 256 * 1024;
 const MAX_STREAM_BYTES = 4 * 1024 * 1024;

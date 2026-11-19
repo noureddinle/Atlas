@@ -6,7 +6,7 @@ import {
   type Logger,
   noopLogger,
   RedisCacheStore,
-} from "@software/infra";
+} from "@atlas/infra";
 import { type ApiRedisConfig, createConfiguredRedisClient } from "../clients/index.js";
 
 export interface ManagedCache {

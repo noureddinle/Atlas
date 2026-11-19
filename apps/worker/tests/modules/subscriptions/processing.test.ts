@@ -1,4 +1,4 @@
-import type { DatabaseTransaction, Invoice, Price, Subscription } from "@software/db";
+import type { DatabaseTransaction, Invoice, Price, Subscription } from "@atlas/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createSubscriptionsProcessor } from "../../../src/modules/subscriptions/processing.js";
 
@@ -13,8 +13,8 @@ const mocks = vi.hoisted(() => ({
   issue: vi.fn(),
 }));
 
-vi.mock("@software/db", async (original) => ({
-  ...(await original<typeof import("@software/db")>()),
+vi.mock("@atlas/db", async (original) => ({
+  ...(await original<typeof import("@atlas/db")>()),
   lockMerchantById: mocks.merchant,
   lockSubscriptionById: mocks.subscription,
   activateSubscriptionFromInvoice: mocks.activate,

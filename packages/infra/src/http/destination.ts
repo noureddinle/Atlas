@@ -1,21 +1,15 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
-import { HttpsUrlSchema } from "@software/contract";
+import { HttpsUrlSchema } from "@atlas/contract";
 import ipaddr from "ipaddr.js";
 import { InfraError } from "../shared/errors.js";
-import type {
-  PublicHostLookup,
-  PublicHttpsDestination,
-} from "./types.js";
+import type { PublicHostLookup, PublicHttpsDestination } from "./types.js";
 
 const systemLookup: PublicHostLookup = (hostname) =>
   lookup(hostname, { all: true, verbatim: true });
 
 function rejectDestination(): never {
-  throw new InfraError(
-    "invalid_argument",
-    "A public HTTPS destination is required.",
-  );
+  throw new InfraError("invalid_argument", "A public HTTPS destination is required.");
 }
 
 function isPublicAddress(value: string): boolean {
@@ -23,10 +17,7 @@ function isPublicAddress(value: string): boolean {
     const address = ipaddr.parse(value);
 
     if (address instanceof ipaddr.IPv6) {
-      if (
-        address.zoneId !== undefined ||
-        !address.match(ipaddr.IPv6.parse("2000::"), 3)
-      ) {
+      if (address.zoneId !== undefined || !address.match(ipaddr.IPv6.parse("2000::"), 3)) {
         return false;
       }
     }
@@ -48,18 +39,12 @@ async function resolveAddresses(
       resolver(hostname),
 
       new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(
-          () => reject(new Error("DNS timeout")),
-          3_000,
-        );
+        timer = setTimeout(() => reject(new Error("DNS timeout")), 3_000);
         timer.unref();
       }),
     ]);
   } catch {
-    throw new InfraError(
-      "backend_unavailable",
-      "Destination DNS resolution is unavailable.",
-    );
+    throw new InfraError("backend_unavailable", "Destination DNS resolution is unavailable.");
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }
@@ -97,10 +82,7 @@ export async function resolvePublicHttpsDestination(
 
   const address = addresses[0]?.address;
 
-  if (
-    !address ||
-    addresses.some((entry) => !isPublicAddress(entry.address))
-  ) {
+  if (!address || addresses.some((entry) => !isPublicAddress(entry.address))) {
     rejectDestination();
   }
 

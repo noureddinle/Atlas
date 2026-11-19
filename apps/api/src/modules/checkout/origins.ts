@@ -9,7 +9,7 @@ import {
   ListCheckoutOriginsQuerySchema,
   type UpdateCheckoutOriginBody,
   UpdateCheckoutOriginBodySchema,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   CheckoutOriginError,
   type CheckoutOriginTarget,
@@ -18,8 +18,8 @@ import {
   type DatabaseClient,
   findCheckoutOriginById,
   listCheckoutOrigins,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import {
   type AuthContext,

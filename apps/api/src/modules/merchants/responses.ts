@@ -1,4 +1,4 @@
-import { MerchantResponseSchema } from "@software/contract";
+import { MerchantResponseSchema } from "@atlas/contract";
 import { z } from "zod";
 
 export const MerchantMutationResponseSchema = z.preprocess((value) => {

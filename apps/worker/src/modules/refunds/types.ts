@@ -3,7 +3,7 @@ import type {
   PaymentProviderRefundResultInput,
   RefundFailureCode,
   RefundProcessingResult,
-} from "@software/db";
+} from "@atlas/db";
 
 type RefundResultBinding = Omit<
   PaymentProviderRefundResultInput,

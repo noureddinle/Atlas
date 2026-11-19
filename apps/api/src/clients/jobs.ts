@@ -1,5 +1,5 @@
-import type { Config } from "@software/config";
-import { JobQueue, type JobQueueOptions } from "@software/infra";
+import type { Config } from "@atlas/config";
+import { JobQueue, type JobQueueOptions } from "@atlas/infra";
 
 export function createApiQueueClient(
   config: Pick<Config, "DATABASE_URL" | "JOB_QUEUE_DATABASE_ROLE">,
@@ -10,7 +10,7 @@ export function createApiQueueClient(
     ...(config.JOB_QUEUE_DATABASE_ROLE !== undefined
       ? { databaseRole: config.JOB_QUEUE_DATABASE_ROLE }
       : {}),
-    applicationName: "software-api",
+    applicationName: "atlas-api",
     role: "producer",
     jobs,
   });

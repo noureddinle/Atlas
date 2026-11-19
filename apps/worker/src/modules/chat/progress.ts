@@ -1,6 +1,6 @@
-import type { ChatProgressStore, ChatProgressTarget, Logger } from "@software/infra";
-import { noopLogger } from "@software/infra";
-import { AppError } from "@software/shared";
+import type { ChatProgressStore, ChatProgressTarget, Logger } from "@atlas/infra";
+import { noopLogger } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
 
 const PUBLISH_INTERVAL_MS = 250;
 const MAX_TEXT_CHARS = 16_000;

@@ -1,13 +1,13 @@
 # Transactional outbox
 
-Import from `@software/db`. Call `appendOutboxEvent` in the
+Import from `@atlas/db`. Call `appendOutboxEvent` in the
 SAME transaction as the state change it describes, so an event exists if and
 only if the change committed. `data` is the public snapshot merchants receive:
 the same shape as the API DTO, money and IDs as strings (bigint is rejected),
 at most 64 KiB, never secrets, contact data or provider payloads.
 
 Event types come from `outboxEventTypes`. Webhook subscriptions are validated
-against the same catalogue in `@software/shared`, also used by the API
+against the same catalogue in `@atlas/shared`, also used by the API
 contracts. Checkout events use `checkout.completed`, `checkout.expired` and
 `checkout.canceled`; audit action names are separate.
 

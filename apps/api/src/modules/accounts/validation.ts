@@ -1,5 +1,5 @@
-import { UuidSchema } from "@software/contract";
-import { AppError } from "@software/shared";
+import { UuidSchema } from "@atlas/contract";
+import { AppError } from "@atlas/shared";
 
 export function parseAccountId(value: string, message: string): string {
   const parsed = UuidSchema.safeParse(value);

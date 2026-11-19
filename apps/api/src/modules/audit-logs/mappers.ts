@@ -1,12 +1,7 @@
-import {
-  type MerchantAuditLog,
-  MerchantAuditLogSchema,
-} from "@software/contract";
-import type { AuditLog } from "@software/db";
+import { type MerchantAuditLog, MerchantAuditLogSchema } from "@atlas/contract";
+import type { AuditLog } from "@atlas/db";
 
-export function toMerchantAuditLogDto(
-  log: AuditLog,
-): MerchantAuditLog {
+export function toMerchantAuditLogDto(log: AuditLog): MerchantAuditLog {
   return MerchantAuditLogSchema.parse({
     id: log.id.toString(),
     merchantId: log.merchant_id,

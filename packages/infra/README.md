@@ -1,4 +1,4 @@
-# @software/infra
+# @atlas/infra
 
 Shared runtime infrastructure for the API and workers. Import every public API from the package root:
 
@@ -15,7 +15,7 @@ import {
   createRedisClient,
   defineJob,
   readinessCheck,
-} from "@software/infra";
+} from "@atlas/infra";
 ```
 
 | Module       | Responsibility                                                       |
@@ -31,16 +31,16 @@ import {
 
 Applications own startup, shutdown and signal handling. Queues and polling workers expose their own `start()` and `stop()` methods. Redis uses explicit `connectRedis()` and `closeRedis()` functions; no component abstraction or lifecycle coordinator is required.
 
-Business rules and provider dispatch belong in application modules. Database claims, financial idempotency and ledger posting remain in `@software/db`. Provider network calls go through `@software/gateways`.
+Business rules and provider dispatch belong in application modules. Database claims, financial idempotency and ledger posting remain in `@atlas/db`. Provider network calls go through `@atlas/gateways`.
 
 ## Jobs
 
 Each job definition accepts a payload validator. Built-in jobs reuse the shared
-`@software/contract` schemas; applications can also supply their own validator:
+`@atlas/contract` schemas; applications can also supply their own validator:
 
 ```ts
 import { z } from "zod";
-import { defineJob } from "@software/infra";
+import { defineJob } from "@atlas/infra";
 
 const payload = z.strictObject({ refundId: z.uuid() });
 
@@ -51,14 +51,14 @@ export const submitRefund = defineJob({
 });
 ```
 
-The built-in periodic job definitions are exported through `@software/infra`:
+The built-in periodic job definitions are exported through `@atlas/infra`:
 
 | Export | Queue name |
 | --- | --- |
 | `processSubscriptionsJob` | `process-subscriptions` |
 | `expireCheckoutSessionsJob` | `expire-checkout-sessions` |
 
-Both validate exactly `{ version: 1 }` through `@software/contract`. They follow
+Both validate exactly `{ version: 1 }` through `@atlas/contract`. They follow
 the existing batch-job settings: five retries, exponential backoff from five
 seconds capped at 60 seconds, 120-second active-job expiry, 24-hour waiting-job
 retention, one-hour completed-job retention and dead-letter queues. Business
@@ -70,8 +70,8 @@ handlers, periodic schedules and startup wake-ups.
 A producer starts and stops its queue through its own bootstrap code:
 
 ```ts
-import { JobQueue } from "@software/infra";
-import { withTransaction } from "@software/db";
+import { JobQueue } from "@atlas/infra";
+import { withTransaction } from "@atlas/db";
 import { submitRefund } from "./jobs.js";
 
 const queue = new JobQueue({
@@ -100,7 +100,7 @@ Use `PollingWorker` for work already owned by repository inbox/outbox tables. A 
 Redis is optional. Core imports do not load its driver; `createRedisClient` is asynchronous and loads `ioredis` only when requested:
 
 ```ts
-import { RedisRateLimiter, closeRedis, connectRedis, createRedisClient } from "@software/infra";
+import { RedisRateLimiter, closeRedis, connectRedis, createRedisClient } from "@atlas/infra";
 
 const redis = await createRedisClient({
   url: config.REDIS_URL,
@@ -158,8 +158,8 @@ the configured key prefix and database number. See the
 ## Verification
 
 ```bash
-pnpm --filter @software/infra build
-pnpm --filter @software/infra test
+pnpm --filter @atlas/infra build
+pnpm --filter @atlas/infra test
 ```
 
 Unit tests require no running services. Integration tests use explicit `INFRA_TEST_DATABASE_URL` and `INFRA_TEST_REDIS_URL` variables. They create and remove their own schema/key namespace; use disposable services.

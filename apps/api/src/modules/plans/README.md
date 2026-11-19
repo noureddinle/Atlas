@@ -24,13 +24,13 @@ display data; billing, checkout and plan reactivation keep their database checks
 Run the focused unit tests:
 
 ```sh
-pnpm --filter @software/api test tests/modules/plans/cache.test.ts tests/modules/plans/service.test.ts
+pnpm --filter @atlas/api test tests/modules/plans/cache.test.ts tests/modules/plans/service.test.ts
 ```
 
 Run the configured-client integration tests against a disposable Redis instance:
 
 ```sh
-PLANS_TEST_REDIS_URL=redis://127.0.0.1:6379 pnpm --filter @software/api test tests/modules/plans/redis.integration.test.ts
+PLANS_TEST_REDIS_URL=redis://127.0.0.1:6379 pnpm --filter @atlas/api test tests/modules/plans/redis.integration.test.ts
 ```
 
 Integration tests use a random merchant scope and remove only their own keys.

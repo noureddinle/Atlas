@@ -1,5 +1,5 @@
-import { getVerificationConfig } from "@software/config";
-import type { KybPolicy } from "@software/contract";
+import { getVerificationConfig } from "@atlas/config";
+import type { KybPolicy } from "@atlas/contract";
 import { describe, expect, it } from "vitest";
 import { createConfiguredKybPolicy } from "../../src/bootstrap/verifications.js";
 import { getKybPolicy } from "../../src/modules/verifications/kyb/policy.js";

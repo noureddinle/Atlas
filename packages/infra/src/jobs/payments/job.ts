@@ -1,5 +1,5 @@
-import type { JobPayload } from "@software/contract";
-import { JOB_NAMES, JobPayloadSchemas } from "@software/contract";
+import type { JobPayload } from "@atlas/contract";
+import { JOB_NAMES, JobPayloadSchemas } from "@atlas/contract";
 import { defineJob } from "../../queue/definition.js";
 
 export const processPaymentJob = defineJob<JobPayload<typeof JOB_NAMES.processPayment>>({

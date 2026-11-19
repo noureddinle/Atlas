@@ -1,7 +1,7 @@
 # Payment provider receivable accounts
 
 Internal platform setup and reconciliation reads. Import from
-`@software/db`.
+`@atlas/db`.
 
 `provisionPaymentProviderReceivableAccount(trx, {payment_provider_id, mode, currency, actor})`
 creates one debit-normal, non-overdraft receivable and zero balance cache for

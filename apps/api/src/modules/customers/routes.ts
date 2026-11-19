@@ -1,5 +1,5 @@
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
-import { customersContract } from "@software/contract";
+import { customersContract } from "@atlas/contract";
 import { createCustomersHandlers } from "./handlers.js";
 import type { CustomersService } from "./service.js";
 
@@ -7,9 +7,10 @@ export interface CustomersRoutesOptions {
   service: CustomersService;
 }
 
-export const customersRoutes: FastifyPluginAsyncZod<
-  CustomersRoutesOptions
-> = async (app, { service }) => {
+export const customersRoutes: FastifyPluginAsyncZod<CustomersRoutesOptions> = async (
+  app,
+  { service },
+) => {
   const handlers = createCustomersHandlers(service);
 
   app.route({

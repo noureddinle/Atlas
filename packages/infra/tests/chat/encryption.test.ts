@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { FieldEncryptor, LocalKeyProvider } from "@software/crypto";
+import { FieldEncryptor, LocalKeyProvider } from "@atlas/crypto";
 import { afterEach, describe, expect, it } from "vitest";
 import { createChatRunEncryption } from "../../src/chat/encryption.js";
 import { createChatProgressEncryption } from "../../src/chat/progress/encrypt.js";

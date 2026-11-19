@@ -1,5 +1,5 @@
-import type { Plan } from "@software/db";
-import { Cache, type CacheStore, MemoryCacheStore } from "@software/infra";
+import type { Plan } from "@atlas/db";
+import { Cache, type CacheStore, MemoryCacheStore } from "@atlas/infra";
 import { toPlanDto } from "../../../src/modules/plans/mappers.js";
 
 export const id = (value: number) =>

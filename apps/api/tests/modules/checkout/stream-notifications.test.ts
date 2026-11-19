@@ -1,9 +1,9 @@
 import {
   PublicCheckoutSessionResponseSchema,
   type PublicCheckoutStreamEvent,
-} from "@software/contract";
-import { ResourceChangeHub } from "@software/infra";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import { ResourceChangeHub } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthContext } from "../../../src/middleware/index.js";
 import type {

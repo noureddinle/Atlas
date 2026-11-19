@@ -5,9 +5,9 @@ import {
   type PaginationQuery,
   PaginationQuerySchema,
   SequenceIdSchema,
-} from "@software/contract";
-import { type DatabaseClient, findMerchantAuditLogById, listMerchantAuditLogs } from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import { type DatabaseClient, findMerchantAuditLogById, listMerchantAuditLogs } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../middleware/index.js";
 import { toMerchantAuditLogDto } from "./mappers.js";
 

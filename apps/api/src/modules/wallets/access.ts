@@ -1,6 +1,6 @@
-import { MerchantModeParamsSchema } from "@software/contract";
-import type { WalletScope } from "@software/db";
-import { AppError } from "@software/shared";
+import { MerchantModeParamsSchema } from "@atlas/contract";
+import type { WalletScope } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../middleware/index.js";
 
 export function requireScope(context: AuthContext | null): WalletScope {

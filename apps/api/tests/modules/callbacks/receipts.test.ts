@@ -1,12 +1,12 @@
-import type { PaymentCallbackVerification } from "@software/contract";
+import type { PaymentCallbackVerification } from "@atlas/contract";
 import {
   type DatabaseClient,
   type DatabaseTransaction,
   MAX_CALLBACK_BODY_BYTES,
   type Payment,
-} from "@software/db";
-import type { PaymentGateway } from "@software/gateways";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import type { PaymentGateway } from "@atlas/gateways";
+import { AppError } from "@atlas/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPaymentCallbacksService } from "../../../src/modules/callbacks/index.js";
 
@@ -17,8 +17,8 @@ const mocks = vi.hoisted(() => ({
   recordPaymentProviderCallback: vi.fn(),
 }));
 
-vi.mock("@software/db", async (original) => ({
-  ...(await original<typeof import("@software/db")>()),
+vi.mock("@atlas/db", async (original) => ({
+  ...(await original<typeof import("@atlas/db")>()),
   withTransaction: async (_db: unknown, fn: (trx: unknown) => Promise<unknown>) => {
     mocks.depth++;
     try {

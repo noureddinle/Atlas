@@ -5,9 +5,9 @@ import {
   ChatGrantClaimsSchema,
   type ChatGrantScope,
   ChatReadToolSchema,
-} from "@software/contract";
-import { hmacSha256, safeEqual } from "@software/crypto";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import { hmacSha256, safeEqual } from "@atlas/crypto";
+import { AppError } from "@atlas/shared";
 
 const GRANT_TTL_SECONDS = {
   chat: 180,

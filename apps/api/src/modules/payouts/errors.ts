@@ -4,8 +4,8 @@ import {
   LedgerReversalConflictError,
   PayoutError,
   PayoutIdempotencyConflictError,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 
 export function throwPayoutError(error: unknown): never {
   if (error instanceof PayoutIdempotencyConflictError) {

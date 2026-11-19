@@ -1,4 +1,4 @@
-import { InvoiceResponseSchema } from "@software/contract";
+import { InvoiceResponseSchema } from "@atlas/contract";
 import { z } from "zod";
 
 /** Upgrade only pre-VAT stored mutation responses; public response validation stays strict. */

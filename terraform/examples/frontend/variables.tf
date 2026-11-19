@@ -31,7 +31,7 @@ variable "domains" {
 }
 
 variable "web_image" {
-  description = "Published Next.js standalone image, pinned by Artifact Registry digest."
+  description = "Published external frontend image, pinned by Artifact Registry digest."
   type        = string
   nullable    = false
 }

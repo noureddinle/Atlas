@@ -2,27 +2,24 @@ import {
   type CreateCustomerBody,
   type CustomerDetails,
   CustomerParamsSchema,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   type BlindIndexer,
   type EncryptOptions,
   type FieldEncryptor,
   normalizers,
-} from "@software/crypto";
+} from "@atlas/crypto";
 import type {
   CreateCustomerInput,
   CustomerPrivate,
   CustomerTarget,
   EncryptedCustomerContact,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 
 type CustomerField = "name" | "email" | "phone";
 type PlaintextFields = Pick<CreateCustomerBody, CustomerField>;
-type EncryptedFields = Pick<
-  CreateCustomerInput,
-  "name_encrypted" | "email" | "phone"
->;
+type EncryptedFields = Pick<CreateCustomerInput, "name_encrypted" | "email" | "phone">;
 type DecryptedFields = Pick<CustomerDetails, CustomerField>;
 
 export interface CustomerEncryptionOptions {
@@ -44,20 +41,14 @@ function normalizeTarget(input: CustomerTarget): CustomerTarget {
   };
 }
 
-function encryptionOptions(
-  target: CustomerTarget,
-  field: CustomerField,
-): EncryptOptions {
+function encryptionOptions(target: CustomerTarget, field: CustomerField): EncryptOptions {
   return {
     context: `customer_${field}`,
     aad: `customer:v1:${target.merchant_id}:${target.mode}:${target.customer_id}:${field}_encrypted`,
   };
 }
 
-export function createCustomerEncryption({
-  encryptor,
-  indexer,
-}: CustomerEncryptionOptions) {
+export function createCustomerEncryption({ encryptor, indexer }: CustomerEncryptionOptions) {
   async function encryptText(
     value: string,
     target: CustomerTarget,
@@ -66,10 +57,7 @@ export function createCustomerEncryption({
     const plaintext = Buffer.from(value, "utf8");
 
     try {
-      return await encryptor.encrypt(
-        plaintext,
-        encryptionOptions(target, field),
-      );
+      return await encryptor.encrypt(plaintext, encryptionOptions(target, field));
     } finally {
       plaintext.fill(0);
     }
@@ -82,10 +70,7 @@ export function createCustomerEncryption({
   ): Promise<string | null> {
     if (ciphertext === null) return null;
 
-    const plaintext = await encryptor.decrypt(
-      ciphertext,
-      encryptionOptions(target, field),
-    );
+    const plaintext = await encryptor.decrypt(ciphertext, encryptionOptions(target, field));
 
     try {
       return plaintext.toString("utf8");
@@ -120,15 +105,9 @@ export function createCustomerEncryption({
 
     try {
       const [name, email, phone] = await Promise.all([
-        body.name == null
-          ? body.name
-          : encryptText(body.name, target, "name"),
-        body.email == null
-          ? body.email
-          : encryptContact(body.email, target, "email"),
-        body.phone == null
-          ? body.phone
-          : encryptContact(body.phone, target, "phone"),
+        body.name == null ? body.name : encryptText(body.name, target, "name"),
+        body.email == null ? body.email : encryptContact(body.email, target, "email"),
+        body.phone == null ? body.phone : encryptContact(body.phone, target, "phone"),
       ]);
 
       return {
@@ -137,16 +116,11 @@ export function createCustomerEncryption({
         ...(phone === undefined ? {} : { phone }),
       };
     } catch {
-      throw new AppError(
-        "service_unavailable",
-        "Customer data protection is unavailable.",
-      );
+      throw new AppError("service_unavailable", "Customer data protection is unavailable.");
     }
   }
 
-  async function decryptFields(
-    customer: CustomerPrivate,
-  ): Promise<DecryptedFields> {
+  async function decryptFields(customer: CustomerPrivate): Promise<DecryptedFields> {
     const target = normalizeTarget({
       merchant_id: customer.merchant_id,
       mode: customer.mode,
@@ -162,10 +136,7 @@ export function createCustomerEncryption({
 
       return { name, email, phone };
     } catch {
-      throw new AppError(
-        "service_unavailable",
-        "Customer data protection is unavailable.",
-      );
+      throw new AppError("service_unavailable", "Customer data protection is unavailable.");
     }
   }
 

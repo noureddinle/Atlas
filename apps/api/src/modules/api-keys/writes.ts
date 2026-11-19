@@ -10,7 +10,7 @@ import {
   type MerchantModeParams,
   type RenameApiKeyBody,
   RenameApiKeyBodySchema,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   type ApiKey,
   type ApiKeyScope,
@@ -22,8 +22,8 @@ import {
   type Merchant,
   renameApiKey,
   revokeApiKey,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import { lockMerchantAccess } from "../../middleware/index.js";
 import type { ApiCrypto } from "../crypto/index.js";

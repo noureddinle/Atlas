@@ -3,7 +3,7 @@ import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import sensible from "@fastify/sensible";
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
-import { getConfig, logRedaction } from "@software/config";
+import { getConfig, logRedaction } from "@atlas/config";
 import Fastify, { type FastifyError } from "fastify";
 import { registerDocumentation } from "../documentation/index.js";
 import { createSessionCookies } from "../http/index.js";

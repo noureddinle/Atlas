@@ -3,7 +3,7 @@ import {
   LedgerReversalConflictError,
   RefundError,
   RefundOutcomeConflictError,
-} from "@software/db";
+} from "@atlas/db";
 
 const permanentCodes = new Set<RefundError["code"]>([
   "merchant_not_found",

@@ -2,7 +2,7 @@ import type {
   VerificationCaseKind,
   VerificationCaseStatus,
   VerificationProviderEnvironment,
-} from "@software/contract";
+} from "@atlas/contract";
 import type { Selectable } from "kysely";
 import type { Database } from "../../../client/types.js";
 import type { verificationCaseColumns } from "./columns.js";

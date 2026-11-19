@@ -1,8 +1,8 @@
-import type { RecoverChatRunsPayload } from "@software/contract";
-import type { DatabaseClient } from "@software/db";
-import { expireChatRuns, listRecoverableChatRuns, pruneChatRuns } from "@software/db";
-import type { JobHandler, JobQueue } from "@software/infra";
-import { processChatRunJob } from "@software/infra";
+import type { RecoverChatRunsPayload } from "@atlas/contract";
+import type { DatabaseClient } from "@atlas/db";
+import { expireChatRuns, listRecoverableChatRuns, pruneChatRuns } from "@atlas/db";
+import type { JobHandler, JobQueue } from "@atlas/infra";
+import { processChatRunJob } from "@atlas/infra";
 
 export function createChatRecoveryHandler({
   db,

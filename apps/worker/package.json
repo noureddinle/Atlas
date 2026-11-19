@@ -1,5 +1,5 @@
 {
-  "name": "@software/worker",
+  "name": "@atlas/worker",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -16,13 +16,13 @@
   },
   "dependencies": {
     "@google-cloud/kms": "6.3.0",
-    "@software/config": "workspace:*",
-    "@software/contract": "workspace:*",
-    "@software/crypto": "workspace:*",
-    "@software/db": "workspace:*",
-    "@software/gateways": "workspace:*",
-    "@software/infra": "workspace:*",
-    "@software/shared": "workspace:*",
+    "@atlas/config": "workspace:*",
+    "@atlas/contract": "workspace:*",
+    "@atlas/crypto": "workspace:*",
+    "@atlas/db": "workspace:*",
+    "@atlas/gateways": "workspace:*",
+    "@atlas/infra": "workspace:*",
+    "@atlas/shared": "workspace:*",
     "ioredis": "6.0.0",
     "pino": "10.4.0"
   },

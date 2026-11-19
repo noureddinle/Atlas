@@ -3,7 +3,7 @@ import {
   MAX_CHECKOUT_LIFETIME_SECONDS,
   MAX_CHECKOUT_LINE_ITEMS,
   MIN_CHECKOUT_LIFETIME_SECONDS,
-} from "@software/shared";
+} from "@atlas/shared";
 import { MAX_LEDGER_AMOUNT } from "../ledger/validation.js";
 import { assertHttpsUrl, assertHttpUrl, assertSha256Hex } from "../shared/validation.js";
 import type {

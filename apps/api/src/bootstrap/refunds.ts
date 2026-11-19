@@ -1,5 +1,5 @@
-import { type JobQueue, processRefundJob, publishOutboxJob } from "@software/infra";
-import { AppError } from "@software/shared";
+import { type JobQueue, processRefundJob, publishOutboxJob } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
 import { createRefundsService, type RefundsServiceOptions } from "../modules/refunds/index.js";
 
 export interface RefundsBootstrapOptions extends Pick<RefundsServiceOptions, "db" | "changes"> {

@@ -1,5 +1,5 @@
-import type { DatabaseTransaction, Payment } from "@software/db";
-import { appendOutboxEvent } from "@software/db";
+import type { DatabaseTransaction, Payment } from "@atlas/db";
+import { appendOutboxEvent } from "@atlas/db";
 import { toPaymentDto } from "./mappers.js";
 
 export async function appendPaymentEvent(

@@ -1,8 +1,8 @@
 import type { ClientRequest } from "node:http";
 import { get } from "node:http";
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
-import { ChatRunResponseSchema, ChatRunStreamEventSchema, chatContract } from "@software/contract";
-import { AppError } from "@software/shared";
+import { ChatRunResponseSchema, ChatRunStreamEventSchema, chatContract } from "@atlas/contract";
+import { AppError } from "@atlas/shared";
 import Fastify from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerDocumentation } from "../../../src/documentation/index.js";

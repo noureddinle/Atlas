@@ -1,6 +1,6 @@
 # Refund requests and outcomes
 
-Import commands and types from `@software/db`. Run mutations inside
+Import commands and types from `@atlas/db`. Run mutations inside
 `withTransaction`, authorize the actor in the business service, and propagate
 failures so journals, refund state, payment state, history and audits roll back
 together. Refund mutations use the normal API confirmation flow; chat tools

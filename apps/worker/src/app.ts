@@ -1,8 +1,8 @@
-import type { Config } from "@software/config";
-import { createConfiguredKeyProvider, FieldEncryptor } from "@software/crypto";
-import { createDatabase } from "@software/db";
-import type { EmailTransport, Logger } from "@software/infra";
-import { errorFields, JobQueue } from "@software/infra";
+import type { Config } from "@atlas/config";
+import { createConfiguredKeyProvider, FieldEncryptor } from "@atlas/crypto";
+import { createDatabase } from "@atlas/db";
+import type { EmailTransport, Logger } from "@atlas/infra";
+import { errorFields, JobQueue } from "@atlas/infra";
 import {
   createConfiguredChatProgress,
   type ManagedChatProgress,
@@ -81,7 +81,7 @@ export function createWorkerApp({
       ...(config.JOB_QUEUE_DATABASE_ROLE !== undefined
         ? { databaseRole: config.JOB_QUEUE_DATABASE_ROLE }
         : {}),
-      applicationName: "software-worker",
+      applicationName: "atlas-worker",
       role: "worker",
       jobs: modules.jobs,
       logger,

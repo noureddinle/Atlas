@@ -1,6 +1,6 @@
-import type { AccessPolicy, EnvironmentMode, MemberRole } from "@software/contract";
-import type { ApiKeyHasher } from "@software/crypto";
-import type { ApiKey, DatabaseClient, Session, User } from "@software/db";
+import type { AccessPolicy, EnvironmentMode, MemberRole } from "@atlas/contract";
+import type { ApiKeyHasher } from "@atlas/crypto";
+import type { ApiKey, DatabaseClient, Session, User } from "@atlas/db";
 import type { SessionCookies } from "../http/index.js";
 import type { RateLimitMiddleware } from "./rate-limit.js";
 

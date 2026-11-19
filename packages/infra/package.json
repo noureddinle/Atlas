@@ -1,5 +1,5 @@
 {
-  "name": "@software/infra",
+  "name": "@atlas/infra",
   "private": true,
   "version": "0.1.0",
   "description": "Runtime infrastructure shared by the API and workers: health checks, PostgreSQL queues, polling, caching and rate limiting.",
@@ -27,9 +27,9 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
-    "@software/contract": "workspace:*",
-    "@software/crypto": "workspace:*",
-    "@software/shared": "workspace:*",
+    "@atlas/contract": "workspace:*",
+    "@atlas/crypto": "workspace:*",
+    "@atlas/shared": "workspace:*",
     "ipaddr.js": "2.5.0",
     "pg": "8.23.1",
     "pg-boss": "12.38.1",

@@ -5,14 +5,14 @@ import {
   type PaginationQuery,
   PaginationQuerySchema,
   UuidSchema,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   type DatabaseClient,
   findMerchantMember,
   listMerchantMembers,
   withTransaction,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { lockMerchantAccess } from "../../middleware/index.js";
 import { toMembershipDto } from "./mappers.js";
 import { loadMembership } from "./resources.js";

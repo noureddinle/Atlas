@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { get, type IncomingMessage } from "node:http";
-import { getConfig } from "@software/config";
-import { PublicCheckoutStreamEventSchema } from "@software/contract";
-import { createSecretToken } from "@software/crypto";
+import { getConfig } from "@atlas/config";
+import { PublicCheckoutStreamEventSchema } from "@atlas/contract";
+import { createSecretToken } from "@atlas/crypto";
 import {
   attachCheckoutPayment,
   cancelCheckoutSession,
@@ -15,8 +15,8 @@ import {
   expireCheckoutSession,
   provisionPaymentProviderReceivableAccount,
   provisionWallet,
-} from "@software/db";
-import { MemoryRateLimiter } from "@software/infra";
+} from "@atlas/db";
+import { MemoryRateLimiter } from "@atlas/infra";
 import { sql } from "kysely";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../../../src/app/index.js";

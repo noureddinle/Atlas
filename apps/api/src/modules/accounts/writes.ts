@@ -5,8 +5,8 @@ import {
   accountsContract,
   type CreateAccountBody,
   CreateAccountBodySchema,
-} from "@software/contract";
-import type { FieldEncryptor } from "@software/crypto";
+} from "@atlas/contract";
+import type { FieldEncryptor } from "@atlas/crypto";
 import {
   type AccountTarget,
   appendAuditLog,
@@ -14,8 +14,8 @@ import {
   type DatabaseClient,
   disableAccount,
   setDefaultAccount,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import { type AuthContext, lockMerchantAccess } from "../../middleware/index.js";
 import { requireActor } from "./access.js";

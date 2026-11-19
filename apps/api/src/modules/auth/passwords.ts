@@ -5,7 +5,7 @@ import {
   RequestPasswordResetBodySchema,
   type ResetPasswordBody,
   ResetPasswordBodySchema,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   consumeAuthToken,
   findUserByEmail,
@@ -15,8 +15,8 @@ import {
   revokeUserAuthTokens,
   revokeUserSessions,
   withTransaction,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import {
   type AuthRuntime,
   authenticationFailed,

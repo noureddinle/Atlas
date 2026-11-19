@@ -1,5 +1,5 @@
-import { type LoginBody, SecretTokenSchema } from "@software/contract";
-import { createSecretToken, hashSecretToken } from "@software/crypto";
+import { type LoginBody, SecretTokenSchema } from "@atlas/contract";
+import { createSecretToken, hashSecretToken } from "@atlas/crypto";
 import {
   createSession,
   findActiveSessionByTokenHash,
@@ -10,7 +10,7 @@ import {
   revokeUserSessions,
   touchSession,
   withTransaction,
-} from "@software/db";
+} from "@atlas/db";
 import { type AuthRuntime, authenticationFailed } from "./runtime.js";
 import type { AuthenticatedSession, LoginResult } from "./types.js";
 

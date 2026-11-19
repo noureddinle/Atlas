@@ -1,4 +1,4 @@
-import type { ProcessPayoutPayload } from "@software/contract";
+import type { ProcessPayoutPayload } from "@atlas/contract";
 import {
   claimPayoutForProcessing,
   confirmPayoutFailed,
@@ -7,7 +7,7 @@ import {
   PayoutError,
   recordPayoutSubmission,
   withTransaction,
-} from "@software/db";
+} from "@atlas/db";
 import { PayoutProcessingError } from "./errors.js";
 import { appendPayoutEvent } from "./events.js";
 import type { PayoutProcessingOutcome, PayoutsServiceOptions } from "./types.js";

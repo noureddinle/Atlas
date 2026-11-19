@@ -1,4 +1,4 @@
-import { ResourceChangeNotificationSchema } from "@software/contract";
+import { ResourceChangeNotificationSchema } from "@atlas/contract";
 import type { ResourceChangeTarget } from "./types.js";
 
 export function parseResourceChange(payload: string | undefined): ResourceChangeTarget | undefined {

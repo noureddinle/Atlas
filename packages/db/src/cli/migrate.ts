@@ -1,4 +1,4 @@
-import { getDatabaseConfig } from "@software/config";
+import { getDatabaseConfig } from "@atlas/config";
 import { Migrator } from "kysely/migration";
 import { createDatabase } from "../client/index.js";
 import { migrationProvider } from "../migrations/provider.js";

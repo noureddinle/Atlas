@@ -1,11 +1,9 @@
-import { type DatabaseConfig, getDatabaseConfig } from "@software/config";
+import { type DatabaseConfig, getDatabaseConfig } from "@atlas/config";
 import { Kysely, PostgresDialect } from "kysely";
 import { Pool, types } from "pg";
 import type { Database } from "./types.js";
 
-export function createDatabase(
-  config: DatabaseConfig = getDatabaseConfig(),
-): Kysely<Database> {
+export function createDatabase(config: DatabaseConfig = getDatabaseConfig()): Kysely<Database> {
   return new Kysely<Database>({
     dialect: new PostgresDialect({
       pool: new Pool({

@@ -13,7 +13,7 @@ module "database" {
   deletion_protection     = true
 
   labels = {
-    application = "checkout"
+    application = "atlas"
     environment = "dev"
   }
 

@@ -5,8 +5,8 @@ import type {
   Merchant,
   MerchantForUser,
   User,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   lockMerchantAccess,
@@ -24,7 +24,7 @@ const mocks = vi.hoisted(() => ({
   findMerchantMember: vi.fn(),
 }));
 
-vi.mock("@software/db", async (original) => {
+vi.mock("@atlas/db", async (original) => {
   const record =
     (name: string, fn: (...args: unknown[]) => unknown) =>
     (...args: unknown[]) => {
@@ -32,7 +32,7 @@ vi.mock("@software/db", async (original) => {
       return fn(...args);
     };
   return {
-    ...(await original<typeof import("@software/db")>()),
+    ...(await original<typeof import("@atlas/db")>()),
     findUserById: record("findUserById", mocks.findUserById),
     lockUserForAuthorization: record("lockUserForAuthorization", mocks.lockUserForAuthorization),
     findMerchantForUser: record("findMerchantForUser", mocks.findMerchantForUser),

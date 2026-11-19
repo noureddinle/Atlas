@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { createDatabase, type DatabaseClient } from "@software/db";
+import { createDatabase, type DatabaseClient } from "@atlas/db";
 import { sql } from "kysely";
 import { Migrator } from "kysely/migration";
 import { migrationProvider } from "../../../../packages/db/src/migrations/provider.js";

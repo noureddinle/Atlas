@@ -1,4 +1,4 @@
-import type { TaxCalculation } from "@software/contract";
+import type { TaxCalculation } from "@atlas/contract";
 import type { Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
 import { lockMerchantById } from "../merchants/queries.js";

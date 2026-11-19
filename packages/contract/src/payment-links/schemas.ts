@@ -3,7 +3,7 @@ import {
   MAX_PAYMENT_LINK_TITLE_LENGTH,
   MIN_PAYMENT_LINK_SLUG_LENGTH,
   PAYMENT_LINK_SLUG_PATTERN,
-} from "@software/shared";
+} from "@atlas/shared";
 import { z } from "zod";
 import { TimestampSchema } from "../common/dates.js";
 import { EnvironmentModeSchema } from "../common/environment.js";

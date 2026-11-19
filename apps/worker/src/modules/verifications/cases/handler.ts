@@ -1,7 +1,7 @@
-import type { ProcessVerificationCasePayload } from "@software/contract";
-import { type DatabaseClient, listVerificationRecovery } from "@software/db";
-import { VerificationProviderError } from "@software/gateways";
-import { type JobHandler, type JobQueue, processVerificationCaseJob } from "@software/infra";
+import type { ProcessVerificationCasePayload } from "@atlas/contract";
+import { type DatabaseClient, listVerificationRecovery } from "@atlas/db";
+import { VerificationProviderError } from "@atlas/gateways";
+import { type JobHandler, type JobQueue, processVerificationCaseJob } from "@atlas/infra";
 import type { createVerificationCasesProcessor } from "./processing.js";
 
 export function createVerificationCasesHandler(

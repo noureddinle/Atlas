@@ -5,8 +5,8 @@ import {
   type KybPolicy,
   type ProcessVerificationCasePayload,
   UNKNOWN_KYB_FACTS,
-} from "@software/contract";
-import { FieldEncryptor, LocalKeyProvider } from "@software/crypto";
+} from "@atlas/contract";
+import { FieldEncryptor, LocalKeyProvider } from "@atlas/crypto";
 import {
   claimVerificationCase,
   createDatabase,
@@ -15,12 +15,12 @@ import {
   recordVerificationCaseLink,
   type Session,
   withTransaction,
-} from "@software/db";
+} from "@atlas/db";
 import {
   createMockVerificationProvider,
   createVoveProvider,
   type VerificationProvider,
-} from "@software/gateways";
+} from "@atlas/gateways";
 import Fastify from "fastify";
 import { sql } from "kysely";
 import { Migrator } from "kysely/migration";

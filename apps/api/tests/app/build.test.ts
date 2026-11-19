@@ -1,4 +1,4 @@
-import { getConfig } from "@software/config";
+import { getConfig } from "@atlas/config";
 import type { FastifyServerOptions } from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../../src/app/build.js";

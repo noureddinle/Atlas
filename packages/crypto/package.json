@@ -1,5 +1,5 @@
 {
-  "name": "@software/crypto",
+  "name": "@atlas/crypto",
   "version": "0.1.0",
   "private": true,
   "description": "Server cryptography: encryption, key providers, passwords, tokens and signatures.",

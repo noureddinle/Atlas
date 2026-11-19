@@ -1,7 +1,7 @@
-import type { ChangePriceStatusBody, CreatePriceBody, UpdatePriceBody } from "@software/contract";
-import type { DatabaseClient, MerchantForUser, Price, User } from "@software/db";
-import { PriceError } from "@software/db";
-import type { CacheStore } from "@software/infra";
+import type { ChangePriceStatusBody, CreatePriceBody, UpdatePriceBody } from "@atlas/contract";
+import type { DatabaseClient, MerchantForUser, Price, User } from "@atlas/db";
+import { PriceError } from "@atlas/db";
+import type { CacheStore } from "@atlas/infra";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { IdempotencyPayload } from "../../../src/idempotency/index.js";
 import type { AuthContext } from "../../../src/middleware/index.js";
@@ -35,8 +35,8 @@ const mocks = vi.hoisted(() => ({
   completeIdempotentRequest: vi.fn(),
 }));
 
-vi.mock("@software/db", async (original) => ({
-  ...(await original<typeof import("@software/db")>()),
+vi.mock("@atlas/db", async (original) => ({
+  ...(await original<typeof import("@atlas/db")>()),
   ...Object.fromEntries(Object.entries(mocks).filter(([, value]) => typeof value === "function")),
   withTransaction: async (_db: unknown, work: (trx: unknown) => Promise<unknown>) => {
     const records = new Map([...mocks.records].map(([key, value]) => [key, { ...value }]));

@@ -10,9 +10,9 @@ import type {
   CreateChatRunBody,
   EmptyBody,
   VoiceTokenResponse,
-} from "@software/contract";
-import { IDEMPOTENCY_KEY_HEADER } from "@software/contract";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import { IDEMPOTENCY_KEY_HEADER } from "@atlas/contract";
+import { AppError } from "@atlas/shared";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { sendSseEvents } from "../../http/sse.js";
 import type { ChatService } from "./service.js";

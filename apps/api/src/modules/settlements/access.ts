@@ -1,6 +1,6 @@
-import { MerchantModeParamsSchema, settlementsContract } from "@software/contract";
-import type { DatabaseClient, SettlementScope } from "@software/db";
-import { AppError } from "@software/shared";
+import { MerchantModeParamsSchema, settlementsContract } from "@atlas/contract";
+import type { DatabaseClient, SettlementScope } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../middleware/index.js";
 import { requireMerchantAccess } from "../../middleware/index.js";
 

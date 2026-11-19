@@ -1,4 +1,4 @@
-import type { EmailMessage, EncryptedEmailJob } from "@software/contract";
+import type { EmailMessage, EncryptedEmailJob } from "@atlas/contract";
 import { describe, expect, it, vi } from "vitest";
 import { createEmailJobHandler } from "../../src/email/handler.js";
 import type { EmailTransport } from "../../src/email/types.js";
@@ -8,7 +8,7 @@ import { noopLogger } from "../../src/shared/logger.js";
 
 const now = Date.parse("2030-01-01T00:00:00.000Z");
 const message: EmailMessage = {
-  from: "Software <auth@example.test>",
+  from: "Atlas <auth@example.test>",
   to: "seller@example.test",
   subject: "Verify your synthetic account",
   text: "https://example.test/auth/verify-email#token=synthetic-token",

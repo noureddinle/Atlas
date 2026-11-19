@@ -3,8 +3,8 @@ import {
   WebhookDeliverySchema,
   type WebhookEndpoint as WebhookEndpointDto,
   WebhookEndpointSchema,
-} from "@software/contract";
-import type { WebhookDelivery, WebhookEndpoint } from "@software/db";
+} from "@atlas/contract";
+import type { WebhookDelivery, WebhookEndpoint } from "@atlas/db";
 
 export function toWebhookEndpointDto(endpoint: WebhookEndpoint): WebhookEndpointDto {
   return WebhookEndpointSchema.parse({

@@ -1,15 +1,15 @@
-import type { ChatResponse, ProcessChatRunPayload } from "@software/contract";
-import type { DatabaseClient } from "@software/db";
-import { claimChatRun, completeChatRun, hasChatRunLease, recordChatRunFailure } from "@software/db";
+import type { ChatResponse, ProcessChatRunPayload } from "@atlas/contract";
+import type { DatabaseClient } from "@atlas/db";
+import { claimChatRun, completeChatRun, hasChatRunLease, recordChatRunFailure } from "@atlas/db";
 import type {
   ChatClient,
   ChatGrants,
   ChatProgressStore,
   ChatRunEncryption,
   Logger,
-} from "@software/infra";
-import { noopLogger, PermanentJobError } from "@software/infra";
-import { AppError } from "@software/shared";
+} from "@atlas/infra";
+import { noopLogger, PermanentJobError } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
 import { authorizeChatRun } from "./access.js";
 import { type ChatProgressPublisher, createChatProgressPublisher } from "./progress.js";
 

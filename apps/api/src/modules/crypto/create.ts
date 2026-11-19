@@ -1,13 +1,7 @@
-import {
-  ApiKeyHasher,
-  BlindIndexer,
-  FieldEncryptor,
-} from "@software/crypto";
+import { ApiKeyHasher, BlindIndexer, FieldEncryptor } from "@atlas/crypto";
 import type { ApiCrypto, ApiCryptoOptions } from "./types.js";
 
-export function createApiCrypto(
-  options: ApiCryptoOptions,
-): ApiCrypto {
+export function createApiCrypto(options: ApiCryptoOptions): ApiCrypto {
   return {
     apiKeyHasher: new ApiKeyHasher(options.apiKeyPepper),
     blindIndexer: new BlindIndexer({

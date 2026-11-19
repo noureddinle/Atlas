@@ -1,5 +1,5 @@
-import { getConfig, logRedaction } from "@software/config";
-import { errorFields } from "@software/infra";
+import { getConfig, logRedaction } from "@atlas/config";
+import { errorFields } from "@atlas/infra";
 import pino from "pino";
 import { createWorkerApp } from "./app.js";
 

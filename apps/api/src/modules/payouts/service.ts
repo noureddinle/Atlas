@@ -1,5 +1,5 @@
-import type { DatabaseClient, DatabaseTransaction, PayoutScope, PayoutTarget } from "@software/db";
-import type { ResourceChangeSource } from "@software/infra";
+import type { DatabaseClient, DatabaseTransaction, PayoutScope, PayoutTarget } from "@atlas/db";
+import type { ResourceChangeSource } from "@atlas/infra";
 import { createPayoutStreamReadService, createPayoutsReadService } from "./reads.js";
 import { createPayoutStreamService } from "./stream.js";
 import { createPayoutsWriteService } from "./writes.js";

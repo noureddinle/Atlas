@@ -3,8 +3,8 @@ import {
   type SettlementLine as SettlementLineDto,
   SettlementLineSchema,
   SettlementSchema,
-} from "@software/contract";
-import type { Settlement, SettlementLine } from "@software/db";
+} from "@atlas/contract";
+import type { Settlement, SettlementLine } from "@atlas/db";
 
 export function toSettlementDto(settlement: Settlement): SettlementDto {
   if (settlement.mode === null || settlement.wallet_id === null || settlement.settled_at === null) {

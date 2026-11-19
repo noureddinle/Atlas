@@ -1,7 +1,7 @@
 [project]
-name = "software-chat"
+name = "atlas-chat"
 version = "0.1.0"
-description = "Internal merchant chat and voice chat"
+description = "Atlas internal merchant chat and voice service"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.115,<1",

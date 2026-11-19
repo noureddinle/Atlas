@@ -27,7 +27,7 @@ module "secrets" {
   }
 
   labels = {
-    application = "checkout"
+    application = "atlas"
     environment = "dev"
   }
 

@@ -8,15 +8,15 @@ import {
   ListCustomersQuerySchema,
   type PaymentListResponse,
   UuidSchema,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   type DatabaseClient,
   findCustomerById,
   findCustomerPrivateById,
   listCustomerPayments,
   listCustomers,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import {
   type AuthContext,
   authorizeMerchantRead,

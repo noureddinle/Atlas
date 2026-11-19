@@ -1,6 +1,7 @@
 {
-  "name": "software",
+  "name": "atlas",
   "private": true,
+  "description": "Atlas — merchant payments, billing, ledger and AI chat platform",
   "type": "module",
   "packageManager": "pnpm@10.28.2",
   "engines": {
@@ -14,9 +15,9 @@
     "lint": "biome check . && turbo run lint",
     "format": "biome check --write .",
     "typecheck": "turbo run typecheck",
-    "db:migrate": "pnpm --filter @software/db... build && pnpm --filter @software/db db:migrate",
-    "db:rollback": "pnpm --filter @software/db... build && pnpm --filter @software/db db:rollback",
-    "db:codegen": "pnpm --filter @software/db... build && pnpm --filter @software/db db:codegen"
+    "db:migrate": "pnpm --filter @atlas/db... build && pnpm --filter @atlas/db db:migrate",
+    "db:rollback": "pnpm --filter @atlas/db... build && pnpm --filter @atlas/db db:rollback",
+    "db:codegen": "pnpm --filter @atlas/db... build && pnpm --filter @atlas/db db:codegen"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.6",

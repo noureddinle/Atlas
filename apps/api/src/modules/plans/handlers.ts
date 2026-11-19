@@ -8,8 +8,8 @@ import type {
   PlanResponse,
   ProductParams,
   UpdatePlanBody,
-} from "@software/contract";
-import { IDEMPOTENCY_KEY_HEADER } from "@software/contract";
+} from "@atlas/contract";
+import { IDEMPOTENCY_KEY_HEADER } from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { PlansService } from "./service.js";
 
@@ -39,11 +39,7 @@ export function createPlansHandlers(service: PlansService) {
       Querystring: ListPlansQuery;
     }>,
   ): Promise<PlanListResponse> {
-    return service.list(
-      request.auth,
-      request.params.productId,
-      request.query,
-    );
+    return service.list(request.auth, request.params.productId, request.query);
   }
 
   async function get(
@@ -51,11 +47,7 @@ export function createPlansHandlers(service: PlansService) {
       Params: PlanParams;
     }>,
   ): Promise<PlanResponse> {
-    return service.get(
-      request.auth,
-      request.params.productId,
-      request.params.planId,
-    );
+    return service.get(request.auth, request.params.productId, request.params.planId);
   }
 
   async function update(

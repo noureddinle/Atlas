@@ -37,7 +37,7 @@ module "database" {
 
   project_id    = var.project_id
   region        = var.region
-  name          = "checkout-dev-postgres"
+  name          = "atlas-dev-postgres"
   database_name = "software"
 
   private_services_access = module.network.private_services_access

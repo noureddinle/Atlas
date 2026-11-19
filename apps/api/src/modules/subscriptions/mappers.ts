@@ -1,6 +1,6 @@
-import type { Subscription as SubscriptionDto } from "@software/contract";
-import { SubscriptionSchema } from "@software/contract";
-import type { Subscription } from "@software/db";
+import type { Subscription as SubscriptionDto } from "@atlas/contract";
+import { SubscriptionSchema } from "@atlas/contract";
+import type { Subscription } from "@atlas/db";
 
 export function toSubscriptionDto(subscription: Subscription): SubscriptionDto {
   return SubscriptionSchema.parse({

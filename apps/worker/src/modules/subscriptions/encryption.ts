@@ -2,9 +2,9 @@ import {
   type InvoiceBillingDetails,
   InvoiceBillingDetailsSchema,
   InvoiceParamsSchema,
-} from "@software/contract";
-import type { FieldEncryptor } from "@software/crypto";
-import type { InvoiceTarget } from "@software/db";
+} from "@atlas/contract";
+import type { FieldEncryptor } from "@atlas/crypto";
+import type { InvoiceTarget } from "@atlas/db";
 
 function invoiceEncryptionOptions(target: InvoiceTarget) {
   const params = InvoiceParamsSchema.parse({

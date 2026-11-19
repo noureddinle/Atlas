@@ -1,1 +1,1 @@
-export { createConfiguredKeyProvider } from "@software/crypto";
+export { createConfiguredKeyProvider } from "@atlas/crypto";

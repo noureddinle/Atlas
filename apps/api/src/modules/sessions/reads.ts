@@ -3,9 +3,9 @@ import {
   PaginationQuerySchema,
   type SessionListResponse,
   UuidSchema,
-} from "@software/contract";
-import { type DatabaseClient, findUserById, listActiveUserSessions } from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import { type DatabaseClient, findUserById, listActiveUserSessions } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { toSessionDto } from "../auth/index.js";
 
 export interface SessionsReadServiceOptions {

@@ -3,7 +3,7 @@ import {
   UuidSchema,
   type VerificationCaseKind,
   type VerificationProviderEnvironment,
-} from "@software/contract";
+} from "@atlas/contract";
 import { Webhook } from "svix";
 import {
   type VerificationHostedLink,

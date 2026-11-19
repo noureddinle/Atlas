@@ -30,7 +30,7 @@ module "migrations" {
   deletion_protection = true
 
   labels = {
-    application = "checkout"
+    application = "atlas"
     environment = "dev"
   }
 

@@ -1,6 +1,6 @@
 import cookie from "@fastify/cookie";
-import type { DatabaseClient, Session, User } from "@software/db";
-import { AppError } from "@software/shared";
+import type { DatabaseClient, Session, User } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import Fastify from "fastify";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSessionCookiePolicy, createSessionCookies } from "../../src/http/session-cookie.js";

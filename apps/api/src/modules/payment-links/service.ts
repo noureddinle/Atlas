@@ -1,5 +1,5 @@
-import type { OpenPaymentLinkBody, OpenPaymentLinkResponse } from "@software/contract";
-import type { DatabaseClient } from "@software/db";
+import type { OpenPaymentLinkBody, OpenPaymentLinkResponse } from "@atlas/contract";
+import type { DatabaseClient } from "@atlas/db";
 import { createPaymentLinkDtoMapper } from "./mappers.js";
 import { createPaymentLinksReadService } from "./reads.js";
 import { createPaymentLinksWriteService } from "./writes.js";

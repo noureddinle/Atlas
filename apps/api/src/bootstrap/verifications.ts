@@ -1,6 +1,6 @@
-import type { DatabaseClient } from "@software/db";
-import { type JobQueue, processAccountVerificationJob } from "@software/infra";
-import { AppError } from "@software/shared";
+import type { DatabaseClient } from "@atlas/db";
+import { type JobQueue, processAccountVerificationJob } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
 import {
   createVerificationsService,
   type VerificationsServiceOptions,

@@ -1,6 +1,6 @@
-import { webhookSecretEncryptionOptions } from "@software/crypto";
-import type { WebhookEndpointTarget } from "@software/db";
-import { AppError } from "@software/shared";
+import { webhookSecretEncryptionOptions } from "@atlas/crypto";
+import type { WebhookEndpointTarget } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import type { IdempotencyResponseEncryption } from "../../idempotency/index.js";
 
 export async function encryptWebhookSecret(

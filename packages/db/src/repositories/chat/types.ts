@@ -1,4 +1,4 @@
-import type { ChatRunFailureCode } from "@software/contract";
+import type { ChatRunFailureCode } from "@atlas/contract";
 import type { Selectable } from "kysely";
 import type { Database } from "../../client/types.js";
 

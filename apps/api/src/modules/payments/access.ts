@@ -1,6 +1,6 @@
-import { MerchantModeParamsSchema, paymentsContract } from "@software/contract";
-import type { PaymentScope } from "@software/db";
-import { AppError } from "@software/shared";
+import { MerchantModeParamsSchema, paymentsContract } from "@atlas/contract";
+import type { PaymentScope } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../middleware/index.js";
 
 type PaymentOperation = keyof typeof paymentsContract;

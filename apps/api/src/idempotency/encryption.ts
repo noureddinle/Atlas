@@ -1,5 +1,5 @@
-import { sha256 } from "@software/crypto";
-import { MAX_IDEMPOTENT_RESPONSE_BYTES } from "@software/db";
+import { sha256 } from "@atlas/crypto";
+import { MAX_IDEMPOTENT_RESPONSE_BYTES } from "@atlas/db";
 import { z } from "zod";
 import type {
   IdempotencyPayload,

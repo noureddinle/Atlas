@@ -1,6 +1,6 @@
-import type { EmailMessage } from "@software/contract";
+import type { EmailMessage } from "@atlas/contract";
 
-/** Runtime ports; serialized email data is defined in @software/contract. */
+/** Runtime ports; serialized email data is defined in @atlas/contract. */
 export interface EmailTransport {
   send(
     message: EmailMessage,

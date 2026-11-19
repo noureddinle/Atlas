@@ -1,6 +1,6 @@
-import { ChatRunResponseSchema, type ChatRunStreamEvent } from "@software/contract";
-import { ResourceChangeHub } from "@software/infra";
-import { AppError } from "@software/shared";
+import { ChatRunResponseSchema, type ChatRunStreamEvent } from "@atlas/contract";
+import { ResourceChangeHub } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthContext } from "../../../src/middleware/index.js";
 import type { ChatReadService, ChatRunStreamState } from "../../../src/modules/chat/reads.js";

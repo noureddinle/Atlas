@@ -4,15 +4,15 @@ import {
   type PaginationQuery,
   PaginationQuerySchema,
   UuidSchema,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   type DatabaseClient,
   findAccountById,
   findMerchantAccountVerificationById,
   listMerchantAccountVerifications,
   type MerchantAccountVerificationScope,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../middleware/index.js";
 import { requireActor } from "./access.js";
 import { toAccountVerificationDto } from "./mappers.js";

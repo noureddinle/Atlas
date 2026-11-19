@@ -1,5 +1,5 @@
-import { type Session as SessionDto, SessionSchema } from "@software/contract";
-import type { Session } from "@software/db";
+import { type Session as SessionDto, SessionSchema } from "@atlas/contract";
+import type { Session } from "@atlas/db";
 
 export function toSessionDto(session: Session): SessionDto {
   return SessionSchema.parse({

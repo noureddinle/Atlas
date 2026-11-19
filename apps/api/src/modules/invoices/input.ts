@@ -2,8 +2,8 @@ import type {
   CreateInvoiceBody,
   InvoiceItemInput as InvoiceItemInputDto,
   UpdateInvoiceDraftBody,
-} from "@software/contract";
-import type { InvoiceDraftFields, InvoiceItemInput } from "@software/db";
+} from "@atlas/contract";
+import type { InvoiceDraftFields, InvoiceItemInput } from "@atlas/db";
 
 export function toInvoiceDraftFields(
   input: CreateInvoiceBody | UpdateInvoiceDraftBody,

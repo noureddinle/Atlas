@@ -1,4 +1,4 @@
-import { AppError } from "@software/shared";
+import { AppError } from "@atlas/shared";
 import { createCmiTestGateway } from "../adapters/cmi/gateway.js";
 import type { CmiTestOptions } from "../adapters/cmi/types.js";
 import type { PaymentGateway } from "../payments/types.js";

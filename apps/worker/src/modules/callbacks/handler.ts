@@ -1,10 +1,10 @@
-import type { ProcessPaymentCallbacksPayload } from "@software/contract";
+import type { ProcessPaymentCallbacksPayload } from "@atlas/contract";
 import {
   type JobHandler,
   type JobQueue,
   processPaymentCallbacksJob,
   publishOutboxJob,
-} from "@software/infra";
+} from "@atlas/infra";
 import type { PaymentCallbacksService } from "./service.js";
 
 const MAX_CALLBACKS = 50;

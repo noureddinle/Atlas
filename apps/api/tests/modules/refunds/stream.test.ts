@@ -1,10 +1,6 @@
-import {
-  type RefundResponse,
-  RefundResponseSchema,
-  type RefundStreamEvent,
-} from "@software/contract";
-import { ResourceChangeHub } from "@software/infra";
-import { AppError } from "@software/shared";
+import { type RefundResponse, RefundResponseSchema, type RefundStreamEvent } from "@atlas/contract";
+import { ResourceChangeHub } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RefundStreamReadService } from "../../../src/modules/refunds/reads.js";
 import { createRefundStreamService } from "../../../src/modules/refunds/stream.js";

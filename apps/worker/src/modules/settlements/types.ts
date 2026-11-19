@@ -1,5 +1,5 @@
-import type { ImportSettlementPayload } from "@software/contract";
-import type { DatabaseClient, RecordConfirmedSettlementInput } from "@software/db";
+import type { ImportSettlementPayload } from "@atlas/contract";
+import type { DatabaseClient, RecordConfirmedSettlementInput } from "@atlas/db";
 
 export type ConfirmedSettlementReport = Omit<
   RecordConfirmedSettlementInput,

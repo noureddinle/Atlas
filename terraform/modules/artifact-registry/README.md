@@ -34,7 +34,7 @@ module "artifact_registry" {
 
   project_id = var.project_id
   region     = var.region
-  name       = "checkout-dev"
+  name       = "atlas-dev"
 
   readers = {
     gemma   = module.identity.accounts.gemma.member
@@ -96,7 +96,7 @@ host. `module.artifact_registry.repository.image_prefix` is the repository path,
 without an HTTPS scheme, for example:
 
 ```text
-europe-west1-docker.pkg.dev/PROJECT/checkout-dev
+europe-west1-docker.pkg.dev/PROJECT/atlas-dev
 ```
 
 Append image names such as `/api`, `/worker`, `/chat`, `/gemma` and

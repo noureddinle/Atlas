@@ -9,8 +9,8 @@ import type {
   RequestPasswordResetBody,
   ResetPasswordBody,
   VerifyEmailBody,
-} from "@software/contract";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import { AppError } from "@atlas/shared";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { SessionCookies } from "../../http/index.js";
 import { requireSessionPrincipal } from "../../middleware/index.js";

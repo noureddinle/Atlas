@@ -3,8 +3,8 @@ import {
   findPaymentLinkById,
   type PaymentLink,
   type PaymentLinkTarget,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 
 /** Load a scoped link through the supplied client or mutation transaction. */
 export async function loadPaymentLink(

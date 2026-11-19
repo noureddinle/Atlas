@@ -1,4 +1,4 @@
-# @software/db
+# @atlas/db
 
 SQL migrations, generated Kysely types and transaction-aware repositories. Application consumers import from the package root:
 
@@ -8,7 +8,7 @@ import {
   findPaymentProviderById,
   lockActiveProviderAccount,
   withTransaction,
-} from "@software/db";
+} from "@atlas/db";
 ```
 
 ## Payment provider naming
@@ -35,9 +35,9 @@ remain unchanged. Previously applied migrations retain their original contents.
 This is a coordinated schema and code upgrade: stop API/worker processes using the old names, then run from the repository root:
 
 ```bash
-pnpm --filter @software/db build
-pnpm --filter @software/db db:migrate
-pnpm --filter @software/db db:codegen
+pnpm --filter @atlas/db build
+pnpm --filter @atlas/db db:migrate
+pnpm --filter @atlas/db db:codegen
 pnpm build
 ```
 

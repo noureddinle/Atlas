@@ -3,15 +3,10 @@ import {
   LedgerTransactionSchema,
   type WalletLedgerEntry as WalletLedgerEntryDto,
   WalletLedgerEntrySchema,
-} from "@software/contract";
-import type {
-  LedgerTransaction,
-  WalletLedgerEntry,
-} from "@software/db";
+} from "@atlas/contract";
+import type { LedgerTransaction, WalletLedgerEntry } from "@atlas/db";
 
-export function toLedgerTransactionDto(
-  transaction: LedgerTransaction,
-): LedgerTransactionDto {
+export function toLedgerTransactionDto(transaction: LedgerTransaction): LedgerTransactionDto {
   return LedgerTransactionSchema.parse({
     id: transaction.id,
     merchantId: transaction.merchant_id,
@@ -25,9 +20,7 @@ export function toLedgerTransactionDto(
   });
 }
 
-export function toWalletLedgerEntryDto(
-  entry: WalletLedgerEntry,
-): WalletLedgerEntryDto {
+export function toWalletLedgerEntryDto(entry: WalletLedgerEntry): WalletLedgerEntryDto {
   return WalletLedgerEntrySchema.parse({
     id: entry.id.toString(),
     transactionId: entry.transaction_id,

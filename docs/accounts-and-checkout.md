@@ -8,7 +8,6 @@ Checkout sessions and approved redirect origins share one feature:
   `getOrigin`, and `updateOrigin` on `checkoutContract` alongside session operations.
 - Database repositories: `packages/db/src/repositories/checkout/`, with origin
   implementation files under `origins/` and one public repository barrel.
-- Web: `apps/web/src/api/checkout.ts` and `apps/web/src/hooks/checkout/`.
 
 The ten checkout HTTP operations retain their existing paths. Origin administration still requires
 an owner/admin session; consolidating ownership grants no additional API-key or
@@ -19,7 +18,7 @@ developer permissions. Sessions and origins retain their distinct database table
 `accounts` means merchant bank payout destinations. Ledger, safeguarding,
 receivable, and payment-provider accounts retain their separate domain names.
 The new names apply to contracts, SQL tables, repositories, API services, gateway
-interfaces, workers, chat tools, and web API functions/hooks.
+interfaces, workers, chat tools, and external API consumers.
 
 | Previous                                            | Current                                    |
 | --------------------------------------------------- | ------------------------------------------ |

@@ -6,8 +6,8 @@ import {
   PayCheckoutBodySchema,
   type PayCheckoutResponse,
   PayCheckoutResponseSchema,
-} from "@software/contract";
-import { sha256 } from "@software/crypto";
+} from "@atlas/contract";
+import { sha256 } from "@atlas/crypto";
 import {
   type CheckoutPaymentDispatch,
   findCheckoutSessionByTokenHash,
@@ -15,9 +15,9 @@ import {
   prepareCheckoutPayment,
   recordCheckoutPaymentRedirect,
   withTransaction,
-} from "@software/db";
-import type { CreatePaymentResult } from "@software/gateways";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import type { CreatePaymentResult } from "@atlas/gateways";
+import { AppError } from "@atlas/shared";
 import { executeExternalIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
 import { createCustomerEncryption } from "../customers/index.js";

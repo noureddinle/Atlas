@@ -1,5 +1,5 @@
-import type { DatabaseClient } from "@software/db";
-import type { Cache } from "@software/infra";
+import type { DatabaseClient } from "@atlas/db";
+import type { Cache } from "@atlas/infra";
 import { createProductsCache } from "./cache.js";
 import { createProductsReadService } from "./reads.js";
 import { createProductsWriteService } from "./writes.js";

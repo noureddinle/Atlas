@@ -381,7 +381,7 @@ wheels = [
 ]
 
 [[package]]
-name = "software-chat"
+name = "atlas-chat"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

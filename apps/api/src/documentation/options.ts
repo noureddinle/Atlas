@@ -7,7 +7,7 @@ export function createOpenApiOptions(cookieName = "__Host-software-session"): Sw
     openapi: {
       openapi: "3.1.0",
       info: {
-        title: "Software API",
+        title: "Atlas API",
         version: "0.0.0",
         description: "Merchant payments and wallets API.",
       },

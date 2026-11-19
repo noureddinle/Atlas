@@ -3,9 +3,9 @@ import {
   AcknowledgedResponseSchema,
   SessionParamsSchema,
   sessionsContract,
-} from "@software/contract";
-import { appendAuditLog, type DatabaseClient, lockUserById, revokeUserSession } from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import { appendAuditLog, type DatabaseClient, lockUserById, revokeUserSession } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 
 export interface SessionsWriteServiceOptions {

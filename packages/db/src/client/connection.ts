@@ -1,4 +1,4 @@
-import type { DatabaseConfig } from "@software/config";
+import type { DatabaseConfig } from "@atlas/config";
 import { Client } from "pg";
 
 /** Authenticate and run a bounded query without starting an application pool. */

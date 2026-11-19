@@ -3,17 +3,17 @@ import type {
   CreatePlanBody,
   PlanResponse,
   UpdatePlanBody,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   ChangePlanStatusBodySchema,
   CreatePlanBodySchema,
   PlanResponseSchema,
   plansContract,
   UpdatePlanBodySchema,
-} from "@software/contract";
-import type { DatabaseClient, PlanScope, PlanTarget } from "@software/db";
-import { changePlanStatus, createPlan, PlanError, updatePlan } from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import type { DatabaseClient, PlanScope, PlanTarget } from "@atlas/db";
+import { changePlanStatus, createPlan, PlanError, updatePlan } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
 import { authorizeMerchantWrite, requireMerchantActor } from "../../middleware/index.js";

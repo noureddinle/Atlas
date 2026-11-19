@@ -10,8 +10,8 @@ import {
   UpdateWebhookEndpointBodySchema,
   UuidSchema,
   WebhookSubscriptionSchema,
-} from "@software/contract";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import { AppError } from "@atlas/shared";
 
 export function parseWebhookUuid(
   value: string,

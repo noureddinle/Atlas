@@ -4,8 +4,8 @@ import {
   InvoiceError,
   PaymentError,
   PaymentIdempotencyConflictError,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { throwTaxRateError } from "../tax-rates/index.js";
 
 export function throwCheckoutError(error: unknown): never {

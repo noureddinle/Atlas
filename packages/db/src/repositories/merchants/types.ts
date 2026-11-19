@@ -1,4 +1,4 @@
-import type { MerchantVatStatus } from "@software/contract";
+import type { MerchantVatStatus } from "@atlas/contract";
 import type { Selectable } from "kysely";
 import type { Database } from "../../client/types.js";
 import type { merchantColumns } from "./columns.js";

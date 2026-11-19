@@ -1,7 +1,7 @@
-import { MERCHANT_WEBHOOK_SIGNATURE_HEADER } from "@software/contract";
-import { type FieldEncryptor, signWebhook, webhookSecretEncryptionOptions } from "@software/crypto";
-import type { ClaimedWebhookDelivery } from "@software/db";
-import { InfraError, type PublicHttpsSender } from "@software/infra";
+import { MERCHANT_WEBHOOK_SIGNATURE_HEADER } from "@atlas/contract";
+import { type FieldEncryptor, signWebhook, webhookSecretEncryptionOptions } from "@atlas/crypto";
+import type { ClaimedWebhookDelivery } from "@atlas/db";
+import { InfraError, type PublicHttpsSender } from "@atlas/infra";
 import { serializeWebhookEvent } from "./mappers.js";
 
 export async function sendWebhookDelivery(

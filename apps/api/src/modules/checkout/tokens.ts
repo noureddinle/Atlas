@@ -1,6 +1,6 @@
-import { CheckoutTokenSchema, HttpsUrlSchema } from "@software/contract";
-import { createSecretToken, hashSecretToken, type SecretToken } from "@software/crypto";
-import { AppError } from "@software/shared";
+import { CheckoutTokenSchema, HttpsUrlSchema } from "@atlas/contract";
+import { createSecretToken, hashSecretToken, type SecretToken } from "@atlas/crypto";
+import { AppError } from "@atlas/shared";
 
 function parseCheckoutToken(value: unknown): string {
   const parsed = CheckoutTokenSchema.safeParse(value);

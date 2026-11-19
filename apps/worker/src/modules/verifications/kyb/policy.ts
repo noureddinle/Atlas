@@ -2,7 +2,7 @@ import {
   type KybPolicy,
   KybPolicySchema,
   type VerificationProviderEnvironment,
-} from "@software/contract";
+} from "@atlas/contract";
 
 export function getKybPolicy(
   providerEnvironment: VerificationProviderEnvironment,

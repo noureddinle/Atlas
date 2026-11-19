@@ -1,5 +1,5 @@
-import type { ReconcileProviderPayload } from "@software/contract";
-import { recordReconciliationRun, withReconciliationTransaction } from "@software/db";
+import type { ReconcileProviderPayload } from "@atlas/contract";
+import { recordReconciliationRun, withReconciliationTransaction } from "@atlas/db";
 import { ReconciliationBindingError } from "./errors.js";
 import type { ReconciliationServiceOptions } from "./types.js";
 

@@ -1,4 +1,4 @@
-import { createSecretToken } from "@software/crypto";
+import { createSecretToken } from "@atlas/crypto";
 import { createAuthPasswords } from "./passwords.js";
 import { createAuthRegistration } from "./registration.js";
 import { createAuthRuntime } from "./runtime.js";

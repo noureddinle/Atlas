@@ -1,5 +1,5 @@
-import { MembershipParamsSchema, MerchantParamsSchema } from "@software/contract";
-import { AppError } from "@software/shared";
+import { MembershipParamsSchema, MerchantParamsSchema } from "@atlas/contract";
+import { AppError } from "@atlas/shared";
 
 export function parseMerchantId(merchantId: string): string {
   const parsed = MerchantParamsSchema.safeParse({ merchantId });

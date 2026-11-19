@@ -1,7 +1,7 @@
 import { isUtf8 } from "node:buffer";
-import { UuidSchema } from "@software/contract";
-import { MAX_CALLBACK_BODY_BYTES } from "@software/db";
-import { AppError } from "@software/shared";
+import { UuidSchema } from "@atlas/contract";
+import { MAX_CALLBACK_BODY_BYTES } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 
 export function parseCallbackPaymentId(paymentId: string): string {
   const identifier = UuidSchema.safeParse(paymentId);

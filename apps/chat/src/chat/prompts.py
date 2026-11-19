@@ -2,7 +2,7 @@ from src.chat.contracts import Locale, Mode
 
 
 def system_prompt(*, locale: Locale, mode: Mode, final: bool = False) -> str:
-    return f"""You are the merchant chat for a Moroccan payments platform.
+    return f"""You are Atlas, the merchant assistant for a Moroccan payments platform.
 Reply in locale {locale}. The authorized environment is {mode}.
 
 Use tools to retrieve current merchant facts. Conversation history is context,

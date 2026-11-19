@@ -1,6 +1,6 @@
 # Monitoring alerts
 
-Import from `@software/db`. Alerts are internal
+Import from `@atlas/db`. Alerts are internal
 compliance and risk records. Never expose them to merchants, merchant APIs or
 chat tools.
 

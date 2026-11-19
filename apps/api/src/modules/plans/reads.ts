@@ -1,8 +1,8 @@
-import type { ListPlansQuery, PlanListResponse, PlanResponse } from "@software/contract";
-import { ListPlansQuerySchema, plansContract } from "@software/contract";
-import type { DatabaseClient, ListPlansInput, PlanScope } from "@software/db";
-import { findPlanById, findProductById, listPlans } from "@software/db";
-import { AppError } from "@software/shared";
+import type { ListPlansQuery, PlanListResponse, PlanResponse } from "@atlas/contract";
+import { ListPlansQuerySchema, plansContract } from "@atlas/contract";
+import type { DatabaseClient, ListPlansInput, PlanScope } from "@atlas/db";
+import { findPlanById, findProductById, listPlans } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../middleware/index.js";
 import { authorizeMerchantRead, requireMerchantActor } from "../../middleware/index.js";
 import type { PlansCache } from "./cache.js";

@@ -1,6 +1,6 @@
 # Database migrations
 
-Defines a Cloud Run Job that runs the existing `@software/db` migration CLI with
+Defines a Cloud Run Job that runs the existing `@atlas/db` migration CLI with
 `up`. Job creation and execution are separate release steps. The module creates
 no PostgreSQL login and executes no migrations during Terraform operations.
 

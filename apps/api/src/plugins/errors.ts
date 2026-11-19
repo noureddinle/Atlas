@@ -1,5 +1,5 @@
-import type { ApiErrorCode, ApiErrorResponse } from "@software/contract";
-import { AppError } from "@software/shared";
+import type { ApiErrorCode, ApiErrorResponse } from "@atlas/contract";
+import { AppError } from "@atlas/shared";
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify";
 
 export function errorResponse(code: ApiErrorCode, message: string): ApiErrorResponse {

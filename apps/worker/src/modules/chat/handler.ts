@@ -1,5 +1,5 @@
-import type { ProcessChatRunPayload } from "@software/contract";
-import type { JobHandler } from "@software/infra";
+import type { ProcessChatRunPayload } from "@atlas/contract";
+import type { JobHandler } from "@atlas/infra";
 import type { ChatService } from "./service.js";
 
 export function createChatHandler(service: ChatService): JobHandler<ProcessChatRunPayload> {

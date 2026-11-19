@@ -9,7 +9,7 @@ import {
   KybPolicySchema,
   type VerificationCaseStatus,
   VerificationCaseStatusSchema,
-} from "@software/contract";
+} from "@atlas/contract";
 import { sql } from "kysely";
 import type { DatabaseClient, DatabaseTransaction } from "../../../client/types.js";
 import { appendAuditLog } from "../../audit-logs/commands.js";

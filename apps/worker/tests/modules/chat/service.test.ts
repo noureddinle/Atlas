@@ -1,7 +1,7 @@
-import type { ChatResponse } from "@software/contract";
-import type { StoredChatRun } from "@software/db";
-import { type ChatClient, PermanentJobError } from "@software/infra";
-import { AppError } from "@software/shared";
+import type { ChatResponse } from "@atlas/contract";
+import type { StoredChatRun } from "@atlas/db";
+import { type ChatClient, PermanentJobError } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createChatService } from "../../../src/modules/chat/index.js";
 
@@ -14,8 +14,8 @@ const mocks = vi.hoisted(() => ({
   findMerchantForUser: vi.fn(),
 }));
 
-vi.mock("@software/db", async (original) => ({
-  ...(await original<typeof import("@software/db")>()),
+vi.mock("@atlas/db", async (original) => ({
+  ...(await original<typeof import("@atlas/db")>()),
   ...mocks,
 }));
 

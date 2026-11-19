@@ -5,22 +5,22 @@ import type {
   ReplaceInvoiceItemsBody,
   UpdateInvoiceDraftBody,
   UpdateInvoiceMetadataBody,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   CreateInvoiceBodySchema,
   invoicesContract,
   ReplaceInvoiceItemsBodySchema,
   UpdateInvoiceDraftBodySchema,
   UpdateInvoiceMetadataBodySchema,
-} from "@software/contract";
-import type { DatabaseClient, InvoiceDraftFields, InvoiceTarget } from "@software/db";
+} from "@atlas/contract";
+import type { DatabaseClient, InvoiceDraftFields, InvoiceTarget } from "@atlas/db";
 import {
   createInvoice,
   replaceInvoiceItems,
   updateInvoiceDraft,
   updateInvoiceMetadata,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
 import { authorizeMerchantWrite, requireMerchantActor } from "../../middleware/index.js";

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { UNKNOWN_KYB_FACTS } from "@software/contract";
+import { UNKNOWN_KYB_FACTS } from "@atlas/contract";
 import { sql } from "kysely";
 import { Migrator } from "kysely/migration";
 import { Client } from "pg";

@@ -1,4 +1,4 @@
-import type { ProcessAccountVerificationPayload } from "@software/contract";
+import type { ProcessAccountVerificationPayload } from "@atlas/contract";
 import {
   appendAuditLog,
   applyAccountVerificationResult,
@@ -6,7 +6,7 @@ import {
   findAccountVerificationById,
   recordAccountVerificationSubmission,
   withTransaction,
-} from "@software/db";
+} from "@atlas/db";
 import { VerificationProcessingError } from "./errors.js";
 import type {
   AccountVerificationDispatch,

@@ -13,13 +13,11 @@ import {
   type PublicPaymentLinkParams,
   type PublicPaymentLinkResponse,
   type UpdatePaymentLinkBody,
-} from "@software/contract";
+} from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { PaymentLinksService } from "./service.js";
 
-export function createPaymentLinksHandlers(
-  service: PaymentLinksService,
-) {
+export function createPaymentLinksHandlers(service: PaymentLinksService) {
   async function create(
     request: FastifyRequest<{
       Params: MerchantModeParams;
@@ -52,10 +50,7 @@ export function createPaymentLinksHandlers(
       Params: PaymentLinkParams;
     }>,
   ): Promise<PaymentLinkResponse> {
-    return service.get(
-      request.auth,
-      request.params.paymentLinkId,
-    );
+    return service.get(request.auth, request.params.paymentLinkId);
   }
 
   async function update(
@@ -107,6 +102,4 @@ export function createPaymentLinksHandlers(
   return { create, list, get, update, publicGet, openCheckout };
 }
 
-export type PaymentLinksHandlers = ReturnType<
-  typeof createPaymentLinksHandlers
->;
+export type PaymentLinksHandlers = ReturnType<typeof createPaymentLinksHandlers>;

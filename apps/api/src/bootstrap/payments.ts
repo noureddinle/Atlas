@@ -1,20 +1,12 @@
-import { type JobQueue, processPaymentJob } from "@software/infra";
-import { AppError } from "@software/shared";
-import {
-  createPaymentsService,
-  type PaymentsServiceOptions,
-} from "../modules/payments/index.js";
+import { type JobQueue, processPaymentJob } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
+import { createPaymentsService, type PaymentsServiceOptions } from "../modules/payments/index.js";
 
-export interface PaymentsBootstrapOptions
-  extends Pick<PaymentsServiceOptions, "db" | "changes"> {
+export interface PaymentsBootstrapOptions extends Pick<PaymentsServiceOptions, "db" | "changes"> {
   queue: Pick<JobQueue, "send">;
 }
 
-export function createConfiguredPaymentsService({
-  db,
-  queue,
-  changes,
-}: PaymentsBootstrapOptions) {
+export function createConfiguredPaymentsService({ db, queue, changes }: PaymentsBootstrapOptions) {
   return createPaymentsService({
     db,
     ...(changes ? { changes } : {}),
@@ -32,10 +24,7 @@ export function createConfiguredPaymentsService({
       );
 
       if (id === null) {
-        throw new AppError(
-          "service_unavailable",
-          "Payment processing is unavailable.",
-        );
+        throw new AppError("service_unavailable", "Payment processing is unavailable.");
       }
     },
   });

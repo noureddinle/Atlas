@@ -6,7 +6,7 @@ import {
   type KybPolicy,
   KybPolicySchema,
   type KybRejectionReasonCode,
-} from "@software/contract";
+} from "@atlas/contract";
 
 export const KYB_RULESET_VERSION = "kyb-v1";
 
@@ -24,10 +24,7 @@ const REQUIRED_FACTS = [
   "country",
 ] as const satisfies readonly (keyof KybFacts)[];
 
-export function decideKyb(
-  factsInput: KybFacts,
-  policyInput: KybPolicy,
-): KybDecisionResult {
+export function decideKyb(factsInput: KybFacts, policyInput: KybPolicy): KybDecisionResult {
   const policy = KybPolicySchema.parse(policyInput);
   const parsedFacts = KybFactsSchema.safeParse(factsInput);
 
@@ -66,10 +63,7 @@ export function decideKyb(
     rejectionReasons.push("prohibited_activity");
   }
 
-  if (
-    facts.country !== null &&
-    !policy.allowedCountries.includes(facts.country)
-  ) {
+  if (facts.country !== null && !policy.allowedCountries.includes(facts.country)) {
     rejectionReasons.push("country_not_supported");
   }
 

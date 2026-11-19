@@ -1,15 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { type ClientRequest, get, type IncomingMessage } from "node:http";
-import { getConfig } from "@software/config";
-import { BrowserSessionResponseSchema, PaymentStreamEventSchema } from "@software/contract";
-import { hashSecretToken, PasswordHasher } from "@software/crypto";
+import { getConfig } from "@atlas/config";
+import { BrowserSessionResponseSchema, PaymentStreamEventSchema } from "@atlas/contract";
+import { hashSecretToken, PasswordHasher } from "@atlas/crypto";
 import {
   claimPaymentForProcessing,
   createPayment,
   provisionPaymentProviderReceivableAccount,
   provisionWallet,
-} from "@software/db";
-import { MemoryRateLimiter } from "@software/infra";
+} from "@atlas/db";
+import { MemoryRateLimiter } from "@atlas/infra";
 import { sql } from "kysely";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../../../src/app/index.js";

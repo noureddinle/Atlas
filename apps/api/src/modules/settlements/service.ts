@@ -1,4 +1,4 @@
-import type { DatabaseClient } from "@software/db";
+import type { DatabaseClient } from "@atlas/db";
 import { createSettlementsReadService } from "./reads.js";
 
 export interface SettlementsServiceOptions {

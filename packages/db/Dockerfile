@@ -7,8 +7,8 @@ RUN pnpm fetch --frozen-lockfile
 COPY tsconfig.base.json ./
 COPY packages/ ./packages/
 RUN pnpm install --offline --frozen-lockfile \
-    && pnpm --filter @software/db... build \
-    && pnpm --filter @software/db deploy --prod --legacy /out
+    && pnpm --filter @atlas/db... build \
+    && pnpm --filter @atlas/db deploy --prod --legacy /out
 
 FROM node:22-alpine AS runtime
 ENV NODE_ENV=production

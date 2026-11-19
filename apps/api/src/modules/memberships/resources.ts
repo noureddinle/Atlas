@@ -1,9 +1,5 @@
-import {
-  type DatabaseClient,
-  findMerchantMemberDetails,
-  type MembershipDetails,
-} from "@software/db";
-import { AppError } from "@software/shared";
+import { type DatabaseClient, findMerchantMemberDetails, type MembershipDetails } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 
 export async function loadMembership(
   db: DatabaseClient,

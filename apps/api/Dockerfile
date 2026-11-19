@@ -5,8 +5,8 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 RUN pnpm fetch --frozen-lockfile
 COPY . .
 RUN pnpm install --offline --frozen-lockfile \
-    && pnpm --filter @software/api... build \
-    && pnpm --filter @software/api deploy --prod --legacy /out
+    && pnpm --filter @atlas/api... build \
+    && pnpm --filter @atlas/api deploy --prod --legacy /out
 
 FROM node:22-alpine AS runtime
 ENV NODE_ENV=production PORT=8080

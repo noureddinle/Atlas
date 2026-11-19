@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { LocalKeyProvider } from "@software/crypto";
+import { LocalKeyProvider } from "@atlas/crypto";
 import {
   createDatabase,
   createTaxRate,
@@ -7,7 +7,7 @@ import {
   findInvoicePrivateById,
   findUserById,
   updateTaxRate,
-} from "@software/db";
+} from "@atlas/db";
 import { sql } from "kysely";
 import { afterAll, describe, expect, it } from "vitest";
 import type { AuthContext } from "../../../src/middleware/index.js";

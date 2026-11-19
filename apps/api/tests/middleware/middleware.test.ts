@@ -1,7 +1,7 @@
-import { ApiKeyHasher } from "@software/crypto";
-import type { ApiKey, DatabaseClient, Session, User } from "@software/db";
-import { MemoryRateLimiter } from "@software/infra";
-import { AppError } from "@software/shared";
+import { ApiKeyHasher } from "@atlas/crypto";
+import type { ApiKey, DatabaseClient, Session, User } from "@atlas/db";
+import { MemoryRateLimiter } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
 import Fastify from "fastify";
 import { beforeEach, expect, it, vi } from "vitest";
 import {
@@ -27,8 +27,8 @@ const mocks = vi.hoisted(() => ({
   readMerchant: vi.fn(),
   lockMerchant: vi.fn(),
 }));
-vi.mock("@software/db", async (original) => ({
-  ...(await original<typeof import("@software/db")>()),
+vi.mock("@atlas/db", async (original) => ({
+  ...(await original<typeof import("@atlas/db")>()),
   findActiveApiKeyByHash: mocks.findKey,
   touchApiKey: mocks.touchKey,
   lockActiveApiKeyByHash: mocks.lockKey,

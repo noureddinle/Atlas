@@ -1,6 +1,6 @@
-import type { ImportSettlementPayload } from "@software/contract";
-import type { JobHandler, JobQueue } from "@software/infra";
-import { PermanentJobError, publishOutboxJob } from "@software/infra";
+import type { ImportSettlementPayload } from "@atlas/contract";
+import type { JobHandler, JobQueue } from "@atlas/infra";
+import { PermanentJobError, publishOutboxJob } from "@atlas/infra";
 import { describeSettlementFailure } from "./errors.js";
 import type { SettlementsService } from "./service.js";
 

@@ -1,6 +1,6 @@
-import type { ProcessPayoutPayload } from "@software/contract";
-import type { JobHandler, JobQueue } from "@software/infra";
-import { PermanentJobError, processPayoutJob, publishOutboxJob } from "@software/infra";
+import type { ProcessPayoutPayload } from "@atlas/contract";
+import type { JobHandler, JobQueue } from "@atlas/infra";
+import { PermanentJobError, processPayoutJob, publishOutboxJob } from "@atlas/infra";
 import { describePayoutFailure } from "./errors.js";
 import type { PayoutsService } from "./service.js";
 

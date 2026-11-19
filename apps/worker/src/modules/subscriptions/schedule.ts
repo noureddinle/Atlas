@@ -1,12 +1,6 @@
-import {
-  BillingIntervalCountSchema,
-  BillingIntervalSchema,
-} from "@software/contract";
-import type { Price, Subscription } from "@software/db";
-import {
-  calculateSubscriptionPeriod,
-  type SubscriptionPeriod,
-} from "@software/shared";
+import { BillingIntervalCountSchema, BillingIntervalSchema } from "@atlas/contract";
+import type { Price, Subscription } from "@atlas/db";
+import { calculateSubscriptionPeriod, type SubscriptionPeriod } from "@atlas/shared";
 
 const DAY_MS = 24 * 60 * 60 * 1_000;
 
@@ -21,18 +15,14 @@ export function calculateNextSubscriptionPeriod(
     price.currency !== subscription.currency ||
     price.pricing_type !== "recurring"
   ) {
-    throw new RangeError(
-      "Subscription recurring price does not match its billing context",
-    );
+    throw new RangeError("Subscription recurring price does not match its billing context");
   }
 
   const interval = BillingIntervalSchema.safeParse(price.billing_interval);
   const count = BillingIntervalCountSchema.safeParse(price.interval_count);
 
   if (!interval.success || !count.success) {
-    throw new RangeError(
-      "Subscription recurring price has an invalid billing interval",
-    );
+    throw new RangeError("Subscription recurring price has an invalid billing interval");
   }
 
   const anchor = subscription.billing_anchor_at;
@@ -63,9 +53,7 @@ export function calculateNextSubscriptionPeriod(
   const periodIndex = offset / count.data;
 
   if (!Number.isSafeInteger(periodIndex) || periodIndex < 0) {
-    throw new RangeError(
-      "Subscription period is not aligned with its billing anchor",
-    );
+    throw new RangeError("Subscription period is not aligned with its billing anchor");
   }
 
   const schedule = {
@@ -80,9 +68,7 @@ export function calculateNextSubscriptionPeriod(
     current.start.getTime() !== start.getTime() ||
     current.end.getTime() !== subscription.current_period_end.getTime()
   ) {
-    throw new RangeError(
-      "Subscription period does not match its recurring schedule",
-    );
+    throw new RangeError("Subscription period does not match its recurring schedule");
   }
 
   return calculateSubscriptionPeriod({

@@ -1,6 +1,6 @@
-import type { Product as ProductDto } from "@software/contract";
-import { ProductSchema } from "@software/contract";
-import type { Product } from "@software/db";
+import type { Product as ProductDto } from "@atlas/contract";
+import { ProductSchema } from "@atlas/contract";
+import type { Product } from "@atlas/db";
 
 export function toProductDto(product: Product): ProductDto {
   return ProductSchema.parse({

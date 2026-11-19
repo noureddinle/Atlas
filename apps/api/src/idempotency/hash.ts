@@ -1,5 +1,5 @@
-import { sha256 } from "@software/crypto";
-import { AppError } from "@software/shared";
+import { sha256 } from "@atlas/crypto";
+import { AppError } from "@atlas/shared";
 import type { IdempotencyPayload, IdempotencyRequest } from "./types.js";
 
 function normalizeJson(value: IdempotencyPayload, depth = 0): IdempotencyPayload {

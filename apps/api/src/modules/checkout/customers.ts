@@ -5,7 +5,7 @@ import {
   type DatabaseTransaction,
   findOrCreateCustomerByEmail,
   type PrepareCheckoutPaymentInput,
-} from "@software/db";
+} from "@atlas/db";
 import type { CustomerEncryption } from "../customers/index.js";
 
 export interface ResolveCheckoutCustomerInput

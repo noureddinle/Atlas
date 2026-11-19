@@ -1,4 +1,4 @@
-import type { DatabaseClient } from "@software/db";
+import type { DatabaseClient } from "@atlas/db";
 import { createMembershipsReadService } from "./reads.js";
 import { createMembershipsWriteService } from "./writes.js";
 

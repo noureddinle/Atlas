@@ -1,7 +1,7 @@
-import { EmailMessageSchema, EncryptedEmailJobSchema } from "@software/contract";
-import { FieldEncryptor, LocalKeyProvider } from "@software/crypto";
-import type { DatabaseTransaction } from "@software/db";
-import { emailEncryptionOptions, emailJob, type JobQueue } from "@software/infra";
+import { EmailMessageSchema, EncryptedEmailJobSchema } from "@atlas/contract";
+import { FieldEncryptor, LocalKeyProvider } from "@atlas/crypto";
+import type { DatabaseTransaction } from "@atlas/db";
+import { emailEncryptionOptions, emailJob, type JobQueue } from "@atlas/infra";
 import { describe, expect, it, vi } from "vitest";
 import { createApiEmailPublisher } from "../../../src/clients/index.js";
 import { createAuthEmailScheduler } from "../../../src/modules/auth/index.js";
@@ -9,7 +9,7 @@ import { createAuthEmailScheduler } from "../../../src/modules/auth/index.js";
 const config = {
   NODE_ENV: "test" as const,
   WEB_ORIGIN: "https://web.example.invalid",
-  EMAIL_FROM: "Software <noreply@example.invalid>",
+  EMAIL_FROM: "Atlas <noreply@example.invalid>",
 };
 const transaction = {} as DatabaseTransaction;
 const message = {

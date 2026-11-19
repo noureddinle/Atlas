@@ -45,7 +45,7 @@ variable "labels" {
   }
 }
 variable "image" {
-  description = "Published Next.js web image in Artifact Registry, pinned by sha256 digest."
+  description = "Published external frontend image in Artifact Registry, pinned by sha256 digest."
   type        = string
   nullable    = false
 
@@ -81,7 +81,7 @@ variable "deletion_protection" {
 
 
 variable "app_origin" {
-  description = "Canonical HTTPS dashboard origin. Its /v1 paths are routed to the API by the edge module. Also use this value at Next.js image build time for NEXT_PUBLIC_API_BASE_URL."
+  description = "Canonical HTTPS dashboard origin. Its /v1 paths are routed to the API by the edge module. Configure the external frontend with this API origin as required by its framework."
   type        = string
   nullable    = false
   validation {

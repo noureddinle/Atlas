@@ -1,5 +1,5 @@
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
-import { type EchoBody, echoContract } from "@software/contract";
+import { type EchoBody, echoContract } from "@atlas/contract";
 import Fastify, { type FastifyError } from "fastify";
 import { expect, expectTypeOf, it } from "vitest";
 import { apiErrorHandler } from "../../src/plugins/errors.js";

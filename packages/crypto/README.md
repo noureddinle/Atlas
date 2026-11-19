@@ -1,4 +1,4 @@
-# @software/crypto
+# @atlas/crypto
 
 Security primitives for the payments platform. A **thin wrapper over vetted
 libraries** (Node's built-in `crypto`, `@node-rs/argon2`, Google Cloud KMS).
@@ -22,18 +22,18 @@ and gives the rest of the codebase a small, hard-to-misuse API.
 ## Install (inside the monorepo)
 
 ```bash
-pnpm --filter @software/crypto install
-pnpm --filter @software/crypto test
-pnpm --filter @software/crypto build
+pnpm --filter @atlas/crypto install
+pnpm --filter @atlas/crypto test
+pnpm --filter @atlas/crypto build
 # production only:
-pnpm --filter @software/crypto add @google-cloud/kms
+pnpm --filter @atlas/crypto add @google-cloud/kms
 ```
 
 ## Field encryption
 
 ```ts
-import { FieldEncryptor, LocalKeyProvider } from "@software/crypto";
-import { GcpKmsKeyProvider } from "@software/crypto";
+import { FieldEncryptor, LocalKeyProvider } from "@atlas/crypto";
+import { GcpKmsKeyProvider } from "@atlas/crypto";
 
 const keyProvider =
   process.env.NODE_ENV === "production"
@@ -125,7 +125,7 @@ production" isn't enough. Use KMS in production.
 ## Blind indexes
 
 ```ts
-import { BlindIndexer, normalizers } from "@software/crypto";
+import { BlindIndexer, normalizers } from "@atlas/crypto";
 
 const indexer = new BlindIndexer({ key: process.env.BLIND_INDEX_KEY! }); // 32 bytes, base64
 const ribIndex = indexer.index(rib, "rib", normalizers.digits);
@@ -144,7 +144,7 @@ number" to the user.
 ## Webhooks (sending to merchants)
 
 ```ts
-import { signWebhook, verifyWebhook, generateWebhookSecret, WEBHOOK_SIGNATURE_HEADER } from "@software/crypto";
+import { signWebhook, verifyWebhook, generateWebhookSecret, WEBHOOK_SIGNATURE_HEADER } from "@atlas/crypto";
 
 const secret = generateWebhookSecret(); // "whsec_…", store encrypted
 const body = JSON.stringify(event);
@@ -168,7 +168,7 @@ if (!result.valid) return res.status(400).end();
 ## API keys
 
 ```ts
-import { ApiKeyHasher, parseApiKey } from "@software/crypto";
+import { ApiKeyHasher, parseApiKey } from "@atlas/crypto";
 
 const apiKeys = new ApiKeyHasher(process.env.API_KEY_PEPPER!); // 32 bytes, base64
 const { key, prefix, hash } = apiKeys.generate("sk", "test");
@@ -183,7 +183,7 @@ const ok = row && apiKeys.verify(presented, row.key_hash);
 ## Passwords
 
 ```ts
-import { PasswordHasher } from "@software/crypto";
+import { PasswordHasher } from "@atlas/crypto";
 
 const passwords = new PasswordHasher();          // Argon2id, m=19 MiB, t=2, p=1 (policies below OWASP minimums are refused)
 const hash = await passwords.hash(plain);
@@ -195,7 +195,7 @@ if (await passwords.verify(hash, plain) && passwords.needsRehash(hash)) {
 ## Tokens and OTPs
 
 ```ts
-import { createSecretToken, verifySecretToken, OtpService } from "@software/crypto";
+import { createSecretToken, verifySecretToken, OtpService } from "@atlas/crypto";
 
 const { token, hash } = createSecretToken("cs"); // checkout session: put token in the URL, store hash
 

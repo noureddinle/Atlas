@@ -1,23 +1,16 @@
-import type {
-  CreateTaxRateBody,
-  TaxRateResponse,
-  UpdateTaxRateBody,
-} from "@software/contract";
+import type { CreateTaxRateBody, TaxRateResponse, UpdateTaxRateBody } from "@atlas/contract";
 import {
   CreateTaxRateBodySchema,
   TaxRateResponseSchema,
   taxRatesContract,
   UpdateTaxRateBodySchema,
-} from "@software/contract";
-import type { DatabaseClient, TaxRateTarget } from "@software/db";
-import { createTaxRate, updateTaxRate } from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import type { DatabaseClient, TaxRateTarget } from "@atlas/db";
+import { createTaxRate, updateTaxRate } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../../middleware/index.js";
-import {
-  authorizeMerchantWrite,
-  requireMerchantActor,
-} from "../../middleware/index.js";
+import { authorizeMerchantWrite, requireMerchantActor } from "../../middleware/index.js";
 import { throwTaxRateError } from "./errors.js";
 import { toTaxRateDto } from "./mappers.js";
 import { parseTaxRateId } from "./validation.js";
@@ -26,9 +19,7 @@ export interface TaxRatesWriteServiceOptions {
   db: DatabaseClient;
 }
 
-export function createTaxRatesWriteService({
-  db,
-}: TaxRatesWriteServiceOptions) {
+export function createTaxRatesWriteService({ db }: TaxRatesWriteServiceOptions) {
   async function create(
     context: AuthContext | null,
     body: CreateTaxRateBody,
@@ -38,10 +29,7 @@ export function createTaxRatesWriteService({
     const parsed = CreateTaxRateBodySchema.safeParse(body);
 
     if (!parsed.success) {
-      throw new AppError(
-        "validation_error",
-        "Invalid tax rate details.",
-      );
+      throw new AppError("validation_error", "Invalid tax rate details.");
     }
 
     const input = parsed.data;
@@ -59,8 +47,7 @@ export function createTaxRatesWriteService({
         body: input,
         responseCode: 201,
         responseSchema: TaxRateResponseSchema,
-        authorize: (trx) =>
-          authorizeMerchantWrite(trx, access, route.config.access),
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
           const rate = await createTaxRate(trx, {
@@ -95,10 +82,7 @@ export function createTaxRatesWriteService({
     const parsed = UpdateTaxRateBodySchema.safeParse(body);
 
     if (!parsed.success) {
-      throw new AppError(
-        "validation_error",
-        "Invalid tax rate update.",
-      );
+      throw new AppError("validation_error", "Invalid tax rate update.");
     }
 
     const input = parsed.data;
@@ -117,22 +101,15 @@ export function createTaxRatesWriteService({
         body: input,
         responseCode: 200,
         responseSchema: TaxRateResponseSchema,
-        authorize: (trx) =>
-          authorizeMerchantWrite(trx, access, route.config.access),
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
           const rate = await updateTaxRate(trx, {
             ...target,
             actor: access.actor,
-            ...(input.displayName === undefined
-              ? {}
-              : { display_name: input.displayName }),
-            ...(input.description === undefined
-              ? {}
-              : { description: input.description }),
-            ...(input.active === undefined
-              ? {}
-              : { active: input.active }),
+            ...(input.displayName === undefined ? {} : { display_name: input.displayName }),
+            ...(input.description === undefined ? {} : { description: input.description }),
+            ...(input.active === undefined ? {} : { active: input.active }),
           });
 
           return { taxRate: toTaxRateDto(rate) };
@@ -146,6 +123,4 @@ export function createTaxRatesWriteService({
   return { create, update };
 }
 
-export type TaxRatesWriteService = ReturnType<
-  typeof createTaxRatesWriteService
->;
+export type TaxRatesWriteService = ReturnType<typeof createTaxRatesWriteService>;

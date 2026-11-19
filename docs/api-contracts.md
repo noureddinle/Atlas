@@ -49,14 +49,14 @@ for HTTP definitions and access requirements, `stream.ts` for SSE event envelope
 where implemented, and `index.ts` for exports. Only
 create files a feature needs. Types are inferred beside Zod schemas. `catalogue/`
 collects routes for inspection and specification generation. Handlers use named
-imports from `@software/contract`; the root barrel preserves each contract's concrete
+imports from `@atlas/contract`; the root barrel preserves each contract's concrete
 Zod types and precise request/reply inference. Imports use the package root.
 
 Verification code is grouped under `verifications/` in both `packages/contract/src`
 and `packages/db/src/repositories`. The `accounts/` subfolder owns bank-account
 checks, and `identity/` owns merchant identity checks. Each verification root barrel
 exports both flows through the package root, so consumers continue to import from
-`@software/contract` and `@software/db`. Public account and identity symbols stay distinct;
+`@atlas/contract` and `@atlas/db`. Public account and identity symbols stay distinct;
 the catalogue retains separate groups for their HTTP operations.
 
 Checkout sessions and redirect origins share `checkout/` contracts, one API
@@ -69,7 +69,7 @@ deploying the renamed code.
 `common/` owns identifiers, dates, strings, modes, pagination, catalogue/billing
 primitives, technical metadata, authorization and idempotency headers, access
 vocabulary, and error envelopes. Shared domain error codes remain in
-`@software/shared`. Provider payloads and signature checks
+`@atlas/shared`. Provider payloads and signature checks
 belong to `gateways`; database rows and credentials never become API DTOs directly.
 
 ## Catalogue and billing
@@ -246,7 +246,7 @@ match `apps/chat/src/voice/contracts.py`; limits match `voice/audio.py`. Tokens 
 Implemented streams are chat run events, merchant payment snapshots and
 public checkout snapshots. Success uses `text/event-stream`; errors before streaming
 remain JSON. Payment `/events` remains JSON history. The strict SSE envelopes reuse
-existing response DTOs and are exported through `@software/contract`.
+existing response DTOs and are exported through `@atlas/contract`.
 
 See the [SSE guide](sse.md) for exact paths, authorization, safe errors, heartbeat
 and lifetime limits, closing states and reconnect rules. Streams observe committed
@@ -274,15 +274,15 @@ repository and HTTP behavior, not connectivity to a real payment provider.
 ## Specification and checks
 
 ```sh
-pnpm --filter @software/api... build
-pnpm --filter @software/contract --filter @software/api typecheck
-pnpm --filter @software/contract --filter @software/api test
+pnpm --filter @atlas/api... build
+pnpm --filter @atlas/contract --filter @atlas/api typecheck
+pnpm --filter @atlas/contract --filter @atlas/api test
 ```
 
 `apps/api/src/documentation/register.ts` registers Swagger for mounted routes;
 tests inspect `app.swagger()` after the application is ready. There are currently
 no `openapi:contracts` or `openapi:export` package scripts. The complete declared
-catalogue and voice JSON schemas are named exports from `@software/contract`.
+catalogue and voice JSON schemas are named exports from `@atlas/contract`.
 WebSocket framing is not OpenAPI HTTP.
 
 Zod JSON Schema conversion supports the wire schemas used here. Custom refinements

@@ -1,4 +1,4 @@
-import type { DatabaseClient } from "@software/db";
+import type { DatabaseClient } from "@atlas/db";
 import { createTaxRatesReadService } from "./reads.js";
 import { createTaxRatesWriteService } from "./writes.js";
 
@@ -6,9 +6,7 @@ export interface TaxRatesServiceOptions {
   db: DatabaseClient;
 }
 
-export function createTaxRatesService({
-  db,
-}: TaxRatesServiceOptions) {
+export function createTaxRatesService({ db }: TaxRatesServiceOptions) {
   const reads = createTaxRatesReadService({ db });
   const writes = createTaxRatesWriteService({ db });
 
@@ -20,6 +18,4 @@ export function createTaxRatesService({
   };
 }
 
-export type TaxRatesService = ReturnType<
-  typeof createTaxRatesService
->;
+export type TaxRatesService = ReturnType<typeof createTaxRatesService>;

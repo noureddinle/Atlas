@@ -1,4 +1,4 @@
-import type { AccessPolicy } from "@software/contract";
+import type { AccessPolicy } from "@atlas/contract";
 import type { AuthContext, RateLimitPolicy } from "../middleware/index.js";
 import "fastify";
 

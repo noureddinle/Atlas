@@ -4,8 +4,8 @@ import {
   type RequestRefundBody,
   RequestRefundBodySchema,
   UuidSchema,
-} from "@software/contract";
-import { AppError } from "@software/shared";
+} from "@atlas/contract";
+import { AppError } from "@atlas/shared";
 
 const MAX_INT64 = 9223372036854775807n;
 

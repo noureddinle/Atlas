@@ -5,7 +5,7 @@ import {
   PaymentLinkSlugSchema,
   PaymentLinkTitleSchema,
   WebhookSubscriptionSchema,
-} from "@software/contract";
+} from "@atlas/contract";
 import { expect, it } from "vitest";
 import { assertCreateCheckoutInput } from "../../src/repositories/checkout/validation.js";
 import { isOutboxEventType, outboxEventTypes } from "../../src/repositories/outbox/event-types.js";

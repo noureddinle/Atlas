@@ -1,7 +1,7 @@
 # Chat and durable runs
 
 `chat` is the feature name across Fastify, the worker, Python, contracts, browser
-clients/hooks, infrastructure adapters, and Docker. A `chat_run` is one durable,
+client integrations, infrastructure adapters, and Docker. A `chat_run` is one durable,
 user-requested background execution. It stores the encrypted request/result and
 the ownership and processing state required to authorize reads and recover work.
 
@@ -18,7 +18,6 @@ the ownership and processing state required to authorize reads and recover work.
 | `apps/api/src/bootstrap/chat/` | Configured service and progress reader |
 | `apps/worker/src/modules/chat/` | Processing, progress publication and recovery |
 | `apps/chat/src/chat/` | Python orchestration and scoped read tools |
-| `apps/web/src/api/chat.ts`, `apps/web/src/hooks/chat/` | Typed public API consumers |
 
 The existing pg-boss infrastructure still handles delivery, scheduling and retries
 for every feature. `chat_runs` is application persistence, not another queue. A
@@ -60,8 +59,8 @@ symbols are removed. Update callers and services together.
    runner. It renames the table, constraints, indexes, failure-code value and
    notification trigger in place. IDs, encrypted bytes, ownership, leases and
    timestamps remain intact. Its down migration restores the previous names.
-4. Deploy/start the updated API, worker and Python chat service together. Rebuild
-   browser consumers against the updated contracts. Existing stored idempotency
+4. Deploy/start the updated API, worker and Python chat service together. Update
+   external clients against the updated contracts. Existing stored idempotency
    fingerprints are retained: keys for old paths are not silently repurposed for
    the new endpoints.
 5. Reconnect observers to the new GET endpoint using the same stored run ID.

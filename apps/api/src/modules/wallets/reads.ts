@@ -5,7 +5,7 @@ import {
   type WalletLimitsResponse,
   type WalletListResponse,
   type WalletResponse,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   type DatabaseClient,
   findWalletBalance,
@@ -14,8 +14,8 @@ import {
   listMerchantWallets,
   type Wallet,
   type WalletTarget,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../middleware/index.js";
 import { requireScope } from "./access.js";
 import { toWalletBalanceDto, toWalletDto, toWalletLimitsDto } from "./mappers.js";

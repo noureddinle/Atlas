@@ -8,7 +8,7 @@ import {
   IDEMPOTENCY_KEY_HEADER,
   type ListAccountsQuery,
   type MerchantParams,
-} from "@software/contract";
+} from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { AccountsService } from "./service.js";
 

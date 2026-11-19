@@ -9,7 +9,7 @@ the services. Configured service factories in
 ## File responsibilities
 
 - `index.ts`: explicit public exports. The only entry point for code outside the module.
-- `routes.ts`: registers `@software/contract` routes and binds them to handlers.
+- `routes.ts`: registers `@atlas/contract` routes and binds them to handlers.
 - `handlers.ts`: translates Fastify requests/replies (params, headers, status codes) to
   service calls.
 - `service.ts`: small factory that constructs dependencies, builds the operation groups
@@ -32,8 +32,8 @@ Only create a file when the module has that responsibility. Read-only modules
 (`audit-logs`, `ledger`, `settlements`, `wallets`) have `reads.ts` and no `writes.ts`.
 A helper used by a single file stays private in that file.
 
-Transport schemas and DTO types come from `@software/contract`; database access from
-`@software/db`. Feature modules do not define their own transport schemas.
+Transport schemas and DTO types come from `@atlas/contract`; database access from
+`@atlas/db`. Feature modules do not define their own transport schemas.
 
 ## Public exports
 
@@ -107,9 +107,9 @@ are explicit injected policies; missing policies return unavailable errors.
 ## Server-sent events
 
 Chat jobs, merchant payments and public checkout expose SSE. Contracts live
-in each feature's `stream.ts` under `@software/contract`. Feature handlers delegate
+in each feature's `stream.ts` under `@atlas/contract`. Feature handlers delegate
 to `apps/api/src/http/sse.ts`; the reusable Node response transport is
-`createSseStream` from `@software/infra`.
+`createSseStream` from `@atlas/infra`.
 
 Streams perform an authorized initial read before sending SSE headers, refresh
 access while polling and stop on disconnect or the route plugin's `preClose`

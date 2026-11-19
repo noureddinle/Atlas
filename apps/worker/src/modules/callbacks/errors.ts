@@ -1,8 +1,4 @@
-import {
-  InvoiceError,
-  PaymentError,
-  PaymentOutcomeConflictError,
-} from "@software/db";
+import { InvoiceError, PaymentError, PaymentOutcomeConflictError } from "@atlas/db";
 
 const terminalInvoiceCodes = new Set<InvoiceError["code"]>([
   "merchant_not_found",
@@ -32,9 +28,7 @@ export function describeCallbackFailure(error: unknown) {
 
   if (error instanceof PaymentError) {
     return {
-      terminal:
-        error.code === "legacy_metadata_missing" ||
-        error.code === "payment_not_found",
+      terminal: error.code === "legacy_metadata_missing" || error.code === "payment_not_found",
       code: `payment_${error.code}`,
     };
   }

@@ -1,4 +1,4 @@
-import type { MemberRole } from "@software/contract";
+import type { MemberRole } from "@atlas/contract";
 import {
   type DatabaseClient,
   type DatabaseTransaction,
@@ -9,8 +9,8 @@ import {
   lockUserForAuthorization,
   type MerchantForUser,
   type User,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 
 function assertVerifiedUser(user: User | undefined): User {
   if (!user || user.disabled_at !== null) {

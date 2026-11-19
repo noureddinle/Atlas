@@ -1,4 +1,4 @@
-import type { DatabaseClient } from "@software/db";
+import type { DatabaseClient } from "@atlas/db";
 import type { IdempotencyResponseEncryption } from "../../idempotency/index.js";
 import { createWebhookDeliveriesService } from "./deliveries.js";
 import type { WebhookHostLookup } from "./destination.js";

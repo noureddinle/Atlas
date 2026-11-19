@@ -7,14 +7,14 @@ import {
   type PaginationQuery,
   PaginationQuerySchema,
   UuidSchema,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   type DatabaseClient,
   findApiKeyById,
   listMerchantApiKeys,
   withTransaction,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { lockMerchantAccess } from "../../middleware/index.js";
 import { toApiKeyDto } from "./mappers.js";
 import { loadApiKey } from "./resources.js";

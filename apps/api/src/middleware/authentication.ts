@@ -1,7 +1,7 @@
-import { AuthorizationHeadersSchema, PublicCheckoutParamsSchema } from "@software/contract";
-import { parseApiKey } from "@software/crypto";
-import { findActiveApiKeyByHash } from "@software/db";
-import { AppError } from "@software/shared";
+import { AuthorizationHeadersSchema, PublicCheckoutParamsSchema } from "@atlas/contract";
+import { parseApiKey } from "@atlas/crypto";
+import { findActiveApiKeyByHash } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import type { AuthenticateRequest, MiddlewareOptions } from "./types.js";
 
 function authenticationFailed(): AppError {

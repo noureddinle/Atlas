@@ -3,7 +3,7 @@ import {
   IDEMPOTENCY_KEY_HEADER,
   type UpdateUserProfileBody,
   type UserResponse,
-} from "@software/contract";
+} from "@atlas/contract";
 import type { FastifyRequest } from "fastify";
 import { requireSessionPrincipal } from "../../middleware/index.js";
 import type { UsersService } from "./service.js";

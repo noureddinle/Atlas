@@ -1,4 +1,4 @@
-import { UpdateSubscriptionBodySchema } from "@software/contract";
+import { UpdateSubscriptionBodySchema } from "@atlas/contract";
 import { describe, expect, it } from "vitest";
 import { toSubscriptionUpdateFields } from "../../../src/modules/subscriptions/input.js";
 import { toTaxConfigurationInput } from "../../../src/modules/tax-rates/input.js";

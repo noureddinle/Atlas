@@ -1,6 +1,6 @@
-import { PayoutSchema } from "@software/contract";
-import type { DatabaseTransaction, Payout } from "@software/db";
-import { appendOutboxEvent } from "@software/db";
+import { PayoutSchema } from "@atlas/contract";
+import type { DatabaseTransaction, Payout } from "@atlas/db";
+import { appendOutboxEvent } from "@atlas/db";
 
 export async function appendPayoutEvent(trx: DatabaseTransaction, payout: Payout): Promise<void> {
   await appendOutboxEvent(trx, {

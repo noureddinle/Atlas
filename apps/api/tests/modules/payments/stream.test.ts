@@ -1,7 +1,7 @@
-import type { PaymentResponse, PaymentStreamEvent } from "@software/contract";
-import { PaymentResponseSchema } from "@software/contract";
-import { ResourceChangeHub } from "@software/infra";
-import { AppError } from "@software/shared";
+import type { PaymentResponse, PaymentStreamEvent } from "@atlas/contract";
+import { PaymentResponseSchema } from "@atlas/contract";
+import { ResourceChangeHub } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PaymentStreamReadService } from "../../../src/modules/payments/reads.js";
 import { createPaymentStreamService } from "../../../src/modules/payments/stream.js";

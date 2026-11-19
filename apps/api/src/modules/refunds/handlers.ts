@@ -9,7 +9,7 @@ import {
   type RefundResponse,
   type RefundStreamEvent,
   type RequestRefundBody,
-} from "@software/contract";
+} from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { sendSseEvents } from "../../http/sse.js";
 import type { RefundsService } from "./service.js";

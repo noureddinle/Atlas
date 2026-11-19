@@ -1,6 +1,6 @@
-import { type PayCheckoutResponse, PayCheckoutResponseSchema } from "@software/contract";
-import type { CheckoutSessionTarget } from "@software/db";
-import { AppError } from "@software/shared";
+import { type PayCheckoutResponse, PayCheckoutResponseSchema } from "@atlas/contract";
+import type { CheckoutSessionTarget } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import type { IdempotencyResponseEncryption } from "../../idempotency/index.js";
 
 type Binding = CheckoutSessionTarget & { payment_id: string };

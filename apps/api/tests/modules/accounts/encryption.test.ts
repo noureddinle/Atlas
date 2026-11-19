@@ -1,4 +1,4 @@
-import { FieldEncryptor, LocalKeyProvider } from "@software/crypto";
+import { FieldEncryptor, LocalKeyProvider } from "@atlas/crypto";
 import { expect, it } from "vitest";
 import { accountRibEncryptionOptions } from "../../../src/modules/accounts/encryption.js";
 

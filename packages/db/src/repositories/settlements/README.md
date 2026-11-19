@@ -1,6 +1,6 @@
 # Confirmed settlements
 
-Import from `@software/db`. Call
+Import from `@atlas/db`. Call
 `recordConfirmedSettlement` in `withTransaction` and propagate all failures.
 Only trusted payment provider-report/reconciliation workers may call it. The gateway
 adapter verifies authenticity, the destination safeguarding account, payment provider

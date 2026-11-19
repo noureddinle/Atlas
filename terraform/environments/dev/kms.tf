@@ -11,7 +11,7 @@ module "kms" {
   }
 
   labels = {
-    application = "checkout"
+    application = "atlas"
     environment = "dev"
   }
 

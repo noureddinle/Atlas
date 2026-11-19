@@ -1,10 +1,5 @@
-import type { PublishOutboxPayload } from "@software/contract";
-import {
-  deliverWebhooksJob,
-  type JobHandler,
-  type JobQueue,
-  publishOutboxJob,
-} from "@software/infra";
+import type { PublishOutboxPayload } from "@atlas/contract";
+import { deliverWebhooksJob, type JobHandler, type JobQueue, publishOutboxJob } from "@atlas/infra";
 import type { OutboxService } from "./service.js";
 
 export interface OutboxHandlerOptions {

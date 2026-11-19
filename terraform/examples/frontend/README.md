@@ -3,8 +3,8 @@
 Shows how to connect the `web`, `interface` and `edge` modules to an existing
 Fastify API and the foundation's `identity.accounts.web`. This is an example
 root with illustrative values, not a configured production environment.
-`apps/web` now uses Next.js and includes its standalone Dockerfile. The Astro
-app has not been created yet.
+Frontend source applications are not included in Atlas. Supply an externally
+built frontend image and static interface assets from their own repositories.
 
 Use this composition inside the future `terraform/environments/<name>/` root.
 Keep its backend configuration and provider lock there. API activation has one
@@ -18,7 +18,7 @@ state before any real apply.
 - Foundation identity module with `accounts.web`, and deployer permission to act
   as that account. No SQL, Redis or model roles belong on it.
 - Artifact Registry repository and Cloud Run service-agent pull permission.
-- A published, digest-pinned Next.js image satisfying the
+- A published, digest-pinned external frontend image satisfying the
   [web container contract](../../modules/web/README.md).
 - An existing API in the same project and region, configured with
   [load-balancer ingress and same-origin URLs](../../modules/edge/README.md#api-integration).
@@ -58,11 +58,11 @@ Do not run a real plan or apply with the placeholder `.tfvars.example` values.
 
 ## Deployment sequence
 
-1. Build and publish the Next.js dashboard image; create and build the static
-   Astro interface app.
+1. Build and publish the external frontend image and static interface assets
+   using their own source repositories.
 2. Prepare the actual environment root, remote state, API configuration, release
    identities and published image. Review its complete Terraform plan.
-3. Apply the reviewed environment. Upload Astro's built assets with cache
+3. Apply the reviewed environment. Upload the built static assets with cache
    metadata as described in the [interface contract](../../modules/interface/README.md).
 4. Publish the output DNS records and wait for the managed certificate to be
    active. Existing DNS/certificate traffic migrations need their own rollout.

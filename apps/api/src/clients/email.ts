@@ -3,7 +3,7 @@ import {
   type EmailEncryption,
   type EmailPublisher,
   type JobQueue,
-} from "@software/infra";
+} from "@atlas/infra";
 
 export function createApiEmailPublisher(options: {
   encryption: EmailEncryption;

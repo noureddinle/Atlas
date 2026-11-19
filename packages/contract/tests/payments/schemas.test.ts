@@ -1,4 +1,4 @@
-import { type PaymentStatus as DomainPaymentStatus, paymentStatuses } from "@software/shared";
+import { type PaymentStatus as DomainPaymentStatus, paymentStatuses } from "@atlas/shared";
 import { expect, expectTypeOf, it } from "vitest";
 import { type PaymentStatus, PaymentStatusSchema } from "../../src/payments/schemas.js";
 

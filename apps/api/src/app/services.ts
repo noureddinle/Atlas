@@ -1,6 +1,6 @@
-import { PasswordHasher } from "@software/crypto";
-import { processPaymentCallbacksJob, processVerificationCaseJob } from "@software/infra";
-import { AppError } from "@software/shared";
+import { PasswordHasher } from "@atlas/crypto";
+import { processPaymentCallbacksJob, processVerificationCaseJob } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
 import {
   type ApiIntegrationOptions,
   createCallbackGatewayResolver,

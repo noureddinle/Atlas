@@ -1,8 +1,8 @@
 import {
   type AccountVerification as AccountVerificationDto,
   AccountVerificationSchema,
-} from "@software/contract";
-import type { AccountVerification } from "@software/db";
+} from "@atlas/contract";
+import type { AccountVerification } from "@atlas/db";
 
 export function toAccountVerificationDto(
   verification: AccountVerification,

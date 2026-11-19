@@ -1,10 +1,6 @@
-import {
-  type PayoutResponse,
-  PayoutResponseSchema,
-  type PayoutStreamEvent,
-} from "@software/contract";
-import { ResourceChangeHub } from "@software/infra";
-import { AppError } from "@software/shared";
+import { type PayoutResponse, PayoutResponseSchema, type PayoutStreamEvent } from "@atlas/contract";
+import { ResourceChangeHub } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PayoutStreamReadService } from "../../../src/modules/payouts/reads.js";
 import { createPayoutStreamService } from "../../../src/modules/payouts/stream.js";

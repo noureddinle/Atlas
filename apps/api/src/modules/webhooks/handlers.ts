@@ -17,7 +17,7 @@ import {
   type WebhookEndpointListResponse,
   type WebhookEndpointParams,
   type WebhookEndpointResponse,
-} from "@software/contract";
+} from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { WebhooksService } from "./service.js";
 

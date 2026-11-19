@@ -1,6 +1,6 @@
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
-import { MAX_CALLBACK_BODY_BYTES } from "@software/db";
-import { AppError } from "@software/shared";
+import { MAX_CALLBACK_BODY_BYTES } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import Fastify from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RateLimitMiddleware } from "../../../src/middleware/index.js";

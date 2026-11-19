@@ -1,9 +1,9 @@
-import { getVerificationConfig, type VerificationConfig } from "@software/config";
+import { getVerificationConfig, type VerificationConfig } from "@atlas/config";
 import {
   createMockVerificationProvider,
   createVoveProvider,
   type VerificationProvider,
-} from "@software/gateways";
+} from "@atlas/gateways";
 
 export function createConfiguredVerificationProvider(
   c: VerificationConfig = getVerificationConfig(),

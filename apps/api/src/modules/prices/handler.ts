@@ -8,8 +8,8 @@ import type {
   PriceResponse,
   ProductParams,
   UpdatePriceBody,
-} from "@software/contract";
-import { IDEMPOTENCY_KEY_HEADER } from "@software/contract";
+} from "@atlas/contract";
+import { IDEMPOTENCY_KEY_HEADER } from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { PricesService } from "./service.js";
 
@@ -39,11 +39,7 @@ export function createPricesHandlers(service: PricesService) {
       Querystring: ListPricesQuery;
     }>,
   ): Promise<PriceListResponse> {
-    return service.list(
-      request.auth,
-      request.params.productId,
-      request.query,
-    );
+    return service.list(request.auth, request.params.productId, request.query);
   }
 
   async function get(
@@ -51,11 +47,7 @@ export function createPricesHandlers(service: PricesService) {
       Params: PriceParams;
     }>,
   ): Promise<PriceResponse> {
-    return service.get(
-      request.auth,
-      request.params.productId,
-      request.params.priceId,
-    );
+    return service.get(request.auth, request.params.productId, request.params.priceId);
   }
 
   async function update(

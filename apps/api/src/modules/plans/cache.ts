@@ -8,9 +8,9 @@ import {
   PlanResponseSchema,
   ProductParamsSchema,
   UuidSchema,
-} from "@software/contract";
-import type { ListPlansInput, PlanScope, PlanTarget } from "@software/db";
-import type { Cache } from "@software/infra";
+} from "@atlas/contract";
+import type { ListPlansInput, PlanScope, PlanTarget } from "@atlas/db";
+import type { Cache } from "@atlas/infra";
 
 const TTL_MS = 30_000;
 const VERSION_TTL_MS = 5 * 60_000;

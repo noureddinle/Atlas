@@ -1,6 +1,6 @@
-import type { EncryptedEmailJob } from "@software/contract";
-import type { JobHandler } from "@software/infra";
-import { createEmailJobHandler } from "@software/infra";
+import type { EncryptedEmailJob } from "@atlas/contract";
+import type { JobHandler } from "@atlas/infra";
+import { createEmailJobHandler } from "@atlas/infra";
 
 export type EmailsHandlerOptions = Parameters<typeof createEmailJobHandler>[0];
 

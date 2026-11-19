@@ -8,7 +8,7 @@ import {
   type CreateCustomerBody,
   type CustomerResponse,
   type UpdateCustomerBody,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   anonymizeCustomer,
   createCustomer,
@@ -16,8 +16,8 @@ import {
   updateCustomer,
   type CustomerTarget,
   type DatabaseClient,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import {
   authorizeMerchantWrite,
@@ -60,10 +60,7 @@ function throwCustomerError(error: unknown): never {
   throw error;
 }
 
-export function createCustomersWriteService({
-  db,
-  encryption,
-}: CustomersWriteServiceOptions) {
+export function createCustomersWriteService({ db, encryption }: CustomersWriteServiceOptions) {
   async function create(
     context: AuthContext | null,
     body: CreateCustomerBody,
@@ -91,8 +88,7 @@ export function createCustomersWriteService({
         body: input,
         responseCode: 201,
         responseSchema: CustomerResponseSchema,
-        authorize: (trx) =>
-          authorizeMerchantWrite(trx, access, route.config.access),
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
           const target: CustomerTarget = {
@@ -154,8 +150,7 @@ export function createCustomersWriteService({
         body: input,
         responseCode: 200,
         responseSchema: CustomerResponseSchema,
-        authorize: (trx) =>
-          authorizeMerchantWrite(trx, access, route.config.access),
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
           const fields = await encryption.encryptFields(target, input);
@@ -167,9 +162,7 @@ export function createCustomersWriteService({
             ...(input.externalReference === undefined
               ? {}
               : { external_reference: input.externalReference }),
-            ...(input.metadata === undefined
-              ? {}
-              : { metadata: input.metadata }),
+            ...(input.metadata === undefined ? {} : { metadata: input.metadata }),
           });
 
           return { customer: toCustomerDto(customer) };
@@ -207,8 +200,7 @@ export function createCustomersWriteService({
         body: {},
         responseCode: 200,
         responseSchema: CustomerResponseSchema,
-        authorize: (trx) =>
-          authorizeMerchantWrite(trx, access, route.config.access),
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
           const customer = await anonymizeCustomer(trx, {
@@ -227,6 +219,4 @@ export function createCustomersWriteService({
   return { create, update, anonymize };
 }
 
-export type CustomersWriteService = ReturnType<
-  typeof createCustomersWriteService
->;
+export type CustomersWriteService = ReturnType<typeof createCustomersWriteService>;

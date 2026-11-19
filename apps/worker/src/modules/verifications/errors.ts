@@ -1,4 +1,4 @@
-import { AccountVerificationConflictError } from "@software/db";
+import { AccountVerificationConflictError } from "@atlas/db";
 
 export class VerificationProcessingError extends Error {
   constructor(

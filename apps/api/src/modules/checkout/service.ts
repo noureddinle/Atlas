@@ -1,7 +1,7 @@
-import type { MerchantModeParams } from "@software/contract";
-import type { DatabaseClient, DatabaseTransaction, Payment, PublicPaymentLink } from "@software/db";
-import type { PaymentGateway } from "@software/gateways";
-import type { ResourceChangeSource } from "@software/infra";
+import type { MerchantModeParams } from "@atlas/contract";
+import type { DatabaseClient, DatabaseTransaction, Payment, PublicPaymentLink } from "@atlas/db";
+import type { PaymentGateway } from "@atlas/gateways";
+import type { ResourceChangeSource } from "@atlas/infra";
 import type { IdempotencyResponseEncryption } from "../../idempotency/index.js";
 import type { ApiCrypto } from "../crypto/index.js";
 import { createCheckoutLinksService } from "./links.js";

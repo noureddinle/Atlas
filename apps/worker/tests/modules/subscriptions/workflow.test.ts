@@ -3,7 +3,7 @@ import {
   type DatabaseTransaction,
   InvoiceError,
   type Subscription,
-} from "@software/db";
+} from "@atlas/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createSubscriptionsWorkflow } from "../../../src/modules/subscriptions/workflow.js";
 
@@ -18,8 +18,8 @@ const mocks = vi.hoisted(() => ({
   process: vi.fn(),
 }));
 
-vi.mock("@software/db", async (original) => ({
-  ...(await original<typeof import("@software/db")>()),
+vi.mock("@atlas/db", async (original) => ({
+  ...(await original<typeof import("@atlas/db")>()),
   withTransaction: mocks.withTransaction,
   lockNextDueSubscriptionScope: mocks.scope,
   lockDueSubscriptions: mocks.claim,

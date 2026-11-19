@@ -1,11 +1,11 @@
-import { IdempotencyKeySchema } from "@software/contract";
+import { IdempotencyKeySchema } from "@atlas/contract";
 import {
   type BeginIdempotentRequestResult,
   beginIdempotentRequest,
   completeIdempotentRequest,
   type DatabaseTransaction,
-} from "@software/db";
-import { AppError } from "@software/shared";
+} from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { decryptIdempotencyResponse, encryptIdempotencyResponse } from "./encryption.js";
 import { createRequestHash } from "./hash.js";
 import type { IdempotencyOptions, IdempotencyPayload } from "./types.js";

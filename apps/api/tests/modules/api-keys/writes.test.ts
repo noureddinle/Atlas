@@ -1,7 +1,7 @@
-import type { CreateApiKeyBody } from "@software/contract";
-import { LocalKeyProvider } from "@software/crypto";
-import type { ApiKey, DatabaseClient, Membership, Merchant, User } from "@software/db";
-import { AppError } from "@software/shared";
+import type { CreateApiKeyBody } from "@atlas/contract";
+import { LocalKeyProvider } from "@atlas/crypto";
+import type { ApiKey, DatabaseClient, Membership, Merchant, User } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { IdempotencyPayload } from "../../../src/idempotency/index.js";
 import { createApiKeysService } from "../../../src/modules/api-keys/index.js";
@@ -25,7 +25,7 @@ const mocks = vi.hoisted(() => ({
   completeIdempotentRequest: vi.fn(),
 }));
 
-vi.mock("@software/db", async (original) => {
+vi.mock("@atlas/db", async (original) => {
   const record =
     (name: string, fn: (...args: never[]) => unknown) =>
     (...args: never[]) => {
@@ -33,7 +33,7 @@ vi.mock("@software/db", async (original) => {
       return fn(...args);
     };
   return {
-    ...(await original<typeof import("@software/db")>()),
+    ...(await original<typeof import("@atlas/db")>()),
     withTransaction: async (_db: unknown, fn: (trx: unknown) => Promise<unknown>) => {
       mocks.depth++;
       try {

@@ -3,7 +3,7 @@ import {
   type DatabaseTransaction,
   InvoiceError,
   PaymentProviderCallbackError,
-} from "@software/db";
+} from "@atlas/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPaymentCallbacksWorkflow } from "../../../src/modules/callbacks/workflow.js";
 
@@ -17,8 +17,8 @@ const mocks = vi.hoisted(() => ({
   appendEvents: vi.fn(),
 }));
 
-vi.mock("@software/db", async (original) => ({
-  ...(await original<typeof import("@software/db")>()),
+vi.mock("@atlas/db", async (original) => ({
+  ...(await original<typeof import("@atlas/db")>()),
   withTransaction: mocks.withTransaction,
   claimPendingPaymentProviderCallbacks: mocks.claim,
   markPaymentProviderCallbackProcessed: mocks.acknowledge,

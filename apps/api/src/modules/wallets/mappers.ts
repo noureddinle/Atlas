@@ -5,12 +5,8 @@ import {
   type WalletLimits as WalletLimitsDto,
   WalletLimitsSchema,
   WalletSchema,
-} from "@software/contract";
-import type {
-  Wallet,
-  WalletBalance,
-  WalletTierLimits,
-} from "@software/db";
+} from "@atlas/contract";
+import type { Wallet, WalletBalance, WalletTierLimits } from "@atlas/db";
 
 export function toWalletDto(wallet: Wallet): WalletDto {
   return WalletSchema.parse({
@@ -25,9 +21,7 @@ export function toWalletDto(wallet: Wallet): WalletDto {
   });
 }
 
-export function toWalletBalanceDto(
-  wallet: WalletBalance,
-): WalletBalanceDto {
+export function toWalletBalanceDto(wallet: WalletBalance): WalletBalanceDto {
   return WalletBalanceSchema.parse({
     pendingMinor: wallet.pending_minor.toString(),
     availableMinor: wallet.available_minor.toString(),
@@ -35,9 +29,7 @@ export function toWalletBalanceDto(
   });
 }
 
-export function toWalletLimitsDto(
-  limits: WalletTierLimits,
-): WalletLimitsDto {
+export function toWalletLimitsDto(limits: WalletTierLimits): WalletLimitsDto {
   return WalletLimitsSchema.parse({
     tier: limits.tier,
     maxBalanceMinor: limits.max_balance_minor.toString(),

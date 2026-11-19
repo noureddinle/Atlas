@@ -27,13 +27,13 @@ display data; checkout, billing and price reactivation keep their database check
 Run the focused unit tests:
 
 ```sh
-pnpm --filter @software/api test tests/modules/prices/cache.test.ts tests/modules/prices/service.test.ts
+pnpm --filter @atlas/api test tests/modules/prices/cache.test.ts tests/modules/prices/service.test.ts
 ```
 
 Run the configured-client integration tests against a disposable Redis instance:
 
 ```sh
-PRICES_TEST_REDIS_URL=redis://127.0.0.1:6379 pnpm --filter @software/api test tests/modules/prices/redis.integration.test.ts
+PRICES_TEST_REDIS_URL=redis://127.0.0.1:6379 pnpm --filter @atlas/api test tests/modules/prices/redis.integration.test.ts
 ```
 
 Integration tests use a random merchant scope and remove only their own keys.

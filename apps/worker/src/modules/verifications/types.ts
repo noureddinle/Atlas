@@ -3,7 +3,7 @@ import type {
   AccountVerificationDispatchResult,
   AccountVerificationTarget,
   DatabaseClient,
-} from "@software/db";
+} from "@atlas/db";
 
 export type AccountVerificationDispatch = Exclude<
   AccountVerificationDispatchResult,

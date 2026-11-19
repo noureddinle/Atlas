@@ -1,4 +1,4 @@
-import type { DatabaseClient } from "@software/db";
+import type { DatabaseClient } from "@atlas/db";
 import type { ApiCrypto } from "../crypto/index.js";
 import { createApiKeysReadService } from "./reads.js";
 import { createApiKeysWriteService } from "./writes.js";

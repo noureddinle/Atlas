@@ -1,6 +1,6 @@
 # HTTP idempotency
 
-Import from `@software/db`. This layer makes HTTP
+Import from `@atlas/db`. This layer makes HTTP
 responses replayable for a client's `Idempotency-Key`. Business commands keep
 their own idempotency (payments, payouts, refunds); never rely on this table
 alone to prevent a double charge.

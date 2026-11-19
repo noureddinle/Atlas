@@ -1,4 +1,4 @@
-import { SubscriptionResponseSchema, type SubscriptionStatus } from "@software/contract";
+import { SubscriptionResponseSchema, type SubscriptionStatus } from "@atlas/contract";
 import type { AuthContext } from "../../../src/middleware/index.js";
 
 export const id = "aaaaaaaa-aaaa-4aaa-8aaa-000000000001";

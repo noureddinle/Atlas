@@ -11,7 +11,7 @@ import {
   type UpdateMerchantDraftBody,
   type UpdateMerchantProfileBody,
   type UpdateMerchantTaxSettingsBody,
-} from "@software/contract";
+} from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { requireSessionPrincipal } from "../../middleware/index.js";
 import type { MerchantsService } from "./service.js";

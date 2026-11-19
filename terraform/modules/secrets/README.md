@@ -37,7 +37,7 @@ module "secrets" {
 
   project_id  = var.project_id
   region      = var.region
-  name_prefix = "checkout-dev"
+  name_prefix = "atlas-dev"
 
   secrets = {
     database_url = {
@@ -105,7 +105,7 @@ identifiers or public trust material and need no secret payload by themselves.
 ## Naming and access
 
 Logical keys use lowercase letters, digits and underscores. An input such as
-`database_url` becomes `checkout-dev-database-url`; the transformation is
+`database_url` becomes `atlas-dev-database-url`; the transformation is
 unambiguous because logical keys do not accept hyphens. These IDs fit Secret
 Manager's length limit. Changing the prefix or logical key changes the secret
 identity and must be coordinated with version population and runtime references.

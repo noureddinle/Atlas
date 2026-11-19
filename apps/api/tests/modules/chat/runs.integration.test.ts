@@ -1,18 +1,18 @@
 import { randomUUID } from "node:crypto";
 import { createServer, type Server, type ServerResponse } from "node:http";
 import { setTimeout as delay } from "node:timers/promises";
-import { getConfig } from "@software/config";
-import type { ProcessChatRunPayload } from "@software/contract";
-import { ChatRunStreamEventSchema, ChatScopeSchema } from "@software/contract";
-import type { FieldEncryptor } from "@software/crypto";
-import { createSecretToken } from "@software/crypto";
+import { getConfig } from "@atlas/config";
+import type { ProcessChatRunPayload } from "@atlas/contract";
+import { ChatRunStreamEventSchema, ChatScopeSchema } from "@atlas/contract";
+import type { FieldEncryptor } from "@atlas/crypto";
+import { createSecretToken } from "@atlas/crypto";
 import {
   claimChatRun,
   completeChatRun,
   createDatabase,
   expireChatRuns,
   pruneChatRuns,
-} from "@software/db";
+} from "@atlas/db";
 import {
   type ChatProgressTarget,
   createChatClient,
@@ -23,7 +23,7 @@ import {
   noopLogger,
   processChatRunJob,
   recoverChatRunsJob,
-} from "@software/infra";
+} from "@atlas/infra";
 import { Redis } from "ioredis";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";

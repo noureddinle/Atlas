@@ -33,7 +33,7 @@ module "identity" {
   source = "../../modules/identity"
 
   project_id  = var.project_id
-  name_prefix = "checkout-dev"
+  name_prefix = "atlas-dev"
 
   depends_on = [google_project_service.identity]
 }
@@ -48,13 +48,13 @@ prefix is limited to 2-19 characters so every generated account ID fits GCP's
 
 | Output key | Account ID with the example prefix | Intended workload |
 | --- | --- | --- |
-| `api` | `checkout-dev-api` | Fastify API service. |
-| `web` | `checkout-dev-web` | Next.js dashboard, without database or model permissions. |
-| `worker` | `checkout-dev-worker` | Continuous worker process, including its Cloud Run worker pool. |
-| `chat` | `checkout-dev-chat` | Python chat and voice service. |
-| `gemma` | `checkout-dev-gemma` | Gemma inference VM. |
-| `whisper` | `checkout-dev-whisper` | Whisper inference VM. |
-| `migrations` | `checkout-dev-migrations` | Controlled database migration job. |
+| `api` | `atlas-dev-api` | Fastify API service. |
+| `web` | `atlas-dev-web` | Optional external frontend, without database or model permissions. |
+| `worker` | `atlas-dev-worker` | Continuous worker process, including its Cloud Run worker pool. |
+| `chat` | `atlas-dev-chat` | Python chat and voice service. |
+| `gemma` | `atlas-dev-gemma` | Gemma inference VM. |
+| `whisper` | `atlas-dev-whisper` | Whisper inference VM. |
+| `migrations` | `atlas-dev-migrations` | Controlled database migration job. |
 
 Attach each identity to its workload through the deployment resource. Google
 client libraries then use Application Default Credentials from the workload's
@@ -75,7 +75,7 @@ Use these output fields when composing the remaining modules:
 | Expression | Purpose |
 | --- | --- |
 | `module.identity.accounts.api.email` | API runtime service account attachment. |
-| `module.identity.accounts.web.email` | Dashboard runtime service account attachment. |
+| `module.identity.accounts.web.email` | Optional external frontend service account attachment. |
 | `module.identity.accounts.worker.email` | Worker runtime service account attachment. |
 | `module.identity.accounts.chat.email` | Python runtime service account attachment. |
 | `module.identity.accounts.gemma.email` | Gemma VM service account attachment. |

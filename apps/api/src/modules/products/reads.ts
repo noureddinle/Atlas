@@ -1,8 +1,8 @@
-import type { ListProductsQuery, ProductListResponse, ProductResponse } from "@software/contract";
-import { ListProductsQuerySchema, productsContract } from "@software/contract";
-import type { DatabaseClient, ListProductsInput } from "@software/db";
-import { findProductById, listProducts } from "@software/db";
-import { AppError } from "@software/shared";
+import type { ListProductsQuery, ProductListResponse, ProductResponse } from "@atlas/contract";
+import { ListProductsQuerySchema, productsContract } from "@atlas/contract";
+import type { DatabaseClient, ListProductsInput } from "@atlas/db";
+import { findProductById, listProducts } from "@atlas/db";
+import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../middleware/index.js";
 import { authorizeMerchantRead, requireMerchantActor } from "../../middleware/index.js";
 import type { ProductsCache } from "./cache.js";

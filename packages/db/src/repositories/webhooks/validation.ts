@@ -1,4 +1,4 @@
-import { MAX_WEBHOOK_EVENT_SUBSCRIPTIONS } from "@software/shared";
+import { MAX_WEBHOOK_EVENT_SUBSCRIPTIONS } from "@atlas/shared";
 import { assertOutboxEventType } from "../outbox/event-types.js";
 import { assertHttpsUrl } from "../shared/validation.js";
 import type { WebhookEventSubscription } from "./types.js";

@@ -5,21 +5,21 @@ import type {
   Invoice as InvoiceDto,
   InvoiceItem as InvoiceItemDto,
   InvoicePayment as InvoicePaymentDto,
-} from "@software/contract";
+} from "@atlas/contract";
 import {
   InvoiceBalanceSchema,
   InvoiceDetailsSchema,
   InvoiceItemSchema,
   InvoicePaymentSchema,
   InvoiceSchema,
-} from "@software/contract";
+} from "@atlas/contract";
 import type {
   Invoice,
   InvoiceBalance,
   InvoiceItemWithTax,
   InvoicePayment,
   InvoicePrivate,
-} from "@software/db";
+} from "@atlas/db";
 
 export function toInvoiceDto(invoice: Invoice): InvoiceDto {
   if (invoice.total_minor === null) {

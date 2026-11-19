@@ -1,5 +1,5 @@
-import { refundsContract } from "@software/contract";
-import type { DatabaseClient, DatabaseTransaction, RefundScope } from "@software/db";
+import { refundsContract } from "@atlas/contract";
+import type { DatabaseClient, DatabaseTransaction, RefundScope } from "@atlas/db";
 import {
   type AuthContext,
   authorizeMerchantRead,
