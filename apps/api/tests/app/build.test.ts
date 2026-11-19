@@ -9,6 +9,9 @@ const mocks = vi.hoisted(() => ({
   closeRuntime: vi.fn(),
   startJobs: vi.fn(),
   startNotifications: vi.fn(),
+  registerMiddleware: vi.fn(),
+  merchantRateLimit: vi.fn(),
+  apiKeyRateLimit: vi.fn(),
 }));
 
 vi.mock("fastify", async (original) => {
@@ -37,7 +40,7 @@ vi.mock("../../src/app/routes.js", () => ({
     app.get("/test/request-ip", (request) => ({ ip: request.ip }));
   },
 }));
-vi.mock("../../src/middleware/index.js", () => ({ registerMiddleware() {} }));
+vi.mock("../../src/middleware/index.js", () => ({ registerMiddleware: mocks.registerMiddleware }));
 vi.mock("../../src/documentation/index.js", () => ({ registerDocumentation: async () => {} }));
 
 const config = getConfig({
@@ -66,6 +69,8 @@ beforeEach(() => {
     jobs: { start: mocks.startJobs },
     rateLimit: () => {},
     callbackRateLimit: () => {},
+    merchantRateLimit: mocks.merchantRateLimit,
+    apiKeyRateLimit: mocks.apiKeyRateLimit,
     resourceChanges: { start: mocks.startNotifications },
     close: mocks.closeRuntime,
   });
@@ -184,4 +189,15 @@ describe("application HTTP hardening", () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ ip: expectedIp });
   });
+});
+
+it("passes both runtime identity limiters to the access middleware", async () => {
+  const app = await buildApp({ config, logger: false });
+  expect(mocks.registerMiddleware).toHaveBeenCalledExactlyOnceWith(
+    app,
+    expect.objectContaining({
+      merchantRateLimit: mocks.merchantRateLimit,
+      apiKeyRateLimit: mocks.apiKeyRateLimit,
+    }),
+  );
 });

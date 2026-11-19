@@ -15,8 +15,10 @@ export {
 export { createConfiguredPaymentsService } from "./payments.js";
 export { createConfiguredPayoutsService } from "./payouts.js";
 export {
+  createConfiguredApiKeyRateLimiter,
   createConfiguredAuthRateLimiter,
   createConfiguredCallbackRateLimiter,
+  createConfiguredMerchantRateLimiter,
 } from "./rate-limit.js";
 export { createConfiguredRefundsService } from "./refunds.js";
 export type { ApiIntegrationOptions, ApiRuntime } from "./types.js";

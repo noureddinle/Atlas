@@ -15,7 +15,7 @@ interface ManagedRateLimiter {
 }
 
 interface RateLimiterOptions {
-  name: "auth" | "callbacks";
+  name: "auth" | "callbacks" | "merchants" | "api-keys";
   rule: TokenBucketRule;
 }
 
@@ -85,6 +85,30 @@ export function createConfiguredCallbackRateLimiter(config: Config): Promise<Man
     rule: {
       capacity: 120,
       refillPerSecond: 20,
+    },
+  });
+}
+
+export function createConfiguredMerchantRateLimiter(
+  config: Config,
+): Promise<ManagedRateLimiter> {
+  return createConfiguredRateLimiter(config, {
+    name: "merchants",
+    rule: {
+      capacity: 300,
+      refillPerSecond: 20,
+    },
+  });
+}
+
+export function createConfiguredApiKeyRateLimiter(
+  config: Config,
+): Promise<ManagedRateLimiter> {
+  return createConfiguredRateLimiter(config, {
+    name: "api-keys",
+    rule: {
+      capacity: 60,
+      refillPerSecond: 5,
     },
   });
 }

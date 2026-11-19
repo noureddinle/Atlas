@@ -1,5 +1,6 @@
 import { getConfig } from "@atlas/config";
 import type { DatabaseClient } from "@atlas/db";
+import type { FastifyReply, FastifyRequest } from "fastify";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createAppRuntime } from "../../src/app/runtime.js";
 
@@ -9,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   createRuns: vi.fn(),
   createAuthLimiter: vi.fn(),
   createCallbackLimiter: vi.fn(),
+  createMerchantLimiter: vi.fn(),
+  createApiKeyLimiter: vi.fn(),
   createCache: vi.fn(),
   createProgress: vi.fn(),
   createChanges: vi.fn(),
@@ -18,6 +21,8 @@ const mocks = vi.hoisted(() => ({
   stopJobs: vi.fn(),
   closeAuth: vi.fn(),
   closeCallbacks: vi.fn(),
+  closeMerchants: vi.fn(),
+  closeApiKeys: vi.fn(),
   closeCache: vi.fn(),
   closeProgress: vi.fn(),
   closeChanges: vi.fn(),
@@ -33,6 +38,8 @@ vi.mock("../../src/bootstrap/index.js", () => ({
   createApiJobQueue: mocks.createRuns,
   createConfiguredAuthRateLimiter: mocks.createAuthLimiter,
   createConfiguredCallbackRateLimiter: mocks.createCallbackLimiter,
+  createConfiguredMerchantRateLimiter: mocks.createMerchantLimiter,
+  createConfiguredApiKeyRateLimiter: mocks.createApiKeyLimiter,
   createConfiguredCache: mocks.createCache,
   createConfiguredChatProgress: mocks.createProgress,
   createConfiguredResourceChanges: mocks.createChanges,
@@ -40,9 +47,10 @@ vi.mock("../../src/bootstrap/index.js", () => ({
 vi.mock("../../src/clients/index.js", () => ({
   createApiEmailPublisher: mocks.createEmailPublisher,
 }));
-vi.mock("../../src/middleware/index.js", () => ({
-  createRateLimitMiddleware: vi.fn(() => vi.fn()),
-}));
+vi.mock("../../src/middleware/index.js", async () => {
+  const { createRateLimitMiddleware } = await import("../../src/middleware/rate-limit.js");
+  return { createRateLimitMiddleware };
+});
 vi.mock("../../src/modules/auth/index.js", () => ({
   createAuthEmailScheduler: vi.fn(() => ({})),
 }));
@@ -85,6 +93,8 @@ beforeEach(() => {
     mocks.stopJobs,
     mocks.closeAuth,
     mocks.closeCallbacks,
+    mocks.closeMerchants,
+    mocks.closeApiKeys,
     mocks.closeCache,
     mocks.closeProgress,
     mocks.closeChanges,
@@ -97,6 +107,8 @@ beforeEach(() => {
   mocks.createRuns.mockReturnValue({ stop: mocks.stopJobs });
   mocks.createAuthLimiter.mockResolvedValue({ limiter: {}, close: mocks.closeAuth });
   mocks.createCallbackLimiter.mockResolvedValue({ limiter: {}, close: mocks.closeCallbacks });
+  mocks.createMerchantLimiter.mockResolvedValue({ limiter: {}, close: mocks.closeMerchants });
+  mocks.createApiKeyLimiter.mockResolvedValue({ limiter: {}, close: mocks.closeApiKeys });
   mocks.createCache.mockResolvedValue({ cache: {}, close: mocks.closeCache });
   mocks.createProgress.mockResolvedValue({ store: progress, close: mocks.closeProgress });
   mocks.createChanges.mockReturnValue(changes);
@@ -150,6 +162,8 @@ describe("API runtime resource ownership", () => {
     expect(mocks.closeProgress).toHaveBeenCalledTimes(1);
     expect(mocks.closeChanges).toHaveBeenCalledTimes(1);
     expect(mocks.stopJobs).toHaveBeenCalledTimes(1);
+    expect(mocks.closeMerchants).toHaveBeenCalledTimes(1);
+    expect(mocks.closeApiKeys).toHaveBeenCalledTimes(1);
     expect(mocks.clearKeys).toHaveBeenCalledTimes(1);
     expect(mocks.destroy).toHaveBeenCalledTimes(1);
   });
@@ -157,6 +171,8 @@ describe("API runtime resource ownership", () => {
   it.each([
     ["progress", mocks.closeProgress],
     ["notifications", mocks.closeChanges],
+    ["merchant limiter", mocks.closeMerchants],
+    ["API-key limiter", mocks.closeApiKeys],
   ] as const)(
     "waits for %s cleanup before clearing keys even when another close fails",
     async (_name, dispose) => {
@@ -211,6 +227,103 @@ describe("API runtime resource ownership", () => {
     expect(mocks.closeEmail).toHaveBeenCalledTimes(1);
     expect(mocks.closeAuth).toHaveBeenCalledTimes(1);
     expect(mocks.closeCallbacks).toHaveBeenCalledTimes(1);
+    expect(mocks.closeMerchants).toHaveBeenCalledTimes(1);
+    expect(mocks.closeApiKeys).toHaveBeenCalledTimes(1);
+    expect(mocks.clearKeys).toHaveBeenCalledTimes(1);
+    expect(mocks.destroy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("identity limiter runtime ownership", () => {
+  it("binds the injected limiters to their corresponding middleware and leaves them owned by the caller", async () => {
+    const result = { allowed: true, remaining: 10, retryAfterMs: 0, resetAfterMs: 0 };
+    const merchant = { consume: vi.fn(async (_key: string) => result), close: vi.fn() };
+    const apiKey = { consume: vi.fn(async (_key: string) => result), close: vi.fn() };
+    const runtime = await createAppRuntime({
+      ...options,
+      merchantRateLimiter: merchant,
+      apiKeyRateLimiter: apiKey,
+    });
+    const request = {
+      auth: {
+        merchant: { merchantId: "00000000-0000-4000-8000-000000000001" },
+        principal: {
+          kind: "api_key",
+          apiKey: { id: "00000000-0000-4000-8000-000000000002" },
+        },
+      },
+    } as unknown as FastifyRequest;
+    const reply = { header: vi.fn() } as unknown as FastifyReply;
+
+    try {
+      await runtime.merchantRateLimit(request, reply, { bucket: "api", subject: "merchant" });
+      await runtime.apiKeyRateLimit(request, reply, { bucket: "api", subject: "api_key" });
+      expect(merchant.consume).toHaveBeenCalledTimes(1);
+      expect(merchant.consume.mock.calls[0]?.[0]).toMatch(/^api:merchant:/);
+      expect(apiKey.consume).toHaveBeenCalledTimes(1);
+      expect(apiKey.consume.mock.calls[0]?.[0]).toMatch(/^api:api_key:/);
+      expect(mocks.createMerchantLimiter).not.toHaveBeenCalled();
+      expect(mocks.createApiKeyLimiter).not.toHaveBeenCalled();
+    } finally {
+      await runtime.close();
+    }
+    expect(merchant.close).not.toHaveBeenCalled();
+    expect(apiKey.close).not.toHaveBeenCalled();
+  });
+
+  it.each(["merchant", "api_key"] as const)(
+    "cleans acquired resources when the %s limiter fails to initialize",
+    async (subject) => {
+      const failure = new Error("Synthetic limiter setup failure");
+      const factory =
+        subject === "merchant" ? mocks.createMerchantLimiter : mocks.createApiKeyLimiter;
+      factory.mockRejectedValueOnce(failure);
+
+      await expect(createAppRuntime(options)).rejects.toBe(failure);
+      expect(mocks.closeAuth).toHaveBeenCalledTimes(1);
+      expect(mocks.closeCallbacks).toHaveBeenCalledTimes(1);
+      expect(mocks.stopJobs).toHaveBeenCalledTimes(1);
+      expect(mocks.closeEmail).toHaveBeenCalledTimes(1);
+      expect(mocks.clearKeys).toHaveBeenCalledTimes(1);
+      expect(mocks.destroy).toHaveBeenCalledTimes(1);
+      expect(mocks.createChanges).not.toHaveBeenCalled();
+      expect(mocks.closeApiKeys).not.toHaveBeenCalled();
+      if (subject === "merchant") {
+        expect(mocks.createApiKeyLimiter).not.toHaveBeenCalled();
+        expect(mocks.closeMerchants).not.toHaveBeenCalled();
+      } else {
+        expect(mocks.closeMerchants).toHaveBeenCalledTimes(1);
+      }
+    },
+  );
+
+  it.each(["merchant", "api_key"] as const)(
+    "continues cleanup when the %s limiter fails to close",
+    async (subject) => {
+      const failure = new Error("Synthetic limiter shutdown failure");
+      const dispose = subject === "merchant" ? mocks.closeMerchants : mocks.closeApiKeys;
+      dispose.mockRejectedValueOnce(failure);
+      const runtime = await createAppRuntime(options);
+
+      await expect(runtime.close()).rejects.toMatchObject({ errors: [failure] });
+      expect(mocks.closeMerchants).toHaveBeenCalledTimes(1);
+      expect(mocks.closeApiKeys).toHaveBeenCalledTimes(1);
+      expect(mocks.closeProgress).toHaveBeenCalledTimes(1);
+      expect(mocks.closeChanges).toHaveBeenCalledTimes(1);
+      expect(mocks.clearKeys).toHaveBeenCalledTimes(1);
+      expect(mocks.destroy).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("preserves both limiter setup and cleanup failures", async () => {
+    const startup = new Error("Synthetic key limiter setup failure");
+    const cleanup = new Error("Synthetic merchant limiter shutdown failure");
+    mocks.createApiKeyLimiter.mockRejectedValueOnce(startup);
+    mocks.closeMerchants.mockRejectedValueOnce(cleanup);
+
+    await expect(createAppRuntime(options)).rejects.toMatchObject({
+      errors: [startup, { errors: [cleanup] }],
+    });
     expect(mocks.clearKeys).toHaveBeenCalledTimes(1);
     expect(mocks.destroy).toHaveBeenCalledTimes(1);
   });

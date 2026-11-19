@@ -42,7 +42,15 @@ export async function buildApp(options: AppOptions = {}) {
 
   try {
     runtime = await createAppRuntime({ ...options, config }, app.log);
-    const { db, crypto, jobs, rateLimit, callbackRateLimit } = runtime;
+    const {
+      db,
+      crypto,
+      jobs,
+      rateLimit,
+      callbackRateLimit,
+      merchantRateLimit,
+      apiKeyRateLimit,
+    } = runtime;
 
     configureValidation(app);
     app.setErrorHandler<FastifyError>(apiErrorHandler);
@@ -74,7 +82,11 @@ export async function buildApp(options: AppOptions = {}) {
       sessionCookies,
       apiKeyHasher: crypto.apiKeyHasher,
       rateLimit,
-      checkout: { authenticate: accessServices.checkoutService.authenticate },
+      merchantRateLimit,
+      apiKeyRateLimit,
+      checkout: {
+        authenticate: accessServices.checkoutService.authenticate,
+      },
     });
 
     await registerBaseRoutes(app, db);

@@ -12,4 +12,6 @@ export interface AppOptions {
   logger?: boolean;
   authRateLimiter?: RateLimiter;
   callbackRateLimiter?: RateLimiter;
+  merchantRateLimiter?: RateLimiter;
+  apiKeyRateLimiter?: RateLimiter;
 }

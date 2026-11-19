@@ -2,11 +2,33 @@ import { AppError } from "@atlas/shared";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { createAuthentication } from "./authentication.js";
 import { createAuthorization } from "./authorization.js";
+import type { RateLimitPolicy } from "./rate-limit.js";
 import type { MiddlewareOptions } from "./types.js";
 
 export function createAccessMiddleware(options: MiddlewareOptions) {
   const authenticate = createAuthentication(options);
   const authorize = createAuthorization(options.db);
+
+  async function applyRateLimit(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    policy: RateLimitPolicy,
+  ): Promise<void> {
+    const subject = policy.subject ?? "ip";
+
+    const limiter =
+      subject === "merchant"
+        ? options.merchantRateLimit
+        : subject === "api_key"
+          ? options.apiKeyRateLimit
+          : options.rateLimit;
+
+    if (!limiter) {
+      throw new Error(`Rate limiter is not configured for ${subject}.`);
+    }
+
+    await limiter(request, reply, policy);
+  }
 
   return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
     request.auth = null;
@@ -21,15 +43,21 @@ export function createAccessMiddleware(options: MiddlewareOptions) {
       throw new Error("Route access policy is missing.");
     }
 
-    if (policy.kind !== "public" || request.routeOptions.config.cacheControl === "no-store") {
+    if (
+      policy.kind !== "public" ||
+      request.routeOptions.config.cacheControl === "no-store"
+    ) {
       reply.header("Cache-Control", "no-store");
     }
 
-    if (policy.kind === "checkout_token") reply.header("Referrer-Policy", "no-referrer");
-    const rateLimitPolicy = request.routeOptions.config.rateLimit;
-    if (rateLimitPolicy) {
-      if (!options.rateLimit) throw new Error("Route rate limiter is not configured.");
-      await options.rateLimit(request, reply, rateLimitPolicy);
+    if (policy.kind === "checkout_token") {
+      reply.header("Referrer-Policy", "no-referrer");
+    }
+
+    const routeRateLimit = request.routeOptions.config.rateLimit;
+
+    if (routeRateLimit && (routeRateLimit.subject ?? "ip") === "ip") {
+      await applyRateLimit(request, reply, routeRateLimit);
     }
 
     try {
@@ -47,10 +75,35 @@ export function createAccessMiddleware(options: MiddlewareOptions) {
 
       throw error;
     }
+
+    if (policy.kind === "merchant") {
+      if (request.auth?.principal.kind === "api_key") {
+        await applyRateLimit(request, reply, {
+          bucket: "api",
+          subject: "api_key",
+        });
+      }
+
+      await applyRateLimit(request, reply, {
+        bucket: "api",
+        subject: "merchant",
+      });
+    }
+
+    if (
+      routeRateLimit &&
+      (routeRateLimit.subject === "merchant" ||
+        routeRateLimit.subject === "api_key")
+    ) {
+      await applyRateLimit(request, reply, routeRateLimit);
+    }
   };
 }
 
-export function registerMiddleware(app: FastifyInstance, options: MiddlewareOptions): void {
+export function registerMiddleware(
+  app: FastifyInstance,
+  options: MiddlewareOptions,
+): void {
   app.decorateRequest("auth", null);
   app.addHook("preValidation", createAccessMiddleware(options));
 }

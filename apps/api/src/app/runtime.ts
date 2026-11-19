@@ -4,10 +4,12 @@ import { type Logger, noopLogger } from "@atlas/infra";
 import {
   createApiJobQueue,
   createConfiguredApiCrypto,
+  createConfiguredApiKeyRateLimiter,
   createConfiguredAuthRateLimiter,
   createConfiguredCache,
   createConfiguredCallbackRateLimiter,
   createConfiguredChatProgress,
+  createConfiguredMerchantRateLimiter,
   createConfiguredResourceChanges,
   type ManagedCache,
   type ManagedChatProgress,
@@ -18,10 +20,18 @@ import { createRateLimitMiddleware } from "../middleware/index.js";
 import { createAuthEmailScheduler } from "../modules/auth/index.js";
 import type { AppOptions } from "./types.js";
 
-export async function createAppRuntime(options: AppOptions, looger: Logger = noopLogger) {
+type ManagedRateLimiter = Awaited<
+  ReturnType<typeof createConfiguredMerchantRateLimiter>
+>;
+
+export async function createAppRuntime(
+  options: AppOptions,
+  logger: Logger = noopLogger,
+) {
   const config = options.config ?? getConfig();
   const checkoutConfig = options.checkoutConfig ?? getCheckoutConfig();
   const paymentLinksConfig = options.paymentLinksConfig ?? getPaymentLinksConfig();
+  const keySecret = Buffer.from(config.API_KEY_PEPPER, "hex");
 
   const authRateLimiter = options.authRateLimiter
     ? { limiter: options.authRateLimiter, async close(): Promise<void> {} }
@@ -33,12 +43,12 @@ export async function createAppRuntime(options: AppOptions, looger: Logger = noo
 
   const rateLimit = createRateLimitMiddleware({
     limiter: authRateLimiter.limiter,
-    keySecret: Buffer.from(config.API_KEY_PEPPER, "hex"),
+    keySecret,
   });
 
   const callbackRateLimit = createRateLimitMiddleware({
     limiter: callbackRateLimiter.limiter,
-    keySecret: Buffer.from(config.API_KEY_PEPPER, "hex"),
+    keySecret,
   });
 
   const crypto = createConfiguredApiCrypto(config);
@@ -49,8 +59,14 @@ export async function createAppRuntime(options: AppOptions, looger: Logger = noo
     encryption: crypto.fieldEncryptor,
     queue: jobs,
   });
-  const authEmails = createAuthEmailScheduler({ config, publisher: emailPublisher });
 
+  const authEmails = createAuthEmailScheduler({
+    config,
+    publisher: emailPublisher,
+  });
+
+  let merchantRateLimiter: ManagedRateLimiter | undefined;
+  let apiKeyRateLimiter: ManagedRateLimiter | undefined;
   let managedCache: ManagedCache | undefined;
   let managedChatProgress: ManagedChatProgress | undefined;
   let managedResourceChanges: ManagedResourceChanges | undefined;
@@ -64,15 +80,20 @@ export async function createAppRuntime(options: AppOptions, looger: Logger = noo
           () => jobs.stop(),
           () => authRateLimiter.close(),
           () => callbackRateLimiter.close(),
+          () => merchantRateLimiter?.close(),
+          () => apiKeyRateLimiter?.close(),
           () => managedCache?.close(),
           () => managedChatProgress?.close(),
           () => managedResourceChanges?.close(),
         ];
+
         const results = await Promise.allSettled(
           releases.map((release) => Promise.resolve().then(release)),
         );
+
         const failures = results.filter(
-          (result): result is PromiseRejectedResult => result.status === "rejected",
+          (result): result is PromiseRejectedResult =>
+            result.status === "rejected",
         );
 
         if (failures.length > 0) {
@@ -94,33 +115,66 @@ export async function createAppRuntime(options: AppOptions, looger: Logger = noo
   }
 
   try {
-    managedResourceChanges = await createConfiguredResourceChanges(config, looger);
+    merchantRateLimiter = options.merchantRateLimiter
+      ? {
+          limiter: options.merchantRateLimiter,
+          async close(): Promise<void> {},
+        }
+      : await createConfiguredMerchantRateLimiter(config);
+
+    apiKeyRateLimiter = options.apiKeyRateLimiter
+      ? {
+          limiter: options.apiKeyRateLimiter,
+          async close(): Promise<void> {},
+        }
+      : await createConfiguredApiKeyRateLimiter(config);
+
+    const merchantRateLimit = createRateLimitMiddleware({
+      limiter: merchantRateLimiter.limiter,
+      keySecret,
+    });
+
+    const apiKeyRateLimit = createRateLimitMiddleware({
+      limiter: apiKeyRateLimiter.limiter,
+      keySecret,
+    });
+
+    managedResourceChanges = await createConfiguredResourceChanges(config, logger);
     managedCache = await createConfiguredCache(config);
-    managedChatProgress = await createConfiguredChatProgress(config, crypto.fieldEncryptor);
+    managedChatProgress = await createConfiguredChatProgress(
+      config,
+      crypto.fieldEncryptor,
+    );
+
+    return {
+      config,
+      checkoutConfig,
+      paymentLinksConfig,
+      db,
+      crypto,
+      jobs,
+      authEmails,
+      rateLimit,
+      callbackRateLimit,
+      merchantRateLimit,
+      apiKeyRateLimit,
+      cache: managedCache.cache,
+      chatProgress: managedChatProgress.store,
+      resourceChanges: managedResourceChanges,
+      close,
+    };
   } catch (error) {
     try {
       await close();
     } catch (cleanupError) {
-      throw new AggregateError([error, cleanupError], "API runtime initialization failed.");
+      throw new AggregateError(
+        [error, cleanupError],
+        "API runtime initialization failed.",
+      );
     }
+
     throw error;
   }
-
-  return {
-    config,
-    checkoutConfig,
-    paymentLinksConfig,
-    db,
-    crypto,
-    jobs,
-    authEmails,
-    rateLimit,
-    callbackRateLimit,
-    cache: managedCache.cache,
-    chatProgress: managedChatProgress.store,
-    resourceChanges: managedResourceChanges,
-    close,
-  };
 }
 
 export type AppRuntime = Awaited<ReturnType<typeof createAppRuntime>>;

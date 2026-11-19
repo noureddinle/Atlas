@@ -45,8 +45,12 @@ export interface AuthenticationInput {
 export interface MiddlewareOptions {
   db: DatabaseClient;
   sessionCookies?: SessionCookies;
-  sessions: { authenticate(token: string): Promise<{ user: User; session: Session }> };
+  sessions: {
+    authenticate(token: string): Promise<{ user: User; session: Session }>;
+  };
   rateLimit?: RateLimitMiddleware;
+  merchantRateLimit?: RateLimitMiddleware;
+  apiKeyRateLimit?: RateLimitMiddleware;
   apiKeyHasher: Pick<ApiKeyHasher, "hash">;
   checkout?: {
     authenticate(token: string): Promise<CheckoutPrincipal>;
