@@ -3,7 +3,7 @@ import type {
   CreateProductBody,
   UpdateProductBody,
 } from "@atlas/contract";
-import type { DatabaseClient, MerchantForUser, Product, User } from "@atlas/db";
+import type { ApiKey, DatabaseClient, MerchantForUser, Product, User } from "@atlas/db";
 import type { CacheStore } from "@atlas/infra";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { IdempotencyPayload } from "../../../src/idempotency/index.js";
@@ -26,6 +26,8 @@ const mocks = vi.hoisted(() => ({
   records: new Map<string, StoredRequest>(),
   commitError: undefined as Error | undefined,
   findUserById: vi.fn(),
+  findActiveApiKeyByHash: vi.fn(),
+  lockActiveApiKeyByHash: vi.fn(),
   findMerchantForUser: vi.fn(),
   lockUserForAuthorization: vi.fn(),
   lockMerchantById: vi.fn(),
@@ -110,6 +112,22 @@ const context: AuthContext = {
   },
   merchant: { merchantId: scope.merchant_id, mode: scope.mode },
 };
+const sdkKey: ApiKey = {
+  id: id(20),
+  merchant_id: scope.merchant_id,
+  mode: scope.mode,
+  prefix: "sk_test_fixture1",
+  label: "SDK product key",
+  permissions: ["products:read", "products:write"],
+  created_at: at,
+  last_used_at: null,
+  expires_at: new Date("2099-01-01"),
+  revoked_at: null,
+};
+const sdkContext: AuthContext = {
+  principal: { kind: "api_key", apiKey: sdkKey, keyHash: "a".repeat(64) },
+  merchant: { merchantId: scope.merchant_id, mode: scope.mode },
+};
 const db = {} as DatabaseClient;
 const operations = [
   {
@@ -150,6 +168,8 @@ beforeEach(() => {
   mocks.records.clear();
   mocks.commitError = undefined;
   mocks.findUserById.mockResolvedValue(user);
+  mocks.findActiveApiKeyByHash.mockResolvedValue(sdkKey);
+  mocks.lockActiveApiKeyByHash.mockResolvedValue(sdkKey);
   mocks.findMerchantForUser.mockResolvedValue(merchant);
   mocks.lockUserForAuthorization.mockResolvedValue(user);
   mocks.lockMerchantById.mockResolvedValue(merchant);
@@ -358,5 +378,31 @@ describe("product service caching with mocked repositories and transactions", ()
       "Updated product",
     );
     expect(mocks.boundaries).toEqual(["committed"]);
+  });
+});
+
+describe("SDK product authorization", () => {
+  it("rejects a revoked API key before returning cached product details", async () => {
+    const service = createProductsService({ db, cache: testCache() });
+    await service.get(sdkContext, target.product_id);
+    mocks.findActiveApiKeyByHash.mockResolvedValueOnce(undefined);
+    await expect(service.get(sdkContext, target.product_id)).rejects.toHaveProperty(
+      "code",
+      "unauthorized",
+    );
+    expect(mocks.findProductById).toHaveBeenCalledTimes(1);
+    expect(mocks.findActiveApiKeyByHash).toHaveBeenCalledTimes(2);
+  });
+
+  it("rechecks a write grant under lock before an idempotent replay", async () => {
+    const service = createProductsService({ db, cache: testCache() });
+    const body = { name: "Updated product" };
+    await service.update(sdkContext, target.product_id, body, "sdk-product-update");
+    mocks.lockActiveApiKeyByHash.mockResolvedValueOnce(undefined);
+    await expect(
+      service.update(sdkContext, target.product_id, body, "sdk-product-update"),
+    ).rejects.toHaveProperty("code", "unauthorized");
+    expect(mocks.updateProduct).toHaveBeenCalledTimes(1);
+    expect(mocks.lockActiveApiKeyByHash).toHaveBeenCalledTimes(2);
   });
 });

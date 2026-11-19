@@ -73,7 +73,11 @@ describe("invoice SSE contracts", () => {
     const route = invoicesContract.stream;
     expect(route.url).toBe(`${invoicesContract.get.url}/stream`);
     expect(route.config.access).toEqual(invoicesContract.get.config.access);
-    expect(route.schema.security).toEqual([{ sessionBearer: [] }, { sessionCookie: [] }]);
+    expect(route.schema.security).toEqual([
+      { sessionBearer: [] },
+      { sessionCookie: [] },
+      { merchantApiKey: [] },
+    ]);
     expect(route.schema.responseContentTypes).toEqual({ 200: "text/event-stream" });
     expect(route.schema.response[200].parse("wire frame")).toBe("wire frame");
     expect(route.schema.response[200].safeParse(event).success).toBe(false);

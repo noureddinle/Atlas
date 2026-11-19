@@ -2,6 +2,8 @@ import type {
   AuthenticatedMutationHeaders,
   CreateSubscriptionBody,
   EmptyBody,
+  InvoiceListResponse,
+  ListSubscriptionInvoicesQuery,
   ListSubscriptionsQuery,
   MerchantModeParams,
   SetSubscriptionCancellationBody,
@@ -53,6 +55,15 @@ export function createSubscriptionsHandlers(
     }>,
   ): Promise<SubscriptionResponse> {
     return service.get(request.auth, request.params.subscriptionId);
+  }
+
+  async function invoices(
+    request: FastifyRequest<{
+      Params: SubscriptionParams;
+      Querystring: ListSubscriptionInvoicesQuery;
+    }>,
+  ): Promise<InvoiceListResponse> {
+    return service.invoices(request.auth, request.params.subscriptionId, request.query);
   }
 
   async function update(
@@ -117,6 +128,7 @@ export function createSubscriptionsHandlers(
     create,
     list,
     get,
+    invoices,
     update,
     cancel,
     setCancellation,

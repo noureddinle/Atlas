@@ -1,14 +1,21 @@
 import type {
+  InvoiceListResponse,
+  ListSubscriptionInvoicesQuery,
   ListSubscriptionsQuery,
   SubscriptionListResponse,
   SubscriptionResponse,
 } from "@atlas/contract";
-import { ListSubscriptionsQuerySchema, subscriptionsContract } from "@atlas/contract";
+import {
+  ListSubscriptionInvoicesQuerySchema,
+  ListSubscriptionsQuerySchema,
+  subscriptionsContract,
+} from "@atlas/contract";
 import type { DatabaseClient, SubscriptionScope } from "@atlas/db";
 import { findActiveUserSessionById, findSubscriptionById, listSubscriptions } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../middleware/index.js";
 import { authorizeMerchantRead, requireMerchantActor } from "../../middleware/index.js";
+import type { InvoicesService } from "../invoices/index.js";
 import { toSubscriptionDto } from "./mappers.js";
 import { parseSubscriptionId } from "./validation.js";
 
@@ -92,6 +99,39 @@ export function createSubscriptionsReadService({ db }: SubscriptionsReadServiceO
 
 export type SubscriptionsReadService = ReturnType<typeof createSubscriptionsReadService>;
 
+export interface SubscriptionInvoiceReadServiceOptions extends SubscriptionsReadServiceOptions {
+  listInvoices: InvoicesService["list"];
+}
+
+export function createSubscriptionInvoiceReadService({
+  db,
+  listInvoices,
+}: SubscriptionInvoiceReadServiceOptions) {
+  async function invoices(
+    context: AuthContext | null,
+    subscriptionId: string,
+    query: ListSubscriptionInvoicesQuery,
+  ): Promise<InvoiceListResponse> {
+    const access = requireMerchantActor(context);
+    await authorizeMerchantRead(db, access, subscriptionsContract.invoices.config.access);
+
+    const id = parseSubscriptionId(subscriptionId);
+    const parsed = ListSubscriptionInvoicesQuerySchema.safeParse(query);
+
+    if (!parsed.success) {
+      throw new AppError("validation_error", "Invalid subscription invoice filters.");
+    }
+
+    if (!(await findSubscriptionById(db, { ...access.scope, subscription_id: id }))) {
+      throw new AppError("not_found", "Subscription not found.");
+    }
+
+    return listInvoices(context, { ...parsed.data, subscriptionId: id });
+  }
+
+  return { invoices };
+}
+
 export function createSubscriptionStreamReadService({ db }: SubscriptionsReadServiceOptions) {
   const { get } = createSubscriptionsReadService({ db });
 
@@ -104,16 +144,14 @@ export function createSubscriptionStreamReadService({ db }: SubscriptionsReadSer
 
     const { principal } = requireMerchantActor(context);
 
-    if (principal.kind !== "session") {
-      throw new AppError("unauthorized", "Authentication failed.");
-    }
+    if (principal.kind === "session") {
+      const session = await findActiveUserSessionById(db, principal.user.id, principal.session.id);
 
-    const session = await findActiveUserSessionById(db, principal.user.id, principal.session.id);
+      signal.throwIfAborted();
 
-    signal.throwIfAborted();
-
-    if (!session) {
-      throw new AppError("unauthorized", "Authentication failed.");
+      if (!session) {
+        throw new AppError("unauthorized", "Authentication failed.");
+      }
     }
 
     const snapshot = await get(context, subscriptionId);

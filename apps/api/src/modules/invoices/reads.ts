@@ -210,10 +210,6 @@ export function createInvoiceStreamReadService({ db }: Pick<InvoicesReadServiceO
     const access = requireMerchantActor(context);
     const principal = access.principal;
 
-    if (principal.kind !== "session") {
-      throw new AppError("unauthorized", "Authentication failed.");
-    }
-
     const target: InvoiceTarget = {
       ...access.scope,
       invoice_id: parseInvoiceId(invoiceId),
@@ -226,16 +222,18 @@ export function createInvoiceStreamReadService({ db }: Pick<InvoicesReadServiceO
       .execute(async (trx) => {
         signal.throwIfAborted();
 
-        const session = await findActiveUserSessionById(
-          trx,
-          principal.user.id,
-          principal.session.id,
-        );
+        if (principal.kind === "session") {
+          const session = await findActiveUserSessionById(
+            trx,
+            principal.user.id,
+            principal.session.id,
+          );
 
-        signal.throwIfAborted();
+          signal.throwIfAborted();
 
-        if (!session) {
-          throw new AppError("unauthorized", "Authentication failed.");
+          if (!session) {
+            throw new AppError("unauthorized", "Authentication failed.");
+          }
         }
 
         await authorizeMerchantRead(trx, access, invoicesContract.stream.config.access);

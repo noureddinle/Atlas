@@ -84,7 +84,7 @@ describe.skipIf(!adminUrl)("chat run naming migration PostgreSQL", () => {
   });
 
   it("renames the existing relation in place and preserves encrypted records", async () => {
-    expect((await migrator.migrateToLatest()).error).toBeUndefined();
+    expect((await migrator.migrateTo("0051_chat_runs_naming")).error).toBeUndefined();
     const rows = (
       await sql<Record<string, unknown>>`SELECT * FROM public.chat_runs ORDER BY id`.execute(db)
     ).rows;
@@ -180,7 +180,7 @@ describe.skipIf(!adminUrl)("chat run naming migration PostgreSQL", () => {
           row.failure_code === "chat_unavailable" ? "assistant_unavailable" : row.failure_code,
       })),
     );
-    expect((await migrator.migrateToLatest()).error).toBeUndefined();
+    expect((await migrator.migrateTo("0051_chat_runs_naming")).error).toBeUndefined();
     expect(
       (await sql<Record<string, unknown>>`SELECT * FROM public.chat_runs ORDER BY id`.execute(db))
         .rows,

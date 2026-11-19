@@ -14,8 +14,8 @@ All paths below use `GET`. `scope` means `/v1/merchants/:merchantId/:mode`.
 | `{scope}/payments/:paymentId/stream` | Current merchant session access, or a scoped secret API key with `payments:read` | `payment.snapshot`, `payment.stream.error` |
 | `{scope}/payouts/:payoutId/stream` | Current merchant session access, or a scoped secret API key with `payouts:read` | `payout.snapshot`, `payout.stream.error` |
 | `{scope}/refunds/:refundId/stream` | Current merchant session access, or a scoped secret API key with `refunds:read` | `refund.snapshot`, `refund.stream.error` |
-| `{scope}/invoices/:invoiceId/stream` | Verified owner/admin/developer/viewer session and current merchant access | `invoice.snapshot`, `invoice.stream.error` |
-| `{scope}/subscriptions/:subscriptionId/stream` | Verified owner/admin/developer/viewer session and current merchant access | `subscription.snapshot`, `subscription.stream.error` |
+| `{scope}/invoices/:invoiceId/stream` | Current merchant session access, or a scoped secret API key with `invoices:read` | `invoice.snapshot`, `invoice.stream.error` |
+| `{scope}/subscriptions/:subscriptionId/stream` | Current merchant session access, or a scoped secret API key with `subscriptions:read` | `subscription.snapshot`, `subscription.stream.error` |
 | `/v1/public/checkout/:checkoutToken/stream` | Checkout capability token and current merchant eligibility | `checkout.snapshot`, `checkout.stream.error` |
 | `/v1/merchants/:merchantId/verifications/cases/:verificationId/stream` | Verified owner/admin session, current merchant access and personal KYC subject ownership | `verification.case.snapshot`, `verification.case.stream.error` |
 
@@ -163,16 +163,17 @@ KYB JSON endpoint reports its business assessment and production approval.
 
 Invoice snapshots combine the existing public invoice summary and capture
 balance. They preserve decimal-string amounts, including aggregate captures,
-and omit billing contacts and ciphertext. Each refresh checks the active session
-and current merchant permissions. Invoice and balance queries share a read-only
-repeatable-read transaction to avoid mixing document versions and capture totals.
+and omit billing contacts and ciphertext. Each refresh checks current merchant
+access and the active session or API key with `invoices:read`. Invoice and balance
+queries share a read-only repeatable-read transaction to avoid mixing document versions and capture totals.
 Partial balances can change while the invoice stays open. Paid and void invoices
 remain observable because late receipts and reconciliation metadata can still
 change; the shared transport's connection lifetime bounds each subscription.
 
 Subscription snapshots reuse `SubscriptionResponseSchema`, including current
 periods, next-invoice time, future tax settings and cancellation fields. Each read
-checks the active session and current merchant access. Paused and canceled states
+checks current merchant access and the active session or API key with
+`subscriptions:read`. Paused and canceled states
 remain observable because existing APIs permit subsequent public-field updates;
 cancellation is never inferred from the clock or `cancelAtPeriodEnd` alone.
 Only persisted billing transitions change the snapshot. A positive invoice being

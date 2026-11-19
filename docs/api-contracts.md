@@ -76,8 +76,10 @@ belong to `gateways`; database rows and credentials never become API DTOs direct
 
 The `products`, `plans`, `prices`, `invoices`, `subscriptions`, and `tax-rates` groups
 declare contracts whose runtime registration belongs to the API. Each uses merchant/mode path
-scope, verified sessions, explicit membership roles, and required idempotency
-headers on mutations. These groups do not add API-key permissions.
+scope, verified sessions with explicit membership roles or scoped merchant API keys,
+and required idempotency headers on mutations. Reads and writes require their
+explicit resource permission; cross-resource lists use the returned resource's
+scope as described below.
 
 Plans and prices are nested beneath a product. Catalogue writes allow owners,
 admins, and developers; billing writes allow owners and admins. Reads also allow
@@ -289,3 +291,22 @@ Zod JSON Schema conversion supports the wire schemas used here. Custom refinemen
 such as unique permissions and nonempty PATCH bodies are also runtime checks;
 OpenAPI tooling cannot fully express every cross-field/business invariant. See
 [Zod JSON Schema documentation](https://zod.dev/json-schema).
+
+
+## Merchant API-key permissions
+
+Customer, product, price, plan, invoice, subscription and tax-rate routes accept
+server-side merchant API keys with an explicit resource `:read` or `:write`
+permission. Writes do not grant reads. Existing keys retain their explicit grants.
+Merchant and environment isolation, expiry and revocation checks use the shared
+authentication and service authorization helpers. Mutations reauthorize in their
+transaction before execution or an idempotent replay; cached reads reauthorize
+before accessing the cache.
+
+Nested routes use the returned resource's scope: customer and invoice payment
+lists require `payments:read`, and subscription invoice lists require
+`invoices:read`. `GET /v1/merchants/:merchantId/:mode/subscriptions/:subscriptionId/invoices`
+checks the scoped subscription and delegates to the existing invoice list reader.
+Invoice and subscription streams use the corresponding read scope and refresh
+credential authorization on every snapshot read. Session role policies continue
+to apply to browser and bearer-session callers.

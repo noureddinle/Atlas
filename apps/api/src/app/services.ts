@@ -128,6 +128,7 @@ export function createAppServices(
   const subscriptionsService = createSubscriptionsService({
     db,
     changes: resourceChanges.source,
+    listInvoices: invoicesService.list,
   });
   const walletsService = createWalletsService({ db });
   const ledgerService = createLedgerService({ db });

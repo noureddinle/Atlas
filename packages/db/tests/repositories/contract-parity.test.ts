@@ -1,4 +1,5 @@
 import {
+  ApiKeyPermissionSchema,
   CreateCheckoutSessionBodySchema,
   EventTypeSchema,
   PayCheckoutBodySchema,
@@ -7,6 +8,10 @@ import {
   WebhookSubscriptionSchema,
 } from "@atlas/contract";
 import { expect, it } from "vitest";
+import {
+  apiKeyPermissions,
+  assertApiKeyPermissions,
+} from "../../src/repositories/api-keys/validation.js";
 import { assertCreateCheckoutInput } from "../../src/repositories/checkout/validation.js";
 import { isOutboxEventType, outboxEventTypes } from "../../src/repositories/outbox/event-types.js";
 import {
@@ -94,4 +99,12 @@ it.each([120, 121, 200, 201])("agrees on payment-link title length %i", (length)
   if (PaymentLinkTitleSchema.safeParse(title).success)
     expect(() => assertPaymentLinkTitle(title)).not.toThrow();
   else expect(() => assertPaymentLinkTitle(title)).toThrow();
+});
+
+it("keeps repository API-key permission validation aligned with the public catalogue", () => {
+  expect(new Set(apiKeyPermissions)).toEqual(new Set(ApiKeyPermissionSchema.options));
+  expect(() => assertApiKeyPermissions([...ApiKeyPermissionSchema.options])).not.toThrow();
+  for (const permissions of [[], ["admin:*"], ["invoices:read", "invoices:read"]]) {
+    expect(() => assertApiKeyPermissions(permissions as never)).toThrow();
+  }
 });

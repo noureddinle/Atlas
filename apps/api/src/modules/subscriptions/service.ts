@@ -1,16 +1,27 @@
 import type { DatabaseClient } from "@atlas/db";
 import type { ResourceChangeSource } from "@atlas/infra";
-import { createSubscriptionStreamReadService, createSubscriptionsReadService } from "./reads.js";
+import {
+  createSubscriptionInvoiceReadService,
+  createSubscriptionStreamReadService,
+  createSubscriptionsReadService,
+  type SubscriptionInvoiceReadServiceOptions,
+} from "./reads.js";
 import { createSubscriptionStreamService } from "./stream.js";
 import { createSubscriptionsWriteService } from "./writes.js";
 
 export interface SubscriptionsServiceOptions {
   db: DatabaseClient;
+  listInvoices: SubscriptionInvoiceReadServiceOptions["listInvoices"];
   changes?: ResourceChangeSource;
 }
 
-export function createSubscriptionsService({ db, changes }: SubscriptionsServiceOptions) {
+export function createSubscriptionsService({
+  db,
+  changes,
+  listInvoices,
+}: SubscriptionsServiceOptions) {
   const reads = createSubscriptionsReadService({ db });
+  const invoiceReads = createSubscriptionInvoiceReadService({ db, listInvoices });
   const writes = createSubscriptionsWriteService({ db });
 
   const streams = createSubscriptionStreamService({
@@ -22,6 +33,7 @@ export function createSubscriptionsService({ db, changes }: SubscriptionsService
     create: writes.create,
     list: reads.list,
     get: reads.get,
+    invoices: invoiceReads.invoices,
     update: writes.update,
     cancel: writes.cancel,
     setCancellation: writes.setCancellation,

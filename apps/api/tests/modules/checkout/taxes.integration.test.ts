@@ -16,6 +16,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import type { AuthContext } from "../../../src/middleware/index.js";
 import { createCheckoutService } from "../../../src/modules/checkout/service.js";
 import { createApiCrypto } from "../../../src/modules/crypto/index.js";
+import { createInvoicesService } from "../../../src/modules/invoices/index.js";
 import { createPaymentLinksService } from "../../../src/modules/payment-links/service.js";
 import { createSubscriptionsService } from "../../../src/modules/subscriptions/service.js";
 
@@ -264,7 +265,10 @@ describe.skipIf(!process.env.DATABASE_URL)("checkout VAT services PostgreSQL", (
         priceId: price.id,
         checkout,
         links,
-        subscriptions: createSubscriptionsService({ db: serviceDb }),
+        subscriptions: createSubscriptionsService({
+          db: serviceDb,
+          listInvoices: createInvoicesService({ db: serviceDb, crypto }).list,
+        }),
       });
     } finally {
       await trx.rollback().execute();

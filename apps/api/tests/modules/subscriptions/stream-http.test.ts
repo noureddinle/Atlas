@@ -1,7 +1,7 @@
 import { type ClientRequest, get } from "node:http";
-import type { ZodTypeProvider } from "@fastify/type-provider-zod";
 import { SubscriptionStreamEventSchema, subscriptionsContract } from "@atlas/contract";
 import { AppError } from "@atlas/shared";
+import type { ZodTypeProvider } from "@fastify/type-provider-zod";
 import Fastify from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerDocumentation } from "../../../src/documentation/index.js";
@@ -30,10 +30,15 @@ async function setup() {
   );
   const details = pending;
   const getSubscription = vi.fn<SubscriptionsService["get"]>().mockResolvedValue(details);
+  const invoiceList = vi.fn<SubscriptionsService["invoices"]>().mockResolvedValue({
+    items: [],
+    nextCursor: null,
+  });
   const service: SubscriptionsService = {
     create: vi.fn<SubscriptionsService["create"]>(),
     list: vi.fn<SubscriptionsService["list"]>(),
     get: getSubscription,
+    invoices: invoiceList,
     update: vi.fn<SubscriptionsService["update"]>(),
     cancel: vi.fn<SubscriptionsService["cancel"]>(),
     setCancellation: vi.fn<SubscriptionsService["setCancellation"]>(),
@@ -57,7 +62,7 @@ async function setup() {
   await registerDocumentation(app);
   await app.register(subscriptionsRoutes, { service });
   await app.ready();
-  return { app, stream, getSnapshot, getSubscription, details, streamConfig };
+  return { app, stream, getSnapshot, getSubscription, details, streamConfig, invoiceList };
 }
 
 function events(body: string) {
@@ -187,4 +192,16 @@ describe("registered subscription SSE HTTP boundary", () => {
       request?.destroy();
     }
   });
+});
+
+it("serves the registered subscription invoice list through the delegated service", async () => {
+  const { app, invoiceList } = await setup();
+  const response = await app.inject({
+    url: `${url.replace(/\/stream$/, "/invoices")}?limit=10`,
+    headers,
+  });
+  expect(response.statusCode).toBe(200);
+  expect(response.headers["content-type"]).toContain("application/json");
+  expect(response.json()).toEqual({ items: [], nextCursor: null });
+  expect(invoiceList).toHaveBeenCalledExactlyOnceWith(context, id, { limit: "10" });
 });

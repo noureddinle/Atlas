@@ -1,5 +1,5 @@
-import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import { subscriptionsContract } from "@atlas/contract";
+import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import { createSubscriptionsHandlers } from "./handlers.js";
 import type { SubscriptionsService } from "./service.js";
 
@@ -42,6 +42,11 @@ export const subscriptionsRoutes: FastifyPluginAsyncZod<SubscriptionsRoutesOptio
       rateLimit: { bucket: "subscriptions:stream" },
     },
     handler: handlers.stream,
+  });
+
+  app.route({
+    ...subscriptionsContract.invoices,
+    handler: handlers.invoices,
   });
 
   app.route({

@@ -11,7 +11,7 @@ export const CreateApiKeyBodySchema = z.strictObject({
   permissions: z
     .array(ApiKeyPermissionSchema)
     .min(1)
-    .max(13)
+    .max(ApiKeyPermissionSchema.options.length)
     .refine(
       (values) => new Set(values).size === values.length,
       "Duplicate permissions are not allowed",

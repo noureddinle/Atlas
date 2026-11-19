@@ -10,7 +10,7 @@ export const ApiKeySchema = z.strictObject({
   mode: EnvironmentModeSchema,
   prefix: z.string().regex(/^sk_(?:test|live)_[A-Za-z0-9]{8}$/),
   label: z.string().min(1).max(100),
-  permissions: z.array(ApiKeyPermissionSchema).max(13),
+  permissions: z.array(ApiKeyPermissionSchema).max(ApiKeyPermissionSchema.options.length),
   expiresAt: TimestampSchema.nullable(),
   revokedAt: TimestampSchema.nullable(),
   lastUsedAt: TimestampSchema.nullable(),
