@@ -34,6 +34,7 @@ import { executeIdempotently } from "../../../idempotency/index.js";
 import type { AuthContext } from "../../auth/identity/index.js";
 import { lockMerchantAccess } from "../../merchants/access/index.js";
 import { toKybMerchantReasons } from "../kyb/mappers.js";
+import { readMerchantKybSnapshot } from "../kyb/reads.js";
 import { requireVerificationCaseActor } from "./access.js";
 import { createVerificationCaseStreamService } from "./stream.js";
 
@@ -156,25 +157,16 @@ export function createVerificationCasesService({
   }
   async function kyb(context: AuthContext | null) {
     const actor = requireVerificationCaseActor(context);
-    const p = configured();
+
     return withTransaction(db, async (trx) => {
       const merchant = await lockMerchantAccess(trx, actor.userId, actor.merchantId, roles);
-      const c = await findLatestVerificationCase(trx, {
-        merchant_id: actor.merchantId,
-        provider_environment: p.environment,
-        kind: "kyb",
-      });
-      const d =
-        c && c.provider_code === p.code && ["completed", "rejected"].includes(c.status)
-          ? await findCaseKybDecision(trx, { merchant_id: actor.merchantId, verification_id: c.id })
-          : undefined;
-      return {
-        verificationId: c?.id ?? null,
-        providerEnvironment: p.environment,
-        status: d ? decisionDto(d).decision : ("pending" as const),
-        reasons: d ? safeReasons(d) : [],
-        productionApproved: merchant.status === "approved",
-      };
+      const { assessment } = await readMerchantKybSnapshot(trx, { merchant, provider });
+
+      if (!assessment) {
+        throw new AppError("service_unavailable", "Hosted verification is not configured.");
+      }
+
+      return assessment;
     });
   }
   async function resubmit(context: AuthContext | null, id: string, key: string) {

@@ -126,6 +126,7 @@ const services = [
       "create",
       "list",
       "get",
+      "getOnboarding",
       "updateProfile",
       "updateDraft",
       "getTaxSettings",

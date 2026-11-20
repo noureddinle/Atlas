@@ -207,6 +207,7 @@ jobs:
         run: >-
           pnpm --filter @atlas/api exec vitest run --no-file-parallelism
           tests/modules/auth/browser.integration.test.ts
+          tests/modules/merchants/onboarding/reads.integration.test.ts
           tests/modules/chat/runs.integration.test.ts
           tests/modules/checkout/taxes.integration.test.ts
           tests/modules/checkout/stream.integration.test.ts

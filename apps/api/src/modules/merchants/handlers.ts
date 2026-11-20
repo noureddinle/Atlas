@@ -4,6 +4,7 @@ import {
   IDEMPOTENCY_KEY_HEADER,
   type MerchantListResponse,
   type MerchantModeParams,
+  type MerchantOnboardingResponse,
   type MerchantParams,
   type MerchantResponse,
   type MerchantTaxSettingsResponse,
@@ -52,6 +53,12 @@ export function createMerchantsHandlers(service: MerchantsService) {
     const identity = requireSessionPrincipal(request.auth);
 
     return service.get(identity.user.id, request.params.merchantId);
+  }
+
+  async function getOnboarding(
+    request: FastifyRequest<{ Params: MerchantModeParams }>,
+  ): Promise<MerchantOnboardingResponse> {
+    return service.getOnboarding(request.auth);
   }
 
   async function updateProfile(
@@ -114,6 +121,7 @@ export function createMerchantsHandlers(service: MerchantsService) {
     create,
     list,
     get,
+    getOnboarding,
     updateProfile,
     updateDraft,
     getTaxSettings,

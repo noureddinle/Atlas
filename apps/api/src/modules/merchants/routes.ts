@@ -44,6 +44,15 @@ export const merchantsRoutes: FastifyPluginAsyncZod<MerchantsRoutesOptions> = as
   });
 
   app.route({
+    ...merchantsContract.getOnboarding,
+    config: {
+      ...merchantsContract.getOnboarding.config,
+      cacheControl: "no-store",
+    },
+    handler: handlers.getOnboarding,
+  });
+
+  app.route({
     ...merchantsContract.updateTaxSettings,
     handler: handlers.updateTaxSettings,
   });

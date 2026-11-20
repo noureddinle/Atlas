@@ -87,9 +87,16 @@ export function createAppServices(
   integrations: ApiIntegrationOptions,
   { authService, checkoutService }: AppAccessServices,
 ) {
+  const verificationProvider = createConfiguredVerificationProvider();
   const usersService = createUsersService({ db });
   const sessionsService = createSessionsService({ db });
-  const merchantsService = createMerchantsService({ db });
+  const merchantsService = createMerchantsService({
+    db,
+    ...(verificationProvider ? { verificationProvider } : {}),
+    ...(integrations.verifications
+      ? { resolveAccountVerificationProvider: integrations.verifications.resolveProvider }
+      : {}),
+  });
   const membershipsService = createMembershipsService({ db });
   const apiKeysService = createApiKeysService({ db, crypto });
   const callbacksService = createPaymentCallbacksService({
@@ -166,7 +173,6 @@ export function createAppServices(
     checkout: checkoutService,
   });
   const taxRatesService = createTaxRatesService({ db });
-  const verificationProvider = createConfiguredVerificationProvider();
   const verificationCasesService = createVerificationCasesService({
     db,
     encryption: crypto.fieldEncryptor,
