@@ -43,13 +43,16 @@ flowchart LR
     Chat --> Models[Gemma / vLLM and Whisper]
     Chat -->|Scoped read tools| API
     DB -->|Commit-bound notifications| API
-    Worker --> Redis[(Optional Redis)]
+    Worker --> Redis[(Redis)]
+    API -->|Shared rate and stream limits| Redis
     Redis -->|Progress hints| API
     API -->|Authorized SSE snapshots| Client
 ```
 
 PostgreSQL owns durable business state. Redis accelerates selected reads and holds
-provisional chat progress. Notifications are wakeup hints; every SSE refresh checks
+provisional chat progress. It also shares request quotas and simultaneous SSE
+connection limits across API instances; production SSE admission requires a shared
+backend. Notifications are wakeup hints; every SSE refresh checks
 current access and reads an approved projection. The chat service has no direct
 database access or authority to move money.
 

@@ -7,6 +7,7 @@ export type {
   SseStream,
   SseStreamOptions,
 } from "./sse/types.js";
+export { DEFAULT_SSE_MAX_DURATION_MS } from "./sse/types.js";
 export type {
   PublicHostLookup,
   PublicHttpsDestination,

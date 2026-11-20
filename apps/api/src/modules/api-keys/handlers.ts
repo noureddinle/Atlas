@@ -12,7 +12,7 @@ import {
   type RenameApiKeyBody,
 } from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { requireSessionPrincipal } from "../../middleware/index.js";
+import { requireSessionPrincipal } from "../auth/identity/index.js";
 import type { ApiKeysService } from "./service.js";
 
 export function createApiKeysHandlers(service: ApiKeysService) {

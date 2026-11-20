@@ -1,14 +1,14 @@
 import { payoutsContract } from "@atlas/contract";
 import type { DatabaseClient, DatabaseTransaction, PayoutScope } from "@atlas/db";
+import type { AuthContext } from "../auth/identity/index.js";
 import {
-  type AuthContext,
   authorizeMerchantRead,
   authorizeMerchantWrite,
   type MerchantActor,
   requireMerchantActor,
-} from "../../middleware/index.js";
+} from "../merchants/access/index.js";
 
-export { requireMerchantActor as requirePayoutActor } from "../../middleware/index.js";
+export { requireMerchantActor as requirePayoutActor } from "../merchants/access/index.js";
 
 export function authorizePayoutWrite(
   trx: DatabaseTransaction,

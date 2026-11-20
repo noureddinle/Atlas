@@ -1,5 +1,7 @@
 import type { ServerResponse } from "node:http";
 
+export const DEFAULT_SSE_MAX_DURATION_MS = 60_000;
+
 export interface SseMessage<T = unknown> {
   data: T;
   event?: string;

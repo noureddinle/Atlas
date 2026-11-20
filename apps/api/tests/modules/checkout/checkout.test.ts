@@ -1,13 +1,13 @@
 import { Writable } from "node:stream";
-import type { ZodTypeProvider } from "@fastify/type-provider-zod";
 import { BlindIndexer, FieldEncryptor, LocalKeyProvider, sha256 } from "@atlas/crypto";
 import type { CheckoutSession, Payment } from "@atlas/db";
 import { CheckoutSessionError, PaymentError } from "@atlas/db";
 import type { CreatePaymentInput, CreatePaymentResult } from "@atlas/gateways";
+import type { ZodTypeProvider } from "@fastify/type-provider-zod";
 import Fastify from "fastify";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { IdempotencyPayload } from "../../../src/idempotency/index.js";
-import type { AuthContext } from "../../../src/middleware/index.js";
+import type { AuthContext } from "../../../src/modules/auth/identity/index.js";
 import { decryptCheckoutRedirect } from "../../../src/modules/checkout/encryption.js";
 import { checkoutRoutes, createCheckoutService } from "../../../src/modules/checkout/index.js";
 import { apiErrorHandler } from "../../../src/plugins/errors.js";
@@ -73,7 +73,7 @@ vi.mock("@atlas/db", async (original) => ({
     mocks.records.delete(input.idempotency_key),
 }));
 
-vi.mock("../../../src/middleware/merchant-membership.js", () => ({
+vi.mock("../../../src/modules/merchants/access/membership.js", () => ({
   lockMerchantAccess: mocks.membership,
   requireMerchantAccess: mocks.membership,
 }));

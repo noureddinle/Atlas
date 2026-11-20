@@ -1,21 +1,22 @@
 import { type ClientRequest, get } from "node:http";
 import { Writable } from "node:stream";
-import type { ZodTypeProvider } from "@fastify/type-provider-zod";
 import {
   checkoutContract,
   PublicCheckoutSessionResponseSchema,
   PublicCheckoutStreamEventSchema,
 } from "@atlas/contract";
 import { AppError } from "@atlas/shared";
+import type { ZodTypeProvider } from "@fastify/type-provider-zod";
 import Fastify from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerDocumentation } from "../../../src/documentation/index.js";
-import type { AuthContext } from "../../../src/middleware/index.js";
+import type { AuthContext } from "../../../src/modules/auth/identity/index.js";
 import type { CheckoutPublicService } from "../../../src/modules/checkout/public.js";
 import { checkoutRoutes } from "../../../src/modules/checkout/routes.js";
 import type { CheckoutService } from "../../../src/modules/checkout/service.js";
 import { createCheckoutStreamService } from "../../../src/modules/checkout/stream.js";
 import { apiErrorHandler, configureValidation } from "../../../src/plugins/index.js";
+import { configureTestSse } from "../../support/sse.js";
 
 const token = `checkout_${"x".repeat(43)}`;
 const id = "aaaaaaaa-aaaa-4aaa-8aaa-000000000001";
@@ -88,6 +89,7 @@ async function setup() {
   const app = Fastify({
     logger: { level: "info", stream: destination },
   }).withTypeProvider<ZodTypeProvider>();
+  configureTestSse(app);
   apps.push(app);
   configureValidation(app);
   app.setErrorHandler(apiErrorHandler);

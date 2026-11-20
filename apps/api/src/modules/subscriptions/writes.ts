@@ -25,8 +25,8 @@ import {
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
-import type { AuthContext } from "../../middleware/index.js";
-import { authorizeMerchantWrite, requireMerchantActor } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
+import { authorizeMerchantWrite, requireMerchantActor } from "../merchants/access/index.js";
 import { throwTaxRateError, toTaxConfigurationInput } from "../tax-rates/index.js";
 import { toSubscriptionUpdateFields } from "./input.js";
 import { toSubscriptionDto } from "./mappers.js";

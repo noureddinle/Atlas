@@ -11,23 +11,20 @@ import {
   createConfiguredChatProgress,
   createConfiguredMerchantRateLimiter,
   createConfiguredResourceChanges,
+  createConfiguredSseAdmission,
   type ManagedCache,
   type ManagedChatProgress,
   type ManagedResourceChanges,
+  type ManagedSseAdmission,
 } from "../bootstrap/index.js";
 import { createApiEmailPublisher } from "../clients/index.js";
 import { createRateLimitMiddleware } from "../middleware/index.js";
 import { createAuthEmailScheduler } from "../modules/auth/index.js";
 import type { AppOptions } from "./types.js";
 
-type ManagedRateLimiter = Awaited<
-  ReturnType<typeof createConfiguredMerchantRateLimiter>
->;
+type ManagedRateLimiter = Awaited<ReturnType<typeof createConfiguredMerchantRateLimiter>>;
 
-export async function createAppRuntime(
-  options: AppOptions,
-  logger: Logger = noopLogger,
-) {
+export async function createAppRuntime(options: AppOptions, logger: Logger = noopLogger) {
   const config = options.config ?? getConfig();
   const checkoutConfig = options.checkoutConfig ?? getCheckoutConfig();
   const paymentLinksConfig = options.paymentLinksConfig ?? getPaymentLinksConfig();
@@ -67,6 +64,7 @@ export async function createAppRuntime(
 
   let merchantRateLimiter: ManagedRateLimiter | undefined;
   let apiKeyRateLimiter: ManagedRateLimiter | undefined;
+  let managedSse: ManagedSseAdmission | undefined;
   let managedCache: ManagedCache | undefined;
   let managedChatProgress: ManagedChatProgress | undefined;
   let managedResourceChanges: ManagedResourceChanges | undefined;
@@ -82,6 +80,7 @@ export async function createAppRuntime(
           () => callbackRateLimiter.close(),
           () => merchantRateLimiter?.close(),
           () => apiKeyRateLimiter?.close(),
+          () => managedSse?.close(),
           () => managedCache?.close(),
           () => managedChatProgress?.close(),
           () => managedResourceChanges?.close(),
@@ -92,8 +91,7 @@ export async function createAppRuntime(
         );
 
         const failures = results.filter(
-          (result): result is PromiseRejectedResult =>
-            result.status === "rejected",
+          (result): result is PromiseRejectedResult => result.status === "rejected",
         );
 
         if (failures.length > 0) {
@@ -139,12 +137,10 @@ export async function createAppRuntime(
       keySecret,
     });
 
+    managedSse = await createConfiguredSseAdmission(config, options.sseLimiter);
     managedResourceChanges = await createConfiguredResourceChanges(config, logger);
     managedCache = await createConfiguredCache(config);
-    managedChatProgress = await createConfiguredChatProgress(
-      config,
-      crypto.fieldEncryptor,
-    );
+    managedChatProgress = await createConfiguredChatProgress(config, crypto.fieldEncryptor);
 
     return {
       config,
@@ -158,6 +154,7 @@ export async function createAppRuntime(
       callbackRateLimit,
       merchantRateLimit,
       apiKeyRateLimit,
+      sse: managedSse.admission,
       cache: managedCache.cache,
       chatProgress: managedChatProgress.store,
       resourceChanges: managedResourceChanges,
@@ -167,10 +164,7 @@ export async function createAppRuntime(
     try {
       await close();
     } catch (cleanupError) {
-      throw new AggregateError(
-        [error, cleanupError],
-        "API runtime initialization failed.",
-      );
+      throw new AggregateError([error, cleanupError], "API runtime initialization failed.");
     }
 
     throw error;

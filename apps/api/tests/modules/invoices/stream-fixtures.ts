@@ -3,7 +3,7 @@ import {
   type InvoiceStreamSnapshot,
   InvoiceStreamSnapshotSchema,
 } from "@atlas/contract";
-import type { AuthContext } from "../../../src/middleware/index.js";
+import type { AuthContext } from "../../../src/modules/auth/identity/index.js";
 
 export const id = "aaaaaaaa-aaaa-4aaa-8aaa-000000000001";
 export const at = "2026-11-16T00:00:00.000Z";

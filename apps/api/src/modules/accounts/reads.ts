@@ -7,7 +7,7 @@ import {
 } from "@atlas/contract";
 import { type DatabaseClient, findAccountById, listMerchantAccounts } from "@atlas/db";
 import { AppError } from "@atlas/shared";
-import type { AuthContext } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
 import { requireActor } from "./access.js";
 import { toAccountDto } from "./mappers.js";
 import { loadAccount } from "./resources.js";

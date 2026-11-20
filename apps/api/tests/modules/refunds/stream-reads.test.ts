@@ -2,7 +2,7 @@ import type { DatabaseClient } from "@atlas/db";
 import { ResourceChangeHub } from "@atlas/infra";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createConfiguredRefundsService } from "../../../src/bootstrap/refunds.js";
-import type { AuthContext } from "../../../src/middleware/index.js";
+import type { AuthContext } from "../../../src/modules/auth/identity/index.js";
 import { createRefundDtoMapper } from "../../../src/modules/refunds/mappers.js";
 import { createRefundStreamReadService } from "../../../src/modules/refunds/reads.js";
 import { createRefundsService } from "../../../src/modules/refunds/service.js";

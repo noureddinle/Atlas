@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Redis } from "ioredis";
+import { assertArgument } from "../shared/errors.js";
+import { childLogger, errorFields, type Logger, noopLogger } from "../shared/logger.js";
 import {
   assertCost,
   assertRateKey,
@@ -7,9 +9,7 @@ import {
   type RateLimiter,
   type RateLimitResult,
   type TokenBucketRule,
-} from "../rate-limit/rate-limit.js";
-import { assertArgument } from "../shared/errors.js";
-import { childLogger, errorFields, type Logger, noopLogger } from "../shared/logger.js";
+} from "./limiter.js";
 
 /**
  * Token bucket in one atomic script. Uses Redis' own clock (TIME), so API

@@ -1,6 +1,6 @@
 import type { Redis } from "ioredis";
-import type { CacheStore } from "../cache/store.js";
 import { assertPositiveInteger } from "../shared/errors.js";
+import type { CacheStore } from "./store.js";
 
 /**
  * Shared cache across instances. Values are plain strings in Redis: do not

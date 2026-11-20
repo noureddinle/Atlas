@@ -1,7 +1,7 @@
 import { MerchantModeParamsSchema } from "@atlas/contract";
 import type { LedgerScope } from "@atlas/db";
 import { AppError } from "@atlas/shared";
-import type { AuthContext } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
 
 export function requireScope(context: AuthContext | null): LedgerScope {
   if (!context) {

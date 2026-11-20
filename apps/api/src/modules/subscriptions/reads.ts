@@ -13,9 +13,9 @@ import {
 import type { DatabaseClient, SubscriptionScope } from "@atlas/db";
 import { findActiveUserSessionById, findSubscriptionById, listSubscriptions } from "@atlas/db";
 import { AppError } from "@atlas/shared";
-import type { AuthContext } from "../../middleware/index.js";
-import { authorizeMerchantRead, requireMerchantActor } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
 import type { InvoicesService } from "../invoices/index.js";
+import { authorizeMerchantRead, requireMerchantActor } from "../merchants/access/index.js";
 import { toSubscriptionDto } from "./mappers.js";
 import { parseSubscriptionId } from "./validation.js";
 

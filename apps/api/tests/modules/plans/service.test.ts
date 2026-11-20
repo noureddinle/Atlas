@@ -4,7 +4,7 @@ import { PlanError } from "@atlas/db";
 import type { CacheStore } from "@atlas/infra";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { IdempotencyPayload } from "../../../src/idempotency/index.js";
-import type { AuthContext } from "../../../src/middleware/index.js";
+import type { AuthContext } from "../../../src/modules/auth/identity/index.js";
 import { createPlansService, type PlansService } from "../../../src/modules/plans/index.js";
 import { at, id, plan, responseFor, scope, target, testCache } from "./helpers.js";
 

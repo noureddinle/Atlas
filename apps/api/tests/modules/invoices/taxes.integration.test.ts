@@ -10,7 +10,7 @@ import {
 } from "@atlas/db";
 import { sql } from "kysely";
 import { afterAll, describe, expect, it } from "vitest";
-import type { AuthContext } from "../../../src/middleware/index.js";
+import type { AuthContext } from "../../../src/modules/auth/identity/index.js";
 import { createApiCrypto } from "../../../src/modules/crypto/index.js";
 import { createInvoicesService } from "../../../src/modules/invoices/service.js";
 import { createMerchantsService } from "../../../src/modules/merchants/service.js";

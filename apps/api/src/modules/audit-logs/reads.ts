@@ -8,7 +8,7 @@ import {
 } from "@atlas/contract";
 import { type DatabaseClient, findMerchantAuditLogById, listMerchantAuditLogs } from "@atlas/db";
 import { AppError } from "@atlas/shared";
-import type { AuthContext } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
 import { toMerchantAuditLogDto } from "./mappers.js";
 
 const MAX_AUDIT_ID = 9223372036854775807n;

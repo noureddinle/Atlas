@@ -32,6 +32,30 @@ pnpm lint
 Whole-workspace commands cover the remaining TypeScript applications and shared
 packages. Report a failing gate rather than replacing it with a narrower check.
 
+Authorization coverage follows its owners: merchant membership/lock and billing
+read checks live under `apps/api/tests/modules/merchants/access/`. HTTP middleware
+coverage stays under `apps/api/tests/middleware/`. Run both after changing access
+checks; the former exercises the helpers independently of the request pipeline.
+
+## Continuous integration
+
+[The CI workflow](../.github/workflows/ci.yml) has three jobs:
+
+- `typescript`: builds the workspace, checks lint and types, and runs tests without
+  external-service settings.
+- `redis`: checks shared adapters, capacity leases, notifications, quotas and
+  catalogue caches against a temporary Redis 7 service.
+- `postgres`: applies migrations to a temporary PostgreSQL 16 database, then runs
+  migration, repository, queue, notification, API and worker acceptance. This job
+  also supplies Redis for the combined chat workflow and encrypted progress checks.
+
+Integration jobs run after the TypeScript job. They set each suite's explicit
+opt-in variables and invoke Vitest directly so Turbo's environment filtering does
+not remove those settings. PostgreSQL test files run serially. Fixtures that need
+`CREATEDB` use the service's admin database; transactional fixtures and chat use the
+separate, freshly migrated `atlas_test` database. Credentials belong only to these
+job-local services. No external provider or model credentials are required.
+
 ## PostgreSQL and Redis
 
 Use explicitly selected disposable local services. Some suites create and drop
@@ -40,13 +64,33 @@ migrated disposable database. Never point them at a shared application database.
 
 | Setting | Consumer |
 | --- | --- |
+| `DATABASE_URL` | Migrated disposable database for repository, VAT and worker financial fixtures |
 | `DB_TEST_ADMIN_DATABASE_URL` | Database migration tests and selected API integration fixtures |
+| `AUTH_TEST_ADMIN_DATABASE_URL` | Browser-session and cookie acceptance in isolated child databases |
+| `INFRA_TEST_DATABASE_URL` | pg-boss queue fixtures in a uniquely named schema |
 | `INFRA_TEST_ADMIN_DATABASE_URL` | Shared PostgreSQL notification listener fixtures |
 | `INFRA_TEST_REDIS_URL` | Scoped Redis notification/progress fixtures |
+| `INFRA_CONCURRENCY_TEST_REDIS_URL` | Independent Redis clients exercising shared SSE capacity leases |
+| `API_RATE_LIMIT_TEST_REDIS_URL` | Redis-backed authentication, merchant and API-key quotas |
+| `PRODUCTS_TEST_REDIS_URL`, `PLANS_TEST_REDIS_URL`, `PRICES_TEST_REDIS_URL` | Catalogue cache sharing and invalidation fixtures |
 | `CHAT_TEST_DATABASE_URL` | Chat API/worker/pg-boss acceptance; use an already migrated disposable database |
 | `CHAT_TEST_REDIS_URL` | Optional encrypted chat progress acceptance |
 | `PAYMENTS_TEST_ADMIN_DATABASE_URL`, `CHECKOUT_TEST_ADMIN_DATABASE_URL` | Payment and public checkout SSE acceptance |
 | `PAYOUTS_TEST_ADMIN_DATABASE_URL`, `REFUNDS_TEST_ADMIN_DATABASE_URL` | Reservation, completion and stream acceptance |
+
+To exercise the shared concurrency backend against a disposable local Redis:
+
+```bash
+: "${INFRA_CONCURRENCY_TEST_REDIS_URL:?Set a disposable local Redis URL}"
+pnpm --filter @atlas/infra exec vitest run tests/concurrency
+pnpm --filter @atlas/api exec vitest run \
+  tests/http/sse/admission.test.ts tests/http/sse/capacity.test.ts \
+  tests/bootstrap/sse.test.ts
+```
+
+The Redis suite uses unique key prefixes and real scripts across independent
+clients. API policy/lifecycle tests use a memory backend and real local HTTP
+connections; they do not establish deployed multi-instance or proxy behavior.
 
 See [SSE verification](sse.md#verification-and-deployment) for focused commands.
 Read a suite's environment gate and fixture setup before enabling it. Additional

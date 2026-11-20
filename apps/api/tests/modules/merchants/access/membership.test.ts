@@ -9,11 +9,13 @@ import type {
 import { AppError } from "@atlas/shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  lockMerchantAccess,
   lockVerifiedUser,
-  requireMerchantAccess,
   requireVerifiedUser,
-} from "../../src/middleware/index.js";
+} from "../../../../src/modules/auth/identity/index.js";
+import {
+  lockMerchantAccess,
+  requireMerchantAccess,
+} from "../../../../src/modules/merchants/access/index.js";
 
 const mocks = vi.hoisted(() => ({
   calls: [] as string[],

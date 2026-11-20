@@ -14,7 +14,7 @@ import {
   type WalletTarget,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
-import type { AuthContext } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
 import { requireScope, requireSessionScope } from "./access.js";
 import { toLedgerTransactionDto, toWalletLedgerEntryDto } from "./mappers.js";
 import { parseEntryCursor, parsePagination, parseUuid } from "./validation.js";

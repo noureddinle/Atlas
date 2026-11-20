@@ -392,7 +392,7 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
           const connections = await sql<{ pid: number }>`
             SELECT pid FROM pg_catalog.pg_stat_activity
             WHERE datname = current_database()
-              AND application_name = 'software-resource-notifications'
+              AND application_name = 'atlas-resource-notifications'
               AND state = 'idle' AND query = 'LISTEN resource_changes_v1'
           `.execute(db);
           expect(connections.rows).toHaveLength(1);
@@ -401,7 +401,7 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
           SELECT pg_catalog.pg_terminate_backend(pid)
           FROM pg_catalog.pg_stat_activity
           WHERE datname = current_database()
-            AND application_name = 'software-resource-notifications'
+            AND application_name = 'atlas-resource-notifications'
         `.execute(db);
         await db.transaction().execute((trx) => cancelCheckoutSession(trx, { ...target(), actor }));
         expect(await stream.next()).toMatchObject({

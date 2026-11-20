@@ -15,7 +15,8 @@ import {
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
-import { type AuthContext, lockMerchantAccess } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
+import { lockMerchantAccess } from "../merchants/access/index.js";
 import { requireActor } from "./access.js";
 import { toAccountVerificationDto } from "./mappers.js";
 import type { VerificationsServiceOptions } from "./types.js";

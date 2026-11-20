@@ -1,9 +1,9 @@
+import { getConfig, logRedaction } from "@atlas/config";
 import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import sensible from "@fastify/sensible";
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
-import { getConfig, logRedaction } from "@atlas/config";
 import Fastify, { type FastifyError } from "fastify";
 import { registerDocumentation } from "../documentation/index.js";
 import { createSessionCookies } from "../http/index.js";
@@ -28,13 +28,14 @@ export async function buildApp(options: AppOptions = {}) {
     requestTimeout: config.API_REQUEST_TIMEOUT_MS,
     keepAliveTimeout: config.API_KEEP_ALIVE_TIMEOUT_MS,
     maxRequestsPerSocket: config.API_MAX_REQUESTS_PER_SOCKET,
-    trustProxy:
-      config.API_TRUSTED_PROXIES.length > 0
-        ? config.API_TRUSTED_PROXIES
-        : false,
+    trustProxy: config.API_TRUSTED_PROXIES.length > 0 ? config.API_TRUSTED_PROXIES : false,
   }).withTypeProvider<ZodTypeProvider>();
 
   let runtime: AppRuntime | undefined;
+
+  app.addHook("preClose", async () => {
+    runtime?.sse.stop();
+  });
 
   app.addHook("onClose", async () => {
     await runtime?.close();
@@ -42,15 +43,9 @@ export async function buildApp(options: AppOptions = {}) {
 
   try {
     runtime = await createAppRuntime({ ...options, config }, app.log);
-    const {
-      db,
-      crypto,
-      jobs,
-      rateLimit,
-      callbackRateLimit,
-      merchantRateLimit,
-      apiKeyRateLimit,
-    } = runtime;
+    app.decorate("sse", runtime.sse);
+    const { db, crypto, jobs, rateLimit, callbackRateLimit, merchantRateLimit, apiKeyRateLimit } =
+      runtime;
 
     configureValidation(app);
     app.setErrorHandler<FastifyError>(apiErrorHandler);

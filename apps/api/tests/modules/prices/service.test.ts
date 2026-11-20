@@ -4,7 +4,7 @@ import { PriceError } from "@atlas/db";
 import type { CacheStore } from "@atlas/infra";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { IdempotencyPayload } from "../../../src/idempotency/index.js";
-import type { AuthContext } from "../../../src/middleware/index.js";
+import type { AuthContext } from "../../../src/modules/auth/identity/index.js";
 import { createPricesService, type PricesService } from "../../../src/modules/prices/index.js";
 import { at, id, price, responseFor, scope, target, testCache } from "./helpers.js";
 

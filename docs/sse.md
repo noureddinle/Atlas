@@ -47,6 +47,8 @@ Public envelope schemas and inferred types live in each feature's `stream.ts` in
 `packages/contract/src` and are exported through `@atlas/contract`. Successful
 responses use `text/event-stream; charset=utf-8`. Authentication, validation and
 initial read failures remain ordinary JSON errors before the response is hijacked.
+Concurrency admission also happens before opening the source: exhausted capacity
+returns JSON `429` with `Retry-After`, and a failed admission backend returns `503`.
 After streaming starts, a failure can emit the feature's error event with the safe
 code `access_denied` or `stream_unavailable`, then close. A lost connection may close
 without an error frame.
@@ -133,10 +135,41 @@ results available; missed progress hints reconcile on reconnect or fallback.
 ## Transport limits
 
 The shared transport sends heartbeat comments every 15 seconds when no write is
-in progress, bounds a connection to 60 seconds, bounds each write to ten seconds,
-and limits encoded frames to 256 KiB. It applies backpressure and stops on client
+in progress, bounds SSE handling to 60 seconds including admission and preflight
+reads, bounds each write to ten seconds, and limits encoded frames to 256 KiB. It applies backpressure and stops on client
 disconnect or shutdown. Responses carry `Cache-Control: no-store, no-transform`
 and `X-Accel-Buffering: no`.
+
+All endpoints share concurrency admission through `sendSseEvents`. These limits
+count simultaneous requests; existing request-rate limits still apply.
+
+| Setting | Default | Shared scope |
+| --- | --- | --- |
+| `API_SSE_MAX_CONNECTIONS_PER_MERCHANT` | 20 | All merchant streams across API keys, sessions and payment modes |
+| `API_SSE_MAX_CONNECTIONS_PER_CREDENTIAL` | 5 | One API key or session across merchant streams |
+| `API_SSE_MAX_CONNECTIONS_PER_CHECKOUT` | 3 | One public checkout session |
+| `API_SSE_MAX_CONNECTIONS_PER_IP` | 20 | Public checkout streams from one client IP |
+
+Each setting accepts integers from 1 through 1,000. Merchant streams acquire their
+merchant and credential slots atomically. Public checkout acquires checkout and IP
+slots atomically; rejected requests retain no slots. Session and API-key IDs use
+separate namespaces. Backend scope keys contain HMAC fingerprints of identities
+and IP addresses, never raw tokens. IP selection follows Fastify's existing trusted
+proxy configuration; only configure known proxy addresses.
+
+When `REDIS_URL` is configured, a dedicated command client shares these limits
+across API processes using atomic Redis scripts and Redis server time. Production
+requires Redis or an injected shared `ConcurrencyLimiter`; local development and
+tests can use the bounded memory implementation. API instances must share the
+configured Redis namespace, API-key pepper and capacity settings.
+
+Leases expire after 75 seconds, beyond the 60-second request deadline. They release
+on completion, source errors, disconnects, deadline expiry and shutdown. Shutdown
+stops admission before runtime cleanup releases leases and closes the Redis client.
+If a process crashes or release fails, lease expiry restores capacity; there is no
+renewal loop. New requests fail with `503` while the backend is unavailable. Existing
+streams continue under their acquired lease and normal deadline. `Retry-After` is
+based on lease expiry; slots may become free sooner when another stream closes.
 
 | Resource | States that keep the stream open | Snapshot that closes it |
 | --- | --- | --- |
@@ -197,7 +230,9 @@ Consumers stop after a closing-state snapshot or `access_denied`. For a transien
 disconnect or `stream_unavailable`, reconnect to the same GET with bounded backoff
 and jitter after checking current credentials. Do not resubmit a creation/payment
 POST to resume observation. Repeated initial authentication failures require
-resolving access before reconnecting.
+resolving access before reconnecting. A JSON `429` response requires waiting at
+least `Retry-After` seconds before another attempt. Use bounded backoff and jitter
+for `503` responses as well.
 
 Invoice and subscription observers reconnect while observation is desired,
 including paid/void invoices and paused/canceled subscriptions. Those statuses do
@@ -230,7 +265,10 @@ an API subscriber does not cancel the durable chat run.
 | Feature `stream.ts` | Initial read, scoped subscriptions or polling, safe errors and closing states |
 | Feature `handlers.ts` | Typed request/reply adapter through `sendSseEvents` |
 | Feature `routes.ts` | Contract registration, rate-limit bucket and `preClose` cancellation |
-| `apps/api/src/http/sse.ts` | Fastify headers/hijack, cancellation and safe transport failure handling |
+| `apps/api/src/http/sse/response.ts` | Admission, overall deadline, Fastify headers/hijack, cancellation and lease cleanup |
+| `apps/api/src/http/sse/admission.ts` | Authenticated scope selection, safe admission errors and tracked lease ownership |
+| `apps/api/src/bootstrap/sse.ts` | Configured memory/Redis limiter and managed backend lifecycle |
+| `packages/infra/src/concurrency/` | Atomic capacity acquisition, owned release and expiring leases |
 | `packages/infra/src/http/sse/` | Encoding, writes, backpressure, heartbeats and connection limits |
 | `packages/infra/src/notifications/` | Scoped local wakeups and reconnecting PostgreSQL/Redis listeners |
 | `apps/api/src/bootstrap/notifications.ts` | Per-runtime notification source and cleanup |
@@ -258,8 +296,11 @@ as an already mounted general event stream.
 ## Verification and deployment
 
 HTTP tests cover request metadata, headers, safe errors, token log redaction,
-disconnects and plugin shutdown. Opt-in PostgreSQL acceptance tests create, migrate
-and drop uniquely named child databases. They exercise full application middleware
+concurrency rejection before opening, preflight deadlines, disconnects and plugin
+shutdown. Unit tests cover merchant/credential/checkout/IP isolation and pending
+admission cleanup. Opt-in Redis tests use independent clients to verify shared
+capacity, atomic acquisition, expiry and owner-safe release. Opt-in PostgreSQL
+acceptance tests create, migrate and drop uniquely named child databases. They exercise full application middleware
 and committed capture workflows with synthetic provider outcomes. Checkout coverage
 also verifies fallback access revocation, rollback isolation, listener reconnection
 and subscription release after disconnect. Payout coverage exercises real reservation,

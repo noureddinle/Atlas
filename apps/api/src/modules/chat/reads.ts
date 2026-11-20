@@ -4,8 +4,8 @@ import type { DatabaseClient, StoredChatRun } from "@atlas/db";
 import { findActiveUserSessionById, findUserChatRun, hasChatRunLease } from "@atlas/db";
 import type { ChatProgressStore, ChatRunEncryption } from "@atlas/infra";
 import { AppError } from "@atlas/shared";
-import type { AuthContext } from "../../middleware/index.js";
-import { authorizeMerchantRead } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
+import { authorizeMerchantRead } from "../merchants/access/index.js";
 import { requireChatSessionActor } from "./access.js";
 import { createChatRunMapper } from "./mappers.js";
 

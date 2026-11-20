@@ -1,5 +1,5 @@
 import { AppError } from "@atlas/shared";
-import type { AuthContext } from "../../../middleware/index.js";
+import type { AuthContext } from "../../auth/identity/index.js";
 export function requireVerificationCaseActor(context: AuthContext | null) {
   if (context?.principal.kind !== "session")
     throw new AppError("unauthorized", "A user session is required.");

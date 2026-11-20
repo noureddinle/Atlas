@@ -2,7 +2,7 @@ import type { DatabaseClient } from "@atlas/db";
 import { ResourceChangeHub } from "@atlas/infra";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createConfiguredPayoutsService } from "../../../src/bootstrap/payouts.js";
-import type { AuthContext } from "../../../src/middleware/index.js";
+import type { AuthContext } from "../../../src/modules/auth/identity/index.js";
 import { createPayoutStreamReadService } from "../../../src/modules/payouts/reads.js";
 import { createPayoutsService } from "../../../src/modules/payouts/service.js";
 

@@ -1,7 +1,12 @@
 import { finished } from "node:stream/promises";
 import { assertArgument, assertPositiveInteger, InfraError } from "../../shared/errors.js";
 import { encodeSseMessage } from "./encode.js";
-import type { SseMessage, SseStream, SseStreamOptions } from "./types.js";
+import {
+  DEFAULT_SSE_MAX_DURATION_MS,
+  type SseMessage,
+  type SseStream,
+  type SseStreamOptions,
+} from "./types.js";
 import { writeSseFrame } from "./write.js";
 
 const HEARTBEAT = Buffer.from(": heartbeat\n\n", "utf8");
@@ -15,7 +20,10 @@ function timerValue(value: number, name: string): number {
 export function createSseStream<T = unknown>(options: SseStreamOptions): SseStream<T> {
   const { response, signal: parentSignal } = options;
   const heartbeatMs = timerValue(options.heartbeatIntervalMs ?? 15_000, "heartbeatIntervalMs");
-  const maxDurationMs = timerValue(options.maxDurationMs ?? 60_000, "maxDurationMs");
+  const maxDurationMs = timerValue(
+    options.maxDurationMs ?? DEFAULT_SSE_MAX_DURATION_MS,
+    "maxDurationMs",
+  );
   const writeTimeoutMs = timerValue(options.writeTimeoutMs ?? 10_000, "writeTimeoutMs");
   const maxFrameBytes = options.maxFrameBytes ?? 256 * 1024;
 

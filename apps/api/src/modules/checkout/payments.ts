@@ -19,7 +19,7 @@ import {
 import type { CreatePaymentResult } from "@atlas/gateways";
 import { AppError } from "@atlas/shared";
 import { executeExternalIdempotently } from "../../idempotency/index.js";
-import type { AuthContext } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
 import { createCustomerEncryption } from "../customers/index.js";
 import { createCheckoutCustomerResolver } from "./customers.js";
 import { decryptCheckoutRedirect, encryptCheckoutRedirect } from "./encryption.js";

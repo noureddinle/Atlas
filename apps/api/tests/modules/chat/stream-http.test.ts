@@ -1,8 +1,8 @@
 import type { ClientRequest } from "node:http";
 import { get } from "node:http";
-import type { ZodTypeProvider } from "@fastify/type-provider-zod";
 import { ChatRunResponseSchema, ChatRunStreamEventSchema, chatContract } from "@atlas/contract";
 import { AppError } from "@atlas/shared";
+import type { ZodTypeProvider } from "@fastify/type-provider-zod";
 import Fastify from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerDocumentation } from "../../../src/documentation/index.js";
@@ -10,6 +10,7 @@ import { type ChatService, chatRoutes } from "../../../src/modules/chat/index.js
 import type { ChatReadService } from "../../../src/modules/chat/reads.js";
 import { createChatStreamService } from "../../../src/modules/chat/stream.js";
 import { apiErrorHandler, configureValidation } from "../../../src/plugins/index.js";
+import { configureTestSse } from "../../support/sse.js";
 
 const id = "aaaaaaaa-aaaa-4aaa-8aaa-000000000001";
 const at = "2026-11-14T00:00:00.000Z";
@@ -64,6 +65,7 @@ async function setup() {
     streamRun,
   };
   const app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
+  configureTestSse(app);
   apps.push(app);
   configureValidation(app);
   app.setErrorHandler(apiErrorHandler);

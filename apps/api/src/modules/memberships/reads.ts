@@ -13,7 +13,7 @@ import {
   withTransaction,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
-import { lockMerchantAccess } from "../../middleware/index.js";
+import { lockMerchantAccess } from "../merchants/access/index.js";
 import { toMembershipDto } from "./mappers.js";
 import { loadMembership } from "./resources.js";
 import { parseMemberIds, parseMerchantId } from "./validation.js";

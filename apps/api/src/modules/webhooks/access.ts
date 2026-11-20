@@ -1,14 +1,14 @@
 import { webhooksContract } from "@atlas/contract";
 import type { DatabaseClient, DatabaseTransaction } from "@atlas/db";
+import type { AuthContext } from "../auth/identity/index.js";
 import {
-  type AuthContext,
   authorizeMerchantRead,
   authorizeMerchantWrite,
   type MerchantActor,
   requireMerchantActor,
-} from "../../middleware/index.js";
+} from "../merchants/access/index.js";
 
-export { requireMerchantActor as requireWebhookActor } from "../../middleware/index.js";
+export { requireMerchantActor as requireWebhookActor } from "../merchants/access/index.js";
 export function authorizeWebhookWrite(
   trx: DatabaseTransaction,
   access: MerchantActor,

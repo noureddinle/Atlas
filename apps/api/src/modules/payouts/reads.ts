@@ -6,8 +6,8 @@ import {
   listMerchantPayouts,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
-import type { AuthContext } from "../../middleware/index.js";
-import { requireMerchantActor } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
+import { requireMerchantActor } from "../merchants/access/index.js";
 import { authorizePayoutRead } from "./access.js";
 import { toPayoutDto } from "./mappers.js";
 import { parsePayoutQuery, parsePayoutUuid } from "./validation.js";

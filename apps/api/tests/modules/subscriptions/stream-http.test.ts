@@ -10,6 +10,7 @@ import { subscriptionsRoutes } from "../../../src/modules/subscriptions/routes.j
 import type { SubscriptionsService } from "../../../src/modules/subscriptions/service.js";
 import { createSubscriptionStreamService } from "../../../src/modules/subscriptions/stream.js";
 import { apiErrorHandler, configureValidation } from "../../../src/plugins/index.js";
+import { configureTestSse } from "../../support/sse.js";
 import { context, id, pending } from "./stream-fixtures.js";
 
 const url = `/v1/merchants/${id}/test/subscriptions/${id}/stream`;
@@ -45,6 +46,7 @@ async function setup() {
     stream,
   };
   const app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
+  configureTestSse(app);
   apps.push(app);
   configureValidation(app);
   app.setErrorHandler(apiErrorHandler);

@@ -66,6 +66,17 @@ Transport queues are shared. Feature tables hold business resources: for example
 `payments`, `verification_cases`, and `chat_runs`. A generic delivery queue does not
 replace resource ownership, encrypted results or domain lifecycle state.
 
+Related infrastructure implementations live with their capability:
+`cache/`, `rate-limit/` and `concurrency/` each own their Redis adapter and public
+`index.ts`. The shared `redis/` folder owns connections and TLS. In the API,
+`http/sse/` groups admission and response handling. Merchant authorization is
+owned by `modules/merchants/access/`; identity context and verified-user checks
+are owned by `modules/auth/identity/`. Both expose pure helper entrypoints for
+middleware and feature services. They do not import HTTP handlers, route facades
+or middleware. Middleware retains credential parsing, route-policy orchestration
+and HTTP rate limits. Application bootstrap remains
+responsible for composition and resource lifecycles.
+
 ## Cache and live observation
 
 Cache keys and invalidation follow merchant/mode/resource scope. Authorization is
@@ -78,6 +89,13 @@ and emit a snapshot when the public projection changes. Every refresh authorizes
 again. PostgreSQL notifications are delivered after commit; Redis can wake readers
 of encrypted chat progress. Fallback reads recover missed hints and related access
 changes. Slow clients, disconnects and shutdown release resources.
+
+The shared HTTP adapter admits streams through merchant/credential or public
+checkout/IP capacity limits before opening a source. Atomic Redis leases share
+capacity across API instances; the memory implementation serves local workflows.
+The 60-second deadline includes admission and preflight reads, and expiring leases
+recover slots after crashes. Admission stops during `preClose`, before runtime
+cleanup releases owned leases and closes its dedicated Redis client.
 
 See [SSE](sse.md) for exact endpoints, completion policies, limits and reconnection.
 These streams return current state and do not promise durable event replay.

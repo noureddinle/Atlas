@@ -12,7 +12,7 @@ import {
   requestRefund,
 } from "@atlas/db";
 import { executeIdempotently } from "../../idempotency/index.js";
-import type { AuthContext } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
 import { authorizeRefundWrite, requireRefundActor } from "./access.js";
 import { throwRefundError } from "./errors.js";
 import { appendRefundEvent } from "./events.js";

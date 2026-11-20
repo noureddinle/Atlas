@@ -1,11 +1,11 @@
 import { type ClientRequest, get } from "node:http";
-import type { ZodTypeProvider } from "@fastify/type-provider-zod";
 import {
   InvoiceDetailsResponseSchema,
   InvoiceStreamEventSchema,
   invoicesContract,
 } from "@atlas/contract";
 import { AppError } from "@atlas/shared";
+import type { ZodTypeProvider } from "@fastify/type-provider-zod";
 import Fastify from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerDocumentation } from "../../../src/documentation/index.js";
@@ -14,6 +14,7 @@ import { invoicesRoutes } from "../../../src/modules/invoices/routes.js";
 import type { InvoicesService } from "../../../src/modules/invoices/service.js";
 import { createInvoiceStreamService } from "../../../src/modules/invoices/stream.js";
 import { apiErrorHandler, configureValidation } from "../../../src/plugins/index.js";
+import { configureTestSse } from "../../support/sse.js";
 import { context, id, openInvoice } from "./stream-fixtures.js";
 
 const url = `/v1/merchants/${id}/test/invoices/${id}/stream`;
@@ -58,6 +59,7 @@ async function setup() {
     stream,
   };
   const app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
+  configureTestSse(app);
   apps.push(app);
   configureValidation(app);
   app.setErrorHandler(apiErrorHandler);

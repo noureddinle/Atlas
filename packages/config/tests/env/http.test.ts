@@ -80,3 +80,29 @@ describe("HTTP configuration", () => {
     expect(() => getConfig({ ...env, [key]: value })).toThrow(key);
   });
 });
+
+describe("SSE concurrency settings", () => {
+  it("provides bounded default budgets and coerces explicit overrides", () => {
+    expect(getConfig(env)).toMatchObject({
+      API_SSE_MAX_CONNECTIONS_PER_MERCHANT: 20,
+      API_SSE_MAX_CONNECTIONS_PER_CREDENTIAL: 5,
+      API_SSE_MAX_CONNECTIONS_PER_CHECKOUT: 3,
+      API_SSE_MAX_CONNECTIONS_PER_IP: 20,
+    });
+    expect(
+      getConfig({ ...env, API_SSE_MAX_CONNECTIONS_PER_CREDENTIAL: "7" })
+        .API_SSE_MAX_CONNECTIONS_PER_CREDENTIAL,
+    ).toBe(7);
+  });
+
+  it.each([
+    "API_SSE_MAX_CONNECTIONS_PER_MERCHANT",
+    "API_SSE_MAX_CONNECTIONS_PER_CREDENTIAL",
+    "API_SSE_MAX_CONNECTIONS_PER_CHECKOUT",
+    "API_SSE_MAX_CONNECTIONS_PER_IP",
+  ])("rejects disabled, nonnumeric and excessive %s", (key) => {
+    for (const value of ["0", "-1", "1.5", "NaN", "1001"]) {
+      expect(() => getConfig({ ...env, [key]: value })).toThrow(key);
+    }
+  });
+});

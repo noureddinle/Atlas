@@ -12,7 +12,7 @@ import {
   listMerchantPaymentLinks,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
-import type { AuthContext } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
 import { requireAccess } from "./access.js";
 import { type PaymentLinkDtoMapper, toPublicPaymentLinkDto } from "./mappers.js";
 import { loadPaymentLink } from "./resources.js";

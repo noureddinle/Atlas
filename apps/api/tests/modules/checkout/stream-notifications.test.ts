@@ -5,7 +5,7 @@ import {
 import { ResourceChangeHub } from "@atlas/infra";
 import { AppError } from "@atlas/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AuthContext } from "../../../src/middleware/index.js";
+import type { AuthContext } from "../../../src/modules/auth/identity/index.js";
 import type {
   CheckoutStreamReadService,
   CheckoutStreamSnapshot,

@@ -11,8 +11,8 @@ import {
   voidInvoice,
 } from "@atlas/db";
 import { executeIdempotently } from "../../idempotency/index.js";
-import type { AuthContext } from "../../middleware/index.js";
-import { authorizeMerchantWrite, requireMerchantActor } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
+import { authorizeMerchantWrite, requireMerchantActor } from "../merchants/access/index.js";
 import type { InvoiceEncryption } from "./encryption.js";
 import { throwInvoiceError } from "./errors.js";
 import { toInvoiceDto } from "./mappers.js";

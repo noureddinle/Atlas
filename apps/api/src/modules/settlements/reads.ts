@@ -13,7 +13,7 @@ import {
   type SettlementTarget,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
-import type { AuthContext } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
 import { requireSettlementScope } from "./access.js";
 import { toSettlementDto, toSettlementLineDto } from "./mappers.js";
 import {

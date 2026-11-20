@@ -2,7 +2,7 @@ import type { PublicCheckoutSessionResponse } from "@atlas/contract";
 import { PublicCheckoutSessionResponseSchema } from "@atlas/contract";
 import { AppError } from "@atlas/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AuthContext } from "../../../src/middleware/index.js";
+import type { AuthContext } from "../../../src/modules/auth/identity/index.js";
 import type { CheckoutPublicService } from "../../../src/modules/checkout/public.js";
 import { createCheckoutStreamService } from "../../../src/modules/checkout/stream.js";
 

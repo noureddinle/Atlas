@@ -1,6 +1,6 @@
 import { type AccessPolicy, MerchantParamsSchema } from "@atlas/contract";
 import { AppError } from "@atlas/shared";
-import type { AuthContext } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
 
 type MerchantPolicy = Extract<AccessPolicy, { kind: "merchant" }>;
 

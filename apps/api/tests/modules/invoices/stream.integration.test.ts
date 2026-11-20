@@ -29,7 +29,7 @@ import {
 import { sql } from "kysely";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../../../src/app/index.js";
-import type { AuthContext } from "../../../src/middleware/index.js";
+import type { AuthContext } from "../../../src/modules/auth/identity/index.js";
 import { createInvoiceEncryption } from "../../../src/modules/invoices/encryption.js";
 import { createInvoiceStreamReadService } from "../../../src/modules/invoices/reads.js";
 import { createIsolatedPostgres } from "../../support/postgres.js";

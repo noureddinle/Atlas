@@ -7,7 +7,7 @@ import type { ApiKey, DatabaseClient, MerchantForUser, Product, User } from "@at
 import type { CacheStore } from "@atlas/infra";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { IdempotencyPayload } from "../../../src/idempotency/index.js";
-import type { AuthContext } from "../../../src/middleware/index.js";
+import type { AuthContext } from "../../../src/modules/auth/identity/index.js";
 import {
   createProductsService,
   type ProductsService,

@@ -1,16 +1,17 @@
 import { type ClientRequest, get } from "node:http";
-import type { ZodTypeProvider } from "@fastify/type-provider-zod";
 import { RefundResponseSchema, RefundStreamEventSchema, refundsContract } from "@atlas/contract";
 import { AppError } from "@atlas/shared";
+import type { ZodTypeProvider } from "@fastify/type-provider-zod";
 import Fastify from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerDocumentation } from "../../../src/documentation/index.js";
-import type { AuthContext } from "../../../src/middleware/index.js";
+import type { AuthContext } from "../../../src/modules/auth/identity/index.js";
 import type { RefundStreamReadService } from "../../../src/modules/refunds/reads.js";
 import { refundsRoutes } from "../../../src/modules/refunds/routes.js";
 import type { RefundsService } from "../../../src/modules/refunds/service.js";
 import { createRefundStreamService } from "../../../src/modules/refunds/stream.js";
 import { apiErrorHandler, configureValidation } from "../../../src/plugins/index.js";
+import { configureTestSse } from "../../support/sse.js";
 
 const id = "aaaaaaaa-aaaa-4aaa-8aaa-000000000001";
 const userId = "aaaaaaaa-aaaa-4aaa-8aaa-000000000002";
@@ -56,6 +57,7 @@ async function setup() {
     stream,
   };
   const app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
+  configureTestSse(app);
   apps.push(app);
   configureValidation(app);
   app.setErrorHandler(apiErrorHandler);

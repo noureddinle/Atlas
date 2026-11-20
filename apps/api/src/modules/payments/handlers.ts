@@ -11,7 +11,7 @@ import {
   type PaymentStreamEvent,
 } from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { sendSseEvents } from "../../http/sse.js";
+import { sendSseEvents } from "../../http/sse/index.js";
 import type { PaymentsService } from "./service.js";
 
 export function createPaymentsHandlers(service: PaymentsService, shutdownSignal?: AbortSignal) {

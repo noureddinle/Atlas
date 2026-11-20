@@ -1,5 +1,4 @@
 import { createHmac, randomUUID } from "node:crypto";
-import type { ZodTypeProvider } from "@fastify/type-provider-zod";
 import {
   type KybFacts,
   type KybPolicy,
@@ -21,13 +20,14 @@ import {
   createVoveProvider,
   type VerificationProvider,
 } from "@atlas/gateways";
+import type { ZodTypeProvider } from "@fastify/type-provider-zod";
 import Fastify from "fastify";
 import { sql } from "kysely";
 import { Migrator } from "kysely/migration";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { migrationProvider } from "../../../../../../packages/db/src/migrations/provider.js";
 import { createVerificationCasesProcessor } from "../../../../../worker/src/modules/verifications/cases/processing.js";
-import type { AuthContext } from "../../../../src/middleware/index.js";
+import type { AuthContext } from "../../../../src/modules/auth/identity/index.js";
 import {
   verificationCasesRoutes,
   verificationWebhookRoutes,

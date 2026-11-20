@@ -2,15 +2,15 @@ import { randomUUID } from "node:crypto";
 import type { Redis } from "ioredis";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Cache } from "../../src/cache/cache.js";
+import { RedisCacheStore } from "../../src/cache/redis.js";
 import { HealthRegistry } from "../../src/health/health.js";
-import { RedisCacheStore } from "../../src/redis/cache-store.js";
+import { RedisRateLimiter } from "../../src/rate-limit/redis.js";
 import {
   closeRedis,
   connectRedis,
   createRedisClient,
   redisHealthCheck,
 } from "../../src/redis/client.js";
-import { RedisRateLimiter } from "../../src/redis/rate-limiter.js";
 import { recordingLogger } from "../support/helpers.js";
 
 const REDIS_URL = process.env.INFRA_TEST_REDIS_URL;

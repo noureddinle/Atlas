@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   registerMiddleware: vi.fn(),
   merchantRateLimit: vi.fn(),
   apiKeyRateLimit: vi.fn(),
+  stopSse: vi.fn(),
 }));
 
 vi.mock("fastify", async (original) => {
@@ -71,6 +72,7 @@ beforeEach(() => {
     callbackRateLimit: () => {},
     merchantRateLimit: mocks.merchantRateLimit,
     apiKeyRateLimit: mocks.apiKeyRateLimit,
+    sse: { stop: mocks.stopSse },
     resourceChanges: { start: mocks.startNotifications },
     close: mocks.closeRuntime,
   });
@@ -199,5 +201,15 @@ it("passes both runtime identity limiters to the access middleware", async () =>
       merchantRateLimit: mocks.merchantRateLimit,
       apiKeyRateLimit: mocks.apiKeyRateLimit,
     }),
+  );
+});
+
+it("stops SSE admission before closing the runtime", async () => {
+  const app = await buildApp({ config, logger: false });
+  expect(app.sse).toBeDefined();
+  await app.close();
+  expect(mocks.stopSse).toHaveBeenCalledTimes(1);
+  expect(mocks.stopSse.mock.invocationCallOrder[0]).toBeLessThan(
+    mocks.closeRuntime.mock.invocationCallOrder[0] ?? 0,
   );
 });

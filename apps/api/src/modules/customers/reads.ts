@@ -17,11 +17,8 @@ import {
   listCustomers,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
-import {
-  type AuthContext,
-  authorizeMerchantRead,
-  requireMerchantActor,
-} from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
+import { authorizeMerchantRead, requireMerchantActor } from "../merchants/access/index.js";
 import { toPaymentDto } from "../payments/index.js";
 import type { CustomerEncryption } from "./encryption.js";
 import { toCustomerDetailsDto, toCustomerDto } from "./mappers.js";

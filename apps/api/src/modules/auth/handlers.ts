@@ -13,8 +13,8 @@ import type {
 import { AppError } from "@atlas/shared";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { SessionCookies } from "../../http/index.js";
-import { requireSessionPrincipal } from "../../middleware/index.js";
 import { toUserDto } from "../users/index.js";
+import { requireSessionPrincipal } from "./identity/index.js";
 import { toSessionDto } from "./mappers.js";
 import type { AuthService } from "./service.js";
 

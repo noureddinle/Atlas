@@ -6,7 +6,7 @@ import {
 } from "@atlas/contract";
 import { type ResourceChangeSource, type ResourceChangeSubscription, sleep } from "@atlas/infra";
 import { AppError } from "@atlas/shared";
-import type { AuthContext } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
 import type { ChatReadService } from "./reads.js";
 
 const QUEUED_POLL_INTERVAL_MS = 2_000;

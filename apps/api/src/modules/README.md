@@ -8,7 +8,9 @@ the services. Configured service factories in
 
 ## File responsibilities
 
-- `index.ts`: explicit public exports. The only entry point for code outside the module.
+- `index.ts`: explicit public exports. Code outside a module uses its public index
+  or a documented public submodule index, such as `merchants/access/index.js` and
+  `auth/identity/index.js`.
 - `routes.ts`: registers `@atlas/contract` routes and binds them to handlers.
 - `handlers.ts`: translates Fastify requests/replies (params, headers, status codes) to
   service calls.
@@ -50,7 +52,7 @@ modules.
 
 ## Import rules
 
-- Across modules, import from the target's `index.js`:
+- Across modules, import from the target's public `index.js`:
   `import { createUsersService, usersRoutes } from "./modules/users/index.js";`
 - Shared layers are also imported through their index: `../../middleware/index.js`,
   `../../idempotency/index.js`, `../../clients/index.js`.
@@ -61,13 +63,22 @@ modules.
 - `verbatimModuleSyntax` is enabled: `import { type X }` still loads the module at
   runtime, so type-only imports must use `import type`.
 - Use NodeNext `.js` specifiers. No path aliases.
-- Shared authorization primitives (`requireMerchantAccess`, `lockMerchantAccess`,
-  `requireVerifiedUser`, `lockVerifiedUser`) live in `middleware/merchant-membership.ts`
-  and are exported from `middleware/index.ts`, because middleware and many modules
-  depend on them.
+- Merchant authorization lives in `merchants/access/`, exported through its own
+  `index.ts`. Session/principal context and verified-user checks live in
+  `auth/identity/`, also exported through its own `index.ts`. Middleware and feature
+  services import these helper entrypoints directly; helpers never import middleware
+  or their feature's route/service facade. Feature-specific business rules remain local.
+- `middleware/` owns request authentication, route-policy orchestration and rate
+  limiting. Its types describe the HTTP pipeline; identity types belong to auth.
 
 ## Workflow and infrastructure exceptions
 
+- `merchants/access`: shared merchant actors, scope checks, fresh membership/role
+  reads, scope validation and transaction-locked authorization. It exposes helpers without routes or
+  a service factory; it uses verified-user checks from `auth/identity`.
+- `auth/identity`: principal/context types, session-principal extraction and fresh
+  verified-user reads/locks. Credential parsing and cookie/CSRF handling stay in the
+  HTTP middleware.
 - `auth`: `service.ts` composes `sessions.ts`, `registration.ts`, `passwords.ts` and
   `verification.ts` over a shared `runtime.ts`. `email.ts` schedules auth emails and is
   exported for `app/runtime.ts`.
@@ -106,14 +117,17 @@ are explicit injected policies; missing policies return unavailable errors.
 
 ## Server-sent events
 
-Chat jobs, merchant payments and public checkout expose SSE. Contracts live
+Chat runs, payments, payouts, refunds, invoices, subscriptions, verification cases
+and public checkout expose SSE. Contracts live
 in each feature's `stream.ts` under `@atlas/contract`. Feature handlers delegate
-to `apps/api/src/http/sse.ts`; the reusable Node response transport is
+to `apps/api/src/http/sse/response.ts`; the reusable Node response transport is
 `createSseStream` from `@atlas/infra`.
 
-Streams perform an authorized initial read before sending SSE headers, refresh
-access while polling and stop on disconnect or the route plugin's `preClose`
-signal. SSE observes stored state; jobs, provider outcomes and money mutations
+The shared adapter acquires merchant/credential or public checkout/IP capacity
+before opening a source. It applies the overall deadline and releases leases on
+completion, error, disconnect and shutdown. Feature streams perform an authorized
+initial read before sending SSE headers and refresh access on notification wakeups
+and fallback reads. The route plugin's `preClose` signal also stops its subscribers. SSE observes stored state; jobs, provider outcomes and money mutations
 continue through their existing transactional workflows.
 
 See the [SSE guide](../../../../docs/sse.md) for endpoint paths, event envelopes,

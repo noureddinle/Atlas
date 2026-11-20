@@ -7,8 +7,8 @@ import {
   lockActiveApiKeyByHash,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
-import { lockMerchantAccess, requireMerchantAccess } from "./merchant-membership.js";
-import type { AuthContext } from "./types.js";
+import type { AuthContext } from "../../auth/identity/index.js";
+import { lockMerchantAccess, requireMerchantAccess } from "./membership.js";
 
 export interface MerchantOperationPolicy {
   roles: readonly MemberRole[];

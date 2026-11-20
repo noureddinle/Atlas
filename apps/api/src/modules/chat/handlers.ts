@@ -14,7 +14,7 @@ import type {
 import { IDEMPOTENCY_KEY_HEADER } from "@atlas/contract";
 import { AppError } from "@atlas/shared";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { sendSseEvents } from "../../http/sse.js";
+import { sendSseEvents } from "../../http/sse/index.js";
 import type { ChatService } from "./service.js";
 
 async function withRequestCancellation<T>(

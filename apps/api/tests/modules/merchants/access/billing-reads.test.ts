@@ -1,14 +1,14 @@
 import type { ApiKeyPermission, ListSubscriptionInvoicesQuery } from "@atlas/contract";
 import type { ApiKey, DatabaseClient } from "@atlas/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AuthContext } from "../../src/middleware/index.js";
-import { createInvoiceStreamReadService } from "../../src/modules/invoices/reads.js";
+import type { AuthContext } from "../../../../src/modules/auth/identity/index.js";
+import { createInvoiceStreamReadService } from "../../../../src/modules/invoices/reads.js";
 import {
   createSubscriptionInvoiceReadService,
   createSubscriptionStreamReadService,
-} from "../../src/modules/subscriptions/reads.js";
-import { openInvoice } from "../modules/invoices/stream-fixtures.js";
-import { pending } from "../modules/subscriptions/stream-fixtures.js";
+} from "../../../../src/modules/subscriptions/reads.js";
+import { openInvoice } from "../../invoices/stream-fixtures.js";
+import { pending } from "../../subscriptions/stream-fixtures.js";
 
 const mocks = vi.hoisted(() => ({
   findActiveApiKeyByHash: vi.fn(),
@@ -26,17 +26,17 @@ vi.mock("@atlas/db", async (original) => ({
   findSubscriptionById: mocks.findSubscriptionById,
   getInvoiceBalance: mocks.getInvoiceBalance,
 }));
-vi.mock("../../src/middleware/merchant-membership.js", async (original) => ({
-  ...(await original<typeof import("../../src/middleware/merchant-membership.js")>()),
+vi.mock("../../../../src/modules/merchants/access/membership.js", async (original) => ({
+  ...(await original<typeof import("../../../../src/modules/merchants/access/membership.js")>()),
   requireMerchantAccess: mocks.requireMerchantAccess,
 }));
-vi.mock("../../src/modules/invoices/mappers.js", async (original) => ({
-  ...(await original<typeof import("../../src/modules/invoices/mappers.js")>()),
+vi.mock("../../../../src/modules/invoices/mappers.js", async (original) => ({
+  ...(await original<typeof import("../../../../src/modules/invoices/mappers.js")>()),
   toInvoiceDto: (row: { dto: unknown }) => row.dto,
   toInvoiceBalanceDto: (row: { dto: unknown }) => row.dto,
 }));
-vi.mock("../../src/modules/subscriptions/mappers.js", async (original) => ({
-  ...(await original<typeof import("../../src/modules/subscriptions/mappers.js")>()),
+vi.mock("../../../../src/modules/subscriptions/mappers.js", async (original) => ({
+  ...(await original<typeof import("../../../../src/modules/subscriptions/mappers.js")>()),
   toSubscriptionDto: (row: { dto: unknown }) => row.dto,
 }));
 

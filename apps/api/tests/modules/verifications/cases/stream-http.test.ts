@@ -1,7 +1,7 @@
 import { type ClientRequest, get } from "node:http";
-import type { ZodTypeProvider } from "@fastify/type-provider-zod";
 import { VerificationCaseStreamEventSchema, verificationCasesContract } from "@atlas/contract";
 import { AppError } from "@atlas/shared";
+import type { ZodTypeProvider } from "@fastify/type-provider-zod";
 import Fastify from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerDocumentation } from "../../../../src/documentation/index.js";
@@ -9,6 +9,7 @@ import { verificationCasesRoutes } from "../../../../src/modules/verifications/c
 import type { VerificationCasesService } from "../../../../src/modules/verifications/cases/service.js";
 import { createVerificationCaseStreamService } from "../../../../src/modules/verifications/cases/stream.js";
 import { apiErrorHandler, configureValidation } from "../../../../src/plugins/index.js";
+import { configureTestSse } from "../../../support/sse.js";
 import { completed, context, id, merchantId, pending } from "./stream-fixtures.js";
 
 const url = `/v1/merchants/${merchantId}/verifications/cases/${id}/stream`;
@@ -32,6 +33,7 @@ async function setup() {
     stream,
   };
   const app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
+  configureTestSse(app);
   apps.push(app);
   configureValidation(app);
   app.setErrorHandler(apiErrorHandler);

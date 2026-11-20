@@ -7,7 +7,8 @@ import {
   listMerchantRefunds,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
-import { type AuthContext, requireMerchantActor } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
+import { requireMerchantActor } from "../merchants/access/index.js";
 import { authorizeRefundRead } from "./access.js";
 import type { RefundDtoMapper } from "./mappers.js";
 import { parseRefundQuery, parseRefundUuid } from "./validation.js";

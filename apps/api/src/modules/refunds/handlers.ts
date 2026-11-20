@@ -11,7 +11,7 @@ import {
   type RequestRefundBody,
 } from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { sendSseEvents } from "../../http/sse.js";
+import { sendSseEvents } from "../../http/sse/index.js";
 import type { RefundsService } from "./service.js";
 
 export function createRefundsHandlers(service: RefundsService, shutdownSignal?: AbortSignal) {

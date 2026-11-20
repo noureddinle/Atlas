@@ -18,16 +18,22 @@ import {
 } from "@atlas/infra";
 ```
 
-| Module       | Responsibility                                                       |
-| ------------ | -------------------------------------------------------------------- |
-| `health`     | Dependency checks and application-controlled readiness.              |
-| `queue`      | pg-boss queues, validated payloads, retries and transactional sends. |
-| `workers`    | Polling repository-owned inbox, outbox and delivery claims.          |
-| `cache`      | Expiring read caches with memory and Redis adapters.                 |
-| `rate-limit` | Token buckets with explicit Redis outage behavior.                   |
-| `redis`      | Optional Redis connections and adapters.                             |
-| `http`       | SSE encoding, response writes, backpressure and connection limits.    |
+| Module | Responsibility |
+| --- | --- |
+| `health` | Dependency checks and application-controlled readiness. |
+| `queue` | pg-boss queues, validated payloads, retries and transactional sends. |
+| `workers` | Polling repository-owned inbox, outbox and delivery claims. |
+| `cache` | Expiring read caches with memory and Redis adapters. |
+| `concurrency` | Atomic capacity leases with memory and Redis implementations. |
+| `rate-limit` | Token buckets with explicit Redis outage behavior. |
+| `redis` | Optional Redis connections, TLS and health helpers. |
+| `http` | SSE encoding, response writes, backpressure and connection limits. |
 | `notifications` | Scoped resource wakeups and dedicated PostgreSQL/Redis listeners. |
+
+Each capability owns its implementations and exports them through a local
+`index.ts`: `cache/redis.ts`, `rate-limit/redis.ts` and `concurrency/redis.ts`.
+`redis/` provides shared connection utilities. Applications keep importing public
+names from `@atlas/infra`; storage keys and runtime behavior remain unchanged.
 
 Applications own startup, shutdown and signal handling. Queues and polling workers expose their own `start()` and `stop()` methods. Redis uses explicit `connectRedis()` and `closeRedis()` functions; no component abstraction or lifecycle coordinator is required.
 
@@ -144,7 +150,7 @@ and supports cancellation. Defaults are a 15-second heartbeat, 60-second connect
 lifetime, ten-second write timeout and 256 KiB maximum encoded frame. It sets
 no-store/no-transform and no-buffering response headers.
 
-The API's `http/sse.ts` adapts Fastify replies to this transport. Feature modules
+The API's `http/sse/response.ts` adapts Fastify replies to this transport. Feature modules
 own access checks, snapshot projection, notification subscriptions and closing states; workers keep
 ownership of business processing. Chat provisional progress uses separate
 encrypted Redis storage while SQL retains the job and final result. Accepted progress

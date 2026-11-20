@@ -20,7 +20,7 @@ import {
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
-import type { AuthContext } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
 import { authorizePayoutWrite, requirePayoutActor } from "./access.js";
 import { throwPayoutError } from "./errors.js";
 import { appendPayoutEvent } from "./events.js";

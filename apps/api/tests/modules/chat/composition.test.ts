@@ -6,7 +6,7 @@ import { Cache, MemoryCacheStore, ResourceChangeHub } from "@atlas/infra";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppRuntime } from "../../../src/app/runtime.js";
 import { createAppServices } from "../../../src/app/services.js";
-import type { AuthContext } from "../../../src/middleware/index.js";
+import type { AuthContext } from "../../../src/modules/auth/identity/index.js";
 import { createApiCrypto } from "../../../src/modules/crypto/index.js";
 
 const mocks = vi.hoisted(() => ({
@@ -23,8 +23,8 @@ vi.mock("@atlas/db", async (original) => ({
   findUserChatRun: mocks.findUserChatRun,
   hasChatRunLease: mocks.hasChatRunLease,
 }));
-vi.mock("../../../src/middleware/index.js", async (original) => ({
-  ...(await original<typeof import("../../../src/middleware/index.js")>()),
+vi.mock("../../../src/modules/merchants/access/index.js", async (original) => ({
+  ...(await original<typeof import("../../../src/modules/merchants/access/index.js")>()),
   authorizeMerchantRead: mocks.authorizeMerchantRead,
 }));
 

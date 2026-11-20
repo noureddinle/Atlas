@@ -7,7 +7,7 @@ import {
 } from "@atlas/contract";
 import { AppError } from "@atlas/shared";
 import type { ChatClient } from "../../clients/index.js";
-import { type AuthContext, requireSessionPrincipal } from "../../middleware/index.js";
+import { type AuthContext, requireSessionPrincipal } from "../auth/identity/index.js";
 import type { ChatAccess } from "./access.js";
 
 export interface ChatConversationsOptions {

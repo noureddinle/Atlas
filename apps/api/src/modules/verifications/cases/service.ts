@@ -31,7 +31,8 @@ import type { VerificationProvider, VerificationWebhook } from "@atlas/gateways"
 import { createVerificationLinkEncryption, type ResourceChangeSource } from "@atlas/infra";
 import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../../idempotency/index.js";
-import { type AuthContext, lockMerchantAccess } from "../../../middleware/index.js";
+import type { AuthContext } from "../../auth/identity/index.js";
+import { lockMerchantAccess } from "../../merchants/access/index.js";
 import { toKybMerchantReasons } from "../kyb/mappers.js";
 import { requireVerificationCaseActor } from "./access.js";
 import { createVerificationCaseStreamService } from "./stream.js";

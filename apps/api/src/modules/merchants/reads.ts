@@ -12,13 +12,12 @@ import { type DatabaseClient, findMerchantTaxSettings, listUserMerchants } from 
 
 import { AppError } from "@atlas/shared";
 
+import { type AuthContext, requireVerifiedUser } from "../auth/identity/index.js";
 import {
-  type AuthContext,
   authorizeMerchantRead,
   requireMerchantAccess,
   requireMerchantActor,
-  requireVerifiedUser,
-} from "../../middleware/index.js";
+} from "./access/index.js";
 
 import { toMerchantDto, toMerchantTaxSettingsDto } from "./mappers.js";
 

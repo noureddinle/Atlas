@@ -97,14 +97,24 @@ voice events carry the same reply, citations and proposal cards as text chat.
 
 ## SSE composition
 
-Chat, payment, payout, refund and checkout services are mounted through the existing
+Chat, payment, payout, refund, checkout, verification, invoice and subscription
+services are mounted through the existing
 `app/services.ts` and `app/routes.ts` composition. Each feature's route plugin owns
-the shutdown signal for its subscribers. `http/sse.ts` adapts Fastify replies to
+the shutdown signal for its subscribers. `http/sse/response.ts` adapts Fastify replies to
 the shared `@atlas/infra` transport. SSE GET requests do not enqueue jobs or
 invoke providers. Checkout status streaming remains available without a payment
 provider resolver. Payout streaming also remains available without a configured fee
 policy or payout provider adapter. Refund streaming observes stored state through
 the existing mapper and also needs no provider adapter.
+
+`sse.ts` composes concurrency admission with Redis when configured and a bounded
+memory backend for local development. Production requires a shared backend.
+`AppOptions.sseLimiter` injects a caller-owned limiter; the runtime still releases
+its own leases. Admission uses the existing API-key pepper to fingerprint scope
+identities. `app/build.ts` decorates Fastify with admission and stops it in
+`preClose`; runtime cleanup releases leases before closing the dedicated Redis
+command client. Shared capacity and per-feature shutdown signals both reach the
+HTTP adapter.
 
 `notifications.ts` constructs the shared resource-change hub, PostgreSQL listener and
 optional dedicated Redis subscriber for one API runtime. `app/build.ts` starts

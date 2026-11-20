@@ -15,7 +15,7 @@ import {
   withTransaction,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
-import { lockMerchantAccess } from "../../middleware/index.js";
+import { lockMerchantAccess } from "../merchants/access/index.js";
 import { toApiKeyDto } from "./mappers.js";
 import { loadApiKey } from "./resources.js";
 import { parseScope, parseTarget } from "./validation.js";

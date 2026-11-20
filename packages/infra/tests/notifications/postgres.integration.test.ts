@@ -148,7 +148,7 @@ describe.skipIf(!adminUrl)("PostgreSQL resource notification listener", () => {
         refreshed = true;
       });
     const result = await publisher.query<{ pid: number }>(
-      "SELECT pid FROM pg_stat_activity WHERE datname = current_database() AND application_name = 'software-resource-notifications'",
+      "SELECT pid FROM pg_stat_activity WHERE datname = current_database() AND application_name = 'atlas-resource-notifications'",
     );
     expect(result.rows).toHaveLength(1);
     await publisher.query("SELECT pg_terminate_backend($1)", [result.rows[0]?.pid]);
@@ -169,7 +169,7 @@ describe.skipIf(!adminUrl)("PostgreSQL resource notification listener", () => {
     listener.start();
     listener.start();
     const before = await publisher.query(
-      "SELECT pid FROM pg_stat_activity WHERE datname = current_database() AND application_name = 'software-resource-notifications'",
+      "SELECT pid FROM pg_stat_activity WHERE datname = current_database() AND application_name = 'atlas-resource-notifications'",
     );
     expect(before.rows).toHaveLength(1);
     await listener.close();
@@ -180,7 +180,7 @@ describe.skipIf(!adminUrl)("PostgreSQL resource notification listener", () => {
     subscription.close();
     await vi.waitFor(async () => {
       const after = await publisher.query(
-        "SELECT pid FROM pg_stat_activity WHERE datname = current_database() AND application_name = 'software-resource-notifications'",
+        "SELECT pid FROM pg_stat_activity WHERE datname = current_database() AND application_name = 'atlas-resource-notifications'",
       );
       expect(after.rows).toHaveLength(0);
     });

@@ -23,14 +23,13 @@ import {
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
+import { type AuthContext, lockVerifiedUser } from "../auth/identity/index.js";
+import { throwTaxRateError } from "../tax-rates/index.js";
 import {
-  type AuthContext,
   authorizeMerchantWrite,
   lockMerchantAccess,
-  lockVerifiedUser,
   requireMerchantActor,
-} from "../../middleware/index.js";
-import { throwTaxRateError } from "../tax-rates/index.js";
+} from "./access/index.js";
 import {
   toCreateMerchantInput,
   toMerchantDraftChanges,

@@ -13,7 +13,7 @@ import {
   type UpdateMerchantTaxSettingsBody,
 } from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { requireSessionPrincipal } from "../../middleware/index.js";
+import { requireSessionPrincipal } from "../auth/identity/index.js";
 import type { MerchantsService } from "./service.js";
 
 export function createMerchantsHandlers(service: MerchantsService) {

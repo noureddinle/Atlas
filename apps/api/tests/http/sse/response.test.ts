@@ -3,8 +3,9 @@ import { sleep } from "@atlas/infra";
 import { AppError } from "@atlas/shared";
 import Fastify from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type SseResponseOptions, sendSseEvents } from "../../src/http/sse.js";
-import { apiErrorHandler } from "../../src/plugins/index.js";
+import { type SseResponseOptions, sendSseEvents } from "../../../src/http/sse/index.js";
+import { apiErrorHandler } from "../../../src/plugins/index.js";
+import { configureTestSse } from "../../support/sse.js";
 
 type Event =
   | { type: "fixture.snapshot"; data: { text: string } }
@@ -20,6 +21,7 @@ afterEach(async () => {
 
 async function setup() {
   const app = Fastify({ logger: false });
+  configureTestSse(app);
   apps.push(app);
   app.setErrorHandler(apiErrorHandler);
   const shutdown = new AbortController();

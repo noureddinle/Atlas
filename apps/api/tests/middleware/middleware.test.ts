@@ -5,16 +5,18 @@ import { AppError } from "@atlas/shared";
 import Fastify from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  type AuthContext,
-  authorizeMerchantRead,
-  authorizeMerchantWrite,
   createRateLimitMiddleware,
   type MiddlewareOptions,
   registerMiddleware,
-  requireMerchantActor,
 } from "../../src/middleware/index.js";
+import type { AuthContext } from "../../src/modules/auth/identity/index.js";
 import { authRoutes } from "../../src/modules/auth/routes.js";
 import type { AuthService } from "../../src/modules/auth/service.js";
+import {
+  authorizeMerchantRead,
+  authorizeMerchantWrite,
+  requireMerchantActor,
+} from "../../src/modules/merchants/access/index.js";
 import { usersRoutes } from "../../src/modules/users/routes.js";
 import type { UsersService } from "../../src/modules/users/service.js";
 import { apiErrorHandler } from "../../src/plugins/errors.js";
@@ -34,7 +36,7 @@ vi.mock("@atlas/db", async (original) => ({
   lockActiveApiKeyByHash: mocks.lockKey,
   withTransaction: async (_db: unknown, execute: (trx: unknown) => Promise<unknown>) => execute({}),
 }));
-vi.mock("../../src/middleware/merchant-membership.js", () => ({
+vi.mock("../../src/modules/merchants/access/membership.js", () => ({
   requireMerchantAccess: mocks.readMerchant,
   lockMerchantAccess: mocks.lockMerchant,
 }));

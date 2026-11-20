@@ -15,8 +15,8 @@ import type { CreatePriceInput, DatabaseClient, PriceScope, PriceTarget } from "
 import { changePriceStatus, createPrice, PriceError, updatePrice } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
-import type { AuthContext } from "../../middleware/index.js";
-import { authorizeMerchantWrite, requireMerchantActor } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
+import { authorizeMerchantWrite, requireMerchantActor } from "../merchants/access/index.js";
 import type { PricesCache } from "./cache.js";
 import { toPriceDto } from "./mappers.js";
 import { parsePlanId, parsePriceId, parseProductId } from "./validation.js";

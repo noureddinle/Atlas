@@ -13,7 +13,7 @@ import {
 } from "@atlas/db";
 import { sql } from "kysely";
 import { afterAll, describe, expect, it } from "vitest";
-import type { AuthContext } from "../../../src/middleware/index.js";
+import type { AuthContext } from "../../../src/modules/auth/identity/index.js";
 import { createCheckoutService } from "../../../src/modules/checkout/service.js";
 import { createApiCrypto } from "../../../src/modules/crypto/index.js";
 import { createInvoicesService } from "../../../src/modules/invoices/index.js";

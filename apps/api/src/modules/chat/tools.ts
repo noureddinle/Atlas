@@ -6,11 +6,8 @@ import {
 } from "@atlas/contract";
 import { type DatabaseClient, findActiveUserSessionById } from "@atlas/db";
 import { AppError } from "@atlas/shared";
-import {
-  type AuthContext,
-  authorizeMerchantRead,
-  requireMerchantActor,
-} from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
+import { authorizeMerchantRead, requireMerchantActor } from "../merchants/access/index.js";
 import type { PaymentsReadService } from "../payments/index.js";
 import type { PayoutsReadService } from "../payouts/index.js";
 import type { SettlementsService } from "../settlements/index.js";

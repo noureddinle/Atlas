@@ -1,5 +1,5 @@
 import { HostedVerificationCaseResponseSchema } from "@atlas/contract";
-import type { AuthContext } from "../../../../src/middleware/index.js";
+import type { AuthContext } from "../../../../src/modules/auth/identity/index.js";
 
 export const id = "aaaaaaaa-aaaa-4aaa-8aaa-000000000001";
 export const merchantId = "bbbbbbbb-bbbb-4bbb-8bbb-000000000001";

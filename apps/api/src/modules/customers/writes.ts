@@ -1,29 +1,26 @@
 import { randomUUID } from "node:crypto";
 import {
+  type CreateCustomerBody,
   CreateCustomerBodySchema,
+  type CustomerResponse,
   CustomerResponseSchema,
   customersContract,
+  type UpdateCustomerBody,
   UpdateCustomerBodySchema,
   UuidSchema,
-  type CreateCustomerBody,
-  type CustomerResponse,
-  type UpdateCustomerBody,
 } from "@atlas/contract";
 import {
   anonymizeCustomer,
-  createCustomer,
   CustomerError,
-  updateCustomer,
   type CustomerTarget,
+  createCustomer,
   type DatabaseClient,
+  updateCustomer,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
-import {
-  authorizeMerchantWrite,
-  requireMerchantActor,
-  type AuthContext,
-} from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
+import { authorizeMerchantWrite, requireMerchantActor } from "../merchants/access/index.js";
 import type { CustomerEncryption } from "./encryption.js";
 import { toCustomerDto } from "./mappers.js";
 

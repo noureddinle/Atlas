@@ -10,11 +10,12 @@ import {
 } from "@atlas/contract";
 import { type DatabaseClient, findActiveUserSessionById, findUserById } from "@atlas/db";
 import { AppError } from "@atlas/shared";
+import type { AuthContext } from "../auth/identity/index.js";
 import {
-  type AuthContext,
-  createAuthorization,
+  parseMerchantScope,
+  requireMerchantAccess,
   requireMerchantActor,
-} from "../../middleware/index.js";
+} from "../merchants/access/index.js";
 import type { ChatGrants } from "./grants.js";
 
 export interface ChatAccessOptions {
@@ -35,8 +36,6 @@ export function requireChatSessionActor(context: AuthContext | null) {
 }
 
 export function createChatAccess({ db, grants }: ChatAccessOptions) {
-  const authorize = createAuthorization(db);
-
   const policies = {
     chat: chatContract.chat.config.access,
     voice: voiceContract.createToken.config.access,
@@ -56,14 +55,21 @@ export function createChatAccess({ db, grants }: ChatAccessOptions) {
     }
 
     try {
-      const context = await authorize({ kind: "session", user, session }, policies[channel], {
+      const merchantScope = parseMerchantScope({
         merchantId: scope.merchantId,
         mode: scope.mode,
       });
+      const merchant = await requireMerchantAccess(
+        db,
+        user.id,
+        merchantScope.merchantId,
+        policies[channel].roles,
+      );
 
-      if (!context) throw authenticationFailed();
-
-      return context;
+      return {
+        principal: { kind: "session", user, session },
+        merchant: { ...merchantScope, role: merchant.membership_role },
+      };
     } catch (error) {
       if (error instanceof AppError && error.code === "not_found") {
         throw new AppError("forbidden", "Merchant access is no longer available.");

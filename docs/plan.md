@@ -288,7 +288,7 @@ recovered by fresh reads, including after reconnecting the notification listener
 | Runtime wiring | `apps/api/src/bootstrap/notifications.ts` | Shared listeners, startup, shutdown |
 | Authorized projection | Feature `reads.ts` | Fresh access checks and approved snapshot data |
 | Feature stream | Feature `stream.ts` | Subscribe/read/deduplicate/wait/finish policy |
-| Fastify adapter | `apps/api/src/http/sse.ts` | Preflight, hijacking, headers, safe failures, disconnects |
+| Fastify adapter | `apps/api/src/http/sse/response.ts` | Preflight, hijacking, headers, safe failures, disconnects |
 | Transport | `packages/infra/src/http/sse/` | Encoding, heartbeats, backpressure, limits, cleanup |
 
 Keep feature status rules out of the generic transport. Reuse existing public DTOs

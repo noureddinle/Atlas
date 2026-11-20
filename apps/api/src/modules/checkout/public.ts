@@ -9,7 +9,7 @@ import {
   findPublicCheckoutSessionByTokenHash,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
-import type { AuthContext, CheckoutPrincipal } from "../../middleware/index.js";
+import type { AuthContext, CheckoutPrincipal } from "../auth/identity/index.js";
 import { toPublicCheckoutSessionDto } from "./mappers.js";
 import { hashCheckoutToken } from "./tokens.js";
 

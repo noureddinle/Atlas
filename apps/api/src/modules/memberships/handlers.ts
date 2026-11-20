@@ -12,7 +12,7 @@ import {
   type RemoveMemberBody,
 } from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { requireSessionPrincipal } from "../../middleware/index.js";
+import { requireSessionPrincipal } from "../auth/identity/index.js";
 import type { MembershipsService } from "./service.js";
 
 export function createMembershipsHandlers(service: MembershipsService) {

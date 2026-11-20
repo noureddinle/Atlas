@@ -3,8 +3,8 @@ import { ListTaxRatesQuerySchema, taxRatesContract } from "@atlas/contract";
 import type { DatabaseClient, TaxRateScope } from "@atlas/db";
 import { findTaxRateById, listTaxRates } from "@atlas/db";
 import { AppError } from "@atlas/shared";
-import type { AuthContext } from "../../middleware/index.js";
-import { authorizeMerchantRead, requireMerchantActor } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
+import { authorizeMerchantRead, requireMerchantActor } from "../merchants/access/index.js";
 import { toTaxRateDto } from "./mappers.js";
 import { parseTaxRateId } from "./validation.js";
 

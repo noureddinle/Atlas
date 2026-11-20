@@ -8,7 +8,7 @@ import {
   type SessionParams,
 } from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { requireSessionPrincipal } from "../../middleware/index.js";
+import { requireSessionPrincipal } from "../auth/identity/index.js";
 import type { SessionsService } from "./service.js";
 
 export function createSessionsHandlers(service: SessionsService) {

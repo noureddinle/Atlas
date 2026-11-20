@@ -5,7 +5,7 @@ import {
   type UserResponse,
 } from "@atlas/contract";
 import type { FastifyRequest } from "fastify";
-import { requireSessionPrincipal } from "../../middleware/index.js";
+import { requireSessionPrincipal } from "../auth/identity/index.js";
 import type { UsersService } from "./service.js";
 
 export function createUsersHandlers(service: UsersService) {

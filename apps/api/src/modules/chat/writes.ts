@@ -11,8 +11,8 @@ import { findActiveUserSessionById, insertChatRun } from "@atlas/db";
 import type { ChatRunEncryption } from "@atlas/infra";
 import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
-import type { AuthContext } from "../../middleware/index.js";
-import { authorizeMerchantWrite } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
+import { authorizeMerchantWrite } from "../merchants/access/index.js";
 import { requireChatSessionActor } from "./access.js";
 import { createChatRunMapper } from "./mappers.js";
 

@@ -1,6 +1,6 @@
 import type { CheckoutConfig, Config, PaymentLinksConfig } from "@atlas/config";
 import type { DatabaseClient } from "@atlas/db";
-import type { RateLimiter } from "@atlas/infra";
+import type { ConcurrencyLimiter, RateLimiter } from "@atlas/infra";
 import type { ApiIntegrationOptions, ApiRuntime } from "../bootstrap/index.js";
 
 export interface AppOptions {
@@ -14,4 +14,5 @@ export interface AppOptions {
   callbackRateLimiter?: RateLimiter;
   merchantRateLimiter?: RateLimiter;
   apiKeyRateLimiter?: RateLimiter;
+  sseLimiter?: ConcurrencyLimiter;
 }

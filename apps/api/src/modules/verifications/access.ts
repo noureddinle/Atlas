@@ -1,6 +1,6 @@
 import { accountVerificationsContract, MerchantModeParamsSchema } from "@atlas/contract";
 import { AppError } from "@atlas/shared";
-import type { AuthContext } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
 
 export function requireActor(context: AuthContext | null) {
   if (!context) {

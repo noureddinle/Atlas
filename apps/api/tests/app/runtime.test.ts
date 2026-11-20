@@ -15,6 +15,8 @@ const mocks = vi.hoisted(() => ({
   createCache: vi.fn(),
   createProgress: vi.fn(),
   createChanges: vi.fn(),
+  createSse: vi.fn(),
+  closeSse: vi.fn(),
   createEmailPublisher: vi.fn(),
   destroy: vi.fn(),
   clearKeys: vi.fn(),
@@ -43,6 +45,7 @@ vi.mock("../../src/bootstrap/index.js", () => ({
   createConfiguredCache: mocks.createCache,
   createConfiguredChatProgress: mocks.createProgress,
   createConfiguredResourceChanges: mocks.createChanges,
+  createConfiguredSseAdmission: mocks.createSse,
 }));
 vi.mock("../../src/clients/index.js", () => ({
   createApiEmailPublisher: mocks.createEmailPublisher,
@@ -95,6 +98,7 @@ beforeEach(() => {
     mocks.closeCallbacks,
     mocks.closeMerchants,
     mocks.closeApiKeys,
+    mocks.closeSse,
     mocks.closeCache,
     mocks.closeProgress,
     mocks.closeChanges,
@@ -112,6 +116,7 @@ beforeEach(() => {
   mocks.createCache.mockResolvedValue({ cache: {}, close: mocks.closeCache });
   mocks.createProgress.mockResolvedValue({ store: progress, close: mocks.closeProgress });
   mocks.createChanges.mockReturnValue(changes);
+  mocks.createSse.mockResolvedValue({ admission: {}, close: mocks.closeSse });
   mocks.createEmailPublisher.mockReturnValue({ close: mocks.closeEmail });
 });
 
@@ -173,6 +178,7 @@ describe("API runtime resource ownership", () => {
     ["notifications", mocks.closeChanges],
     ["merchant limiter", mocks.closeMerchants],
     ["API-key limiter", mocks.closeApiKeys],
+    ["SSE admission", mocks.closeSse],
   ] as const)(
     "waits for %s cleanup before clearing keys even when another close fails",
     async (_name, dispose) => {
@@ -327,4 +333,20 @@ describe("identity limiter runtime ownership", () => {
     expect(mocks.clearKeys).toHaveBeenCalledTimes(1);
     expect(mocks.destroy).toHaveBeenCalledTimes(1);
   });
+});
+
+it("releases the managed SSE admission on shutdown", async () => {
+  const runtime = await createAppRuntime(options);
+  await runtime.close();
+  expect(mocks.closeSse).toHaveBeenCalledTimes(1);
+});
+
+it("cleans existing resources when SSE admission initialization fails", async () => {
+  const failure = new Error("Synthetic SSE admission failure");
+  mocks.createSse.mockRejectedValueOnce(failure);
+  await expect(createAppRuntime(options)).rejects.toBe(failure);
+  expect(mocks.closeSse).not.toHaveBeenCalled();
+  expect(mocks.closeMerchants).toHaveBeenCalledTimes(1);
+  expect(mocks.closeApiKeys).toHaveBeenCalledTimes(1);
+  expect(mocks.destroy).toHaveBeenCalledTimes(1);
 });

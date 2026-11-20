@@ -18,11 +18,8 @@ import {
   type PaymentTarget,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
-import {
-  type AuthContext,
-  authorizeMerchantRead,
-  requireMerchantActor,
-} from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
+import { authorizeMerchantRead, requireMerchantActor } from "../merchants/access/index.js";
 import { requireAccess } from "./access.js";
 import { toPaymentDto, toPaymentEventDto } from "./mappers.js";
 import { MAX_INT64 } from "./validation.js";

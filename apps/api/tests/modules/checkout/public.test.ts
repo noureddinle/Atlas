@@ -1,7 +1,7 @@
 import { sha256 } from "@atlas/crypto";
 import type { CheckoutScope, DatabaseClient, PublicCheckoutSession } from "@atlas/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AuthContext } from "../../../src/middleware/index.js";
+import type { AuthContext } from "../../../src/modules/auth/identity/index.js";
 import {
   createCheckoutPublicService,
   createCheckoutStreamReadService,

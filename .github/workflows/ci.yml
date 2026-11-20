@@ -1,0 +1,226 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typescript:
+    name: TypeScript checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    env:
+      NODE_ENV: test
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace
+        run: pnpm build
+
+      - name: Check formatting and lint
+        run: pnpm lint
+
+      - name: Check types
+        run: pnpm typecheck
+
+      - name: Run tests
+        run: pnpm exec turbo run test --concurrency=2
+
+  redis:
+    name: Redis integration tests
+    needs: typescript
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    env:
+      NODE_ENV: test
+      INFRA_TEST_REDIS_URL: redis://127.0.0.1:6379/0
+      INFRA_CONCURRENCY_TEST_REDIS_URL: redis://127.0.0.1:6379/0
+      API_RATE_LIMIT_TEST_REDIS_URL: redis://127.0.0.1:6379/0
+      PRODUCTS_TEST_REDIS_URL: redis://127.0.0.1:6379/0
+      PLANS_TEST_REDIS_URL: redis://127.0.0.1:6379/0
+      PRICES_TEST_REDIS_URL: redis://127.0.0.1:6379/0
+
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build API and dependencies
+        run: pnpm --filter @atlas/api... build
+
+      - name: Test shared Redis infrastructure
+        run: >-
+          pnpm --filter @atlas/infra exec vitest run
+          tests/redis/redis.test.ts
+          tests/concurrency/redis.integration.test.ts
+          tests/notifications/redis.integration.test.ts
+
+      - name: Test API quotas and catalogue caches
+        run: >-
+          pnpm --filter @atlas/api exec vitest run
+          tests/bootstrap/rate-limit.integration.test.ts
+          tests/modules/products/redis.integration.test.ts
+          tests/modules/plans/redis.integration.test.ts
+          tests/modules/prices/redis.integration.test.ts
+
+  postgres:
+    name: PostgreSQL integration tests
+    needs: typescript
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/atlas_test
+      CHAT_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/atlas_test
+      INFRA_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/atlas_test
+      DB_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+      INFRA_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+      AUTH_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+      PAYMENTS_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+      CHECKOUT_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+      PAYOUTS_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+      REFUNDS_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+      CHAT_TEST_REDIS_URL: redis://127.0.0.1:6379/0
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: atlas_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d atlas_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace
+        run: pnpm build
+
+      - name: Migrate application test database
+        run: node packages/db/dist/cli/migrate.js up
+
+      - name: Test migrations and database repositories
+        run: >-
+          pnpm --filter @atlas/db exec vitest run --no-file-parallelism
+          tests/migrations
+          tests/client/database.test.ts
+          tests/repositories/provider-accounts.integration.test.ts
+          tests/repositories/checkout-taxes.integration.test.ts
+          tests/repositories/invoices/taxes.integration.test.ts
+          tests/repositories/subscriptions/invoices.integration.test.ts
+          tests/repositories/subscriptions/claims.integration.test.ts
+
+      - name: Test queues and PostgreSQL notifications
+        run: >-
+          pnpm --filter @atlas/infra exec vitest run --no-file-parallelism
+          tests/queue/job-queue.test.ts
+          tests/notifications/postgres.integration.test.ts
+
+      - name: Test API workflows
+        run: >-
+          pnpm --filter @atlas/api exec vitest run --no-file-parallelism
+          tests/modules/auth/browser.integration.test.ts
+          tests/modules/chat/runs.integration.test.ts
+          tests/modules/checkout/taxes.integration.test.ts
+          tests/modules/checkout/stream.integration.test.ts
+          tests/modules/invoices/taxes.integration.test.ts
+          tests/modules/invoices/stream.integration.test.ts
+          tests/modules/subscriptions/stream.integration.test.ts
+          tests/modules/payments/stream.integration.test.ts
+          tests/modules/payouts/stream.integration.test.ts
+          tests/modules/refunds/stream.integration.test.ts
+          tests/modules/verifications/cases/workflow.integration.test.ts
+          tests/modules/verifications/cases/stream.integration.test.ts
+
+      - name: Test worker financial workflows
+        run: >-
+          pnpm --filter @atlas/worker exec vitest run --no-file-parallelism
+          tests/modules/callbacks/collection.integration.test.ts
+          tests/modules/subscriptions/invoice.integration.test.ts

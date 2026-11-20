@@ -1,7 +1,7 @@
 import { MerchantModeParamsSchema, paymentsContract } from "@atlas/contract";
 import type { PaymentScope } from "@atlas/db";
 import { AppError } from "@atlas/shared";
-import type { AuthContext } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
 
 type PaymentOperation = keyof typeof paymentsContract;
 

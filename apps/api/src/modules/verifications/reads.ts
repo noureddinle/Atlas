@@ -13,7 +13,7 @@ import {
   type MerchantAccountVerificationScope,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
-import type { AuthContext } from "../../middleware/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
 import { requireActor } from "./access.js";
 import { toAccountVerificationDto } from "./mappers.js";
 

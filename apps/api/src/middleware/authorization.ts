@@ -1,14 +1,7 @@
-import { EnvironmentModeSchema, UuidSchema } from "@atlas/contract";
 import { type DatabaseClient, touchApiKey, withTransaction } from "@atlas/db";
 import { AppError } from "@atlas/shared";
-import { z } from "zod";
-import { requireMerchantAccess } from "./merchant-membership.js";
-import type { AuthorizeRequest, MerchantScope } from "./types.js";
-
-const merchantScopeSchema = z.object({
-  merchantId: UuidSchema,
-  mode: EnvironmentModeSchema.optional(),
-});
+import { parseMerchantScope, requireMerchantAccess } from "../modules/merchants/access/index.js";
+import type { AuthorizeRequest } from "./types.js";
 
 function authenticationFailed(): AppError {
   return new AppError("unauthorized", "Authentication failed.");
@@ -48,16 +41,7 @@ export function createAuthorization(db: DatabaseClient): AuthorizeRequest {
       throw new Error("Unsupported access policy.");
     }
 
-    const parsed = merchantScopeSchema.safeParse(params);
-
-    if (!parsed.success) {
-      throw new AppError("validation_error", "Invalid merchant or mode.");
-    }
-
-    const scope: MerchantScope = {
-      merchantId: parsed.data.merchantId.toLowerCase(),
-      ...(parsed.data.mode === undefined ? {} : { mode: parsed.data.mode }),
-    };
+    const scope = parseMerchantScope(params);
 
     if (principal.kind === "session") {
       const merchant = await requireMerchantAccess(

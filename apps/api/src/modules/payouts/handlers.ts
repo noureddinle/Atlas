@@ -13,7 +13,7 @@ import {
   type RequestPayoutBody,
 } from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { sendSseEvents } from "../../http/sse.js";
+import { sendSseEvents } from "../../http/sse/index.js";
 import type { PayoutsService } from "./service.js";
 
 export function createPayoutsHandlers(service: PayoutsService, shutdownSignal?: AbortSignal) {

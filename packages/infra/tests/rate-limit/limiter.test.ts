@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MemoryRateLimiter, takeTokens } from "../../src/rate-limit/rate-limit.js";
+import { MemoryRateLimiter, takeTokens } from "../../src/rate-limit/limiter.js";
 import { FakeClock } from "../support/helpers.js";
 
 describe("token bucket", () => {
