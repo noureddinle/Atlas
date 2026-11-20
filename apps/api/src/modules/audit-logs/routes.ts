@@ -1,5 +1,5 @@
-import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import { auditLogsContract } from "@atlas/contract";
+import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import { createAuditLogsHandlers } from "./handlers.js";
 import type { AuditLogsService } from "./service.js";
 

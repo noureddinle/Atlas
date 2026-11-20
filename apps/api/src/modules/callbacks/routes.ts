@@ -1,6 +1,6 @@
-import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import { type PaymentCallbackParams, paymentCallbacksContract } from "@atlas/contract";
 import { MAX_CALLBACK_BODY_BYTES } from "@atlas/db";
+import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import type { RateLimitMiddleware } from "../../middleware/index.js";
 import { createPaymentCallbacksHandlers } from "./handlers.js";
 import { registerCallbackBodyParser } from "./parser.js";

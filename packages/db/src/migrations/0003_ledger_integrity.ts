@@ -10,7 +10,8 @@ export async function up(db: Kysely<unknown>): Promise<void> {
 }
 
 export async function down(db: Kysely<unknown>): Promise<void> {
-  await sql.raw(`
+  await sql
+    .raw(`
     LOCK TABLE public.bank_accounts, public.wallets, public.ledger_accounts,
       public.ledger_transactions, public.ledger_entries, public.payouts
       IN SHARE ROW EXCLUSIVE MODE;
@@ -94,5 +95,6 @@ export async function down(db: Kysely<unknown>): Promise<void> {
 
       RETURN NULL;
     END $$;
-  `).execute(db);
+  `)
+    .execute(db);
 }

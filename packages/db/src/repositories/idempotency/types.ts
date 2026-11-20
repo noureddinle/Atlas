@@ -16,9 +16,7 @@ export interface UserIdempotencyScope {
   mode?: never;
 }
 
-export type IdempotencyScope =
-  | MerchantIdempotencyScope
-  | UserIdempotencyScope;
+export type IdempotencyScope = MerchantIdempotencyScope | UserIdempotencyScope;
 
 export type IdempotentMethod = "POST" | "PUT" | "PATCH" | "DELETE";
 

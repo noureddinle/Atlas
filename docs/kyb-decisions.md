@@ -70,14 +70,14 @@ policy JSON fails worker composition without echoing its contents to logs.
 All merchant routes require a verified owner/admin session and normal cookie
 CSRF protections. They omit payment mode from the URL.
 
-| Method | Route | Behavior |
-| --- | --- | --- |
-| POST | `/v1/merchants/:merchantId/verifications/cases` | Body `{ "kind": "kyb" }` or `{ "kind": "kyc" }`; idempotency required; returns 202 and `verificationId` |
-| GET | `/v1/merchants/:merchantId/verifications/cases/:verificationId` | Status and currently usable hosted URL, if available |
-| GET | `/v1/merchants/:merchantId/verifications/cases/:verificationId/stream` | Authorized case snapshots through SSE; session and personal ownership checks remain required |
-| GET | `/v1/merchants/:merchantId/verifications/kyb` | Latest configured-environment business result with safe reasons and `productionApproved` |
-| POST | `/v1/merchants/:merchantId/verifications/cases/:verificationId/resubmit` | Empty body, idempotency required; queues supported link renewal |
-| POST | `/webhooks/vove` | Public provider callback authenticated by its Svix signature |
+| Method | Route                                                                    | Behavior                                                                                                |
+| ------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| POST   | `/v1/merchants/:merchantId/verifications/cases`                          | Body `{ "kind": "kyb" }` or `{ "kind": "kyc" }`; idempotency required; returns 202 and `verificationId` |
+| GET    | `/v1/merchants/:merchantId/verifications/cases/:verificationId`          | Status and currently usable hosted URL, if available                                                    |
+| GET    | `/v1/merchants/:merchantId/verifications/cases/:verificationId/stream`   | Authorized case snapshots through SSE; session and personal ownership checks remain required            |
+| GET    | `/v1/merchants/:merchantId/verifications/kyb`                            | Latest configured-environment business result with safe reasons and `productionApproved`                |
+| POST   | `/v1/merchants/:merchantId/verifications/cases/:verificationId/resubmit` | Empty body, idempotency required; queues supported link renewal                                         |
+| POST   | `/webhooks/vove`                                                         | Public provider callback authenticated by its Svix signature                                            |
 
 1. Start creates or reuses a case. Personal cases are keyed by merchant, person,
    kind and configured provider environment; business cases omit the person.
@@ -124,23 +124,23 @@ ruleset and policy versions, source case version, actor and reasons. Identical
 consecutive evaluations do not append duplicate decisions. The worker respects
 an existing non-system decision; there is no merchant-accessible override.
 
-| Internal reason | Trigger | Public message | Merchant-fixable |
-| --- | --- | --- | --- |
-| company_not_found | Company explicitly absent | verification_rejected | No |
-| company_inactive | Company explicitly inactive | verification_rejected | No |
-| sanctions_confirmed | Confirmed screening hit | verification_rejected | No |
-| prohibited_activity | Configured prohibition | verification_rejected | No |
-| country_not_supported | Known unsupported country | verification_rejected | No |
-| provider_rejected | Provider rejected the case | verification_rejected | No |
-| missing_information | Required fact unavailable | verification_pending | No |
-| name_mismatch | Name does not match | update_company_name | Only if provider evidence confirms correction |
-| registration_mismatch | Registration does not match | update_registration | Only if confirmed |
-| owner_missing | Owners unidentified | provide_owner_information | Only if confirmed |
-| owner_not_verified | Owner KYC incomplete | complete_owner_verification | Only if confirmed |
-| document_invalid | Documents invalid | replace_document | Only if confirmed |
-| sanctions_possible_match | Possible screening hit | verification_pending | No |
-| pep_match | Possible or confirmed PEP match | verification_pending | No |
-| activity_needs_clarification | Activity outside low-risk list | clarify_activity | Only if confirmed |
+| Internal reason              | Trigger                         | Public message              | Merchant-fixable                              |
+| ---------------------------- | ------------------------------- | --------------------------- | --------------------------------------------- |
+| company_not_found            | Company explicitly absent       | verification_rejected       | No                                            |
+| company_inactive             | Company explicitly inactive     | verification_rejected       | No                                            |
+| sanctions_confirmed          | Confirmed screening hit         | verification_rejected       | No                                            |
+| prohibited_activity          | Configured prohibition          | verification_rejected       | No                                            |
+| country_not_supported        | Known unsupported country       | verification_rejected       | No                                            |
+| provider_rejected            | Provider rejected the case      | verification_rejected       | No                                            |
+| missing_information          | Required fact unavailable       | verification_pending        | No                                            |
+| name_mismatch                | Name does not match             | update_company_name         | Only if provider evidence confirms correction |
+| registration_mismatch        | Registration does not match     | update_registration         | Only if confirmed                             |
+| owner_missing                | Owners unidentified             | provide_owner_information   | Only if confirmed                             |
+| owner_not_verified           | Owner KYC incomplete            | complete_owner_verification | Only if confirmed                             |
+| document_invalid             | Documents invalid               | replace_document            | Only if confirmed                             |
+| sanctions_possible_match     | Possible screening hit          | verification_pending        | No                                            |
+| pep_match                    | Possible or confirmed PEP match | verification_pending        | No                                            |
+| activity_needs_clarification | Activity outside low-risk list  | clarify_activity            | Only if confirmed                             |
 
 Public keys have the `kyb.` prefix. Unconfirmed corrections fall back to
 `kyb.verification_pending`; private reason codes never appear in API responses.

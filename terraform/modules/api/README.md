@@ -7,17 +7,17 @@ and optional Cloud Run invocation grants for the API runtime identity.
 
 ## Files
 
-| File | Responsibility |
-| --- | --- |
-| `versions.tf` | Terraform and Google provider minimums. |
-| `variables.tf` | Service identity, image, naming, labels and deletion protection. |
-| `variables_connections.tf` | VPC, SQL proxy, encryption key and Redis TLS inputs. |
-| `variables_environment.tf` | Application settings and pinned secret references. |
-| `variables_runtime.tf` | Capacity, invocation access and request timeout. |
-| `environment.tf` | Environment mapping and SQL proxy arguments. |
-| `iam.tf` | SQL instance access and private invocation grants. |
-| `service.tf` | Containers, startup order, probes, networking and traffic. |
-| `outputs.tf` | Service identifiers and generated URL. |
+| File                       | Responsibility                                                   |
+| -------------------------- | ---------------------------------------------------------------- |
+| `versions.tf`              | Terraform and Google provider minimums.                          |
+| `variables.tf`             | Service identity, image, naming, labels and deletion protection. |
+| `variables_connections.tf` | VPC, SQL proxy, encryption key and Redis TLS inputs.             |
+| `variables_environment.tf` | Application settings and pinned secret references.               |
+| `variables_runtime.tf`     | Capacity, invocation access and request timeout.                 |
+| `environment.tf`           | Environment mapping and SQL proxy arguments.                     |
+| `iam.tf`                   | SQL instance access and private invocation grants.               |
+| `service.tf`               | Containers, startup order, probes, networking and traffic.       |
+| `outputs.tf`               | Service identifiers and generated URL.                           |
 
 ## Composition
 
@@ -236,7 +236,6 @@ Implementation references: [Cloud Run container startup order](https://docs.clou
 [Direct VPC egress](https://docs.cloud.google.com/run/docs/configuring/vpc-direct-vpc),
 [Cloud SQL proxy configuration](https://github.com/GoogleCloudPlatform/cloud-sql-proxy#readme)
 and [instance-scoped Cloud SQL IAM conditions](https://docs.cloud.google.com/sql/docs/postgres/iam-conditions).
-
 
 Browser authentication uses database-backed HttpOnly sessions. Keep `WEB_ORIGIN`
 an exact HTTPS origin in production, preserve `Set-Cookie` and credentialed CORS,

@@ -43,10 +43,7 @@ export function createAccessMiddleware(options: MiddlewareOptions) {
       throw new Error("Route access policy is missing.");
     }
 
-    if (
-      policy.kind !== "public" ||
-      request.routeOptions.config.cacheControl === "no-store"
-    ) {
+    if (policy.kind !== "public" || request.routeOptions.config.cacheControl === "no-store") {
       reply.header("Cache-Control", "no-store");
     }
 
@@ -92,18 +89,14 @@ export function createAccessMiddleware(options: MiddlewareOptions) {
 
     if (
       routeRateLimit &&
-      (routeRateLimit.subject === "merchant" ||
-        routeRateLimit.subject === "api_key")
+      (routeRateLimit.subject === "merchant" || routeRateLimit.subject === "api_key")
     ) {
       await applyRateLimit(request, reply, routeRateLimit);
     }
   };
 }
 
-export function registerMiddleware(
-  app: FastifyInstance,
-  options: MiddlewareOptions,
-): void {
+export function registerMiddleware(app: FastifyInstance, options: MiddlewareOptions): void {
   app.decorateRequest("auth", null);
   app.addHook("preValidation", createAccessMiddleware(options));
 }

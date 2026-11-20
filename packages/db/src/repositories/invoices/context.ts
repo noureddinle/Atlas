@@ -9,10 +9,10 @@ import {
   billingUuid,
 } from "../shared/billing.js";
 import { merchantMayOperate } from "../shared/validation.js";
+import { lockSubscriptionById } from "../subscriptions/index.js";
 import { InvoiceError } from "./errors.js";
 import { findInvoiceById, lockInvoiceById } from "./queries.js";
 import type { Invoice, InvoicePrivate, InvoiceScope, InvoiceTarget } from "./types.js";
-import { lockSubscriptionById } from "../subscriptions/index.js";
 
 export async function lockInvoiceMerchant(
   trx: Transaction<Database>,

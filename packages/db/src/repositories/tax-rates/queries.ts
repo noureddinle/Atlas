@@ -8,25 +8,16 @@ import type {
   TaxRateScope,
   TaxRateTarget,
 } from "./types.js";
-import {
-  normalizeTaxRateListInput,
-  normalizeTaxRateTarget,
-} from "./validation.js";
+import { normalizeTaxRateListInput, normalizeTaxRateTarget } from "./validation.js";
 
-function scopedTaxRates(
-  db: Kysely<Database>,
-  scope: TaxRateScope,
-) {
+function scopedTaxRates(db: Kysely<Database>, scope: TaxRateScope) {
   return db
     .selectFrom("tax_rates")
     .where("tax_rates.merchant_id", "=", scope.merchant_id)
     .where("tax_rates.mode", "=", scope.mode);
 }
 
-function taxRateByIdQuery(
-  db: Kysely<Database>,
-  input: TaxRateTarget,
-) {
+function taxRateByIdQuery(db: Kysely<Database>, input: TaxRateTarget) {
   const target = normalizeTaxRateTarget(input);
 
   return scopedTaxRates(db, target)
@@ -45,18 +36,14 @@ export async function lockTaxRateById(
   trx: Transaction<Database>,
   input: TaxRateTarget,
 ): Promise<TaxRate | undefined> {
-  return taxRateByIdQuery(trx, input)
-    .forUpdate()
-    .executeTakeFirst();
+  return taxRateByIdQuery(trx, input).forUpdate().executeTakeFirst();
 }
 
 export async function lockTaxRateForBilling(
   trx: Transaction<Database>,
   input: TaxRateTarget,
 ): Promise<TaxRate | undefined> {
-  return taxRateByIdQuery(trx, input)
-    .forShare()
-    .executeTakeFirst();
+  return taxRateByIdQuery(trx, input).forShare().executeTakeFirst();
 }
 
 export async function listTaxRates(
@@ -80,9 +67,7 @@ export async function listTaxRates(
       .select(["tax_rates.created_at", "tax_rates.id"])
       .where("tax_rates.id", "=", scope.after_tax_rate_id);
 
-    query = query.where(
-      sql<boolean>`(tax_rates.created_at, tax_rates.id) < (${cursor})`,
-    );
+    query = query.where(sql<boolean>`(tax_rates.created_at, tax_rates.id) < (${cursor})`);
   }
 
   const rows = await query.execute();
@@ -90,9 +75,6 @@ export async function listTaxRates(
 
   return {
     items,
-    next_cursor:
-      rows.length > scope.limit
-        ? (items.at(-1)?.id ?? null)
-        : null,
+    next_cursor: rows.length > scope.limit ? (items.at(-1)?.id ?? null) : null,
   };
 }

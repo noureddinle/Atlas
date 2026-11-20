@@ -1,6 +1,6 @@
-import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import { healthContract } from "@atlas/contract";
 import type { Database } from "@atlas/db";
+import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import { type Kysely, sql } from "kysely";
 
 export const healthRoutes: FastifyPluginAsyncZod<{ db: Kysely<Database> }> = async (

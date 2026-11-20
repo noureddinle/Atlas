@@ -6,14 +6,14 @@ and unwrap data encryption keys through the existing `GcpKmsKeyProvider`.
 
 ## Responsibilities
 
-| File | Role |
-| --- | --- |
-| `versions.tf` | Terraform and Google provider requirements. |
-| `variables.tf` | Validated identity, key naming, rotation and key-user inputs. |
-| `key_ring.tf` | Regional key ring with an environment-specific name. |
-| `key.tf` | Symmetric encryption key, rotation schedule and lifecycle settings. |
-| `iam.tf` | Additive encrypt/decrypt grants on this CryptoKey. |
-| `outputs.tf` | Key ring ID and runtime-ready full CryptoKey resource name. |
+| File           | Role                                                                |
+| -------------- | ------------------------------------------------------------------- |
+| `versions.tf`  | Terraform and Google provider requirements.                         |
+| `variables.tf` | Validated identity, key naming, rotation and key-user inputs.       |
+| `key_ring.tf`  | Regional key ring with an environment-specific name.                |
+| `key.tf`       | Symmetric encryption key, rotation schedule and lifecycle settings. |
+| `iam.tf`       | Additive encrypt/decrypt grants on this CryptoKey.                  |
+| `outputs.tf`   | Key ring ID and runtime-ready full CryptoKey resource name.         |
 
 Provider configuration, API activation and state belong to the environment root.
 Enable `cloudkms.googleapis.com` before creating this module's resources. This

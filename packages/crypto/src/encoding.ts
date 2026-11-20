@@ -21,7 +21,9 @@ export function fromBase64Url(value: string, label = "value"): Buffer {
 /** Decode a key given as base64 / base64url and check its length. */
 export function decodeKey(value: string, expectedBytes: number, label: string): Buffer {
   const trimmed = value.trim();
-  const buf = /[+/=]/.test(trimmed) ? Buffer.from(trimmed, "base64") : Buffer.from(trimmed, "base64url");
+  const buf = /[+/=]/.test(trimmed)
+    ? Buffer.from(trimmed, "base64")
+    : Buffer.from(trimmed, "base64url");
   if (buf.length !== expectedBytes) {
     throw new CryptoError(
       "CONFIG_ERROR",

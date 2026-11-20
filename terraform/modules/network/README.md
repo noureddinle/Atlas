@@ -5,16 +5,16 @@ in one GCP project and region.
 
 ## Responsibilities
 
-| File | Role |
-| --- | --- |
-| `versions.tf` | Terraform and Google provider requirements. |
-| `variables.tf` | Explicit project, region, names, address ranges and NAT option. |
-| `locals.tf` | Subnet definitions and checks for private, non-overlapping ranges. |
-| `network.tf` | Custom VPC with regional routing and address checks. |
-| `subnets.tf` | Separate Cloud Run and inference subnets with Private Google Access. |
-| `private_services.tf` | Reserved address range and private services access connection. |
-| `nat.tf` | Optional regional Cloud Router and Cloud NAT for both workload subnets. |
-| `outputs.tf` | VPC, subnet, private services and NAT interfaces for consuming modules. |
+| File                  | Role                                                                    |
+| --------------------- | ----------------------------------------------------------------------- |
+| `versions.tf`         | Terraform and Google provider requirements.                             |
+| `variables.tf`        | Explicit project, region, names, address ranges and NAT option.         |
+| `locals.tf`           | Subnet definitions and checks for private, non-overlapping ranges.      |
+| `network.tf`          | Custom VPC with regional routing and address checks.                    |
+| `subnets.tf`          | Separate Cloud Run and inference subnets with Private Google Access.    |
+| `private_services.tf` | Reserved address range and private services access connection.          |
+| `nat.tf`              | Optional regional Cloud Router and Cloud NAT for both workload subnets. |
+| `outputs.tf`          | VPC, subnet, private services and NAT interfaces for consuming modules. |
 
 The environment root owns provider configuration, API activation and state.
 This module requires `compute.googleapis.com` and

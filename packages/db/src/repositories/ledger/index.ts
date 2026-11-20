@@ -14,12 +14,6 @@ export {
 } from "./queries.js";
 
 export { reverseLedgerTransaction } from "./reversals.js";
-
-export {
-  findWalletLedgerEntryById,
-  listWalletLedgerEntries,
-} from "./wallet-entries.js";
-
 export type {
   LedgerEntry,
   LedgerEntryInput,
@@ -37,3 +31,7 @@ export type {
   WalletLedgerEntryPage,
   WalletLedgerEntryTarget,
 } from "./types.js";
+export {
+  findWalletLedgerEntryById,
+  listWalletLedgerEntries,
+} from "./wallet-entries.js";

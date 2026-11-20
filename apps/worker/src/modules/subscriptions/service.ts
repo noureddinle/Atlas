@@ -1,18 +1,12 @@
 import { createSubscriptionsProcessor } from "./processing.js";
 import type { SubscriptionsServiceOptions } from "./types.js";
-import {
-  createSubscriptionsWorkflow,
-  type SubscriptionWorkflowResult,
-} from "./workflow.js";
+import { createSubscriptionsWorkflow, type SubscriptionWorkflowResult } from "./workflow.js";
 
 export type { SubscriptionsServiceOptions } from "./types.js";
 
 const RUN_BUDGET_MS = 20_000;
 
-type SubscriptionFailure = Extract<
-  SubscriptionWorkflowResult,
-  { errorCode: string }
->;
+type SubscriptionFailure = Extract<SubscriptionWorkflowResult, { errorCode: string }>;
 
 export function createSubscriptionsService(options: SubscriptionsServiceOptions) {
   const { db, batchSize = 25 } = options;

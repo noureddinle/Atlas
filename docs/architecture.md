@@ -7,11 +7,11 @@ independent processes, resource lifecycles and deployment capacity.
 
 ## Applications
 
-| Application | Responsibility |
-| --- | --- |
-| `apps/api` | Public Fastify HTTP API, current authorization, idempotent mutations, JSON reads and SSE |
+| Application   | Responsibility                                                                           |
+| ------------- | ---------------------------------------------------------------------------------------- |
+| `apps/api`    | Public Fastify HTTP API, current authorization, idempotent mutations, JSON reads and SSE |
 | `apps/worker` | Durable queue consumers, processing claims, external I/O, recovery and recorded outcomes |
-| `apps/chat` | Python inference orchestration, voice and constrained calls to merchant read tools |
+| `apps/chat`   | Python inference orchestration, voice and constrained calls to merchant read tools       |
 
 `apps/api/src/app/` owns composition. `clients/` creates external clients;
 `bootstrap/` binds configuration and policies; `modules/<feature>/` owns routes,
@@ -24,15 +24,15 @@ lifespan and has no direct PostgreSQL connection.
 
 ## Shared packages
 
-| Package | Owns |
-| --- | --- |
-| `contract` | Browser-safe Zod schemas, inferred DTOs, route metadata, queue payloads, stream envelopes |
-| `db` | SQL-first migrations, Kysely client/types, repositories, transaction boundaries |
-| `gateways` | External provider interfaces, adapters and normalized callback/outcome shapes |
-| `infra` | Redis, cache, queues, rate limiting, notification listeners, SSE framing and runtime helpers |
-| `crypto` | Field encryption, key providers, hashing, blind indexes, signatures and tokens |
-| `config` | Validated server configuration and log redaction |
-| `shared` | Pure domain helpers, exact money operations, errors and state transitions |
+| Package    | Owns                                                                                         |
+| ---------- | -------------------------------------------------------------------------------------------- |
+| `contract` | Browser-safe Zod schemas, inferred DTOs, route metadata, queue payloads, stream envelopes    |
+| `db`       | SQL-first migrations, Kysely client/types, repositories, transaction boundaries              |
+| `gateways` | External provider interfaces, adapters and normalized callback/outcome shapes                |
+| `infra`    | Redis, cache, queues, rate limiting, notification listeners, SSE framing and runtime helpers |
+| `crypto`   | Field encryption, key providers, hashing, blind indexes, signatures and tokens               |
+| `config`   | Validated server configuration and log redaction                                             |
+| `shared`   | Pure domain helpers, exact money operations, errors and state transitions                    |
 
 Import package roots under `@atlas/*`. Internal source paths and implementation
 files are private; see [package imports](package-imports.md).

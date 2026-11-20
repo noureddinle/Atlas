@@ -66,17 +66,9 @@ export function findMerchantMemberDetails(
 ): Promise<MembershipDetails | undefined> {
   return db
     .selectFrom("merchant_members")
-    .innerJoin(
-      "users",
-      "users.id",
-      "merchant_members.user_id",
-    )
+    .innerJoin("users", "users.id", "merchant_members.user_id")
     .select(qualifiedMembershipColumns)
-    .select([
-      "users.email",
-      "users.full_name",
-      "users.disabled_at",
-    ])
+    .select(["users.email", "users.full_name", "users.disabled_at"])
     .where("merchant_members.merchant_id", "=", merchantId)
     .where("merchant_members.user_id", "=", userId)
     .executeTakeFirst();

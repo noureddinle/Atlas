@@ -25,6 +25,7 @@ describe.skipIf(!process.env.DATABASE_URL)("subscription claim PostgreSQL concur
     const schema = "subscription_claim_test_" + randomUUID().replaceAll("-", "");
     const transactions: ControlledTransaction<Database>[] = [];
     await db.schema.createSchema(schema).execute();
+    const failures: unknown[] = [];
 
     try {
       // Copy table structure for claim-query tests. Triggers and foreign keys are
@@ -77,16 +78,27 @@ describe.skipIf(!process.env.DATABASE_URL)("subscription claim PostgreSQL concur
       }
 
       await work(begin, merchantIds);
+    } catch (error) {
+      failures.push(error);
     } finally {
       const cleanup = await Promise.allSettled(
         transactions.map(async (trx) => {
           if (!trx.isCommitted && !trx.isRolledBack) await trx.rollback().execute();
         }),
       );
-      await db.schema.dropSchema(schema).cascade().execute();
       for (const result of cleanup) {
-        if (result.status === "rejected") throw result.reason;
+        if (result.status === "rejected") failures.push(result.reason);
       }
+      try {
+        await db.schema.dropSchema(schema).cascade().execute();
+      } catch (error) {
+        failures.push(error);
+      }
+    }
+
+    if (failures.length === 1) throw failures[0];
+    if (failures.length > 1) {
+      throw new AggregateError(failures, "Subscription claim fixture or cleanup failed.");
     }
   }
 

@@ -1,5 +1,5 @@
-import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import { merchantsContract } from "@atlas/contract";
+import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import { createMerchantsHandlers } from "./handlers.js";
 import type { MerchantsService } from "./service.js";
 

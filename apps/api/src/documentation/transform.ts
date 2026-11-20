@@ -1,5 +1,5 @@
-import { jsonSchemaTransform } from "@fastify/type-provider-zod";
 import type { HttpContract } from "@atlas/contract";
+import { jsonSchemaTransform } from "@fastify/type-provider-zod";
 import type { FastifySchema } from "fastify";
 
 interface DocumentationSchema extends FastifySchema {

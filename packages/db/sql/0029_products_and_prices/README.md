@@ -5,11 +5,11 @@ The explicit file list in
 loads these files before submitting one SQL command in Kysely's migration
 transaction. The migration is registered after `0028_refund_lifecycle`.
 
-| Order | File | Responsibility |
-| --- | --- | --- |
-| 1 | [01_products.sql](01_products.sql) | Product records, display fields, scope, constraints and cursor index. |
-| 2 | [02_product_prices.sql](02_product_prices.sql) | One-time prices, scoped product binding, positive amounts and per-product cursor index. |
-| 3 | [03_catalog_guards.sql](03_catalog_guards.sql) | Immutable identities and prices, automatic update timestamps and archive-only deletion policy. |
+| Order | File                                           | Responsibility                                                                                 |
+| ----- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| 1     | [01_products.sql](01_products.sql)             | Product records, display fields, scope, constraints and cursor index.                          |
+| 2     | [02_product_prices.sql](02_product_prices.sql) | One-time prices, scoped product binding, positive amounts and per-product cursor index.        |
+| 3     | [03_catalog_guards.sql](03_catalog_guards.sql) | Immutable identities and prices, automatic update timestamps and archive-only deletion policy. |
 
 Products belong to a merchant and a test/live mode. The composite price foreign
 key requires the same product, merchant and mode; a price cannot be moved to

@@ -1,34 +1,20 @@
 import { sql, type Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
-import {
-  type AuditAction,
-  appendAuditLog,
-} from "../audit-logs/index.js";
+import { type AuditAction, appendAuditLog } from "../audit-logs/index.js";
 import { lockMerchantById } from "../merchants/queries.js";
-import {
-  type BillingAuditInput,
-  billingAuditContext,
-} from "../shared/billing.js";
+import { type BillingAuditInput, billingAuditContext } from "../shared/billing.js";
 import { merchantMayOperate } from "../shared/validation.js";
 import { taxRateColumns } from "./columns.js";
 import { TaxRateError } from "./errors.js";
 import { lockTaxRateById } from "./queries.js";
-import type {
-  CreateTaxRateInput,
-  TaxRate,
-  TaxRateScope,
-  UpdateTaxRateInput,
-} from "./types.js";
+import type { CreateTaxRateInput, TaxRate, TaxRateScope, UpdateTaxRateInput } from "./types.js";
 import {
   normalizeCreateTaxRate,
   normalizeTaxRateChanges,
   normalizeTaxRateTarget,
 } from "./validation.js";
 
-async function lockTaxRateMerchant(
-  trx: Transaction<Database>,
-  scope: TaxRateScope,
-) {
+async function lockTaxRateMerchant(trx: Transaction<Database>, scope: TaxRateScope) {
   const merchant = await lockMerchantById(trx, scope.merchant_id);
 
   if (!merchant) {
@@ -99,10 +85,8 @@ export async function updateTaxRate(
   }
 
   const detailsChanged =
-    (changes.display_name !== undefined &&
-      changes.display_name !== current.display_name) ||
-    (changes.description !== undefined &&
-      changes.description !== current.description);
+    (changes.display_name !== undefined && changes.display_name !== current.display_name) ||
+    (changes.description !== undefined && changes.description !== current.description);
 
   const nextActive = changes.active ?? current.active;
   const statusChanged = nextActive !== current.active;
@@ -111,10 +95,7 @@ export async function updateTaxRate(
     return current;
   }
 
-  if (
-    !merchantMayOperate(merchant, target.mode) &&
-    (detailsChanged || nextActive)
-  ) {
+  if (!merchantMayOperate(merchant, target.mode) && (detailsChanged || nextActive)) {
     throw new TaxRateError("merchant_not_eligible");
   }
 

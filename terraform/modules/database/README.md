@@ -7,13 +7,13 @@ through the API.
 
 ## Responsibilities
 
-| File | Role |
-| --- | --- |
-| `versions.tf` | Terraform and Google provider requirements. |
-| `variables.tf` | Validated identity, capacity, networking, backup and maintenance inputs. |
-| `instance.tf` | Private Cloud SQL instance, encrypted connections, storage and recovery policy. |
-| `database.tf` | Application database, with abandonment instead of automatic deletion. |
-| `outputs.tf` | Instance and database identifiers for consuming modules. |
+| File           | Role                                                                            |
+| -------------- | ------------------------------------------------------------------------------- |
+| `versions.tf`  | Terraform and Google provider requirements.                                     |
+| `variables.tf` | Validated identity, capacity, networking, backup and maintenance inputs.        |
+| `instance.tf`  | Private Cloud SQL instance, encrypted connections, storage and recovery policy. |
+| `database.tf`  | Application database, with abandonment instead of automatic deletion.           |
+| `outputs.tf`   | Instance and database identifiers for consuming modules.                        |
 
 The environment root owns provider configuration, API activation and state.
 Enable `sqladmin.googleapis.com` before creating this module's resources.
@@ -69,15 +69,15 @@ applied.
 
 ## Capacity and recovery
 
-| Input | Behavior |
-| --- | --- |
-| `tier` | Required Enterprise custom tier; the example has 2 vCPUs and 7,680 MB RAM. |
-| `availability_type` | Required: `ZONAL` for one zone or `REGIONAL` for high availability. |
-| `storage` | Defaults to 20 GB SSD with automatic growth up to 100 GB. Use a limit of `0` for no cap. |
-| `backups` | Daily at `02:00` UTC, retain 14 successful automated backups and 7 days of PITR logs. |
-| `maintenance_window` | Sunday at `03:00` UTC using the `stable` update track. |
-| `deletion_protection` | Defaults to `true` for both Terraform and the Cloud SQL API. |
-| `labels` | Optional labels, with `managed_by = "terraform"` enforced by the module. |
+| Input                 | Behavior                                                                                 |
+| --------------------- | ---------------------------------------------------------------------------------------- |
+| `tier`                | Required Enterprise custom tier; the example has 2 vCPUs and 7,680 MB RAM.               |
+| `availability_type`   | Required: `ZONAL` for one zone or `REGIONAL` for high availability.                      |
+| `storage`             | Defaults to 20 GB SSD with automatic growth up to 100 GB. Use a limit of `0` for no cap. |
+| `backups`             | Daily at `02:00` UTC, retain 14 successful automated backups and 7 days of PITR logs.    |
+| `maintenance_window`  | Sunday at `03:00` UTC using the `stable` update track.                                   |
+| `deletion_protection` | Defaults to `true` for both Terraform and the Cloud SQL API.                             |
+| `labels`              | Optional labels, with `managed_by = "terraform"` enforced by the module.                 |
 
 PostgreSQL 16 and Enterprise edition are explicit, matching the existing local
 PostgreSQL major version and keeping the instance on custom Enterprise tiers.

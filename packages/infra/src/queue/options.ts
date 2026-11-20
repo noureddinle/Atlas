@@ -14,9 +14,7 @@ import type {
   WorkJobOptions,
 } from "./types.js";
 
-export function toPgBossConstructorOptions(
-  options: JobQueueOptions,
-): ConstructorOptions {
+export function toPgBossConstructorOptions(options: JobQueueOptions): ConstructorOptions {
   const maxConnections = options.maxConnections ?? 5;
   assertPositiveInteger(maxConnections, "maxConnections");
 
@@ -40,8 +38,7 @@ export function toPgBossConstructorOptions(
       "A PostgreSQL URL is required when databaseRole is configured",
     );
 
-    const startupOptions =
-      url.searchParams.get("options") ?? bossOptions.options ?? "";
+    const startupOptions = url.searchParams.get("options") ?? bossOptions.options ?? "";
     const roleOptions = `${startupOptions} -c role=${databaseRole}`.trim();
 
     url.searchParams.set("options", roleOptions);
@@ -63,9 +60,7 @@ export function toPgBossConstructorOptions(
           instanceName: options.applicationName,
         }
       : {}),
-    ...(options.role === "producer"
-      ? { supervise: false, schedule: false }
-      : {}),
+    ...(options.role === "producer" ? { supervise: false, schedule: false } : {}),
   };
 }
 

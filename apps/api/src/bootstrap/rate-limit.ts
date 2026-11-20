@@ -89,9 +89,7 @@ export function createConfiguredCallbackRateLimiter(config: Config): Promise<Man
   });
 }
 
-export function createConfiguredMerchantRateLimiter(
-  config: Config,
-): Promise<ManagedRateLimiter> {
+export function createConfiguredMerchantRateLimiter(config: Config): Promise<ManagedRateLimiter> {
   return createConfiguredRateLimiter(config, {
     name: "merchants",
     rule: {
@@ -101,9 +99,7 @@ export function createConfiguredMerchantRateLimiter(
   });
 }
 
-export function createConfiguredApiKeyRateLimiter(
-  config: Config,
-): Promise<ManagedRateLimiter> {
+export function createConfiguredApiKeyRateLimiter(config: Config): Promise<ManagedRateLimiter> {
   return createConfiguredRateLimiter(config, {
     name: "api-keys",
     rule: {

@@ -5,13 +5,13 @@ populated by an authorized operator or release process outside Terraform.
 
 ## Responsibilities
 
-| File | Role |
-| --- | --- |
-| `versions.tf` | Terraform and Google provider requirements. |
-| `variables.tf` | Project, replication region, naming and access definitions. |
-| `secrets.tf` | Secret containers, replication, labels and deletion protection. |
-| `iam.tf` | Separate read and version-publishing grants on individual secrets. |
-| `outputs.tf` | Secret identifiers for release and runtime composition. |
+| File           | Role                                                               |
+| -------------- | ------------------------------------------------------------------ |
+| `versions.tf`  | Terraform and Google provider requirements.                        |
+| `variables.tf` | Project, replication region, naming and access definitions.        |
+| `secrets.tf`   | Secret containers, replication, labels and deletion protection.    |
+| `iam.tf`       | Separate read and version-publishing grants on individual secrets. |
+| `outputs.tf`   | Secret identifiers for release and runtime composition.            |
 
 Provider configuration, API activation and state belong to the environment root.
 Enable `secretmanager.googleapis.com` before creating these resources. The
@@ -81,19 +81,19 @@ module "secrets" {
 This is not the complete runtime secret manifest. Define each secret needed by
 the selected deployment configuration. Current inputs include:
 
-| Logical key | Runtime setting | Readers for the current application configuration |
-| --- | --- | --- |
-| `database_url` | `DATABASE_URL` | API, worker. |
-| `migration_database_url` | `DATABASE_URL` | Migrations, using a separate database login. |
-| `ai_service_secret` | `AI_SERVICE_SECRET` | API, worker, chat. |
-| `chat_tool_signing_key` | `CHAT_TOOL_SIGNING_KEY` | API, worker. |
-| `api_key_pepper` | `API_KEY_PEPPER` | API, worker. |
-| `blind_index_key` | `BLIND_INDEX_KEY` | API, worker. |
-| `resend_api_key` | `RESEND_API_KEY` | API, worker when email delivery is configured. |
-| `redis_url` | `REDIS_URL` | API shared rate limiting. |
-| `voice_token_signing_key` | `VOICE_TOKEN_SIGNING_KEY` | Chat voice transport. |
-| `tavily_api_key` | `TAVILY_API_KEY` | Chat when public search is configured. |
-| `hf_token` | `HF_TOKEN` | Gemma when gated model downloads require authentication. |
+| Logical key               | Runtime setting           | Readers for the current application configuration        |
+| ------------------------- | ------------------------- | -------------------------------------------------------- |
+| `database_url`            | `DATABASE_URL`            | API, worker.                                             |
+| `migration_database_url`  | `DATABASE_URL`            | Migrations, using a separate database login.             |
+| `ai_service_secret`       | `AI_SERVICE_SECRET`       | API, worker, chat.                                       |
+| `chat_tool_signing_key`   | `CHAT_TOOL_SIGNING_KEY`   | API, worker.                                             |
+| `api_key_pepper`          | `API_KEY_PEPPER`          | API, worker.                                             |
+| `blind_index_key`         | `BLIND_INDEX_KEY`         | API, worker.                                             |
+| `resend_api_key`          | `RESEND_API_KEY`          | API, worker when email delivery is configured.           |
+| `redis_url`               | `REDIS_URL`               | API shared rate limiting.                                |
+| `voice_token_signing_key` | `VOICE_TOKEN_SIGNING_KEY` | Chat voice transport.                                    |
+| `tavily_api_key`          | `TAVILY_API_KEY`          | Chat when public search is configured.                   |
+| `hf_token`                | `HF_TOKEN`                | Gemma when gated model downloads require authentication. |
 
 The API and worker currently load the shared Node configuration schema. It
 requires the chat service secret and tool signing key in the worker even

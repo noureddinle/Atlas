@@ -1,5 +1,5 @@
-import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import { apiKeysContract } from "@atlas/contract";
+import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import { createApiKeysHandlers } from "./handlers.js";
 import type { ApiKeysService } from "./service.js";
 

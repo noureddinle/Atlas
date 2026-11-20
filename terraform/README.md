@@ -12,21 +12,21 @@ TypeScript runtime package for queues, Redis, rate limiting and health checks.
   runtime support resources and an optional migration job. Supply your own explicit
   project, region, backend and resource names; examples do not imply deployed resources.
 
-| Module | Responsibility |
-| --- | --- |
-| [network](modules/network/README.md) | VPC, workload subnets, private services access and outbound NAT. |
-| [database](modules/database/README.md) | Private PostgreSQL instance and application database. |
-| [redis](modules/redis/README.md) | Private Memorystore instance with TLS and AUTH. |
-| [identity](modules/identity/README.md) | Runtime and migration service accounts. |
-| [kms](modules/kms/README.md) | Field-encryption key and key-level usage permissions. |
-| [secrets](modules/secrets/README.md) | Secret containers, payload replication and per-secret IAM. |
-| [artifact-registry](modules/artifact-registry/README.md) | Docker repository and repository-level read/push grants. |
-| [api](modules/api/README.md) | Fastify on Cloud Run, private Cloud SQL proxy, runtime configuration and invocation access. |
-| [worker](modules/worker/README.md) | Continuous pg-boss consumers on a Cloud Run worker pool with a private Cloud SQL proxy. |
-| [migrations](modules/migrations/README.md) | Explicitly executed PostgreSQL schema migration job with a dedicated identity and private SQL proxy. |
-| [web](modules/web/README.md) | Optional externally built frontend container on Cloud Run; no frontend source is included. |
-| [interface](modules/interface/README.md) | Public versioned bucket for built static Astro assets and scoped publishers. |
-| [edge](modules/edge/README.md) | HTTPS load balancer, same-origin app/API routing, interface CDN, certificate and DNS record outputs. |
+| Module                                                   | Responsibility                                                                                       |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| [network](modules/network/README.md)                     | VPC, workload subnets, private services access and outbound NAT.                                     |
+| [database](modules/database/README.md)                   | Private PostgreSQL instance and application database.                                                |
+| [redis](modules/redis/README.md)                         | Private Memorystore instance with TLS and AUTH.                                                      |
+| [identity](modules/identity/README.md)                   | Runtime and migration service accounts.                                                              |
+| [kms](modules/kms/README.md)                             | Field-encryption key and key-level usage permissions.                                                |
+| [secrets](modules/secrets/README.md)                     | Secret containers, payload replication and per-secret IAM.                                           |
+| [artifact-registry](modules/artifact-registry/README.md) | Docker repository and repository-level read/push grants.                                             |
+| [api](modules/api/README.md)                             | Fastify on Cloud Run, private Cloud SQL proxy, runtime configuration and invocation access.          |
+| [worker](modules/worker/README.md)                       | Continuous pg-boss consumers on a Cloud Run worker pool with a private Cloud SQL proxy.              |
+| [migrations](modules/migrations/README.md)               | Explicitly executed PostgreSQL schema migration job with a dedicated identity and private SQL proxy. |
+| [web](modules/web/README.md)                             | Optional externally built frontend container on Cloud Run; no frontend source is included.           |
+| [interface](modules/interface/README.md)                 | Public versioned bucket for built static Astro assets and scoped publishers.                         |
+| [edge](modules/edge/README.md)                           | HTTPS load balancer, same-origin app/API routing, interface CDN, certificate and DNS record outputs. |
 
 ## Composition boundaries
 

@@ -6,16 +6,16 @@ no PostgreSQL login and executes no migrations during Terraform operations.
 
 ## Files
 
-| File | Responsibility |
-| --- | --- |
-| `versions.tf` | Terraform and Google provider minimums. |
-| `variables.tf` | Project, region, image, runtime identity and resource metadata. |
-| `variables_connections.tf` | Private networking, SQL proxy and database secret reference. |
-| `variables_runtime.tf` | Task resources, timeout, retries and release executors. |
-| `locals.tf` | Labels, SQL instance binding and proxy flags. |
-| `iam.tf` | Instance-restricted SQL access and job-level execution grants. |
-| `job.tf` | Single-task job, containers and proxy startup ordering. |
-| `outputs.tf` | Job identifiers after execution grants are configured. |
+| File                       | Responsibility                                                  |
+| -------------------------- | --------------------------------------------------------------- |
+| `versions.tf`              | Terraform and Google provider minimums.                         |
+| `variables.tf`             | Project, region, image, runtime identity and resource metadata. |
+| `variables_connections.tf` | Private networking, SQL proxy and database secret reference.    |
+| `variables_runtime.tf`     | Task resources, timeout, retries and release executors.         |
+| `locals.tf`                | Labels, SQL instance binding and proxy flags.                   |
+| `iam.tf`                   | Instance-restricted SQL access and job-level execution grants.  |
+| `job.tf`                   | Single-task job, containers and proxy startup ordering.         |
+| `outputs.tf`               | Job identifiers after execution grants are configured.          |
 
 ## Image
 

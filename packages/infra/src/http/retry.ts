@@ -1,7 +1,4 @@
-export function parseRetry(
-  value: string | undefined,
-  nowMs = Date.now(),
-): number | undefined {
+export function parseRetry(value: string | undefined, nowMs = Date.now()): number | undefined {
   if (value === undefined) return undefined;
 
   const input = value.trim();

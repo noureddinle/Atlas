@@ -1,17 +1,11 @@
 import type { Selectable } from "kysely";
 import type { Database } from "../../client/types.js";
-import type {
-  BillingAuditInput,
-  BillingScope,
-} from "../shared/billing.js";
+import type { BillingAuditInput, BillingScope } from "../shared/billing.js";
 import type { taxRateColumns } from "./columns.js";
 
 type TaxRateRow = Selectable<Database["tax_rates"]>;
 
-export type TaxRate = Pick<
-  TaxRateRow,
-  (typeof taxRateColumns)[number]
->;
+export type TaxRate = Pick<TaxRateRow, (typeof taxRateColumns)[number]>;
 
 export type TaxRateScope = BillingScope;
 
@@ -30,9 +24,7 @@ export interface TaxRatePage {
   next_cursor: string | null;
 }
 
-export interface CreateTaxRateInput
-  extends TaxRateScope,
-    BillingAuditInput {
+export interface CreateTaxRateInput extends TaxRateScope, BillingAuditInput {
   display_name: string;
   description?: string | null;
 
@@ -42,9 +34,7 @@ export interface CreateTaxRateInput
   country?: string;
 }
 
-export interface UpdateTaxRateInput
-  extends TaxRateTarget,
-    BillingAuditInput {
+export interface UpdateTaxRateInput extends TaxRateTarget, BillingAuditInput {
   display_name?: string;
   description?: string | null;
   active?: boolean;

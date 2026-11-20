@@ -8,15 +8,15 @@ or reconnecting does not submit work, retry a provider operation or change money
 
 All paths below use `GET`. `scope` means `/v1/merchants/:merchantId/:mode`.
 
-| Path | Authorization | Events |
-| --- | --- | --- |
-| `{scope}/chat/runs/:chatRunId/events` | Verified user session, current merchant access and requesting-user ownership | `chat.run.snapshot`, `chat.run.progress`, `chat.stream.error` |
-| `{scope}/payments/:paymentId/stream` | Current merchant session access, or a scoped secret API key with `payments:read` | `payment.snapshot`, `payment.stream.error` |
-| `{scope}/payouts/:payoutId/stream` | Current merchant session access, or a scoped secret API key with `payouts:read` | `payout.snapshot`, `payout.stream.error` |
-| `{scope}/refunds/:refundId/stream` | Current merchant session access, or a scoped secret API key with `refunds:read` | `refund.snapshot`, `refund.stream.error` |
-| `{scope}/invoices/:invoiceId/stream` | Current merchant session access, or a scoped secret API key with `invoices:read` | `invoice.snapshot`, `invoice.stream.error` |
-| `{scope}/subscriptions/:subscriptionId/stream` | Current merchant session access, or a scoped secret API key with `subscriptions:read` | `subscription.snapshot`, `subscription.stream.error` |
-| `/v1/public/checkout/:checkoutToken/stream` | Checkout capability token and current merchant eligibility | `checkout.snapshot`, `checkout.stream.error` |
+| Path                                                                   | Authorization                                                                            | Events                                                         |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `{scope}/chat/runs/:chatRunId/events`                                  | Verified user session, current merchant access and requesting-user ownership             | `chat.run.snapshot`, `chat.run.progress`, `chat.stream.error`  |
+| `{scope}/payments/:paymentId/stream`                                   | Current merchant session access, or a scoped secret API key with `payments:read`         | `payment.snapshot`, `payment.stream.error`                     |
+| `{scope}/payouts/:payoutId/stream`                                     | Current merchant session access, or a scoped secret API key with `payouts:read`          | `payout.snapshot`, `payout.stream.error`                       |
+| `{scope}/refunds/:refundId/stream`                                     | Current merchant session access, or a scoped secret API key with `refunds:read`          | `refund.snapshot`, `refund.stream.error`                       |
+| `{scope}/invoices/:invoiceId/stream`                                   | Current merchant session access, or a scoped secret API key with `invoices:read`         | `invoice.snapshot`, `invoice.stream.error`                     |
+| `{scope}/subscriptions/:subscriptionId/stream`                         | Current merchant session access, or a scoped secret API key with `subscriptions:read`    | `subscription.snapshot`, `subscription.stream.error`           |
+| `/v1/public/checkout/:checkoutToken/stream`                            | Checkout capability token and current merchant eligibility                               | `checkout.snapshot`, `checkout.stream.error`                   |
 | `/v1/merchants/:merchantId/verifications/cases/:verificationId/stream` | Verified owner/admin session, current merchant access and personal KYC subject ownership | `verification.case.snapshot`, `verification.case.stream.error` |
 
 Merchant streams accept the browser session cookie or an explicit
@@ -143,12 +143,12 @@ and `X-Accel-Buffering: no`.
 All endpoints share concurrency admission through `sendSseEvents`. These limits
 count simultaneous requests; existing request-rate limits still apply.
 
-| Setting | Default | Shared scope |
-| --- | --- | --- |
-| `API_SSE_MAX_CONNECTIONS_PER_MERCHANT` | 20 | All merchant streams across API keys, sessions and payment modes |
-| `API_SSE_MAX_CONNECTIONS_PER_CREDENTIAL` | 5 | One API key or session across merchant streams |
-| `API_SSE_MAX_CONNECTIONS_PER_CHECKOUT` | 3 | One public checkout session |
-| `API_SSE_MAX_CONNECTIONS_PER_IP` | 20 | Public checkout streams from one client IP |
+| Setting                                  | Default | Shared scope                                                     |
+| ---------------------------------------- | ------- | ---------------------------------------------------------------- |
+| `API_SSE_MAX_CONNECTIONS_PER_MERCHANT`   | 20      | All merchant streams across API keys, sessions and payment modes |
+| `API_SSE_MAX_CONNECTIONS_PER_CREDENTIAL` | 5       | One API key or session across merchant streams                   |
+| `API_SSE_MAX_CONNECTIONS_PER_CHECKOUT`   | 3       | One public checkout session                                      |
+| `API_SSE_MAX_CONNECTIONS_PER_IP`         | 20      | Public checkout streams from one client IP                       |
 
 Each setting accepts integers from 1 through 1,000. Merchant streams acquire their
 merchant and credential slots atomically. Public checkout acquires checkout and IP
@@ -171,16 +171,16 @@ renewal loop. New requests fail with `503` while the backend is unavailable. Exi
 streams continue under their acquired lease and normal deadline. `Retry-After` is
 based on lease expiry; slots may become free sooner when another stream closes.
 
-| Resource | States that keep the stream open | Snapshot that closes it |
-| --- | --- | --- |
-| Chat run | `queued`, `running` | `succeeded`, `failed` |
-| Payment | `created`, `pending` | Any other persisted payment status |
-| Payout | `requested`, `processing` | `paid`, `failed`, `canceled` |
-| Refund | `requested`, `processing`, `pending` | `succeeded`, `failed`, `canceled` |
-| Checkout | `open`, `redirected` | `complete`, `expired`, `canceled` |
-| Verification case | `pending`, `in_review` | `completed`, `verified`, `rejected`, `expired` |
-| Invoice | All persisted invoice statuses | None; reconnect after connection rotation while observation is desired |
-| Subscription | All persisted subscription statuses | None; reconnect after connection rotation while observation is desired |
+| Resource          | States that keep the stream open     | Snapshot that closes it                                                |
+| ----------------- | ------------------------------------ | ---------------------------------------------------------------------- |
+| Chat run          | `queued`, `running`                  | `succeeded`, `failed`                                                  |
+| Payment           | `created`, `pending`                 | Any other persisted payment status                                     |
+| Payout            | `requested`, `processing`            | `paid`, `failed`, `canceled`                                           |
+| Refund            | `requested`, `processing`, `pending` | `succeeded`, `failed`, `canceled`                                      |
+| Checkout          | `open`, `redirected`                 | `complete`, `expired`, `canceled`                                      |
+| Verification case | `pending`, `in_review`               | `completed`, `verified`, `rejected`, `expired`                         |
+| Invoice           | All persisted invoice statuses       | None; reconnect after connection rotation while observation is desired |
+| Subscription      | All persisted subscription statuses  | None; reconnect after connection rotation while observation is desired |
 
 A payment stream closes after its payment outcome; it does not stay subscribed for
 future refunds. Checkout expiry follows persisted workflow state. Passing
@@ -258,33 +258,33 @@ an API subscriber does not cancel the durable chat run.
 
 ## Code ownership
 
-| Layer | Responsibility |
-| --- | --- |
-| Feature `stream.ts` under `packages/contract/src`, including `verifications/cases` | Strict public event schemas and inferred DTOs |
-| Feature `reads.ts`, or checkout `public.ts` | Fresh authorization, scoped repository reads and approved projections |
-| Feature `stream.ts` | Initial read, scoped subscriptions or polling, safe errors and closing states |
-| Feature `handlers.ts` | Typed request/reply adapter through `sendSseEvents` |
-| Feature `routes.ts` | Contract registration, rate-limit bucket and `preClose` cancellation |
-| `apps/api/src/http/sse/response.ts` | Admission, overall deadline, Fastify headers/hijack, cancellation and lease cleanup |
-| `apps/api/src/http/sse/admission.ts` | Authenticated scope selection, safe admission errors and tracked lease ownership |
-| `apps/api/src/bootstrap/sse.ts` | Configured memory/Redis limiter and managed backend lifecycle |
-| `packages/infra/src/concurrency/` | Atomic capacity acquisition, owned release and expiring leases |
-| `packages/infra/src/http/sse/` | Encoding, writes, backpressure, heartbeats and connection limits |
-| `packages/infra/src/notifications/` | Scoped local wakeups and reconnecting PostgreSQL/Redis listeners |
-| `apps/api/src/bootstrap/notifications.ts` | Per-runtime notification source and cleanup |
-| `apps/api/src/bootstrap/chat/` | Chat service composition and optional Redis progress reader |
-| Worker modules and database repositories | Durable claims, provider outcomes, results and business transactions |
+| Layer                                                                              | Responsibility                                                                      |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Feature `stream.ts` under `packages/contract/src`, including `verifications/cases` | Strict public event schemas and inferred DTOs                                       |
+| Feature `reads.ts`, or checkout `public.ts`                                        | Fresh authorization, scoped repository reads and approved projections               |
+| Feature `stream.ts`                                                                | Initial read, scoped subscriptions or polling, safe errors and closing states       |
+| Feature `handlers.ts`                                                              | Typed request/reply adapter through `sendSseEvents`                                 |
+| Feature `routes.ts`                                                                | Contract registration, rate-limit bucket and `preClose` cancellation                |
+| `apps/api/src/http/sse/response.ts`                                                | Admission, overall deadline, Fastify headers/hijack, cancellation and lease cleanup |
+| `apps/api/src/http/sse/admission.ts`                                               | Authenticated scope selection, safe admission errors and tracked lease ownership    |
+| `apps/api/src/bootstrap/sse.ts`                                                    | Configured memory/Redis limiter and managed backend lifecycle                       |
+| `packages/infra/src/concurrency/`                                                  | Atomic capacity acquisition, owned release and expiring leases                      |
+| `packages/infra/src/http/sse/`                                                     | Encoding, writes, backpressure, heartbeats and connection limits                    |
+| `packages/infra/src/notifications/`                                                | Scoped local wakeups and reconnecting PostgreSQL/Redis listeners                    |
+| `apps/api/src/bootstrap/notifications.ts`                                          | Per-runtime notification source and cleanup                                         |
+| `apps/api/src/bootstrap/chat/`                                                     | Chat service composition and optional Redis progress reader                         |
+| Worker modules and database repositories                                           | Durable claims, provider outcomes, results and business transactions                |
 
 ## Further candidates
 
 The following resources currently have JSON APIs rather than SSE endpoints. This
 is a suggested order for later work, not an implemented stream surface.
 
-| Priority | Resource | Change worth observing |
-| --- | --- | --- |
-| 1 | Partner account and merchant/payment-provider verifications when asynchronous results are integrated | Partner verification moves from pending to verified, rejected or expired |
-| Optional | Settlements and wallet balances | Partner settlement changes available funds while a caller is observing balances |
-| Optional | Webhook deliveries | Pending delivery succeeds, fails or exhausts retries during developer troubleshooting |
+| Priority | Resource                                                                                             | Change worth observing                                                                |
+| -------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| 1        | Partner account and merchant/payment-provider verifications when asynchronous results are integrated | Partner verification moves from pending to verified, rejected or expired              |
+| Optional | Settlements and wallet balances                                                                      | Partner settlement changes available funds while a caller is observing balances       |
+| Optional | Webhook deliveries                                                                                   | Pending delivery succeeds, fails or exhausts retries during developer troubleshooting |
 
 Catalogue CRUD such as products, plans, prices and tax rates has no current need
 for a dedicated stream. Payment links already lead to the public checkout stream.

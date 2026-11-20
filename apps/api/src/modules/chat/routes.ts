@@ -1,4 +1,3 @@
-import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import {
   authenticatedErrorResponses,
   ChatToolCallSchema,
@@ -6,6 +5,7 @@ import {
   chatContract,
   voiceContract,
 } from "@atlas/contract";
+import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import { createChatHandlers } from "./handlers.js";
 import type { ChatService } from "./service.js";
 

@@ -44,10 +44,8 @@ export async function activateSubscriptionFromInvoice(
 
   if (
     !["pending", "past_due"].includes(subscription.status) ||
-    invoice.period_start?.getTime() !==
-      subscription.current_period_start.getTime() ||
-    invoice.period_end?.getTime() !==
-      subscription.current_period_end.getTime() ||
+    invoice.period_start?.getTime() !== subscription.current_period_start.getTime() ||
+    invoice.period_end?.getTime() !== subscription.current_period_end.getTime() ||
     invoice.customer_id !== subscription.customer_id ||
     invoice.currency !== subscription.currency ||
     invoice.subscription_price_id !== subscription.price_id ||

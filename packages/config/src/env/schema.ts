@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { authEnvSchema } from "./auth.js";
-import { httpEnvSchema } from "./http.js";
 import { cryptoEnvSchema } from "./crypto.js";
 import { emailEnvSchema } from "./email.js";
+import { httpEnvSchema } from "./http.js";
 import { redisEnvSchema } from "./redis.js";
 
 const httpUrl = z

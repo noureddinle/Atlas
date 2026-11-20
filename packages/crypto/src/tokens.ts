@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
-import { assertInput } from "./errors.js";
-import { decodeKey } from "./encoding.js";
 import { safeEqual } from "./compare.js";
+import { decodeKey } from "./encoding.js";
+import { assertInput } from "./errors.js";
 import { sha256 } from "./hmac.js";
 import { generateNumericCode, randomToken } from "./random.js";
 
@@ -19,14 +19,20 @@ export interface SecretToken {
 
 export function createSecretToken(prefix?: string): SecretToken {
   if (prefix !== undefined) {
-    assertInput(typeof prefix === "string" && /^[a-z]{1,12}$/.test(prefix), "prefix must be 1-12 lowercase letters");
+    assertInput(
+      typeof prefix === "string" && /^[a-z]{1,12}$/.test(prefix),
+      "prefix must be 1-12 lowercase letters",
+    );
   }
   const token = prefix ? `${prefix}_${randomToken(32)}` : randomToken(32);
   return { token, hash: hashSecretToken(token) };
 }
 
 export function hashSecretToken(token: string): string {
-  assertInput(typeof token === "string" && token.length > 0 && token.length <= 256, "invalid token");
+  assertInput(
+    typeof token === "string" && token.length > 0 && token.length <= 256,
+    "invalid token",
+  );
   return sha256(token);
 }
 
@@ -45,7 +51,8 @@ export class OtpService {
   readonly #pepper: Buffer;
 
   constructor(pepper: Buffer | string) {
-    this.#pepper = typeof pepper === "string" ? decodeKey(pepper, 32, "OTP pepper") : Buffer.from(pepper);
+    this.#pepper =
+      typeof pepper === "string" ? decodeKey(pepper, 32, "OTP pepper") : Buffer.from(pepper);
     assertInput(this.#pepper.length === 32, "OTP pepper must be 32 bytes");
   }
 
@@ -61,8 +68,16 @@ export class OtpService {
   }
 
   #hash(purpose: string, subject: string, code: string): string {
-    assertInput(typeof purpose === "string" && /^[a-z][a-z0-9_]{0,63}$/.test(purpose), "invalid purpose");
-    assertInput(typeof subject === "string" && subject.length > 0 && subject.length <= 128, "invalid subject");
-    return createHmac("sha256", this.#pepper).update(`otp|${purpose}|${subject}|${code}`, "utf8").digest("hex");
+    assertInput(
+      typeof purpose === "string" && /^[a-z][a-z0-9_]{0,63}$/.test(purpose),
+      "invalid purpose",
+    );
+    assertInput(
+      typeof subject === "string" && subject.length > 0 && subject.length <= 128,
+      "invalid subject",
+    );
+    return createHmac("sha256", this.#pepper)
+      .update(`otp|${purpose}|${subject}|${code}`, "utf8")
+      .digest("hex");
   }
 }

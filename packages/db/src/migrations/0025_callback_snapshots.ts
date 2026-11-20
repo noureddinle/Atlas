@@ -11,7 +11,8 @@ export async function up(db: Kysely<unknown>): Promise<void> {
 }
 
 export async function down(db: Kysely<unknown>): Promise<void> {
-  await sql.raw(`
+  await sql
+    .raw(`
     LOCK TABLE public.payment_provider_callbacks
       IN ACCESS EXCLUSIVE MODE;
 
@@ -39,5 +40,6 @@ export async function down(db: Kysely<unknown>): Promise<void> {
       DROP COLUMN body_sha256,
       DROP COLUMN body_bytes,
       ALTER COLUMN raw_body DROP DEFAULT;
-  `).execute(db);
+  `)
+    .execute(db);
 }

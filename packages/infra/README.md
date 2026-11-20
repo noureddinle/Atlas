@@ -18,17 +18,17 @@ import {
 } from "@atlas/infra";
 ```
 
-| Module | Responsibility |
-| --- | --- |
-| `health` | Dependency checks and application-controlled readiness. |
-| `queue` | pg-boss queues, validated payloads, retries and transactional sends. |
-| `workers` | Polling repository-owned inbox, outbox and delivery claims. |
-| `cache` | Expiring read caches with memory and Redis adapters. |
-| `concurrency` | Atomic capacity leases with memory and Redis implementations. |
-| `rate-limit` | Token buckets with explicit Redis outage behavior. |
-| `redis` | Optional Redis connections, TLS and health helpers. |
-| `http` | SSE encoding, response writes, backpressure and connection limits. |
-| `notifications` | Scoped resource wakeups and dedicated PostgreSQL/Redis listeners. |
+| Module          | Responsibility                                                       |
+| --------------- | -------------------------------------------------------------------- |
+| `health`        | Dependency checks and application-controlled readiness.              |
+| `queue`         | pg-boss queues, validated payloads, retries and transactional sends. |
+| `workers`       | Polling repository-owned inbox, outbox and delivery claims.          |
+| `cache`         | Expiring read caches with memory and Redis adapters.                 |
+| `concurrency`   | Atomic capacity leases with memory and Redis implementations.        |
+| `rate-limit`    | Token buckets with explicit Redis outage behavior.                   |
+| `redis`         | Optional Redis connections, TLS and health helpers.                  |
+| `http`          | SSE encoding, response writes, backpressure and connection limits.   |
+| `notifications` | Scoped resource wakeups and dedicated PostgreSQL/Redis listeners.    |
 
 Each capability owns its implementations and exports them through a local
 `index.ts`: `cache/redis.ts`, `rate-limit/redis.ts` and `concurrency/redis.ts`.
@@ -59,9 +59,9 @@ export const submitRefund = defineJob({
 
 The built-in periodic job definitions are exported through `@atlas/infra`:
 
-| Export | Queue name |
-| --- | --- |
-| `processSubscriptionsJob` | `process-subscriptions` |
+| Export                      | Queue name                 |
+| --------------------------- | -------------------------- |
+| `processSubscriptionsJob`   | `process-subscriptions`    |
 | `expireCheckoutSessionsJob` | `expire-checkout-sessions` |
 
 Both validate exactly `{ version: 1 }` through `@atlas/contract`. They follow

@@ -1,15 +1,9 @@
 import { sql, type Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
 import { appendAuditLog } from "../audit-logs/commands.js";
-import {
-  normalizeLedgerActor,
-  normalizeLedgerUuid,
-} from "../ledger/validation.js";
+import { normalizeLedgerActor, normalizeLedgerUuid } from "../ledger/validation.js";
 import { assertPaymentProviderId } from "../payment-providers/validation.js";
-import {
-  assertBigintId,
-  assertTechnicalCode,
-} from "../shared/validation.js";
+import { assertBigintId, assertTechnicalCode } from "../shared/validation.js";
 import {
   paymentProviderCallbackColumns,
   paymentProviderCallbackPayloadColumns,
@@ -24,10 +18,7 @@ import type {
   RejectCallbackInput,
   RequeueCallbackInput,
 } from "./types.js";
-import {
-  CALLBACK_RETRY_SCHEDULE_SECONDS,
-  MAX_CALLBACK_ATTEMPTS,
-} from "./validation.js";
+import { CALLBACK_RETRY_SCHEDULE_SECONDS, MAX_CALLBACK_ATTEMPTS } from "./validation.js";
 
 const now = sql<Date>`statement_timestamp()`;
 
@@ -108,14 +99,9 @@ export async function markPaymentProviderCallbackProcessed(
 ): Promise<PaymentProviderCallback> {
   const callback = await lockPendingCallback(trx, input.callback_id);
   const paymentId =
-    input.payment_id == null
-      ? callback.payment_id
-      : normalizeLedgerUuid(input.payment_id);
+    input.payment_id == null ? callback.payment_id : normalizeLedgerUuid(input.payment_id);
 
-  if (
-    callback.payment_id !== null &&
-    paymentId !== callback.payment_id
-  ) {
+  if (callback.payment_id !== null && paymentId !== callback.payment_id) {
     throw new PaymentProviderCallbackError("payment_mismatch");
   }
 

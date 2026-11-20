@@ -2,10 +2,7 @@ import { randomUUID } from "node:crypto";
 import { sql, type Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
 import { normalizeLedgerUuid } from "../ledger/validation.js";
-import {
-  assertJsonValue,
-  batchLimit,
-} from "../shared/validation.js";
+import { assertJsonValue, batchLimit } from "../shared/validation.js";
 import type {
   BeginIdempotentRequestInput,
   BeginIdempotentRequestResult,
@@ -47,9 +44,7 @@ export async function beginIdempotentRequest(
         lock_token: lockToken,
         created_at: now,
       })
-      .onConflict((conflict) =>
-        conflict.columns([request.ownerColumn, "key"]).doNothing(),
-      )
+      .onConflict((conflict) => conflict.columns([request.ownerColumn, "key"]).doNothing())
       .returning("key")
       .executeTakeFirst();
 
@@ -173,11 +168,7 @@ export async function completeIdempotentRequest(
   }
 
   if (input.response_body !== null) {
-    assertJsonValue(
-      input.response_body,
-      "Idempotent response body",
-      MAX_IDEMPOTENT_RESPONSE_BYTES,
-    );
+    assertJsonValue(input.response_body, "Idempotent response body", MAX_IDEMPOTENT_RESPONSE_BYTES);
   }
 
   const result = await trx
@@ -185,9 +176,7 @@ export async function completeIdempotentRequest(
     .set({
       response_code: input.response_code,
       response_body:
-        input.response_body === null
-          ? null
-          : sql`${JSON.stringify(input.response_body)}::jsonb`,
+        input.response_body === null ? null : sql`${JSON.stringify(input.response_body)}::jsonb`,
       locked_at: null,
       lock_token: null,
     })
@@ -224,18 +213,10 @@ export async function pruneIdempotencyKeys(
   trx: Transaction<Database>,
   input: PruneIdempotencyKeysInput = {},
 ): Promise<bigint> {
-  const retention =
-    input.retention_seconds ??
-    DEFAULT_IDEMPOTENCY_RETENTION_SECONDS;
+  const retention = input.retention_seconds ?? DEFAULT_IDEMPOTENCY_RETENTION_SECONDS;
 
-  if (
-    !Number.isInteger(retention) ||
-    retention < 3600 ||
-    retention > 30 * 24 * 3600
-  ) {
-    throw new RangeError(
-      "Idempotency retention must be between 1 hour and 30 days",
-    );
+  if (!Number.isInteger(retention) || retention < 3600 || retention > 30 * 24 * 3600) {
+    throw new RangeError("Idempotency retention must be between 1 hour and 30 days");
   }
 
   const limit = batchLimit(input.limit, "Idempotency prune", 5000);

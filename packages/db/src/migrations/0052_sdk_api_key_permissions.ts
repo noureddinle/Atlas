@@ -6,7 +6,5 @@ export async function up(db: Kysely<unknown>): Promise<void> {
 }
 
 export async function down(_db: Kysely<unknown>): Promise<void> {
-  throw new Error(
-    "SDK API-key permissions are forward-only. Use a new migration to change them.",
-  );
+  throw new Error("SDK API-key permissions are forward-only. Use a new migration to change them.");
 }

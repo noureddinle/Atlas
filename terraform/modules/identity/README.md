@@ -6,12 +6,12 @@ permissions configured by the owning modules.
 
 ## Responsibilities
 
-| File | Role |
-| --- | --- |
-| `versions.tf` | Terraform and Google provider requirements. |
-| `variables.tf` | Project ID and environment-specific account name prefix. |
-| `accounts.tf` | One service account for each workload, with stable Terraform addresses. |
-| `outputs.tf` | Account emails, IAM members and management identifiers. |
+| File           | Role                                                                    |
+| -------------- | ----------------------------------------------------------------------- |
+| `versions.tf`  | Terraform and Google provider requirements.                             |
+| `variables.tf` | Project ID and environment-specific account name prefix.                |
+| `accounts.tf`  | One service account for each workload, with stable Terraform addresses. |
+| `outputs.tf`   | Account emails, IAM members and management identifiers.                 |
 
 Provider configuration, API activation and state belong to the environment root.
 Enable `iam.googleapis.com` before creating the accounts. Service accounts are
@@ -46,15 +46,15 @@ prefix is limited to 2-19 characters so every generated account ID fits GCP's
 
 ## Workload identities
 
-| Output key | Account ID with the example prefix | Intended workload |
-| --- | --- | --- |
-| `api` | `atlas-dev-api` | Fastify API service. |
-| `web` | `atlas-dev-web` | Optional external frontend, without database or model permissions. |
-| `worker` | `atlas-dev-worker` | Continuous worker process, including its Cloud Run worker pool. |
-| `chat` | `atlas-dev-chat` | Python chat and voice service. |
-| `gemma` | `atlas-dev-gemma` | Gemma inference VM. |
-| `whisper` | `atlas-dev-whisper` | Whisper inference VM. |
-| `migrations` | `atlas-dev-migrations` | Controlled database migration job. |
+| Output key   | Account ID with the example prefix | Intended workload                                                  |
+| ------------ | ---------------------------------- | ------------------------------------------------------------------ |
+| `api`        | `atlas-dev-api`                    | Fastify API service.                                               |
+| `web`        | `atlas-dev-web`                    | Optional external frontend, without database or model permissions. |
+| `worker`     | `atlas-dev-worker`                 | Continuous worker process, including its Cloud Run worker pool.    |
+| `chat`       | `atlas-dev-chat`                   | Python chat and voice service.                                     |
+| `gemma`      | `atlas-dev-gemma`                  | Gemma inference VM.                                                |
+| `whisper`    | `atlas-dev-whisper`                | Whisper inference VM.                                              |
+| `migrations` | `atlas-dev-migrations`             | Controlled database migration job.                                 |
 
 Attach each identity to its workload through the deployment resource. Google
 client libraries then use Application Default Credentials from the workload's
@@ -72,18 +72,18 @@ the Fastify API.
 
 Use these output fields when composing the remaining modules:
 
-| Expression | Purpose |
-| --- | --- |
-| `module.identity.accounts.api.email` | API runtime service account attachment. |
-| `module.identity.accounts.web.email` | Optional external frontend service account attachment. |
-| `module.identity.accounts.worker.email` | Worker runtime service account attachment. |
-| `module.identity.accounts.chat.email` | Python runtime service account attachment. |
-| `module.identity.accounts.gemma.email` | Gemma VM service account attachment. |
-| `module.identity.accounts.whisper.email` | Whisper VM service account attachment. |
-| `module.identity.accounts.migrations.email` | Migration job service account attachment. |
-| `module.identity.accounts.api.member` | IAM member string, already prefixed with `serviceAccount:`. |
-| `module.identity.accounts.api.id` | Service account resource identifier for management and attachment permissions. |
-| `module.identity.accounts.api.unique_id` | Immutable account identity identifier. |
+| Expression                                  | Purpose                                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------ |
+| `module.identity.accounts.api.email`        | API runtime service account attachment.                                        |
+| `module.identity.accounts.web.email`        | Optional external frontend service account attachment.                         |
+| `module.identity.accounts.worker.email`     | Worker runtime service account attachment.                                     |
+| `module.identity.accounts.chat.email`       | Python runtime service account attachment.                                     |
+| `module.identity.accounts.gemma.email`      | Gemma VM service account attachment.                                           |
+| `module.identity.accounts.whisper.email`    | Whisper VM service account attachment.                                         |
+| `module.identity.accounts.migrations.email` | Migration job service account attachment.                                      |
+| `module.identity.accounts.api.member`       | IAM member string, already prefixed with `serviceAccount:`.                    |
+| `module.identity.accounts.api.id`           | Service account resource identifier for management and attachment permissions. |
+| `module.identity.accounts.api.unique_id`    | Immutable account identity identifier.                                         |
 
 Every account has the same output fields. Resource references preserve creation
 dependencies when these values are passed into other modules.

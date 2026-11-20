@@ -1,11 +1,7 @@
 import { request } from "node:https";
 import { assertArgument, InfraError } from "../shared/errors.js";
 import { resolvePublicHttpsDestination } from "./destination.js";
-import type {
-  PublicHttpsResponse,
-  PublicHttpsSender,
-  PublicHttpsSenderOptions,
-} from "./types.js";
+import type { PublicHttpsResponse, PublicHttpsSender, PublicHttpsSenderOptions } from "./types.js";
 
 const MAX_BODY_BYTES = 1_048_576;
 
@@ -21,9 +17,7 @@ const MANAGED_HEADERS = new Set([
   "upgrade",
 ]);
 
-export function createPublicHttpsSender(
-  options: PublicHttpsSenderOptions = {},
-): PublicHttpsSender {
+export function createPublicHttpsSender(options: PublicHttpsSenderOptions = {}): PublicHttpsSender {
   const timeoutMs = options.timeoutMs ?? 10_000;
 
   assertArgument(
@@ -58,17 +52,12 @@ export function createPublicHttpsSender(
 
       const startedAt = performance.now();
 
-      const destination = await resolvePublicHttpsDestination(
-        input.url,
-        options.lookupHost,
-      );
+      const destination = await resolvePublicHttpsDestination(input.url, options.lookupHost);
 
       input.signal?.throwIfAborted();
 
       const deadline = AbortSignal.timeout(timeoutMs);
-      const signal = input.signal
-        ? AbortSignal.any([input.signal, deadline])
-        : deadline;
+      const signal = input.signal ? AbortSignal.any([input.signal, deadline]) : deadline;
 
       try {
         return await new Promise<PublicHttpsResponse>((resolve, reject) => {
@@ -110,17 +99,8 @@ export function createPublicHttpsSender(
               // Delivery needs response headers; discard the response body.
               response.destroy();
 
-              if (
-                statusCode === undefined ||
-                statusCode < 100 ||
-                statusCode > 599
-              ) {
-                reject(
-                  new InfraError(
-                    "backend_unavailable",
-                    "Invalid HTTPS response status",
-                  ),
-                );
+              if (statusCode === undefined || statusCode < 100 || statusCode > 599) {
+                reject(new InfraError("backend_unavailable", "Invalid HTTPS response status"));
                 return;
               }
 
@@ -138,10 +118,7 @@ export function createPublicHttpsSender(
             socket.destroy();
 
             reject(
-              new InfraError(
-                "backend_unavailable",
-                "HTTPS protocol upgrades are unsupported",
-              ),
+              new InfraError("backend_unavailable", "HTTPS protocol upgrades are unsupported"),
             );
           });
 
@@ -157,10 +134,7 @@ export function createPublicHttpsSender(
 
         if (error instanceof InfraError) throw error;
 
-        throw new InfraError(
-          "backend_unavailable",
-          "HTTPS request failed",
-        );
+        throw new InfraError("backend_unavailable", "HTTPS request failed");
       }
     },
   };

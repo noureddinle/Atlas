@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
-import { CryptoError, assertInput } from "./errors.js";
 import { decodeKey, toBase64Url } from "./encoding.js";
+import { assertInput, CryptoError } from "./errors.js";
 import { deriveKey } from "./hmac.js";
 
 /**
@@ -55,10 +55,16 @@ export class BlindIndexer {
   readonly #keys = new Map<string, Buffer>();
 
   constructor(options: BlindIndexerOptions) {
-    this.#master = typeof options.key === "string" ? decodeKey(options.key, 32, "blind index key") : Buffer.from(options.key);
+    this.#master =
+      typeof options.key === "string"
+        ? decodeKey(options.key, 32, "blind index key")
+        : Buffer.from(options.key);
     assertInput(this.#master.length === 32, "blind index key must be 32 bytes");
     this.#version = options.version ?? "bi1";
-    assertInput(/^[a-z0-9]{1,8}$/.test(this.#version), "version must be 1-8 lowercase letters/digits");
+    assertInput(
+      /^[a-z0-9]{1,8}$/.test(this.#version),
+      "version must be 1-8 lowercase letters/digits",
+    );
   }
 
   /**
@@ -67,7 +73,10 @@ export class BlindIndexer {
    */
   index(value: string, context: string, normalize: Normalizer = (v) => v): string {
     assertInput(typeof value === "string", "value must be a string");
-    assertInput(typeof context === "string" && CONTEXT_RE.test(context), "context must match /^[a-z][a-z0-9_:-]{0,63}$/");
+    assertInput(
+      typeof context === "string" && CONTEXT_RE.test(context),
+      "context must match /^[a-z][a-z0-9_:-]{0,63}$/",
+    );
     const normalized = normalize(value);
     assertInput(normalized.length > 0, "value is empty after normalization");
     const mac = createHmac("sha256", this.#keyFor(context)).update(normalized, "utf8").digest();

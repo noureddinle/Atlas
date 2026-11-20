@@ -42,17 +42,11 @@ export interface ProductWriteFields {
   metadata?: JsonObject;
 }
 
-export interface CreateProductInput
-  extends ProductScope,
-    ProductWriteFields,
-    Audited {
+export interface CreateProductInput extends ProductScope, ProductWriteFields, Audited {
   name: string;
 }
 
-export interface UpdateProductInput
-  extends ProductTarget,
-    ProductWriteFields,
-    Audited {}
+export interface UpdateProductInput extends ProductTarget, ProductWriteFields, Audited {}
 
 export interface ChangeProductStatusInput extends ProductTarget, Audited {
   active: boolean;

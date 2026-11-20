@@ -15,18 +15,13 @@ export type RateLimitPolicy =
       email?: never;
     };
 
-export function createRateLimitMiddleware(options: {
-  limiter: RateLimiter;
-  keySecret: Buffer;
-}) {
+export function createRateLimitMiddleware(options: { limiter: RateLimiter; keySecret: Buffer }) {
   if (options.keySecret.length < 32) {
     throw new Error("Rate-limit keys require a secret");
   }
 
   const fingerprint = (value: string) =>
-    createHmac("sha256", options.keySecret)
-      .update(`rate-limit:v1:${value}`)
-      .digest("hex");
+    createHmac("sha256", options.keySecret).update(`rate-limit:v1:${value}`).digest("hex");
 
   return async (
     request: FastifyRequest,
@@ -49,9 +44,7 @@ export function createRateLimitMiddleware(options: {
         const merchant = request.auth?.merchant;
 
         if (!merchant) {
-          throw new Error(
-            "Merchant rate limits require authorized merchant access.",
-          );
+          throw new Error("Merchant rate limits require authorized merchant access.");
         }
 
         identity = merchant.merchantId;
@@ -62,9 +55,7 @@ export function createRateLimitMiddleware(options: {
         const auth = request.auth;
 
         if (!auth?.merchant || auth.principal.kind !== "api_key") {
-          throw new Error(
-            "API-key rate limits require authorized merchant access.",
-          );
+          throw new Error("API-key rate limits require authorized merchant access.");
         }
 
         identity = auth.principal.apiKey.id;
@@ -75,9 +66,7 @@ export function createRateLimitMiddleware(options: {
         throw new Error("Unsupported rate-limit subject.");
     }
 
-    const keys = [
-      `${policy.bucket}:${subject}:${fingerprint(identity)}`,
-    ];
+    const keys = [`${policy.bucket}:${subject}:${fingerprint(identity)}`];
 
     const body = request.body;
 
@@ -90,11 +79,7 @@ export function createRateLimitMiddleware(options: {
       typeof body.email === "string" &&
       body.email.length <= 254
     ) {
-      keys.push(
-        `${policy.bucket}:email:${fingerprint(
-          body.email.trim().toLowerCase(),
-        )}`,
-      );
+      keys.push(`${policy.bucket}:email:${fingerprint(body.email.trim().toLowerCase())}`);
     }
 
     for (const key of keys) {
@@ -103,26 +88,16 @@ export function createRateLimitMiddleware(options: {
       try {
         result = await options.limiter.consume(key);
       } catch {
-        throw new AppError(
-          "service_unavailable",
-          "Request security is temporarily unavailable.",
-        );
+        throw new AppError("service_unavailable", "Request security is temporarily unavailable.");
       }
 
       if (!result.allowed) {
-        reply.header(
-          "Retry-After",
-          String(Math.max(1, Math.ceil(result.retryAfterMs / 1000))),
-        );
+        reply.header("Retry-After", String(Math.max(1, Math.ceil(result.retryAfterMs / 1000))));
 
-        throw new AppError(
-          "rate_limited",
-          "Too many requests. Retry later.",
-        );
+        throw new AppError("rate_limited", "Too many requests. Retry later.");
       }
     }
   };
 }
 
-export type RateLimitMiddleware =
-  ReturnType<typeof createRateLimitMiddleware>;
+export type RateLimitMiddleware = ReturnType<typeof createRateLimitMiddleware>;

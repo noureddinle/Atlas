@@ -1,7 +1,7 @@
 import {
-  type Customer as CustomerDto,
   type CustomerDetails as CustomerDetailsDto,
   CustomerDetailsSchema,
+  type Customer as CustomerDto,
   CustomerSchema,
 } from "@atlas/contract";
 import type { Customer } from "@atlas/db";

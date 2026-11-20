@@ -10,9 +10,7 @@ export type CustomerResponse = z.infer<typeof CustomerResponseSchema>;
 export const CustomerDetailsResponseSchema = z.strictObject({
   customer: CustomerDetailsSchema,
 });
-export type CustomerDetailsResponse = z.infer<
-  typeof CustomerDetailsResponseSchema
->;
+export type CustomerDetailsResponse = z.infer<typeof CustomerDetailsResponseSchema>;
 
 export const CustomerListResponseSchema = pageSchema(CustomerSchema);
 export type CustomerListResponse = z.infer<typeof CustomerListResponseSchema>;

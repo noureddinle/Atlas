@@ -22,10 +22,10 @@ metadata. No application objects are tracked in Terraform state.
 
 Set object `Content-Type` correctly and use deliberate `Cache-Control` metadata:
 
-| Objects | Suggested cache policy |
-| --- | --- |
-| Content-hashed `_astro/*` assets | `public,max-age=31536000,immutable` |
-| HTML, including `index.html` and `404.html` | `public,max-age=0,must-revalidate` |
+| Objects                                     | Suggested cache policy                       |
+| ------------------------------------------- | -------------------------------------------- |
+| Content-hashed `_astro/*` assets            | `public,max-age=31536000,immutable`          |
+| HTML, including `index.html` and `404.html` | `public,max-age=0,must-revalidate`           |
 | Stable URLs such as favicons and robots.txt | A short explicit TTL matching release needs. |
 
 The CDN uses origin headers and has negative caching disabled. Upload immutable

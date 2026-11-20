@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
-import { CryptoError } from "../errors.js";
 import { decodeKey } from "../encoding.js";
+import { CryptoError } from "../errors.js";
 import { KEY_ID_RE, type KeyProvider, type WrappedKey } from "./types.js";
 
 const IV_BYTES = 12;
@@ -46,12 +46,17 @@ export class LocalKeyProvider implements KeyProvider {
     this.#keys = new Map();
     for (const [id, value] of Object.entries(options.keys)) {
       if (!KEY_ID_RE.test(id)) throw new CryptoError("CONFIG_ERROR", `invalid key id "${id}"`);
-      const key = typeof value === "string" ? decodeKey(value, KEY_BYTES, `key "${id}"`) : Buffer.from(value);
-      if (key.length !== KEY_BYTES) throw new CryptoError("CONFIG_ERROR", `key "${id}" must be ${KEY_BYTES} bytes`);
+      const key =
+        typeof value === "string" ? decodeKey(value, KEY_BYTES, `key "${id}"`) : Buffer.from(value);
+      if (key.length !== KEY_BYTES)
+        throw new CryptoError("CONFIG_ERROR", `key "${id}" must be ${KEY_BYTES} bytes`);
       this.#keys.set(id, key);
     }
     if (!this.#keys.has(options.currentKeyId)) {
-      throw new CryptoError("CONFIG_ERROR", `currentKeyId "${options.currentKeyId}" is not in the keyring`);
+      throw new CryptoError(
+        "CONFIG_ERROR",
+        `currentKeyId "${options.currentKeyId}" is not in the keyring`,
+      );
     }
     this.#currentKeyId = options.currentKeyId;
   }
@@ -65,12 +70,19 @@ export class LocalKeyProvider implements KeyProvider {
     const raw = env.CRYPTO_LOCAL_KEYS;
     const current = env.CRYPTO_LOCAL_CURRENT_KEY_ID;
     if (!raw || !current) {
-      throw new CryptoError("CONFIG_ERROR", "CRYPTO_LOCAL_KEYS and CRYPTO_LOCAL_CURRENT_KEY_ID are required");
+      throw new CryptoError(
+        "CONFIG_ERROR",
+        "CRYPTO_LOCAL_KEYS and CRYPTO_LOCAL_CURRENT_KEY_ID are required",
+      );
     }
     const keys: Record<string, string> = {};
-    for (const entry of raw.split(",").map((s) => s.trim()).filter(Boolean)) {
+    for (const entry of raw
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)) {
       const idx = entry.indexOf(":");
-      if (idx <= 0) throw new CryptoError("CONFIG_ERROR", "CRYPTO_LOCAL_KEYS entries must be <id>:<base64key>");
+      if (idx <= 0)
+        throw new CryptoError("CONFIG_ERROR", "CRYPTO_LOCAL_KEYS entries must be <id>:<base64key>");
       keys[entry.slice(0, idx)] = entry.slice(idx + 1);
     }
     return new LocalKeyProvider({ keys, currentKeyId: current });

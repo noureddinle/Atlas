@@ -26,19 +26,13 @@ import {
 } from "./validation.js";
 
 // The caller owns the transaction. All writes lock merchant before customer.
-async function lockMerchant(
-  trx: Transaction<Database>,
-  scope: CustomerScope,
-): Promise<void> {
+async function lockMerchant(trx: Transaction<Database>, scope: CustomerScope): Promise<void> {
   if (!(await lockMerchantById(trx, scope.merchant_id))) {
     throw new CustomerError("merchant_not_found");
   }
 }
 
-async function lockCustomer(
-  trx: Transaction<Database>,
-  input: CustomerTarget,
-): Promise<Customer> {
+async function lockCustomer(trx: Transaction<Database>, input: CustomerTarget): Promise<Customer> {
   const scope = normalizeCustomerScope(input);
 
   const customer = await trx
@@ -81,26 +75,28 @@ async function insertCustomer(
 ): Promise<Customer | undefined> {
   const scope = normalizeCustomerScope(input);
 
-  return trx
-    .insertInto("customers")
-    .values({
-      id: normalizeCustomerUuid(input.id),
-      merchant_id: scope.merchant_id,
-      mode: scope.mode,
-      name_encrypted: input.name_encrypted ?? null,
-      email_encrypted: input.email?.ciphertext ?? null,
-      email_index: input.email?.blind_index ?? null,
-      phone_encrypted: input.phone?.ciphertext ?? null,
-      phone_index: input.phone?.blind_index ?? null,
-      external_reference: input.external_reference ?? null,
-      metadata: input.metadata ?? {},
-      created_at: sql<Date>`statement_timestamp()`,
-      updated_at: sql<Date>`statement_timestamp()`,
-    })
-    // Handle both UUID and email collisions without aborting the transaction.
-    .onConflict((conflict) => conflict.doNothing())
-    .returning(customerColumns)
-    .executeTakeFirst();
+  return (
+    trx
+      .insertInto("customers")
+      .values({
+        id: normalizeCustomerUuid(input.id),
+        merchant_id: scope.merchant_id,
+        mode: scope.mode,
+        name_encrypted: input.name_encrypted ?? null,
+        email_encrypted: input.email?.ciphertext ?? null,
+        email_index: input.email?.blind_index ?? null,
+        phone_encrypted: input.phone?.ciphertext ?? null,
+        phone_index: input.phone?.blind_index ?? null,
+        external_reference: input.external_reference ?? null,
+        metadata: input.metadata ?? {},
+        created_at: sql<Date>`statement_timestamp()`,
+        updated_at: sql<Date>`statement_timestamp()`,
+      })
+      // Handle both UUID and email collisions without aborting the transaction.
+      .onConflict((conflict) => conflict.doNothing())
+      .returning(customerColumns)
+      .executeTakeFirst()
+  );
 }
 
 export async function createCustomer(

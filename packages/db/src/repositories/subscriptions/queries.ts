@@ -121,19 +121,21 @@ export async function lockNextDueSubscriptionScope(
 ): Promise<SubscriptionScope | undefined> {
   assertValidDate(input.as_of, "Subscription due time");
 
-  const due = trx.selectFrom("subscriptions").where((eb) =>
-    eb.or([
-      eb.and([
-        eb("status", "in", ["pending", "active", "past_due"]),
-        eb("next_invoice_at", "<=", input.as_of),
+  const due = trx
+    .selectFrom("subscriptions")
+    .where((eb) =>
+      eb.or([
+        eb.and([
+          eb("status", "in", ["pending", "active", "past_due"]),
+          eb("next_invoice_at", "<=", input.as_of),
+        ]),
+        eb.and([
+          eb("status", "!=", "canceled"),
+          eb("cancel_at_period_end", "=", true),
+          eb("current_period_end", "<=", input.as_of),
+        ]),
       ]),
-      eb.and([
-        eb("status", "!=", "canceled"),
-        eb("cancel_at_period_end", "=", true),
-        eb("current_period_end", "<=", input.as_of),
-      ]),
-    ]),
-  );
+    );
 
   const merchant = await trx
     .selectFrom("merchants")
@@ -142,11 +144,7 @@ export async function lockNextDueSubscriptionScope(
       eb.exists(
         due
           .select("subscriptions.id")
-          .where(
-            "subscriptions.merchant_id",
-            "=",
-            sql.ref<string>("merchants.id"),
-          ),
+          .where("subscriptions.merchant_id", "=", sql.ref<string>("merchants.id")),
       ),
     )
     .orderBy("id", "asc")

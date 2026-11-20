@@ -1,10 +1,6 @@
 import { z } from "zod";
 
-export const KybDecisionSchema = z.enum([
-  "approved",
-  "rejected",
-  "action_required",
-]);
+export const KybDecisionSchema = z.enum(["approved", "rejected", "action_required"]);
 export type KybDecision = z.infer<typeof KybDecisionSchema>;
 
 export const KybRejectionReasonCodeSchema = z.enum([
@@ -15,9 +11,7 @@ export const KybRejectionReasonCodeSchema = z.enum([
   "country_not_supported",
   "provider_rejected",
 ]);
-export type KybRejectionReasonCode = z.infer<
-  typeof KybRejectionReasonCodeSchema
->;
+export type KybRejectionReasonCode = z.infer<typeof KybRejectionReasonCodeSchema>;
 
 export const KybActionRequiredReasonCodeSchema = z.enum([
   "missing_information",
@@ -30,9 +24,7 @@ export const KybActionRequiredReasonCodeSchema = z.enum([
   "pep_match",
   "activity_needs_clarification",
 ]);
-export type KybActionRequiredReasonCode = z.infer<
-  typeof KybActionRequiredReasonCodeSchema
->;
+export type KybActionRequiredReasonCode = z.infer<typeof KybActionRequiredReasonCodeSchema>;
 
 export const KybReasonCodeSchema = z.enum([
   ...KybRejectionReasonCodeSchema.options,

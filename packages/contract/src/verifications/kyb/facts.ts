@@ -2,11 +2,7 @@ import { z } from "zod";
 
 const NullableBooleanSchema = z.boolean().nullable();
 
-export const KybScreeningMatchSchema = z.enum([
-  "none",
-  "possible",
-  "confirmed",
-]);
+export const KybScreeningMatchSchema = z.enum(["none", "possible", "confirmed"]);
 
 export type KybScreeningMatch = z.infer<typeof KybScreeningMatchSchema>;
 

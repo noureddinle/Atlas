@@ -1,13 +1,7 @@
 import type { Kysely } from "kysely";
 import type { Database } from "../../client/types.js";
-import type {
-  IdempotencyRecord,
-  IdempotencyScope,
-} from "./types.js";
-import {
-  normalizeIdempotencyScope,
-  storageKey,
-} from "./validation.js";
+import type { IdempotencyRecord, IdempotencyScope } from "./types.js";
+import { normalizeIdempotencyScope, storageKey } from "./validation.js";
 
 // Support view excludes response bodies and lock tokens.
 export async function findIdempotencyRecord(

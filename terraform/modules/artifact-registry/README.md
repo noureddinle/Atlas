@@ -6,13 +6,13 @@ release process.
 
 ## Responsibilities
 
-| File | Role |
-| --- | --- |
-| `versions.tf` | Terraform and Google provider requirements. |
-| `variables.tf` | Project, region, repository name and access inputs. |
+| File            | Role                                                        |
+| --------------- | ----------------------------------------------------------- |
+| `versions.tf`   | Terraform and Google provider requirements.                 |
+| `variables.tf`  | Project, region, repository name and access inputs.         |
 | `repository.tf` | Standard Docker repository, tag policy and lifecycle guard. |
-| `iam.tf` | Separate repository reader and writer grants. |
-| `outputs.tf` | Repository identifiers and Docker image naming prefix. |
+| `iam.tf`        | Separate repository reader and writer grants.               |
+| `outputs.tf`    | Repository identifiers and Docker image naming prefix.      |
 
 Provider configuration, API activation and state belong to the environment root.
 Enable `artifactregistry.googleapis.com` before creating these resources.

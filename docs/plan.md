@@ -45,15 +45,15 @@ workspaces, and Turbo. The current container toolchain uses Node 22 and pnpm
 
 ### Package boundaries
 
-| Package | Owns | Boundary to preserve |
-| --- | --- | --- |
+| Package    | Owns                                                                             | Boundary to preserve                                                |
+| ---------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | `contract` | Public schemas/types, route definitions, access metadata, jobs, stream envelopes | Browser-safe; no database clients, secrets, or Fastify dependencies |
-| `db` | Persistence, transactions, migrations, repository queries/commands | No HTTP request/reply handling |
-| `gateways` | Provider interfaces, adapters, normalized responses, callback verification | Business workflows stay in API/worker services |
-| `infra` | Runtime mechanisms such as queues, cache, notification listeners, stream framing | Feature authorization and state policy stay in feature modules |
-| `crypto` | Encryption and verification primitives | Secrets remain server-side |
-| `config` | Environment parsing and runtime configuration | Configuration is injected into services |
-| `shared` | Pure, stable helpers | No application startup or hidden connections |
+| `db`       | Persistence, transactions, migrations, repository queries/commands               | No HTTP request/reply handling                                      |
+| `gateways` | Provider interfaces, adapters, normalized responses, callback verification       | Business workflows stay in API/worker services                      |
+| `infra`    | Runtime mechanisms such as queues, cache, notification listeners, stream framing | Feature authorization and state policy stay in feature modules      |
+| `crypto`   | Encryption and verification primitives                                           | Secrets remain server-side                                          |
+| `config`   | Environment parsing and runtime configuration                                    | Configuration is injected into services                             |
+| `shared`   | Pure, stable helpers                                                             | No application startup or hidden connections                        |
 
 Import packages through their public `@atlas/<package>` entry points. Within
 a package, use direct internal imports. Avoid cross-package `src/` imports and
@@ -169,12 +169,12 @@ Python orchestration, and background workers have separate capacity limits.
 
 ### One image for each executable responsibility
 
-| Dockerfile | Build context | Runtime responsibility |
-| --- | --- | --- |
-| [API](../apps/api/Dockerfile) | Repository root | `node dist/server.js` |
-| [Worker](../apps/worker/Dockerfile) | Repository root | `node dist/index.js` |
-| [Database job](../packages/db/Dockerfile) | Repository root | Finite migration command |
-| [Chat](../apps/chat/Dockerfile) | `apps/chat` | `python -m src` |
+| Dockerfile                                                                                        | Build context                    | Runtime responsibility      |
+| ------------------------------------------------------------------------------------------------- | -------------------------------- | --------------------------- |
+| [API](../apps/api/Dockerfile)                                                                     | Repository root                  | `node dist/server.js`       |
+| [Worker](../apps/worker/Dockerfile)                                                               | Repository root                  | `node dist/index.js`        |
+| [Database job](../packages/db/Dockerfile)                                                         | Repository root                  | Finite migration command    |
+| [Chat](../apps/chat/Dockerfile)                                                                   | `apps/chat`                      | `python -m src`             |
 | [Gemma](../apps/chat/docker/gemma/Dockerfile) / [Whisper](../apps/chat/docker/whisper/Dockerfile) | Their own Dockerfile directories | Dedicated inference servers |
 
 Keep the Dockerfile beside its application, while choosing a context that contains
@@ -279,17 +279,17 @@ recovered by fresh reads, including after reconnecting the notification listener
 
 ### Source layout
 
-| Layer | Location | Responsibility |
-| --- | --- | --- |
-| Public contract | `packages/contract/src/<feature>/stream.ts` | Strict event envelopes and inferred types |
-| HTTP contract | Feature `routes.ts` in `contract` | GET path, access metadata, SSE success and JSON errors |
-| Database notifications | Versioned SQL migrations | Filtered, commit-delivered resource hints |
-| Notification runtime | `packages/infra/src/notifications/` | PostgreSQL/Redis listeners and scoped local hub |
-| Runtime wiring | `apps/api/src/bootstrap/notifications.ts` | Shared listeners, startup, shutdown |
-| Authorized projection | Feature `reads.ts` | Fresh access checks and approved snapshot data |
-| Feature stream | Feature `stream.ts` | Subscribe/read/deduplicate/wait/finish policy |
-| Fastify adapter | `apps/api/src/http/sse/response.ts` | Preflight, hijacking, headers, safe failures, disconnects |
-| Transport | `packages/infra/src/http/sse/` | Encoding, heartbeats, backpressure, limits, cleanup |
+| Layer                  | Location                                    | Responsibility                                            |
+| ---------------------- | ------------------------------------------- | --------------------------------------------------------- |
+| Public contract        | `packages/contract/src/<feature>/stream.ts` | Strict event envelopes and inferred types                 |
+| HTTP contract          | Feature `routes.ts` in `contract`           | GET path, access metadata, SSE success and JSON errors    |
+| Database notifications | Versioned SQL migrations                    | Filtered, commit-delivered resource hints                 |
+| Notification runtime   | `packages/infra/src/notifications/`         | PostgreSQL/Redis listeners and scoped local hub           |
+| Runtime wiring         | `apps/api/src/bootstrap/notifications.ts`   | Shared listeners, startup, shutdown                       |
+| Authorized projection  | Feature `reads.ts`                          | Fresh access checks and approved snapshot data            |
+| Feature stream         | Feature `stream.ts`                         | Subscribe/read/deduplicate/wait/finish policy             |
+| Fastify adapter        | `apps/api/src/http/sse/response.ts`         | Preflight, hijacking, headers, safe failures, disconnects |
+| Transport              | `packages/infra/src/http/sse/`              | Encoding, heartbeats, backpressure, limits, cleanup       |
 
 Keep feature status rules out of the generic transport. Reuse existing public DTOs
 and authorization functions instead of introducing a second resource model for SSE.
@@ -418,4 +418,3 @@ Disconnecting a subscriber does not cancel the durable job.
 9. **Verify and deploy:** apply required migrations, validate authorization and
    cleanup, then verify real proxy behavior and multiple API replicas. Extend to
    other features through the same contracts/reads/stream/transport separation.
-

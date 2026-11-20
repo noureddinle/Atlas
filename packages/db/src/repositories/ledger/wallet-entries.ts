@@ -1,9 +1,6 @@
 import { type Kysely, sql } from "kysely";
 import type { Database } from "../../client/types.js";
-import {
-  assertBigintId,
-  pageLimit,
-} from "../shared/validation.js";
+import { assertBigintId, pageLimit } from "../shared/validation.js";
 import type { WalletTarget } from "../wallets/types.js";
 import type {
   ListWalletLedgerEntriesInput,
@@ -12,10 +9,7 @@ import type {
   WalletLedgerEntryPage,
   WalletLedgerEntryTarget,
 } from "./types.js";
-import {
-  normalizeLedgerScope,
-  normalizeLedgerUuid,
-} from "./validation.js";
+import { normalizeLedgerScope, normalizeLedgerUuid } from "./validation.js";
 
 const selection = [
   "entries.id",
@@ -34,55 +28,27 @@ const selection = [
   `.as("bucket"),
 ] as const;
 
-function scopedWalletEntries(
-  db: Kysely<Database>,
-  input: WalletTarget,
-) {
+function scopedWalletEntries(db: Kysely<Database>, input: WalletTarget) {
   const scope = normalizeLedgerScope(input);
   const walletId = normalizeLedgerUuid(input.wallet_id);
 
-  if (
-    typeof input.currency !== "string" ||
-    !/^[A-Z]{3}$/.test(input.currency)
-  ) {
-    throw new RangeError(
-      "Ledger currency must contain three uppercase letters",
-    );
+  if (typeof input.currency !== "string" || !/^[A-Z]{3}$/.test(input.currency)) {
+    throw new RangeError("Ledger currency must contain three uppercase letters");
   }
 
   return db
     .selectFrom("ledger_entries as entries")
-    .innerJoin(
-      "ledger_accounts as accounts",
-      "accounts.id",
-      "entries.account_id",
-    )
-    .innerJoin(
-      "ledger_transactions as transactions",
-      "transactions.id",
-      "entries.transaction_id",
-    )
-    .innerJoin(
-      "wallets",
-      "wallets.id",
-      "accounts.wallet_id",
-    )
+    .innerJoin("ledger_accounts as accounts", "accounts.id", "entries.account_id")
+    .innerJoin("ledger_transactions as transactions", "transactions.id", "entries.transaction_id")
+    .innerJoin("wallets", "wallets.id", "accounts.wallet_id")
     .where("wallets.id", "=", walletId)
     .where("wallets.merchant_id", "=", scope.merchant_id)
     .where("wallets.mode", "=", scope.mode)
     .where("wallets.currency", "=", input.currency)
     .where("accounts.mode", "=", scope.mode)
     .where("accounts.currency", "=", input.currency)
-    .where("accounts.type", "in", [
-      "merchant_pending",
-      "merchant_available",
-      "merchant_reserved",
-    ])
-    .where(
-      "transactions.merchant_id",
-      "=",
-      scope.merchant_id,
-    )
+    .where("accounts.type", "in", ["merchant_pending", "merchant_available", "merchant_reserved"])
+    .where("transactions.merchant_id", "=", scope.merchant_id)
     .where("transactions.mode", "=", scope.mode)
     .where("entries.currency", "=", input.currency);
 }
@@ -111,10 +77,7 @@ export async function listWalletLedgerEntries(
     .limit(limit + 1);
 
   if (input.after_entry_id !== undefined) {
-    assertBigintId(
-      input.after_entry_id,
-      "Wallet ledger cursor",
-    );
+    assertBigintId(input.after_entry_id, "Wallet ledger cursor");
 
     const cursor = scopedWalletEntries(db, input)
       .select("entries.id")
@@ -128,9 +91,6 @@ export async function listWalletLedgerEntries(
 
   return {
     items,
-    next_cursor:
-      rows.length > limit
-        ? (items[items.length - 1]?.id ?? null)
-        : null,
+    next_cursor: rows.length > limit ? (items[items.length - 1]?.id ?? null) : null,
   };
 }

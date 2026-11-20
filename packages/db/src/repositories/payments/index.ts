@@ -14,6 +14,7 @@ export {
   findPaymentById,
   findPaymentByIdempotencyKey,
   findPaymentByOrderReference,
+  findPaymentForCallback,
   listMerchantPayments,
   listPaymentEvents,
   lockPaymentById,
@@ -40,4 +41,3 @@ export type {
   PaymentTarget,
   ProviderPaymentOutcomeInput,
 } from "./types.js";
-export { findPaymentForCallback } from "./queries.js";

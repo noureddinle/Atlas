@@ -1,5 +1,5 @@
-import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import { authContract, type HttpContract } from "@atlas/contract";
+import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import type { SessionCookies } from "../../http/index.js";
 import type { RateLimitPolicy } from "../../middleware/index.js";
 import { createAuthHandlers } from "./handlers.js";

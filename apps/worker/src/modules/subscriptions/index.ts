@@ -1,9 +1,8 @@
+export { createSubscriptionInvoiceDetailsPreparer } from "./details.js";
 export type { SubscriptionsHandlerOptions } from "./handler.js";
 export { createSubscriptionsHandler } from "./handler.js";
-
 export type { SubscriptionsService } from "./service.js";
 export { createSubscriptionsService } from "./service.js";
-export { createSubscriptionInvoiceDetailsPreparer } from "./details.js";
 export type {
   SubscriptionInvoiceDetails,
   SubscriptionsServiceOptions,

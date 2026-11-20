@@ -1,5 +1,5 @@
-import { CryptoError } from "../errors.js";
 import { crc32c } from "../crc32c.js";
+import { CryptoError } from "../errors.js";
 import { KEY_ID_RE, type KeyProvider, type WrappedKey } from "./types.js";
 
 /** int64 as returned by Google clients: number, string or Long-like object. */
@@ -117,7 +117,10 @@ export class GcpKmsKeyProvider implements KeyProvider {
       throw new CryptoError("KEY_PROVIDER_ERROR", "KMS did not verify request integrity (CRC32C)");
     }
     if (!crcMatches(res.ciphertextCrc32c?.value, wrapped)) {
-      throw new CryptoError("KEY_PROVIDER_ERROR", "KMS response corrupted in transit (CRC32C mismatch)");
+      throw new CryptoError(
+        "KEY_PROVIDER_ERROR",
+        "KMS response corrupted in transit (CRC32C mismatch)",
+      );
     }
     return { keyId: this.#keyName, wrapped };
   }
@@ -141,14 +144,23 @@ export class GcpKmsKeyProvider implements KeyProvider {
     } catch (cause) {
       const code = (cause as { code?: unknown } | null)?.code;
       if (code === GRPC_INVALID_ARGUMENT) {
-        throw new CryptoError("DECRYPTION_FAILED", "KMS rejected the wrapped key or its context", { cause });
+        throw new CryptoError("DECRYPTION_FAILED", "KMS rejected the wrapped key or its context", {
+          cause,
+        });
       }
-      throw new CryptoError("KEY_PROVIDER_ERROR", "KMS decrypt failed (unavailable, permission or quota)", { cause });
+      throw new CryptoError(
+        "KEY_PROVIDER_ERROR",
+        "KMS decrypt failed (unavailable, permission or quota)",
+        { cause },
+      );
     }
     if (!res.plaintext) throw new CryptoError("KEY_PROVIDER_ERROR", "empty plaintext from KMS");
     const plaintext = toBuf(res.plaintext);
     if (!crcMatches(res.plaintextCrc32c?.value, plaintext)) {
-      throw new CryptoError("KEY_PROVIDER_ERROR", "KMS response corrupted in transit (CRC32C mismatch)");
+      throw new CryptoError(
+        "KEY_PROVIDER_ERROR",
+        "KMS response corrupted in transit (CRC32C mismatch)",
+      );
     }
     return plaintext;
   }
@@ -164,7 +176,9 @@ export class GcpKmsKeyProvider implements KeyProvider {
       this.#client = new mod.KeyManagementServiceClient();
       return this.#client;
     } catch (cause) {
-      throw new CryptoError("CONFIG_ERROR", "install @google-cloud/kms to use GcpKmsKeyProvider", { cause });
+      throw new CryptoError("CONFIG_ERROR", "install @google-cloud/kms to use GcpKmsKeyProvider", {
+        cause,
+      });
     }
   }
 }

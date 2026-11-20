@@ -7,17 +7,17 @@ explicit input; there is no automatic queue-depth scaling in this module.
 
 ## Files
 
-| File | Responsibility |
-| --- | --- |
-| `versions.tf` | Terraform and Google provider minimums. |
-| `variables.tf` | Project, region, identity, image, labels and deletion protection. |
-| `variables_connections.tf` | Private network, SQL proxy and KMS inputs. |
-| `variables_environment.tf` | Shared configuration and pinned secret references. |
-| `variables_runtime.tf` | Manual instance count, CPU and memory. |
-| `environment.tf` | Runtime environment and SQL proxy arguments. |
-| `iam.tf` | Cloud SQL Client grant restricted to the selected instance. |
-| `pool.tf` | Worker pool, containers, resource limits and revision allocation. |
-| `outputs.tf` | Provisioned pool identifiers. |
+| File                       | Responsibility                                                    |
+| -------------------------- | ----------------------------------------------------------------- |
+| `versions.tf`              | Terraform and Google provider minimums.                           |
+| `variables.tf`             | Project, region, identity, image, labels and deletion protection. |
+| `variables_connections.tf` | Private network, SQL proxy and KMS inputs.                        |
+| `variables_environment.tf` | Shared configuration and pinned secret references.                |
+| `variables_runtime.tf`     | Manual instance count, CPU and memory.                            |
+| `environment.tf`           | Runtime environment and SQL proxy arguments.                      |
+| `iam.tf`                   | Cloud SQL Client grant restricted to the selected instance.       |
+| `pool.tf`                  | Worker pool, containers, resource limits and revision allocation. |
+| `outputs.tf`               | Provisioned pool identifiers.                                     |
 
 ## Composition
 

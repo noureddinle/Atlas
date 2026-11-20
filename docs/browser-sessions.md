@@ -6,15 +6,15 @@ There is no access JWT or refresh-token family to maintain.
 
 ## HTTP boundary
 
-| Operation | Behavior |
-| --- | --- |
-| `POST /v1/auth/browser/login` | Requires the exact configured web Origin and valid login details. Creates a session, sets the HttpOnly cookie, returns `{ user, session, csrfToken }`. A valid previous browser session is revoked in the same transaction, including account switches. |
-| `GET /v1/auth/browser/session` | Authenticates the cookie, refreshes idle activity and returns current metadata and CSRF proof. Used after reload. |
-| `GET /v1/auth/session` | Existing current-session DTO, available with a cookie or explicit Bearer credential. |
-| `POST /v1/auth/logout` | Revokes the selected session and clears its cookie scope when cookie authenticated. |
-| `POST /v1/auth/logout-all` | Revokes all user sessions and clears the current browser cookie. |
-| `POST /v1/auth/password/change` | Checks the current password, changes it, revokes all user sessions and clears the current browser cookie. |
-| `POST /v1/auth/login` | Existing Bearer login remains available for explicit API clients. It does not set a browser cookie. |
+| Operation                       | Behavior                                                                                                                                                                                                                                                |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /v1/auth/browser/login`   | Requires the exact configured web Origin and valid login details. Creates a session, sets the HttpOnly cookie, returns `{ user, session, csrfToken }`. A valid previous browser session is revoked in the same transaction, including account switches. |
+| `GET /v1/auth/browser/session`  | Authenticates the cookie, refreshes idle activity and returns current metadata and CSRF proof. Used after reload.                                                                                                                                       |
+| `GET /v1/auth/session`          | Existing current-session DTO, available with a cookie or explicit Bearer credential.                                                                                                                                                                    |
+| `POST /v1/auth/logout`          | Revokes the selected session and clears its cookie scope when cookie authenticated.                                                                                                                                                                     |
+| `POST /v1/auth/logout-all`      | Revokes all user sessions and clears the current browser cookie.                                                                                                                                                                                        |
+| `POST /v1/auth/password/change` | Checks the current password, changes it, revokes all user sessions and clears the current browser cookie.                                                                                                                                               |
+| `POST /v1/auth/login`           | Existing Bearer login remains available for explicit API clients. It does not set a browser cookie.                                                                                                                                                     |
 
 Browser responses contain session metadata and a CSRF proof, never the session
 credential. Public checkout capability authentication, merchant API keys and internal
@@ -30,12 +30,12 @@ Production uses `__Host-software-session`, `HttpOnly`, `Secure`, `Path=/` and no
 Secure, including development. Cookie expiry matches the stored absolute expiry;
 the server independently enforces idle expiry and revocation.
 
-| Setting | Default | Validation |
-| --- | --- | --- |
-| `AUTH_SESSION_IDLE_TTL_SECONDS` | `1800` | Integer seconds, 1–2592000, no greater than absolute TTL |
-| `AUTH_SESSION_ABSOLUTE_TTL_SECONDS` | `86400` | Integer seconds, 1–2592000 |
-| `AUTH_COOKIE_SAME_SITE` | `lax` | `lax`, `strict` or `none` |
-| `WEB_ORIGIN` | Required | One exact origin; HTTPS in production |
+| Setting                             | Default  | Validation                                               |
+| ----------------------------------- | -------- | -------------------------------------------------------- |
+| `AUTH_SESSION_IDLE_TTL_SECONDS`     | `1800`   | Integer seconds, 1–2592000, no greater than absolute TTL |
+| `AUTH_SESSION_ABSOLUTE_TTL_SECONDS` | `86400`  | Integer seconds, 1–2592000                               |
+| `AUTH_COOKIE_SAME_SITE`             | `lax`    | `lax`, `strict` or `none`                                |
+| `WEB_ORIGIN`                        | Required | One exact origin; HTTPS in production                    |
 
 Use same-site frontend/API domains with HTTPS in production where possible.
 Unrelated frontend/API sites require the explicit `none` policy and HTTPS; browser

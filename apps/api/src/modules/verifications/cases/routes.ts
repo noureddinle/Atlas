@@ -1,10 +1,10 @@
-import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import {
   IDEMPOTENCY_KEY_HEADER,
   type VerificationCaseStreamEvent,
   verificationCallbacksContract,
   verificationCasesContract,
 } from "@atlas/contract";
+import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import { sendSseEvents } from "../../../http/index.js";
 import type { RateLimitMiddleware } from "../../../middleware/index.js";
 import type { VerificationCasesService } from "./service.js";

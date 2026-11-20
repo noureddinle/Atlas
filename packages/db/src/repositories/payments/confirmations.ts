@@ -35,9 +35,7 @@ export async function confirmPaymentSucceeded(
   const payment = await lockPaymentById(trx, command);
   if (!payment) throw new PaymentError("payment_not_found");
   assertPaymentOutcome(payment, command);
-  if (
-    ["succeeded", "partially_refunded", "refunded"].includes(payment.status)
-  ) {
+  if (["succeeded", "partially_refunded", "refunded"].includes(payment.status)) {
     if (payment.succeeded_at?.getTime() !== succeededAt.getTime()) {
       throw new PaymentOutcomeConflictError();
     }

@@ -8,7 +8,7 @@ contract does not mount an endpoint. Consumers import from the package root.
 | Feature                 | HTTP operations |
 | ----------------------- | --------------- |
 | `api-keys`              | 6               |
-| `chat`             | 4               |
+| `chat`                  | 4               |
 | `audit-logs`            | 1               |
 | `auth`                  | 20              |
 | `accounts`              | 5               |
@@ -291,7 +291,6 @@ Zod JSON Schema conversion supports the wire schemas used here. Custom refinemen
 such as unique permissions and nonempty PATCH bodies are also runtime checks;
 OpenAPI tooling cannot fully express every cross-field/business invariant. See
 [Zod JSON Schema documentation](https://zod.dev/json-schema).
-
 
 ## Merchant API-key permissions
 

@@ -61,15 +61,15 @@ See [architecture](docs/architecture.md), [SSE](docs/sse.md), and
 
 ## Stack
 
-| Layer | Technologies |
-| --- | --- |
-| API | Fastify 5, Zod, OpenAPI 3.1 |
-| Persistence | PostgreSQL 16, Kysely, SQL-first migrations |
-| Background work | pg-boss, transactional outbox, independent workers |
+| Layer              | Technologies                                             |
+| ------------------ | -------------------------------------------------------- |
+| API                | Fastify 5, Zod, OpenAPI 3.1                              |
+| Persistence        | PostgreSQL 16, Kysely, SQL-first migrations              |
+| Background work    | pg-boss, transactional outbox, independent workers       |
 | Cache and progress | Redis, scoped invalidation, encrypted provisional output |
-| Chat and voice | Python 3.12, FastAPI, Gemma/vLLM, Whisper |
-| Tooling | pnpm workspaces, Turbo, Vitest, pytest, Biome, Docker |
-| Infrastructure | Terraform and Google Cloud modules |
+| Chat and voice     | Python 3.12, FastAPI, Gemma/vLLM, Whisper                |
+| Tooling            | pnpm workspaces, Turbo, Vitest, pytest, Biome, Docker    |
+| Infrastructure     | Terraform and Google Cloud modules                       |
 
 ## Explore locally
 

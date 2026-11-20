@@ -18,6 +18,4 @@ export const paymentProviderCallbackColumns = [
 export const paymentProviderCallbackPayloadColumns = [
   ...paymentProviderCallbackColumns,
   "normalized_payload",
-] as const satisfies readonly (
-  keyof Database["payment_provider_callbacks"]
-)[];
+] as const satisfies readonly (keyof Database["payment_provider_callbacks"])[];

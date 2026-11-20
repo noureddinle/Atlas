@@ -1,4 +1,4 @@
-import { hash, parseOptions, verify, type Options } from "@node-rs/argon2";
+import { hash, type Options, parseOptions, verify } from "@node-rs/argon2";
 import { assertInput } from "./errors.js";
 
 /**
@@ -47,8 +47,12 @@ export class PasswordHasher {
       [m, t, p].every((x) => Number.isSafeInteger(x)) && p >= 1 && p <= 16,
       "policy values must be integers (parallelism 1-16)",
     );
-    assertInput(meetsOwasp(m, t), "Argon2id parameters below the OWASP minimum (e.g. m≥19456 with t≥2, or m≥47104 with t≥1)");
-    if (options.pepper) assertInput(options.pepper.length >= 32, "pepper must be at least 32 bytes");
+    assertInput(
+      meetsOwasp(m, t),
+      "Argon2id parameters below the OWASP minimum (e.g. m≥19456 with t≥2, or m≥47104 with t≥1)",
+    );
+    if (options.pepper)
+      assertInput(options.pepper.length >= 32, "pepper must be at least 32 bytes");
     this.#pepper = options.pepper;
   }
 
@@ -59,10 +63,15 @@ export class PasswordHasher {
 
   /** Returns false for wrong passwords AND for malformed hashes (never throws on bad input). */
   async verify(storedHash: string, password: string): Promise<boolean> {
-    if (typeof password !== "string" || password.length === 0 || password.length > MAX_LENGTH) return false;
+    if (typeof password !== "string" || password.length === 0 || password.length > MAX_LENGTH)
+      return false;
     if (typeof storedHash !== "string" || !storedHash.startsWith("$argon2")) return false;
     try {
-      return await verify(storedHash, password, this.#pepper ? { secret: this.#pepper } : undefined);
+      return await verify(
+        storedHash,
+        password,
+        this.#pepper ? { secret: this.#pepper } : undefined,
+      );
     } catch {
       return false;
     }

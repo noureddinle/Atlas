@@ -27,11 +27,7 @@ function assertBillingDate(value: Date): void {
   }
 }
 
-function calculateBoundary(
-  anchor: Date,
-  interval: BillingInterval,
-  offset: number,
-): Date {
+function calculateBoundary(anchor: Date, interval: BillingInterval, offset: number): Date {
   const boundary = new Date(anchor.getTime());
 
   switch (interval) {
@@ -54,18 +50,13 @@ function calculateBoundary(
       break;
 
     default:
-      throw new AppError(
-        "validation_error",
-        "Unsupported subscription billing interval.",
-      );
+      throw new AppError("validation_error", "Unsupported subscription billing interval.");
   }
 
   const monthEnd = new Date(boundary.getTime());
   monthEnd.setUTCMonth(monthEnd.getUTCMonth() + 1, 0);
 
-  boundary.setUTCDate(
-    Math.min(anchor.getUTCDate(), monthEnd.getUTCDate()),
-  );
+  boundary.setUTCDate(Math.min(anchor.getUTCDate(), monthEnd.getUTCDate()));
 
   return boundary;
 }
@@ -78,15 +69,8 @@ export function calculateSubscriptionPeriod({
 }: SubscriptionPeriodInput): SubscriptionPeriod {
   assertBillingDate(billingAnchorAt);
 
-  if (
-    !Number.isInteger(intervalCount) ||
-    intervalCount < 1 ||
-    intervalCount > 365
-  ) {
-    throw new AppError(
-      "validation_error",
-      "Invalid subscription billing interval count.",
-    );
+  if (!Number.isInteger(intervalCount) || intervalCount < 1 || intervalCount > 365) {
+    throw new AppError("validation_error", "Invalid subscription billing interval count.");
   }
 
   if (
@@ -94,17 +78,10 @@ export function calculateSubscriptionPeriod({
     periodIndex < 0 ||
     !Number.isSafeInteger((periodIndex + 1) * intervalCount)
   ) {
-    throw new AppError(
-      "validation_error",
-      "Invalid subscription billing period index.",
-    );
+    throw new AppError("validation_error", "Invalid subscription billing period index.");
   }
 
-  const start = calculateBoundary(
-    billingAnchorAt,
-    billingInterval,
-    periodIndex * intervalCount,
-  );
+  const start = calculateBoundary(billingAnchorAt, billingInterval, periodIndex * intervalCount);
 
   const end = calculateBoundary(
     billingAnchorAt,

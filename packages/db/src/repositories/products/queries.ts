@@ -53,9 +53,7 @@ export async function listProducts(
       .select(["products.created_at", "products.id"])
       .where("products.id", "=", scope.after_product_id);
 
-    query = query.where(
-      sql<boolean>`(products.created_at, products.id) < (${cursor})`,
-    );
+    query = query.where(sql<boolean>`(products.created_at, products.id) < (${cursor})`);
   }
 
   const rows = await query.execute();
@@ -63,7 +61,6 @@ export async function listProducts(
 
   return {
     items,
-    next_cursor:
-      rows.length > scope.limit ? (items.at(-1)?.id ?? null) : null,
+    next_cursor: rows.length > scope.limit ? (items.at(-1)?.id ?? null) : null,
   };
 }

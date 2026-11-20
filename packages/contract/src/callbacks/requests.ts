@@ -5,6 +5,4 @@ export const PaymentCallbackParamsSchema = z.strictObject({
   paymentId: UuidSchema,
 });
 
-export type PaymentCallbackParams = z.infer<
-  typeof PaymentCallbackParamsSchema
->;
+export type PaymentCallbackParams = z.infer<typeof PaymentCallbackParamsSchema>;

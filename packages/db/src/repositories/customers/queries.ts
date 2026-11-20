@@ -89,9 +89,7 @@ async function listCustomerPage(
       .select(["customers.created_at", "customers.id"])
       .where("customers.id", "=", scope.after_customer_id);
 
-    query = query.where(
-      sql<boolean>`(customers.created_at, customers.id) < (${cursor})`,
-    );
+    query = query.where(sql<boolean>`(customers.created_at, customers.id) < (${cursor})`);
   }
 
   const rows = await query.execute();
@@ -99,8 +97,7 @@ async function listCustomerPage(
 
   return {
     items,
-    next_cursor:
-      rows.length > scope.limit ? (items.at(-1)?.id ?? null) : null,
+    next_cursor: rows.length > scope.limit ? (items.at(-1)?.id ?? null) : null,
   };
 }
 
@@ -117,11 +114,7 @@ export async function listCustomersByPhoneIndex(
 ): Promise<CustomerPage> {
   assertCustomerIndex(input.phone_index);
 
-  return listCustomerPage(
-    db,
-    { ...input, include_anonymized: false },
-    input.phone_index,
-  );
+  return listCustomerPage(db, { ...input, include_anonymized: false }, input.phone_index);
 }
 
 export async function listCustomerPayments(
@@ -149,9 +142,7 @@ export async function listCustomerPayments(
       .select(["payments.created_at", "payments.id"])
       .where("payments.id", "=", normalizeCustomerUuid(input.after_payment_id));
 
-    query = query.where(
-      sql<boolean>`(payments.created_at, payments.id) < (${cursor})`,
-    );
+    query = query.where(sql<boolean>`(payments.created_at, payments.id) < (${cursor})`);
   }
 
   const rows = await query.execute();

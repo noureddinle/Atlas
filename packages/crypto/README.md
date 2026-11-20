@@ -5,19 +5,18 @@ libraries** (Node's built-in `crypto`, `@node-rs/argon2`, Google Cloud KMS).
 No homemade cryptography: this package chooses safe algorithms and parameters
 and gives the rest of the codebase a small, hard-to-misuse API.
 
-
-| Module | Use it for | Built on |
-|---|---|---|
-| `FieldEncryptor` | Encrypting RIBs, payment provider credentials, webhook secrets in the DB | AES-256-GCM + envelope encryption (KMS) |
-| `LocalKeyProvider` / `GcpKmsKeyProvider` | Protecting the data keys | AES-256-GCM / Cloud KMS |
-| `BlindIndexer` | Looking up encrypted values ("is this RIB already used?") | HMAC-SHA256 + HKDF |
-| `signWebhook` / `verifyWebhook` | Signing webhooks sent to merchants | HMAC-SHA256 + timestamp |
-| `ApiKeyHasher` | `sk_live_…` / `pk_test_…` keys, stored hashed | HMAC-SHA256 with a pepper |
-| `PasswordHasher` | Dashboard user passwords | Argon2id (OWASP parameters) |
-| `createSecretToken` / `OtpService` | Checkout tokens, reset links, payout OTPs | SHA-256 / HMAC-SHA256 |
-| `generateId`, `randomToken`, … | Public ids (`pay_…`), random tokens | Node CSPRNG |
-| `safeEqual` | Comparing secrets | `timingSafeEqual` |
-| `maskRib`, `maskEmail`, … | Showing values in UIs | — |
+| Module                                   | Use it for                                                               | Built on                                |
+| ---------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------- |
+| `FieldEncryptor`                         | Encrypting RIBs, payment provider credentials, webhook secrets in the DB | AES-256-GCM + envelope encryption (KMS) |
+| `LocalKeyProvider` / `GcpKmsKeyProvider` | Protecting the data keys                                                 | AES-256-GCM / Cloud KMS                 |
+| `BlindIndexer`                           | Looking up encrypted values ("is this RIB already used?")                | HMAC-SHA256 + HKDF                      |
+| `signWebhook` / `verifyWebhook`          | Signing webhooks sent to merchants                                       | HMAC-SHA256 + timestamp                 |
+| `ApiKeyHasher`                           | `sk_live_…` / `pk_test_…` keys, stored hashed                            | HMAC-SHA256 with a pepper               |
+| `PasswordHasher`                         | Dashboard user passwords                                                 | Argon2id (OWASP parameters)             |
+| `createSecretToken` / `OtpService`       | Checkout tokens, reset links, payout OTPs                                | SHA-256 / HMAC-SHA256                   |
+| `generateId`, `randomToken`, …           | Public ids (`pay_…`), random tokens                                      | Node CSPRNG                             |
+| `safeEqual`                              | Comparing secrets                                                        | `timingSafeEqual`                       |
+| `maskRib`, `maskEmail`, …                | Showing values in UIs                                                    | —                                       |
 
 ## Install (inside the monorepo)
 
@@ -85,7 +84,10 @@ v1.<keyId>.<wrappedDek>.<iv>.<ciphertext>.<tag>      all parts base64url
 
 ```ts
 if (fields.needsReEncryption(row.ribEncrypted)) {
-  row.ribEncrypted = await fields.reEncrypt(row.ribEncrypted, { context: "rib", aad: `bank_account:${row.id}` });
+  row.ribEncrypted = await fields.reEncrypt(row.ribEncrypted, {
+    context: "rib",
+    aad: `bank_account:${row.id}`,
+  });
 }
 ```
 
@@ -115,12 +117,12 @@ production" isn't enough. Use KMS in production.
 
 **Error codes, and what to do with them:**
 
-| Code | Meaning | Action |
-|---|---|---|
-| `DECRYPTION_FAILED` | Data, context or aad is wrong (tampering or a bug) | Alert, investigate the row |
-| `KEY_PROVIDER_ERROR` | KMS unavailable, timeout, quota, permission (IAM) | Retry with backoff, alert. **Never** treat the data as corrupt |
-| `UNKNOWN_KEY` | Ciphertext refers to a key not in the keyring / allow-list | Check key configuration |
-| `INVALID_FORMAT` / `UNSUPPORTED_VERSION` | Not one of our ciphertexts | Investigate |
+| Code                                     | Meaning                                                    | Action                                                         |
+| ---------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------- |
+| `DECRYPTION_FAILED`                      | Data, context or aad is wrong (tampering or a bug)         | Alert, investigate the row                                     |
+| `KEY_PROVIDER_ERROR`                     | KMS unavailable, timeout, quota, permission (IAM)          | Retry with backoff, alert. **Never** treat the data as corrupt |
+| `UNKNOWN_KEY`                            | Ciphertext refers to a key not in the keyring / allow-list | Check key configuration                                        |
+| `INVALID_FORMAT` / `UNSUPPORTED_VERSION` | Not one of our ciphertexts                                 | Investigate                                                    |
 
 ## Blind indexes
 
@@ -175,8 +177,8 @@ const { key, prefix, hash } = apiKeys.generate("sk", "test");
 // show `key` once; store prefix + hash in api_keys
 
 // On each request:
-const parsed = parseApiKey(presented);          // cheap format check, no DB hit for garbage
-const row = await findByPrefix(parsed.prefix);  // index on prefix
+const parsed = parseApiKey(presented); // cheap format check, no DB hit for garbage
+const row = await findByPrefix(parsed.prefix); // index on prefix
 const ok = row && apiKeys.verify(presented, row.key_hash);
 ```
 
@@ -185,10 +187,10 @@ const ok = row && apiKeys.verify(presented, row.key_hash);
 ```ts
 import { PasswordHasher } from "@atlas/crypto";
 
-const passwords = new PasswordHasher();          // Argon2id, m=19 MiB, t=2, p=1 (policies below OWASP minimums are refused)
+const passwords = new PasswordHasher(); // Argon2id, m=19 MiB, t=2, p=1 (policies below OWASP minimums are refused)
 const hash = await passwords.hash(plain);
-if (await passwords.verify(hash, plain) && passwords.needsRehash(hash)) {
-  await saveHash(await passwords.hash(plain));   // upgrade parameters on login
+if ((await passwords.verify(hash, plain)) && passwords.needsRehash(hash)) {
+  await saveHash(await passwords.hash(plain)); // upgrade parameters on login
 }
 ```
 
@@ -209,14 +211,14 @@ otp.verify("payout_confirm", payoutId, userInput, otpHash);
 
 All loaded from Google Secret Manager via `packages/config`, never committed:
 
-| Variable | Size | Used by |
-|---|---|---|
-| KMS key name | resource name | `GcpKmsKeyProvider` (production) |
-| `CRYPTO_LOCAL_KEYS`, `CRYPTO_LOCAL_CURRENT_KEY_ID` | 32 bytes each | `LocalKeyProvider` (dev/test) |
-| `BLIND_INDEX_KEY` | 32 bytes | `BlindIndexer` |
-| `API_KEY_PEPPER` | 32 bytes | `ApiKeyHasher` |
-| `OTP_PEPPER` | 32 bytes | `OtpService` |
-| `PASSWORD_PEPPER` (optional) | ≥ 32 bytes | `PasswordHasher` |
+| Variable                                           | Size          | Used by                          |
+| -------------------------------------------------- | ------------- | -------------------------------- |
+| KMS key name                                       | resource name | `GcpKmsKeyProvider` (production) |
+| `CRYPTO_LOCAL_KEYS`, `CRYPTO_LOCAL_CURRENT_KEY_ID` | 32 bytes each | `LocalKeyProvider` (dev/test)    |
+| `BLIND_INDEX_KEY`                                  | 32 bytes      | `BlindIndexer`                   |
+| `API_KEY_PEPPER`                                   | 32 bytes      | `ApiKeyHasher`                   |
+| `OTP_PEPPER`                                       | 32 bytes      | `OtpService`                     |
+| `PASSWORD_PEPPER` (optional)                       | ≥ 32 bytes    | `PasswordHasher`                 |
 
 Use a **different** value for each. Never reuse one secret for two purposes.
 

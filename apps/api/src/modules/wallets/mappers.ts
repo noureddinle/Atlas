@@ -1,7 +1,7 @@
 import {
-  type Wallet as WalletDto,
   type WalletBalance as WalletBalanceDto,
   WalletBalanceSchema,
+  type Wallet as WalletDto,
   type WalletLimits as WalletLimitsDto,
   WalletLimitsSchema,
   WalletSchema,

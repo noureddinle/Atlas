@@ -44,16 +44,16 @@ writeFileSync(file, text, { mode: 0o600 });
 NODE
 ```
 
-| Setting | Purpose |
-| --- | --- |
-| `DATABASE_URL` | Explicit PostgreSQL target for migrations, API and workers |
-| `ENCRYPTION_KEY` | Local field-encryption key; preserve it with existing data |
-| `API_KEY_PEPPER` | API-key verification and related keyed runtime operations |
-| `BLIND_INDEX_KEY` | Dedicated key for privacy-preserving lookups |
-| `CHAT_TOOL_SIGNING_KEY` | Scoped chat read-grant signatures |
-| `AI_SERVICE_SECRET` | Shared Fastify/worker/Python internal credential |
-| `WEB_ORIGIN` | One exact permitted browser origin, matching the external client |
-| Checkout/payment-link URLs | Required HTTPS URL prefixes used to construct public links |
+| Setting                    | Purpose                                                          |
+| -------------------------- | ---------------------------------------------------------------- |
+| `DATABASE_URL`             | Explicit PostgreSQL target for migrations, API and workers       |
+| `ENCRYPTION_KEY`           | Local field-encryption key; preserve it with existing data       |
+| `API_KEY_PEPPER`           | API-key verification and related keyed runtime operations        |
+| `BLIND_INDEX_KEY`          | Dedicated key for privacy-preserving lookups                     |
+| `CHAT_TOOL_SIGNING_KEY`    | Scoped chat read-grant signatures                                |
+| `AI_SERVICE_SECRET`        | Shared Fastify/worker/Python internal credential                 |
+| `WEB_ORIGIN`               | One exact permitted browser origin, matching the external client |
+| Checkout/payment-link URLs | Required HTTPS URL prefixes used to construct public links       |
 
 The example's `atlas.example` hosts are reserved placeholders. API startup can
 validate them, but they do not provide a reachable hosted checkout or callback.
@@ -133,13 +133,13 @@ database-backed API features. See [chat setup](../apps/chat/README.md).
 
 ## Useful commands
 
-| Command | Scope |
-| --- | --- |
-| `pnpm --filter @atlas/api... build` | API and its workspace dependencies |
-| `pnpm --filter @atlas/api typecheck` | API source and test types after dependency builds |
+| Command                                       | Scope                                                                  |
+| --------------------------------------------- | ---------------------------------------------------------------------- |
+| `pnpm --filter @atlas/api... build`           | API and its workspace dependencies                                     |
+| `pnpm --filter @atlas/api typecheck`          | API source and test types after dependency builds                      |
 | `pnpm build` / `pnpm typecheck` / `pnpm lint` | Whole-workspace checks for the TypeScript services and shared packages |
-| `pnpm db:migrate` | Apply registered migrations to the configured database |
-| `pnpm db:codegen` | Regenerate database types |
+| `pnpm db:migrate`                             | Apply registered migrations to the configured database                 |
+| `pnpm db:codegen`                             | Regenerate database types                                              |
 
 Provider acceptance and cloud deployment are separate workflows. See
 [testing](testing.md), [Terraform](../terraform/README.md), and

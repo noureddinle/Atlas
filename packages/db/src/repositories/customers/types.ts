@@ -1,23 +1,14 @@
 import type { Selectable } from "kysely";
-import type { JsonObject } from "../../generated/db.js";
 import type { Database } from "../../client/types.js";
-import type {
-  customerColumns,
-  customerPrivateColumns,
-} from "./columns.js";
+import type { JsonObject } from "../../generated/db.js";
 import type { AuditActor } from "../audit-logs/types.js";
+import type { customerColumns, customerPrivateColumns } from "./columns.js";
 
 type CustomerRow = Selectable<Database["customers"]>;
 
-export type Customer = Pick<
-  CustomerRow,
-  (typeof customerColumns)[number]
->;
+export type Customer = Pick<CustomerRow, (typeof customerColumns)[number]>;
 
-export type CustomerPrivate = Pick<
-  CustomerRow,
-  (typeof customerPrivateColumns)[number]
->;
+export type CustomerPrivate = Pick<CustomerRow, (typeof customerPrivateColumns)[number]>;
 
 export interface CustomerScope {
   merchant_id: string;
@@ -38,10 +29,7 @@ export interface ListCustomersInput extends CustomerScope {
   after_customer_id?: string;
 }
 
-export type ListCustomersByPhoneIndexInput = Omit<
-  ListCustomersInput,
-  "include_anonymized"
-> & {
+export type ListCustomersByPhoneIndexInput = Omit<ListCustomersInput, "include_anonymized"> & {
   phone_index: string;
 };
 
@@ -76,22 +64,18 @@ interface CustomerWriteFields {
   metadata?: JsonObject;
 }
 
-export interface CreateCustomerInput
-  extends CustomerScope, CustomerWriteFields, Audited {
+export interface CreateCustomerInput extends CustomerScope, CustomerWriteFields, Audited {
   /** Generate before encryption so each field can be bound to this row ID. */
   id: string;
 }
 
-export interface FindOrCreateCustomerByEmailInput
-  extends CreateCustomerInput {
+export interface FindOrCreateCustomerByEmailInput extends CreateCustomerInput {
   email: EncryptedCustomerContact;
 }
 
-export interface UpdateCustomerInput
-  extends CustomerTarget, CustomerWriteFields, Audited {}
+export interface UpdateCustomerInput extends CustomerTarget, CustomerWriteFields, Audited {}
 
-export interface AnonymizeCustomerInput
-  extends CustomerTarget, Audited {}
+export interface AnonymizeCustomerInput extends CustomerTarget, Audited {}
 
 export interface FindOrCreateCustomerResult {
   customer: Customer;

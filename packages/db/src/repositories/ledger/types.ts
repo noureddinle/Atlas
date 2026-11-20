@@ -61,19 +61,11 @@ export interface LedgerTransactionPage {
   next_cursor: string | null;
 }
 
-export type WalletLedgerBucket =
-  | "pending"
-  | "available"
-  | "reserved";
+export type WalletLedgerBucket = "pending" | "available" | "reserved";
 
 export type WalletLedgerEntry = Pick<
   LedgerEntry,
-  | "id"
-  | "transaction_id"
-  | "direction"
-  | "amount_minor"
-  | "currency"
-  | "created_at"
+  "id" | "transaction_id" | "direction" | "amount_minor" | "currency" | "created_at"
 > & {
   wallet_id: string;
   bucket: WalletLedgerBucket;

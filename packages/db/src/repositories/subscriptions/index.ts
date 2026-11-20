@@ -6,9 +6,9 @@ export {
   findSubscriptionById,
   listSubscriptions,
   lockDueSubscriptions,
+  lockNextDueSubscriptionScope,
   lockSubscriptionById,
   lockSubscriptionsDueForCancellation,
-  lockNextDueSubscriptionScope,
 } from "./queries.js";
 export type {
   AdvanceSubscriptionPeriodInput,

@@ -1,8 +1,8 @@
 import { PaymentCallbackVerificationSchema } from "@atlas/contract";
+import { normalizeLedgerUuid } from "../ledger/validation.js";
 import { assertPaymentProviderId } from "../payment-providers/validation.js";
 import { fingerprintCallbackBody } from "./privacy.js";
 import type { RecordPaymentProviderCallbackInput } from "./types.js";
-import { normalizeLedgerUuid } from "../ledger/validation.js";
 
 export const CALLBACK_RETRY_SCHEDULE_SECONDS = [
   30, 120, 600, 1_800, 3_600, 21_600, 86_400,

@@ -19,9 +19,7 @@ export const KybMerchantMessageKeySchema = z.enum([
   ...NonFixableMessageKeySchema.options,
 ]);
 
-export type KybMerchantMessageKey = z.infer<
-  typeof KybMerchantMessageKeySchema
->;
+export type KybMerchantMessageKey = z.infer<typeof KybMerchantMessageKeySchema>;
 
 /** Public API reason. Contains no internal screening findings. */
 export const KybMerchantReasonSchema = z.discriminatedUnion("fixable", [

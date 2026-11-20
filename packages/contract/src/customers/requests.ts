@@ -2,15 +2,8 @@ import { z } from "zod";
 import { UuidSchema } from "../common/identifiers.js";
 import { PaginationQuerySchema } from "../common/pagination.js";
 import { MerchantModeParamsSchema } from "../common/params.js";
-import {
-  DisplayNameSchema,
-  EmailSchema,
-  PhoneSchema,
-} from "../common/text.js";
-import {
-  CustomerExternalReferenceSchema,
-  CustomerMetadataSchema,
-} from "./schemas.js";
+import { DisplayNameSchema, EmailSchema, PhoneSchema } from "../common/text.js";
+import { CustomerExternalReferenceSchema, CustomerMetadataSchema } from "./schemas.js";
 
 export const CustomerParamsSchema = MerchantModeParamsSchema.extend({
   customerId: UuidSchema,
@@ -41,6 +34,4 @@ export type ListCustomersQuery = z.infer<typeof ListCustomersQuerySchema>;
 export const ListCustomerPaymentsQuerySchema = PaginationQuerySchema.extend({
   cursor: UuidSchema.optional(),
 });
-export type ListCustomerPaymentsQuery = z.infer<
-  typeof ListCustomerPaymentsQuerySchema
->;
+export type ListCustomerPaymentsQuery = z.infer<typeof ListCustomerPaymentsQuerySchema>;

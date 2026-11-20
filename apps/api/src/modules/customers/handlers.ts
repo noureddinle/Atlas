@@ -1,5 +1,4 @@
 import {
-  IDEMPOTENCY_KEY_HEADER,
   type AuthenticatedMutationHeaders,
   type CreateCustomerBody,
   type CustomerDetailsResponse,
@@ -7,6 +6,7 @@ import {
   type CustomerParams,
   type CustomerResponse,
   type EmptyBody,
+  IDEMPOTENCY_KEY_HEADER,
   type ListCustomerPaymentsQuery,
   type ListCustomersQuery,
   type MerchantModeParams,

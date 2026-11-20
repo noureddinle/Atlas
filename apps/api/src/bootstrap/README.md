@@ -55,11 +55,11 @@ independent. `buildApp` also accepts validated `checkoutConfig` and
 `buildApp({ configureIntegrations })` calls the hook with the existing
 `{ config, db, crypto }` resources. Return an `ApiIntegrationOptions` object:
 
-| Port | Responsibility |
-| --- | --- |
-| `payouts.quoteFee` | Quote the accepted fee in bigint centimes using the supplied transaction and scoped payout input. |
-| `verifications.resolveProvider` | Resolve the configured provider's code, mode and supported verification methods. |
-| `checkout.resolveProvider` | Resolve the real gateway and approved hosted-page origins from routing pinned on the stored payment. |
+| Port                             | Responsibility                                                                                               |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `payouts.quoteFee`               | Quote the accepted fee in bigint centimes using the supplied transaction and scoped payout input.            |
+| `verifications.resolveProvider`  | Resolve the configured provider's code, mode and supported verification methods.                             |
+| `checkout.resolveProvider`       | Resolve the real gateway and approved hosted-page origins from routing pinned on the stored payment.         |
 | `paymentLinks.resolveReturnUrls` | Resolve approved return URLs from the stored link and merchant context, overriding the paired configuration. |
 
 Payout fees have no implicit zero/default rate. Without a fee policy, new quotes
@@ -130,7 +130,6 @@ attempt's SQL lease.
 
 See the [SSE guide](../../../../docs/sse.md) for the implemented endpoints,
 authorization, reconnect behavior and deployment acceptance checks.
-
 
 ## Browser authentication
 

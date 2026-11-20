@@ -6,12 +6,12 @@ It consumes existing Cloud Run service references and the public interface bucke
 The environment root enables `compute.googleapis.com`; all backends must belong
 to the same project, and both Cloud Run services must be in `region`.
 
-| HTTPS request | Backend |
-| --- | --- |
-| App hostname, `/v1` and `/v1/*` | Fastify API, with the full path preserved. |
-| App hostname, all other paths | Next.js dashboard. |
-| Canonical interface hostname | Static Astro bucket. |
-| Optional interface aliases | Permanent redirect to canonical interface hostname, preserving path/query. |
+| HTTPS request                   | Backend                                                                    |
+| ------------------------------- | -------------------------------------------------------------------------- |
+| App hostname, `/v1` and `/v1/*` | Fastify API, with the full path preserved.                                 |
+| App hostname, all other paths   | Next.js dashboard.                                                         |
+| Canonical interface hostname    | Static Astro bucket.                                                       |
+| Optional interface aliases      | Permanent redirect to canonical interface hostname, preserving path/query. |
 
 Only the static bucket enables CDN, using origin cache headers. The API and web
 backends disable CDN. Edge backend-service access logging is disabled so public

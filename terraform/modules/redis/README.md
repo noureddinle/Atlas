@@ -5,12 +5,12 @@ cache entries. PostgreSQL continues owning business records and pg-boss jobs.
 
 ## Responsibilities
 
-| File | Role |
-| --- | --- |
-| `versions.tf` | Terraform and Google provider requirements. |
-| `variables.tf` | Validated identity, network, capacity and maintenance inputs. |
-| `instance.tf` | Private Redis instance, TLS, AUTH and rate-limit storage policy. |
-| `outputs.tf` | Private endpoint, CA bundle and sensitive AUTH credential. |
+| File           | Role                                                             |
+| -------------- | ---------------------------------------------------------------- |
+| `versions.tf`  | Terraform and Google provider requirements.                      |
+| `variables.tf` | Validated identity, network, capacity and maintenance inputs.    |
+| `instance.tf`  | Private Redis instance, TLS, AUTH and rate-limit storage policy. |
+| `outputs.tf`   | Private endpoint, CA bundle and sensitive AUTH credential.       |
 
 The environment root owns provider configuration, API activation and state.
 Enable `redis.googleapis.com` before creating this module's resources. Pass the
@@ -62,11 +62,11 @@ name, rather than a new subnet CIDR.
 
 The module always enables Redis AUTH and TLS. Configure API deployments with:
 
-| Setting | Source |
-| --- | --- |
-| `REDIS_URL` | Secret Manager value using `rediss://:PASSWORD@HOST:PORT`, with a URL-encoded password and the module's private endpoint. |
-| `REDIS_TLS_CA` | `module.redis.tls_ca_bundle`, containing PEM certificates with real newline characters. |
-| `REDIS_TLS_SERVERNAME` | Optional expected certificate DNS name when it differs from the URL host; normally leave unset. |
+| Setting                | Source                                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `REDIS_URL`            | Secret Manager value using `rediss://:PASSWORD@HOST:PORT`, with a URL-encoded password and the module's private endpoint. |
+| `REDIS_TLS_CA`         | `module.redis.tls_ca_bundle`, containing PEM certificates with real newline characters.                                   |
+| `REDIS_TLS_SERVERNAME` | Optional expected certificate DNS name when it differs from the URL host; normally leave unset.                           |
 
 Use `module.redis.instance.host` and `.port`; Memorystore TLS normally uses port
 6378. Redis AUTH authenticates the connection; private VPC connectivity is still

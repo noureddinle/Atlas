@@ -62,21 +62,21 @@ Use explicitly selected disposable local services. Some suites create and drop
 uniquely named child databases and require `CREATEDB`; other suites use an already
 migrated disposable database. Never point them at a shared application database.
 
-| Setting | Consumer |
-| --- | --- |
-| `DATABASE_URL` | Migrated disposable database for repository, VAT and worker financial fixtures |
-| `DB_TEST_ADMIN_DATABASE_URL` | Database migration tests and selected API integration fixtures |
-| `AUTH_TEST_ADMIN_DATABASE_URL` | Browser-session and cookie acceptance in isolated child databases |
-| `INFRA_TEST_DATABASE_URL` | pg-boss queue fixtures in a uniquely named schema |
-| `INFRA_TEST_ADMIN_DATABASE_URL` | Shared PostgreSQL notification listener fixtures |
-| `INFRA_TEST_REDIS_URL` | Scoped Redis notification/progress fixtures |
-| `INFRA_CONCURRENCY_TEST_REDIS_URL` | Independent Redis clients exercising shared SSE capacity leases |
-| `API_RATE_LIMIT_TEST_REDIS_URL` | Redis-backed authentication, merchant and API-key quotas |
-| `PRODUCTS_TEST_REDIS_URL`, `PLANS_TEST_REDIS_URL`, `PRICES_TEST_REDIS_URL` | Catalogue cache sharing and invalidation fixtures |
-| `CHAT_TEST_DATABASE_URL` | Chat API/worker/pg-boss acceptance; use an already migrated disposable database |
-| `CHAT_TEST_REDIS_URL` | Optional encrypted chat progress acceptance |
-| `PAYMENTS_TEST_ADMIN_DATABASE_URL`, `CHECKOUT_TEST_ADMIN_DATABASE_URL` | Payment and public checkout SSE acceptance |
-| `PAYOUTS_TEST_ADMIN_DATABASE_URL`, `REFUNDS_TEST_ADMIN_DATABASE_URL` | Reservation, completion and stream acceptance |
+| Setting                                                                    | Consumer                                                                        |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                                             | Migrated disposable database for repository, VAT and worker financial fixtures  |
+| `DB_TEST_ADMIN_DATABASE_URL`                                               | Database migration tests and selected API integration fixtures                  |
+| `AUTH_TEST_ADMIN_DATABASE_URL`                                             | Browser-session and cookie acceptance in isolated child databases               |
+| `INFRA_TEST_DATABASE_URL`                                                  | pg-boss queue fixtures in a uniquely named schema                               |
+| `INFRA_TEST_ADMIN_DATABASE_URL`                                            | Shared PostgreSQL notification listener fixtures                                |
+| `INFRA_TEST_REDIS_URL`                                                     | Scoped Redis notification/progress fixtures                                     |
+| `INFRA_CONCURRENCY_TEST_REDIS_URL`                                         | Independent Redis clients exercising shared SSE capacity leases                 |
+| `API_RATE_LIMIT_TEST_REDIS_URL`                                            | Redis-backed authentication, merchant and API-key quotas                        |
+| `PRODUCTS_TEST_REDIS_URL`, `PLANS_TEST_REDIS_URL`, `PRICES_TEST_REDIS_URL` | Catalogue cache sharing and invalidation fixtures                               |
+| `CHAT_TEST_DATABASE_URL`                                                   | Chat API/worker/pg-boss acceptance; use an already migrated disposable database |
+| `CHAT_TEST_REDIS_URL`                                                      | Optional encrypted chat progress acceptance                                     |
+| `PAYMENTS_TEST_ADMIN_DATABASE_URL`, `CHECKOUT_TEST_ADMIN_DATABASE_URL`     | Payment and public checkout SSE acceptance                                      |
+| `PAYOUTS_TEST_ADMIN_DATABASE_URL`, `REFUNDS_TEST_ADMIN_DATABASE_URL`       | Reservation, completion and stream acceptance                                   |
 
 To exercise the shared concurrency backend against a disposable local Redis:
 

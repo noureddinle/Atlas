@@ -1,13 +1,5 @@
-import {
-  assertHttpsUrl,
-  assertJsonObject,
-  pageLimit,
-} from "../shared/validation.js";
-import type {
-  ListProductsInput,
-  ProductScope,
-  ProductWriteFields,
-} from "./types.js";
+import { assertHttpsUrl, assertJsonObject, pageLimit } from "../shared/validation.js";
+import type { ListProductsInput, ProductScope, ProductWriteFields } from "./types.js";
 
 const UUID_PATTERN = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const CONTROL_PATTERN = /\p{Cc}/u;
@@ -34,17 +26,13 @@ export function normalizeProductScope(input: ProductScope): ProductScope {
 
 export function normalizeProductName(value: string): string {
   if (typeof value !== "string" || CONTROL_PATTERN.test(value)) {
-    throw new RangeError(
-      "Product name must contain 1-200 characters without controls",
-    );
+    throw new RangeError("Product name must contain 1-200 characters without controls");
   }
 
   const name = value.trim();
 
   if (name.length === 0 || [...name].length > 200) {
-    throw new RangeError(
-      "Product name must contain 1-200 characters without controls",
-    );
+    throw new RangeError("Product name must contain 1-200 characters without controls");
   }
 
   return name;
@@ -57,9 +45,7 @@ function normalizeProductImageUrl(value: string): string {
     CONTROL_PATTERN.test(value) ||
     value.includes("\\")
   ) {
-    throw new RangeError(
-      "Product image must be an HTTPS URL without whitespace or controls",
-    );
+    throw new RangeError("Product image must be an HTTPS URL without whitespace or controls");
   }
 
   assertHttpsUrl(value, "Product image");
@@ -70,9 +56,7 @@ function normalizeProductImageUrl(value: string): string {
   return url;
 }
 
-export function normalizeProductWriteFields(
-  input: ProductWriteFields,
-): ProductWriteFields {
+export function normalizeProductWriteFields(input: ProductWriteFields): ProductWriteFields {
   const fields: ProductWriteFields = {};
 
   if (input.name !== undefined) {
@@ -89,27 +73,18 @@ export function normalizeProductWriteFields(
         [...value].length > 4000 ||
         value.includes("\0"))
     ) {
-      throw new RangeError(
-        "Product description must contain 1-4000 characters without NUL",
-      );
+      throw new RangeError("Product description must contain 1-4000 characters without NUL");
     }
 
     fields.description = value;
   }
 
   if (input.image_url !== undefined) {
-    fields.image_url =
-      input.image_url === null
-        ? null
-        : normalizeProductImageUrl(input.image_url);
+    fields.image_url = input.image_url === null ? null : normalizeProductImageUrl(input.image_url);
   }
 
   if (input.metadata !== undefined) {
-    assertJsonObject(
-      input.metadata,
-      "Product metadata",
-      MAX_METADATA_BYTES,
-    );
+    assertJsonObject(input.metadata, "Product metadata", MAX_METADATA_BYTES);
 
     fields.metadata = input.metadata;
   }

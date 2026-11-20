@@ -7,17 +7,17 @@ the ownership and processing state required to authorize reads and recover work.
 
 ## Ownership
 
-| Location | Owns |
-| --- | --- |
-| `packages/contract/src/chat/` | HTTP input/output, read grants/tools, internal generation events, public SSE |
-| `packages/contract/src/jobs/chat/` | ID-only processing payloads and recovery wakeups |
-| `packages/db/src/repositories/chat/` | `chat_runs`, authorized lookups, claims, results, retention |
-| `packages/infra/src/chat/` | HTTP client, grants, encrypted records and optional Redis progress |
-| `packages/infra/src/jobs/chat/` | Shared queue definitions and delivery compatibility |
-| `apps/api/src/modules/chat/` | Public authorization, commands, reads, tools and stream iteration |
-| `apps/api/src/bootstrap/chat/` | Configured service and progress reader |
-| `apps/worker/src/modules/chat/` | Processing, progress publication and recovery |
-| `apps/chat/src/chat/` | Python orchestration and scoped read tools |
+| Location                             | Owns                                                                         |
+| ------------------------------------ | ---------------------------------------------------------------------------- |
+| `packages/contract/src/chat/`        | HTTP input/output, read grants/tools, internal generation events, public SSE |
+| `packages/contract/src/jobs/chat/`   | ID-only processing payloads and recovery wakeups                             |
+| `packages/db/src/repositories/chat/` | `chat_runs`, authorized lookups, claims, results, retention                  |
+| `packages/infra/src/chat/`           | HTTP client, grants, encrypted records and optional Redis progress           |
+| `packages/infra/src/jobs/chat/`      | Shared queue definitions and delivery compatibility                          |
+| `apps/api/src/modules/chat/`         | Public authorization, commands, reads, tools and stream iteration            |
+| `apps/api/src/bootstrap/chat/`       | Configured service and progress reader                                       |
+| `apps/worker/src/modules/chat/`      | Processing, progress publication and recovery                                |
+| `apps/chat/src/chat/`                | Python orchestration and scoped read tools                                   |
 
 The existing pg-boss infrastructure still handles delivery, scheduling and retries
 for every feature. `chat_runs` is application persistence, not another queue. A
@@ -29,13 +29,13 @@ results. Business persistence and enqueue remain atomic.
 
 All merchant paths begin with `/v1/merchants/:merchantId/:mode`:
 
-| Method | Path | Behavior |
-| --- | --- | --- |
-| POST | `/chat/messages` | Direct chat response |
-| POST | `/chat/runs` | Idempotently submit background work; return 202 and `{ run }` |
-| GET | `/chat/runs/:chatRunId` | Read the requesting user's run and result |
-| GET | `/chat/runs/:chatRunId/events` | Authorized SSE snapshots and progress |
-| POST | `/chat/voice-token` | Existing bounded voice admission flow |
+| Method | Path                           | Behavior                                                      |
+| ------ | ------------------------------ | ------------------------------------------------------------- |
+| POST   | `/chat/messages`               | Direct chat response                                          |
+| POST   | `/chat/runs`                   | Idempotently submit background work; return 202 and `{ run }` |
+| GET    | `/chat/runs/:chatRunId`        | Read the requesting user's run and result                     |
+| GET    | `/chat/runs/:chatRunId/events` | Authorized SSE snapshots and progress                         |
+| POST   | `/chat/voice-token`            | Existing bounded voice admission flow                         |
 
 The public stream emits `chat.run.snapshot`, `chat.run.progress`, and
 `chat.stream.error`. Snapshots wrap `{ run }`; progress identifies `chatRunId`.

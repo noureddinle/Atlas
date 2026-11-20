@@ -25,7 +25,7 @@ come from `@atlas/infra`; database mutations come from `@atlas/db`.
 
 | Module         | Work                                                                                          |
 | -------------- | --------------------------------------------------------------------------------------------- |
-| chat      | Run private background requests through FastAPI with fresh grants, fenced leases and recovery |
+| chat           | Run private background requests through FastAPI with fresh grants, fenced leases and recovery |
 | emails         | Decrypt, enforce expiry, send with the stable email idempotency key, clear plaintext          |
 | callbacks      | Claim authenticated inbox snapshots, apply outcomes, publish outbox snapshots                 |
 | outbox         | Create delivery rows and mark events published atomically                                     |

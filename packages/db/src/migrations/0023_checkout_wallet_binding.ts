@@ -3,10 +3,7 @@ import { type Kysely, sql } from "kysely";
 
 export async function up(db: Kysely<unknown>): Promise<void> {
   const source = await readFile(
-    new URL(
-      "../../sql/0023_checkout_wallet_binding.sql",
-      import.meta.url,
-    ),
+    new URL("../../sql/0023_checkout_wallet_binding.sql", import.meta.url),
     "utf8",
   );
 
@@ -14,7 +11,8 @@ export async function up(db: Kysely<unknown>): Promise<void> {
 }
 
 export async function down(db: Kysely<unknown>): Promise<void> {
-  await sql.raw(`
+  await sql
+    .raw(`
     LOCK TABLE public.checkout_sessions IN ACCESS EXCLUSIVE MODE;
 
     DO $migration$
@@ -43,5 +41,6 @@ export async function down(db: Kysely<unknown>): Promise<void> {
 
     ALTER TABLE public.payments
       DROP CONSTRAINT payments_checkout_wallet_key;
-  `).execute(db);
+  `)
+    .execute(db);
 }

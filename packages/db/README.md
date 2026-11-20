@@ -15,15 +15,15 @@ import {
 
 The external institution is a **payment provider**. A merchant's connection to it is a **provider account**, scoped by merchant, payment provider and mode. Current identifiers include:
 
-| Concept | Identifier |
-| --- | --- |
-| Institution table | `payment_providers` |
-| Merchant association table | `provider_accounts` |
-| Provider scope | `payment_provider_id` |
-| Pinned merchant association | `provider_account_id` |
-| Payout transfer reference | `provider_transfer_reference` |
-| Captured payment reference | `provider_transaction_reference` |
-| Reconciliation statement balance | `provider_reported_minor` |
+| Concept                          | Identifier                       |
+| -------------------------------- | -------------------------------- |
+| Institution table                | `payment_providers`              |
+| Merchant association table       | `provider_accounts`              |
+| Provider scope                   | `payment_provider_id`            |
+| Pinned merchant association      | `provider_account_id`            |
+| Payout transfer reference        | `provider_transfer_reference`    |
+| Captured payment reference       | `provider_transaction_reference` |
+| Reconciliation statement balance | `provider_reported_minor`        |
 
 Migration `0022_payment_provider_naming` introduced the payment-provider terminology.
 Migration `0040_provider_accounts_naming` shortens the account table to `provider_accounts`

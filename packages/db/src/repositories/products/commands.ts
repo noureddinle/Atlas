@@ -1,10 +1,6 @@
 import { sql, type Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
-import {
-  type AuditAction,
-  appendAuditLog,
-  serializeAuditActor,
-} from "../audit-logs/index.js";
+import { type AuditAction, appendAuditLog, serializeAuditActor } from "../audit-logs/index.js";
 import { lockMerchantById } from "../merchants/index.js";
 import { merchantMayOperate } from "../shared/validation.js";
 import { productColumns } from "./columns.js";
@@ -24,9 +20,7 @@ import {
   normalizeProductWriteFields,
 } from "./validation.js";
 
-function auditContext(
-  input: Pick<CreateProductInput, "actor" | "request_id">,
-) {
+function auditContext(input: Pick<CreateProductInput, "actor" | "request_id">) {
   serializeAuditActor(input.actor);
 
   return {
@@ -70,10 +64,7 @@ async function lockMerchant(
   }
 }
 
-async function lockProduct(
-  trx: Transaction<Database>,
-  input: ProductTarget,
-): Promise<Product> {
+async function lockProduct(trx: Transaction<Database>, input: ProductTarget): Promise<Product> {
   const product = await trx
     .selectFrom("products")
     .select(productColumns)

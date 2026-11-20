@@ -1,24 +1,18 @@
 import { readFile } from "node:fs/promises";
 import { type Kysely, sql } from "kysely";
 
-export async function up(
-  db: Kysely<unknown>,
-): Promise<void> {
+export async function up(db: Kysely<unknown>): Promise<void> {
   const source = await readFile(
-    new URL(
-      "../../sql/0021_bank_verification_dispatch.sql",
-      import.meta.url,
-    ),
+    new URL("../../sql/0021_bank_verification_dispatch.sql", import.meta.url),
     "utf8",
   );
 
   await sql.raw(source).execute(db);
 }
 
-export async function down(
-  db: Kysely<unknown>,
-): Promise<void> {
-  await sql.raw(`
+export async function down(db: Kysely<unknown>): Promise<void> {
+  await sql
+    .raw(`
     LOCK TABLE public.bank_account_verifications
       IN ACCESS EXCLUSIVE MODE;
 
@@ -52,5 +46,6 @@ export async function down(
       DROP COLUMN dispatch_started_at,
       DROP COLUMN merchant_acquirer_account_id,
       ALTER COLUMN provider_reference SET NOT NULL;
-  `).execute(db);
+  `)
+    .execute(db);
 }
