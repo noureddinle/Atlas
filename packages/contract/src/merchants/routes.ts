@@ -6,6 +6,7 @@ import type { ContractGroup } from "../common/http.js";
 import { PaginationQuerySchema } from "../common/pagination.js";
 import { MerchantModeParamsSchema, MerchantParamsSchema } from "../common/params.js";
 import { authenticatedErrorResponses, conflictErrorResponses } from "../common/responses.js";
+import { MerchantOnboardingResponseSchema } from "./onboarding/responses.js";
 import {
   CreateMerchantBodySchema,
   UpdateMerchantDraftBodySchema,
@@ -69,6 +70,29 @@ export const merchantsContract = {
       headers: AuthorizationHeadersSchema,
       params: MerchantParamsSchema,
       response: { ...authenticatedErrorResponses, 200: MerchantResponseSchema },
+    },
+  },
+  getOnboarding: {
+    method: "GET",
+    url: "/v1/merchants/:merchantId/:mode/onboarding",
+    config: {
+      access: {
+        kind: "merchant",
+        verifiedEmail: true,
+        roles: ["owner", "admin"],
+      },
+    },
+    schema: {
+      operationId: "merchantsGetOnboarding",
+      tags: ["merchants"],
+      summary: "Get merchant onboarding progress",
+      security: [{ sessionBearer: [] }, { sessionCookie: [] }],
+      headers: AuthorizationHeadersSchema,
+      params: MerchantModeParamsSchema,
+      response: {
+        ...authenticatedErrorResponses,
+        200: MerchantOnboardingResponseSchema,
+      },
     },
   },
   updateProfile: {

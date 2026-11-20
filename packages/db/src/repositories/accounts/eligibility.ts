@@ -38,8 +38,6 @@ function eligibleAccounts(db: Kysely<Database>, scope: BankPayoutScope) {
     );
 }
 
-// Payment provider/mode come from stored wallet/payment provider context. These records identify
-// a destination, not authority to move funds or bypass wallet/payment checks.
 export function findEligibleAccountForPayout(
   db: Kysely<Database>,
   input: BankPayoutTarget,
@@ -52,6 +50,18 @@ export function findEligibleDefaultAccountForPayout(
   scope: BankPayoutScope,
 ): Promise<EligibleAccount | undefined> {
   return eligibleAccounts(db, scope).where("accounts.is_default", "=", true).executeTakeFirst();
+}
+
+export function findPreferredEligibleAccountForPayout(
+  db: Kysely<Database>,
+  scope: BankPayoutScope,
+): Promise<EligibleAccount | undefined> {
+  return eligibleAccounts(db, scope)
+    .orderBy("accounts.is_default", "desc")
+    .orderBy("accounts.created_at", "desc")
+    .orderBy("accounts.id", "desc")
+    .limit(1)
+    .executeTakeFirst();
 }
 
 export async function lockEligibleAccountForPayout(

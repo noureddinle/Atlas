@@ -32,3 +32,5 @@ export type {
   UpdateMerchantProfileInput,
   UpdateMerchantTaxSettingsInput,
 } from "./types.js";
+export { findMerchantOnboardingFinancialContext } from "./onboarding/financials.js";
+export type { MerchantOnboardingFinancialContext } from "./onboarding/financials.js";
