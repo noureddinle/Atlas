@@ -225,6 +225,8 @@ importers:
 
   packages/shared: {}
 
+  sdks/ts: {}
+
 packages:
 
   '@babel/code-frame@7.29.7':
