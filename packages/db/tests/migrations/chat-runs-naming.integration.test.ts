@@ -77,7 +77,7 @@ describe.skipIf(!adminUrl)("chat run naming migration PostgreSQL", () => {
     await listener.end();
     await db.destroy();
     try {
-      if (created) await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`);
+      if (created) await admin.query(`DROP DATABASE "${name}"`);
     } finally {
       await admin.end();
     }

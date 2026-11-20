@@ -42,7 +42,8 @@ export function createIsolatedPostgres(
           () => db.destroy(),
           async () => {
             if (created) {
-              await sql`DROP DATABASE ${sql.id(databaseName)} WITH (FORCE)`.execute(admin);
+              // Avoid terminating pool connections that are still closing after destroy().
+              await sql`DROP DATABASE ${sql.id(databaseName)}`.execute(admin);
               created = false;
             }
           },

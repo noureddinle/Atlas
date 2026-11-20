@@ -81,7 +81,7 @@ describe.skipIf(!adminUrl)("PostgreSQL resource notification listener", () => {
       await publisher.end();
     } finally {
       try {
-        if (created) await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`);
+        if (created) await admin.query(`DROP DATABASE "${name}"`);
       } finally {
         await admin.end();
       }

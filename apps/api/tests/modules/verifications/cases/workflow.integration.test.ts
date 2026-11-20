@@ -130,7 +130,7 @@ describe.skipIf(!adminUrl)("hosted KYB and KYC workflow PostgreSQL", () => {
       await db.destroy();
     } finally {
       try {
-        if (created) await sql.raw(`DROP DATABASE "${name}" WITH (FORCE)`).execute(admin);
+        if (created) await sql.raw(`DROP DATABASE "${name}"`).execute(admin);
       } finally {
         await admin.destroy();
       }

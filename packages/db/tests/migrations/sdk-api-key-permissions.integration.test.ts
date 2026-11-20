@@ -51,7 +51,7 @@ describe.skipIf(!adminUrl)("SDK API-key permissions migration PostgreSQL", () =>
   afterAll(async () => {
     await db.destroy();
     try {
-      if (created) await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`);
+      if (created) await admin.query(`DROP DATABASE "${name}"`);
     } finally {
       await admin.end();
     }
