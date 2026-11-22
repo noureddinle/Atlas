@@ -25,6 +25,7 @@ import { sessionsRoutes } from "../modules/sessions/index.js";
 import { settlementsRoutes } from "../modules/settlements/index.js";
 import { subscriptionsRoutes } from "../modules/subscriptions/index.js";
 import { taxRatesRoutes } from "../modules/tax-rates/index.js";
+import { transactionsRoutes } from "../modules/transactions/index.js";
 import { usersRoutes } from "../modules/users/index.js";
 import {
   verificationCasesRoutes,
@@ -50,6 +51,9 @@ export async function registerAppRoutes(
   await app.register(authRoutes, {
     service: services.authService,
     ...(sessionCookies ? { sessionCookies } : {}),
+  });
+  await app.register(transactionsRoutes, {
+    service: services.transactionsService,
   });
   await app.register(usersRoutes, { service: services.usersService });
   await app.register(sessionsRoutes, { service: services.sessionsService });

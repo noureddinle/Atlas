@@ -31,6 +31,7 @@ import { createSessionsService } from "../modules/sessions/index.js";
 import { createSettlementsService } from "../modules/settlements/index.js";
 import { createSubscriptionsService } from "../modules/subscriptions/index.js";
 import { createTaxRatesService } from "../modules/tax-rates/index.js";
+import { createTransactionsService } from "../modules/transactions/index.js";
 import { createUsersService } from "../modules/users/index.js";
 import { createVerificationCasesService } from "../modules/verifications/index.js";
 import { createWalletsService } from "../modules/wallets/index.js";
@@ -139,6 +140,7 @@ export function createAppServices(
   });
   const walletsService = createWalletsService({ db });
   const ledgerService = createLedgerService({ db });
+  const transactionsService = createTransactionsService({ db });
   const settlementsService = createSettlementsService({ db });
   const auditLogsService = createAuditLogsService({ db });
   const webhooksService = createWebhooksService({
@@ -208,6 +210,7 @@ export function createAppServices(
     subscriptionsService,
     walletsService,
     ledgerService,
+    transactionsService,
     settlementsService,
     auditLogsService,
     webhooksService,
