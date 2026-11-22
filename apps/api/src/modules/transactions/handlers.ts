@@ -4,12 +4,15 @@ import type {
   TransactionListResponse,
   TransactionParams,
   TransactionResponse,
+  TransactionsStreamEvent,
 } from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
+import { sendSseEvents } from "../../http/sse/index.js";
 import type { TransactionsService } from "./service.js";
 
 export function createTransactionsHandlers(
   service: TransactionsService,
+  shutdownSignal?: AbortSignal,
 ) {
   async function list(
     request: FastifyRequest<{
@@ -38,7 +41,23 @@ export function createTransactionsHandlers(
     );
   }
 
-  return { list, get };
+  async function stream(
+    request: FastifyRequest<{
+      Params: MerchantModeParams;
+    }>,
+    reply: FastifyReply,
+  ): Promise<void> {
+    return sendSseEvents<TransactionsStreamEvent>(request, reply, {
+      open: (signal) => service.stream(request.auth ?? null, signal),
+      failure: {
+        type: "transactions.stream.error",
+        data: { code: "stream_unavailable" },
+      },
+      shutdownSignal,
+    });
+  }
+
+  return { list, get, stream };
 }
 
 export type TransactionsHandlers = ReturnType<

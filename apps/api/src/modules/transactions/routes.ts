@@ -10,7 +10,16 @@ export interface TransactionsRoutesOptions {
 export const transactionsRoutes: FastifyPluginAsyncZod<
   TransactionsRoutesOptions
 > = async (app, { service }) => {
-  const handlers = createTransactionsHandlers(service);
+  const shutdown = new AbortController();
+
+  app.addHook("preClose", async () => {
+    shutdown.abort(new Error("Transaction streams are shutting down"));
+  });
+
+  const handlers = createTransactionsHandlers(
+    service,
+    shutdown.signal,
+  );
 
   app.route({
     ...transactionsContract.list,
@@ -28,5 +37,15 @@ export const transactionsRoutes: FastifyPluginAsyncZod<
       cacheControl: "no-store",
     },
     handler: handlers.get,
+  });
+
+  app.route({
+    ...transactionsContract.stream,
+    config: {
+      ...transactionsContract.stream.config,
+      cacheControl: "no-store",
+      rateLimit: { bucket: "transactions:stream" },
+    },
+    handler: handlers.stream,
   });
 };

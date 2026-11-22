@@ -51,6 +51,7 @@ import * as invoiceResourceNotifications from "./0049_invoice_resource_notificat
 import * as subscriptionResourceNotifications from "./0050_subscription_resource_notifications.js";
 import * as chatRunsNaming from "./0051_chat_runs_naming.js";
 import * as sdkApiKeyPermissions from "./0052_sdk_api_key_permissions.js";
+import * as transactionFeedNotifications from "./0053_transaction_feed_notifications.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -107,6 +108,7 @@ export const migrationProvider: MigrationProvider = {
       "0050_subscription_resource_notifications": subscriptionResourceNotifications,
       "0051_chat_runs_naming": chatRunsNaming,
       "0052_sdk_api_key_permissions": sdkApiKeyPermissions,
+      "0053_transaction_feed_notifications": transactionFeedNotifications,
     };
   },
 };

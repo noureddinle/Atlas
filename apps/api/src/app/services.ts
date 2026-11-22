@@ -140,7 +140,10 @@ export function createAppServices(
   });
   const walletsService = createWalletsService({ db });
   const ledgerService = createLedgerService({ db });
-  const transactionsService = createTransactionsService({ db });
+  const transactionsService = createTransactionsService({
+    db,
+    changes: resourceChanges.source,
+  });
   const settlementsService = createSettlementsService({ db });
   const auditLogsService = createAuditLogsService({ db });
   const webhooksService = createWebhooksService({

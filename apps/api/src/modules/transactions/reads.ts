@@ -1,5 +1,6 @@
 import type {
   ListTransactionsQuery,
+  MerchantModeParams,
   TransactionListResponse,
   TransactionResponse,
 } from "@atlas/contract";
@@ -103,4 +104,30 @@ export function createTransactionsReadService({
 
 export type TransactionsReadService = ReturnType<
   typeof createTransactionsReadService
+>;
+
+export function createTransactionsStreamReadService({
+  db,
+}: TransactionsReadServiceOptions) {
+  async function getScope(
+    context: AuthContext | null,
+    signal: AbortSignal,
+  ): Promise<MerchantModeParams> {
+    signal.throwIfAborted();
+
+    const scope = await authorizeTransactionRead(db, context, "stream");
+
+    signal.throwIfAborted();
+
+    return {
+      merchantId: scope.merchant_id,
+      mode: scope.mode,
+    };
+  }
+
+  return { getScope };
+}
+
+export type TransactionsStreamReadService = ReturnType<
+  typeof createTransactionsStreamReadService
 >;
