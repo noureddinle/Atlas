@@ -31,6 +31,7 @@ export * from "./repositories/settlements/index.js";
 export * from "./repositories/subscriptions/index.js";
 export * from "./repositories/tax-rates/index.js";
 export * from "./repositories/tokens/index.js";
+export * from "./repositories/transactions/index.js";
 export * from "./repositories/users/index.js";
 export * from "./repositories/verifications/index.js";
 export * from "./repositories/wallets/index.js";

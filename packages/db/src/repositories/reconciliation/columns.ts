@@ -24,7 +24,6 @@ export const reconciliationColumns = [
   "created_at",
 ] as const satisfies readonly (keyof Database["reconciliation_runs"])[];
 
-// DATE values are calendar labels, not instants in the process timezone.
 export const reconciliationSelection = [
   ...reconciliationColumns,
   sql<string>`to_char(run_date, 'YYYY-MM-DD')`.as("run_date"),

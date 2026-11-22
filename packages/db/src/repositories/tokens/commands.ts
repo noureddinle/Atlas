@@ -11,8 +11,6 @@ import type {
 } from "./types.js";
 import { assertPositiveSeconds, assertTokenHash } from "./validation.js";
 
-// The service generates a random token and passes its SHA-256 digest.
-// Lock the user first, consistently with session and password operations.
 export async function issueAuthToken(
   trx: Transaction<Database>,
   input: IssueAuthTokenInput,
@@ -56,8 +54,6 @@ export async function issueAuthToken(
     if (recent) return undefined;
   }
 
-  // Reissuing replaces only the same purpose. Roll back the entire transaction
-  // if insertion or a later operation fails, preserving the previous token.
   await trx
     .updateTable("auth_tokens")
     .set({ revoked_at: sql<Date>`statement_timestamp()` })
@@ -81,9 +77,6 @@ export async function issueAuthToken(
     .executeTakeFirst();
 }
 
-// Consume and change the user's state in the SAME caller-owned transaction.
-// The conditional UPDATE is authoritative; the initial lookup is only used
-// to obtain the user ID without locking a token before its user.
 export async function consumeAuthToken(
   trx: Transaction<Database>,
   input: FindAuthTokenInput,

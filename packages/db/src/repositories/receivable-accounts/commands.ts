@@ -14,8 +14,6 @@ import {
   paymentProviderReceivableCode,
 } from "./validation.js";
 
-// Trusted setup command. Creates an empty ledger account, never money. Call in
-// withTransaction and propagate errors. It does not contact a licensed payment provider.
 export async function provisionPaymentProviderReceivableAccount(
   trx: Transaction<Database>,
   input: ProvisionPaymentProviderReceivableInput,
