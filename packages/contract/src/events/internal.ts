@@ -12,6 +12,7 @@ export const ResourceChangeKindSchema = z.enum([
   "verification_case",
   "invoice",
   "subscription",
+  "transaction_feed",
 ]);
 
 export type ResourceChangeKind = z.infer<typeof ResourceChangeKindSchema>;

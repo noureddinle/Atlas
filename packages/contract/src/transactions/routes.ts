@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { AuthorizationHeadersSchema } from "../common/headers.js";
 import type { ContractGroup } from "../common/http.js";
 import { MerchantModeParamsSchema } from "../common/params.js";
@@ -57,6 +58,37 @@ export const transactionsContract = {
       response: {
         ...authenticatedErrorResponses,
         200: TransactionResponseSchema,
+      },
+    },
+  },
+
+  stream: {
+    method: "GET",
+    url: "/v1/merchants/:merchantId/:mode/transactions/stream",
+    config: {
+      access: {
+        kind: "merchant",
+        verifiedEmail: true,
+        roles: ["owner", "admin", "developer", "viewer"],
+      },
+    },
+    schema: {
+      operationId: "transactionsStream",
+      tags: ["transactions"],
+      summary: "Stream transaction-feed refresh hints",
+      security: [{ sessionBearer: [] }, { sessionCookie: [] }],
+      headers: AuthorizationHeadersSchema,
+      params: MerchantModeParamsSchema,
+      responseContentTypes: {
+        200: "text/event-stream",
+      },
+      response: {
+        ...authenticatedErrorResponses,
+        200: z
+          .string()
+          .describe(
+            "UTF-8 SSE stream containing TransactionsStreamEvent messages.",
+          ),
       },
     },
   },
