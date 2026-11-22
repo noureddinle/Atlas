@@ -1,0 +1,14 @@
+.gcloudignore
+.git
+.gitignore
+
+# Reuse environment, credentials and generated-file exclusions.
+#!include:.gitignore
+
+# Local cloud and SSH configuration.
+.gcloud/
+.config/
+.ssh/
+
+# Infrastructure is managed separately from application image builds.
+terraform/

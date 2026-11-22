@@ -37,3 +37,24 @@ output "artifact_registry" {
   description = "Repository identifiers, Docker hostname and image prefix."
   value       = module.artifact_registry.repository
 }
+
+output "cloudbuild" {
+  description = "Non-secret connection details for manually submitting image builds."
+
+  value = {
+    project_id         = var.project_id
+    region             = var.region
+    service_account    = module.identity.accounts.build.id
+    image_prefix       = module.artifact_registry.repository.image_prefix
+    source_staging_dir = "gs://${google_storage_bucket.build_source.name}/source"
+  }
+
+  depends_on = [
+    google_project_service.required["cloudbuild.googleapis.com"],
+    google_project_iam_member.build_logs,
+    google_project_iam_member.build_submitter,
+    google_service_account_iam_member.build_submitter,
+    google_storage_bucket_iam_member.build_source_reader,
+    google_storage_bucket_iam_member.build_source_submitter,
+  ]
+}

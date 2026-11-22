@@ -1,0 +1,25 @@
+steps:
+  - id: build-whisper
+    name: gcr.io/cloud-builders/docker
+    env:
+      - DOCKER_BUILDKIT=1
+    args:
+      - build
+      - --pull
+      - --platform=linux/amd64
+      - --file=apps/chat/docker/whisper/Dockerfile
+      - --tag=${_IMAGE_PREFIX}/whisper:${BUILD_ID}
+      - apps/chat/docker/whisper
+
+images:
+  - ${_IMAGE_PREFIX}/whisper:${BUILD_ID}
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  diskSizeGb: "200"
+
+timeout: 1800s
+
+tags:
+  - atlas
+  - whisper

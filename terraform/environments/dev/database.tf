@@ -10,7 +10,7 @@ module "database" {
   tier                    = var.database.tier
   availability_type       = var.database.availability_type
   storage                 = var.database.storage
-  deletion_protection     = true
+  deletion_protection     = false
 
   labels = {
     application = "atlas"

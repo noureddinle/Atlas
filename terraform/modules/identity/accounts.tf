@@ -7,6 +7,7 @@ resource "google_service_account" "workload" {
     gemma      = "Gemma model inference runtime."
     whisper    = "Whisper speech recognition runtime."
     migrations = "Controlled PostgreSQL schema migrations."
+    build      = "Cloud Build image builds and artifact publication."
   }
 
   project = var.project_id

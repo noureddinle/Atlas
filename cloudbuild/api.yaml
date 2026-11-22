@@ -1,0 +1,24 @@
+steps:
+  - id: build-api
+    name: gcr.io/cloud-builders/docker
+    env:
+      - DOCKER_BUILDKIT=1
+    args:
+      - build
+      - --pull
+      - --platform=linux/amd64
+      - --file=apps/api/Dockerfile
+      - --tag=${_IMAGE_PREFIX}/api:${BUILD_ID}
+      - .
+
+images:
+  - ${_IMAGE_PREFIX}/api:${BUILD_ID}
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+timeout: 1200s
+
+tags:
+  - atlas
+  - api

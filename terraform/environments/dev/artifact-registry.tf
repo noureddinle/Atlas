@@ -7,6 +7,10 @@ module "artifact_registry" {
 
   immutable_tags = true
 
+  writers = {
+    build = module.identity.accounts.build.member
+  }
+
   labels = {
     application = "atlas"
     environment = "dev"

@@ -28,6 +28,7 @@ export * from "./sessions/index.js";
 export * from "./settlements/index.js";
 export * from "./subscriptions/index.js";
 export * from "./tax-rates/index.js";
+export * from "./transactions/index.js";
 export * from "./users/index.js";
 export * from "./verifications/index.js";
 export * from "./voice/index.js";

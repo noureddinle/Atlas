@@ -27,7 +27,7 @@ module "migrations" {
     release = var.release_iam_member
   }
 
-  deletion_protection = true
+  deletion_protection = false
 
   labels = {
     application = "atlas"
