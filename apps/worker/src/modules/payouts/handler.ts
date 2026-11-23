@@ -23,8 +23,12 @@ export function createPayoutsHandler({
         if (id === null) throw new Error("Could not wake payout event publication.");
       }
       if (result.status === "pending") {
-        const id = await queue.send(processPayoutJob, payload, { startAfter: 30 });
-        if (id === null) throw new Error("Could not schedule payout recovery.");
+        await queue.send(processPayoutJob, payload, {
+          singletonKey: payload.payoutId.toLowerCase(),
+          singletonSeconds: 60,
+          singletonNextSlot: true,
+          startAfter: 30,
+        });
       }
       context.signal.throwIfAborted();
       context.logger.info(

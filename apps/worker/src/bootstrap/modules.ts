@@ -22,6 +22,7 @@ import {
   publishOutboxJob,
   reconcileProviderJob,
   recoverChatRunsJob,
+  recoverPayoutsJob,
   recoverVerificationCasesJob,
 } from "@atlas/infra";
 import { createConfiguredVerificationProvider } from "../clients/index.js";
@@ -42,7 +43,11 @@ import type { EmailsHandlerOptions } from "../modules/emails/index.js";
 import { createEmailsHandler } from "../modules/emails/index.js";
 import { createOutboxHandler, createOutboxService } from "../modules/outbox/index.js";
 import { createPaymentsHandler, createPaymentsService } from "../modules/payments/index.js";
-import { createPayoutsHandler, createPayoutsService } from "../modules/payouts/index.js";
+import {
+  createPayoutRecoveryHandler,
+  createPayoutsHandler,
+  createPayoutsService,
+} from "../modules/payouts/index.js";
 import {
   createReconciliationHandler,
   createReconciliationService,
@@ -174,7 +179,15 @@ export function createWorkerModules({
   }
   if (processing.payouts) {
     const service = createPayoutsService({ ...processing.payouts, db });
-    modules.push(worker(processPayoutJob, (queue) => createPayoutsHandler({ service, queue })));
+
+    modules.push(
+      worker(processPayoutJob, (queue) =>
+        createPayoutsHandler({ service, queue }),
+      ),
+      worker(recoverPayoutsJob, (queue) =>
+        createPayoutRecoveryHandler({ db, queue }),
+      ),
+    );
   }
   if (processing.refunds) {
     const service = createRefundsService({ ...processing.refunds, db });

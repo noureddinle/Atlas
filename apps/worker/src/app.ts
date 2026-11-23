@@ -2,7 +2,7 @@ import type { Config } from "@atlas/config";
 import { createConfiguredKeyProvider, FieldEncryptor } from "@atlas/crypto";
 import { createDatabase } from "@atlas/db";
 import type { EmailTransport, Logger } from "@atlas/infra";
-import { errorFields, JobQueue } from "@atlas/infra";
+import { errorFields, JobQueue, recoverPayoutsJob } from "@atlas/infra";
 import {
   createConfiguredChatProgress,
   type ManagedChatProgress,
@@ -14,9 +14,7 @@ import { createConfiguredEmailTransport } from "./clients/index.js";
 export interface WorkerAppOptions {
   config: Config;
   logger: Logger;
-  /** Caller-provided transport; otherwise use the configured email provider. */
   emailTransport?: EmailTransport;
-  /** Bind real provider adapters to this worker's shared database and encryption clients. */
   configureProcessing?(runtime: WorkerRuntime): WorkerProcessingOptions;
 }
 
@@ -90,8 +88,14 @@ export function createWorkerApp({
     lifecycle.signal.throwIfAborted();
     await modules.register(queue, lifecycle.signal);
 
-    for (const job of recoveryJobs) {
+    const scheduledRecoveryJobs = [
+      ...recoveryJobs,
+      ...(processing.payouts ? [recoverPayoutsJob] : []),
+    ];
+
+    for (const job of scheduledRecoveryJobs) {
       lifecycle.signal.throwIfAborted();
+
       await queue.schedule(
         job,
         "* * * * *",
@@ -102,9 +106,14 @@ export function createWorkerApp({
           catchUpMissed: true,
         },
       );
+
       lifecycle.signal.throwIfAborted();
+
       const jobId = await queue.send(job, { version: 1 });
-      if (jobId === null) throw new Error(`Failed to schedule initial ${job.name} job`);
+
+      if (jobId === null) {
+        throw new Error(`Failed to schedule initial ${job.name} job`);
+      }
     }
     lifecycle.signal.throwIfAborted();
     logger.info({ queues: modules.jobs.map((job) => job.name) }, "Worker ready");
