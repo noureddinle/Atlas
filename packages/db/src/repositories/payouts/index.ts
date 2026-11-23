@@ -12,6 +12,8 @@ export {
   listMerchantPayouts,
   lockPayoutById,
 } from "./queries.js";
+export { listRecoverablePayouts } from "./recovery.js";
+export type { ListRecoverablePayoutsInput } from "./recovery.js";
 export { requestPayout } from "./requests.js";
 export type {
   CancelPayoutInput,
