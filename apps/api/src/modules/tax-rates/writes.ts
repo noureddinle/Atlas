@@ -14,12 +14,17 @@ import { authorizeMerchantWrite, requireMerchantActor } from "../merchants/acces
 import { throwTaxRateError } from "./errors.js";
 import { toTaxRateDto } from "./mappers.js";
 import { parseTaxRateId } from "./validation.js";
+import type { TaxRatesCache } from "./cache.js";
 
 export interface TaxRatesWriteServiceOptions {
   db: DatabaseClient;
+  cache?: TaxRatesCache;
 }
 
-export function createTaxRatesWriteService({ db }: TaxRatesWriteServiceOptions) {
+export function createTaxRatesWriteService({
+  db,
+  cache,
+}: TaxRatesWriteServiceOptions) {
   async function create(
     context: AuthContext | null,
     body: CreateTaxRateBody,
@@ -36,7 +41,7 @@ export function createTaxRatesWriteService({ db }: TaxRatesWriteServiceOptions) 
     const route = taxRatesContract.create;
 
     try {
-      return await executeIdempotently<TaxRateResponse>({
+      const response = await executeIdempotently<TaxRateResponse>({
         db,
         scope: access.scope,
         key,
@@ -63,6 +68,9 @@ export function createTaxRatesWriteService({ db }: TaxRatesWriteServiceOptions) 
           return { taxRate: toTaxRateDto(rate) };
         },
       });
+      await cache?.invalidate(access.scope);
+
+      return response;
     } catch (error) {
       throwTaxRateError(error);
     }
@@ -89,7 +97,7 @@ export function createTaxRatesWriteService({ db }: TaxRatesWriteServiceOptions) 
     const route = taxRatesContract.update;
 
     try {
-      return await executeIdempotently<TaxRateResponse>({
+      const response = await executeIdempotently<TaxRateResponse>({
         db,
         scope: access.scope,
         key,
@@ -115,6 +123,9 @@ export function createTaxRatesWriteService({ db }: TaxRatesWriteServiceOptions) 
           return { taxRate: toTaxRateDto(rate) };
         },
       });
+      await cache?.invalidate(access.scope);
+
+      return response;
     } catch (error) {
       throwTaxRateError(error);
     }

@@ -177,7 +177,7 @@ export function createAppServices(
     config: paymentLinksConfig,
     checkout: checkoutService,
   });
-  const taxRatesService = createTaxRatesService({ db });
+  const taxRatesService = createTaxRatesService({ db, cache });
   const verificationCasesService = createVerificationCasesService({
     db,
     encryption: crypto.fieldEncryptor,

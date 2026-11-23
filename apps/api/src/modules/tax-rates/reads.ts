@@ -1,25 +1,48 @@
-import type { ListTaxRatesQuery, TaxRateListResponse, TaxRateResponse } from "@atlas/contract";
-import { ListTaxRatesQuerySchema, taxRatesContract } from "@atlas/contract";
-import type { DatabaseClient, TaxRateScope } from "@atlas/db";
+import type {
+  ListTaxRatesQuery,
+  TaxRateListResponse,
+  TaxRateResponse,
+} from "@atlas/contract";
+import {
+  ListTaxRatesQuerySchema,
+  taxRatesContract,
+} from "@atlas/contract";
+import type {
+  DatabaseClient,
+  ListTaxRatesInput,
+  TaxRateScope,
+} from "@atlas/db";
 import { findTaxRateById, listTaxRates } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../auth/identity/index.js";
-import { authorizeMerchantRead, requireMerchantActor } from "../merchants/access/index.js";
+import {
+  authorizeMerchantRead,
+  requireMerchantActor,
+} from "../merchants/access/index.js";
+import type { TaxRatesCache } from "./cache.js";
 import { toTaxRateDto } from "./mappers.js";
 import { parseTaxRateId } from "./validation.js";
 
 export interface TaxRatesReadServiceOptions {
   db: DatabaseClient;
+  cache?: TaxRatesCache;
 }
 
-export function createTaxRatesReadService({ db }: TaxRatesReadServiceOptions) {
+export function createTaxRatesReadService({
+  db,
+  cache,
+}: TaxRatesReadServiceOptions) {
   async function authorizeRead(
     context: AuthContext | null,
     operation: "list" | "get",
   ): Promise<TaxRateScope> {
     const access = requireMerchantActor(context);
 
-    await authorizeMerchantRead(db, access, taxRatesContract[operation].config.access);
+    await authorizeMerchantRead(
+      db,
+      access,
+      taxRatesContract[operation].config.access,
+    );
 
     return access.scope;
   }
@@ -35,8 +58,8 @@ export function createTaxRatesReadService({ db }: TaxRatesReadServiceOptions) {
       throw new AppError("validation_error", "Invalid tax rate filters.");
     }
 
-    const input = parsed.data;
-    const cursor = input.cursor?.toLowerCase();
+    const filters = parsed.data;
+    const cursor = filters.cursor?.toLowerCase();
 
     if (
       cursor !== undefined &&
@@ -48,35 +71,58 @@ export function createTaxRatesReadService({ db }: TaxRatesReadServiceOptions) {
       throw new AppError("validation_error", "Invalid tax rate cursor.");
     }
 
-    const page = await listTaxRates(db, {
+    const input: ListTaxRatesInput = {
       ...scope,
-      limit: Number(input.limit ?? "50"),
-      ...(input.active === undefined ? {} : { active: input.active === "true" }),
-      ...(cursor === undefined ? {} : { after_tax_rate_id: cursor }),
-    });
-
-    return {
-      items: page.items.map(toTaxRateDto),
-      nextCursor: page.next_cursor,
+      limit: Number(filters.limit ?? "50"),
+      ...(filters.active === undefined
+        ? {}
+        : { active: filters.active === "true" }),
+      ...(cursor === undefined
+        ? {}
+        : { after_tax_rate_id: cursor }),
     };
-  }
 
-  async function get(context: AuthContext | null, taxRateId: string): Promise<TaxRateResponse> {
-    const scope = await authorizeRead(context, "get");
+    async function load(): Promise<TaxRateListResponse> {
+      const page = await listTaxRates(db, input);
 
-    const rate = await findTaxRateById(db, {
-      ...scope,
-      tax_rate_id: parseTaxRateId(taxRateId),
-    });
-
-    if (!rate) {
-      throw new AppError("not_found", "Tax rate not found.");
+      return {
+        items: page.items.map(toTaxRateDto),
+        nextCursor: page.next_cursor,
+      };
     }
 
-    return { taxRate: toTaxRateDto(rate) };
+    return cache ? cache.getOrLoadList(input, load) : load();
+  }
+
+  async function get(
+    context: AuthContext | null,
+    taxRateId: string,
+  ): Promise<TaxRateResponse> {
+    const scope = await authorizeRead(context, "get");
+
+    const target = {
+      ...scope,
+      tax_rate_id: parseTaxRateId(taxRateId),
+    };
+
+    async function load(): Promise<TaxRateResponse> {
+      const rate = await findTaxRateById(db, target);
+
+      if (!rate) {
+        throw new AppError("not_found", "Tax rate not found.");
+      }
+
+      return {
+        taxRate: toTaxRateDto(rate),
+      };
+    }
+
+    return cache ? cache.getOrLoad(target, load) : load();
   }
 
   return { list, get };
 }
 
-export type TaxRatesReadService = ReturnType<typeof createTaxRatesReadService>;
+export type TaxRatesReadService = ReturnType<
+  typeof createTaxRatesReadService
+>;
