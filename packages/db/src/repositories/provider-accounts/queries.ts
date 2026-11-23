@@ -18,13 +18,10 @@ export function activeProviderAccountQuery(db: Kysely<Database>, scope: Provider
     .select(qualifiedProviderAccountColumns)
     .where("provider_accounts.merchant_id", "=", scope.merchant_id)
     .where("provider_accounts.payment_provider_id", "=", scope.payment_provider_id)
-    .where("provider_accounts.mode", "=", scope.mode)
     .where("provider_accounts.active", "=", true)
     .where("payment_providers.active", "=", true)
     .where("merchants.status", "not in", ["suspended", "rejected"])
-    .where((eb) =>
-      scope.mode === "test" ? eb.val(true) : eb("merchants.status", "=", "approved"),
-    );
+    .where("merchants.status", "=", "approved");
 }
 
 export function findProviderAccount(
@@ -36,7 +33,6 @@ export function findProviderAccount(
     .select(providerAccountColumns)
     .where("merchant_id", "=", scope.merchant_id)
     .where("payment_provider_id", "=", scope.payment_provider_id)
-    .where("mode", "=", scope.mode)
     .executeTakeFirst();
 }
 
@@ -66,7 +62,6 @@ export async function listProviderAccounts(
     .selectFrom("provider_accounts")
     .select(providerAccountColumns)
     .where("merchant_id", "=", input.merchant_id)
-    .where("mode", "=", input.mode)
     .orderBy("created_at", "desc")
     .orderBy("id", "desc")
     .limit(limit + 1);
@@ -77,7 +72,6 @@ export async function listProviderAccounts(
       SELECT cursor.created_at, cursor.id FROM public.provider_accounts AS cursor
       WHERE cursor.id = ${input.after_account_id}::uuid
         AND cursor.merchant_id = ${input.merchant_id}::uuid
-        AND cursor.mode = ${input.mode}::public.env_mode
     )
   `);
   const rows = await query.execute();

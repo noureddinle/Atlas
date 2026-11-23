@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { SequenceIdSchema, UuidSchema } from "../common/identifiers.js";
 import { PaginationQuerySchema } from "../common/pagination.js";
-import { MerchantModeParamsSchema } from "../common/params.js";
+import { MerchantParamsSchema } from "../common/params.js";
 import { HttpsUrlSchema } from "../common/text.js";
 import { WebhookSubscriptionSchema } from "./schemas.js";
 
-export const WebhookEndpointParamsSchema = MerchantModeParamsSchema.extend({
+export const WebhookEndpointParamsSchema = MerchantParamsSchema.extend({
   endpointId: UuidSchema,
 });
 export type WebhookEndpointParams = z.infer<typeof WebhookEndpointParamsSchema>;

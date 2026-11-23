@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MerchantModeParamsSchema, PaginationQuerySchema, UuidSchema } from "../common/index.js";
+import { MerchantParamsSchema, PaginationQuerySchema, UuidSchema } from "../common/index.js";
 import {
   ProductDescriptionSchema,
   ProductImageUrlSchema,
@@ -7,7 +7,7 @@ import {
   ProductNameSchema,
 } from "./schemas.js";
 
-export const ProductParamsSchema = MerchantModeParamsSchema.extend({ productId: UuidSchema });
+export const ProductParamsSchema = MerchantParamsSchema.extend({ productId: UuidSchema });
 export type ProductParams = z.infer<typeof ProductParamsSchema>;
 export const CreateProductBodySchema = z.strictObject({
   name: ProductNameSchema,

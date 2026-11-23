@@ -13,7 +13,6 @@ export async function lockLedgerBusinessReferences(
       .select("id")
       .where("id", "=", posting.payment_id)
       .where("merchant_id", "=", posting.merchant_id)
-      .where("mode", "=", posting.mode)
       .forShare()
       .executeTakeFirst();
     if (!payment) throw new LedgerPostingError("business_reference_mismatch");
@@ -24,8 +23,7 @@ export async function lockLedgerBusinessReferences(
       .innerJoin("payments", "payments.id", "refunds.payment_id")
       .select("refunds.id")
       .where("refunds.id", "=", posting.refund_id)
-      .where("payments.merchant_id", "=", posting.merchant_id)
-      .where("payments.mode", "=", posting.mode);
+      .where("payments.merchant_id", "=", posting.merchant_id);
     if (posting.payment_id !== null)
       query = query.where("refunds.payment_id", "=", posting.payment_id);
     if (!(await query.forShare(["refunds", "payments"]).executeTakeFirst())) {
@@ -38,7 +36,6 @@ export async function lockLedgerBusinessReferences(
       .select("id")
       .where("id", "=", posting.payout_id)
       .where("merchant_id", "=", posting.merchant_id)
-      .where("mode", "=", posting.mode)
       .forShare()
       .executeTakeFirst();
     if (!payout) throw new LedgerPostingError("business_reference_mismatch");

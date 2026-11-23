@@ -35,7 +35,6 @@ describe.skipIf(!adminUrl)("SDK API-key permissions migration PostgreSQL", () =>
     previous = await db.transaction().execute((trx) =>
       createApiKey(trx, {
         merchant_id: merchantId,
-        mode: "test",
         key_hash: legacyHash,
         prefix: "sk_test_fixture1",
         label: "Existing key",
@@ -59,9 +58,9 @@ describe.skipIf(!adminUrl)("SDK API-key permissions migration PostgreSQL", () =>
 
   it("preserves existing key identity, grants, expiry and revocation metadata", async () => {
     if (!previous) throw new Error("Missing legacy key fixture");
-    expect(
-      await findApiKeyById(db, { merchant_id: merchantId, mode: "test", api_key_id: previous.id }),
-    ).toEqual(previous);
+    expect(await findApiKeyById(db, { merchant_id: merchantId, api_key_id: previous.id })).toEqual(
+      previous,
+    );
   });
 
   const permissions = [
@@ -80,7 +79,6 @@ describe.skipIf(!adminUrl)("SDK API-key permissions migration PostgreSQL", () =>
       const record = await db.transaction().execute((trx) =>
         createApiKey(trx, {
           merchant_id: merchantId,
-          mode: "test",
           key_hash: hash,
           prefix: `sk_test_${randomBytes(4).toString("hex")}`,
           label: "New scoped key",
@@ -89,7 +87,7 @@ describe.skipIf(!adminUrl)("SDK API-key permissions migration PostgreSQL", () =>
         }),
       );
       expect(record?.permissions).toEqual([permission]);
-      const lookup = { key_hash: hash, mode: "test" as const, required_permission: permission };
+      const lookup = { key_hash: hash, required_permission: permission };
       expect(await findActiveApiKeyByHash(db, lookup)).toMatchObject({
         id: record?.id,
         permissions: [permission],
@@ -109,7 +107,6 @@ describe.skipIf(!adminUrl)("SDK API-key permissions migration PostgreSQL", () =>
     const record = await db.transaction().execute((trx) =>
       createApiKey(trx, {
         merchant_id: merchantId,
-        mode: "test",
         key_hash: hash,
         prefix: "sk_test_revoked1",
         label: "Revocation fixture",
@@ -120,13 +117,10 @@ describe.skipIf(!adminUrl)("SDK API-key permissions migration PostgreSQL", () =>
     if (!record) throw new Error("Missing key fixture");
     await db
       .transaction()
-      .execute((trx) =>
-        revokeApiKey(trx, { merchant_id: merchantId, mode: "test", api_key_id: record.id }),
-      );
+      .execute((trx) => revokeApiKey(trx, { merchant_id: merchantId, api_key_id: record.id }));
     expect(
       await findActiveApiKeyByHash(db, {
         key_hash: hash,
-        mode: "test",
         required_permission: "invoices:read",
       }),
     ).toBeUndefined();

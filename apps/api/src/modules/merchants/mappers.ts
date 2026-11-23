@@ -113,7 +113,6 @@ export function toMerchantDraftChanges(input: UpdateMerchantDraftBody): UpdateMe
 export function toMerchantTaxSettingsDto(settings: MerchantTaxSettings): MerchantTaxSettingsDto {
   return MerchantTaxSettingsSchema.parse({
     merchantId: settings.merchant_id,
-    mode: settings.mode,
     defaultTaxRateId: settings.default_tax_rate_id,
   });
 }

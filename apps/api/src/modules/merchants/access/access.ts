@@ -1,4 +1,4 @@
-import { type ApiKeyPermission, type MemberRole, MerchantModeParamsSchema } from "@atlas/contract";
+import { type ApiKeyPermission, type MemberRole, MerchantParamsSchema } from "@atlas/contract";
 import {
   type AuditActor,
   type DatabaseClient,
@@ -21,17 +21,11 @@ export function requireMerchantActor(context: AuthContext | null) {
   if (!merchant || principal.kind === "checkout_token") {
     throw new AppError("forbidden", "Merchant access is required.");
   }
-  const parsed = MerchantModeParamsSchema.safeParse({
-    merchantId: merchant.merchantId,
-    mode: merchant.mode,
-  });
-  if (!parsed.success) throw new AppError("forbidden", "Merchant and mode access is required.");
-  const scope = { merchant_id: parsed.data.merchantId.toLowerCase(), mode: parsed.data.mode };
-  if (
-    principal.kind === "api_key" &&
-    (principal.apiKey.merchant_id !== scope.merchant_id || principal.apiKey.mode !== scope.mode)
-  ) {
-    throw new AppError("forbidden", "The API key does not match this merchant and mode.");
+  const parsed = MerchantParamsSchema.safeParse({ merchantId: merchant.merchantId });
+  if (!parsed.success) throw new AppError("forbidden", "Merchant access is required.");
+  const scope = { merchant_id: parsed.data.merchantId.toLowerCase() };
+  if (principal.kind === "api_key" && principal.apiKey.merchant_id !== scope.merchant_id) {
+    throw new AppError("forbidden", "The API key does not match this merchant.");
   }
   const actor: AuditActor =
     principal.kind === "session"
@@ -56,7 +50,6 @@ export async function authorizeMerchantRead(
   if (!policy.apiKeyPermission) throw new AppError("unauthorized", "Authentication failed.");
   const key = await findActiveApiKeyByHash(db, {
     key_hash: principal.keyHash,
-    mode: scope.mode,
     required_permission: policy.apiKeyPermission,
   });
   if (!key || key.id !== principal.apiKey.id || key.merchant_id !== scope.merchant_id)
@@ -77,7 +70,6 @@ export async function authorizeMerchantWrite(
   if (!policy.apiKeyPermission) throw new AppError("unauthorized", "Authentication failed.");
   const key = await lockActiveApiKeyByHash(trx, {
     key_hash: principal.keyHash,
-    mode: scope.mode,
     required_permission: policy.apiKeyPermission,
   });
   if (!key || key.id !== principal.apiKey.id || key.merchant_id !== scope.merchant_id)

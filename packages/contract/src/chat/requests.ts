@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MerchantModeParamsSchema, UuidSchema } from "../common/index.js";
+import { MerchantParamsSchema, UuidSchema } from "../common/index.js";
 import { LocaleSchema } from "../common/text.js";
 
 export const ChatBodySchema = z.strictObject({
@@ -17,7 +17,7 @@ export type ChatBody = z.infer<typeof ChatBodySchema>;
 export const CreateChatRunBodySchema = ChatBodySchema;
 export type CreateChatRunBody = z.infer<typeof CreateChatRunBodySchema>;
 
-export const ChatRunParamsSchema = MerchantModeParamsSchema.extend({
+export const ChatRunParamsSchema = MerchantParamsSchema.extend({
   chatRunId: UuidSchema,
 });
 export type ChatRunParams = z.infer<typeof ChatRunParamsSchema>;

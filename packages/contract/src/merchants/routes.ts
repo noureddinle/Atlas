@@ -4,7 +4,7 @@ import {
 } from "../common/headers.js";
 import type { ContractGroup } from "../common/http.js";
 import { PaginationQuerySchema } from "../common/pagination.js";
-import { MerchantModeParamsSchema, MerchantParamsSchema } from "../common/params.js";
+import { MerchantParamsSchema } from "../common/params.js";
 import { authenticatedErrorResponses, conflictErrorResponses } from "../common/responses.js";
 import { MerchantOnboardingResponseSchema } from "./onboarding/responses.js";
 import {
@@ -74,7 +74,7 @@ export const merchantsContract = {
   },
   getOnboarding: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/onboarding",
+    url: "/v1/merchants/:merchantId/onboarding",
     config: {
       access: {
         kind: "merchant",
@@ -88,7 +88,7 @@ export const merchantsContract = {
       summary: "Get merchant onboarding progress",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }],
       headers: AuthorizationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       response: {
         ...authenticatedErrorResponses,
         200: MerchantOnboardingResponseSchema,
@@ -135,7 +135,7 @@ export const merchantsContract = {
   },
   getTaxSettings: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/tax-settings",
+    url: "/v1/merchants/:merchantId/tax-settings",
     config: {
       access: {
         kind: "merchant",
@@ -149,7 +149,7 @@ export const merchantsContract = {
       summary: "Get merchant tax settings",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }],
       headers: AuthorizationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       response: {
         ...authenticatedErrorResponses,
         200: MerchantTaxSettingsResponseSchema,
@@ -159,7 +159,7 @@ export const merchantsContract = {
 
   updateTaxSettings: {
     method: "PATCH",
-    url: "/v1/merchants/:merchantId/:mode/tax-settings",
+    url: "/v1/merchants/:merchantId/tax-settings",
     config: {
       access: {
         kind: "merchant",
@@ -173,7 +173,7 @@ export const merchantsContract = {
       summary: "Update merchant tax settings",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }],
       headers: AuthenticatedMutationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       body: UpdateMerchantTaxSettingsBodySchema,
       response: {
         ...authenticatedErrorResponses,

@@ -152,6 +152,9 @@ Job contracts live centrally in `packages/contract/src/jobs/`. Queue payloads ca
 the identifiers required to reload authorized, current state. Persist the business
 mutation and enqueue its job in the same database transaction when atomicity is
 required. A queue name does not automatically require a separate business table.
+Validate payloads against the current contract and move invalid work to the
+dead-letter queue. Development resets discard obsolete queued work; workers do
+not normalize previous business-data partitions.
 
 Workers run independently from API requests. Handlers adapt queue deliveries to
 processors; processors coordinate domain operations and injected providers. Commit
@@ -300,11 +303,12 @@ Each API runtime owns one PostgreSQL listener and one local resource-change hub.
 When Redis is configured, it also owns a dedicated Redis subscriber socket, separate
 from command clients. Browser connections share these listeners.
 
-PostgreSQL listens on `resource_changes_v1`. Notifications use a versioned, strict,
-ID-only schema. Subscriptions are isolated by resource kind, merchant, environment,
-and resource ID. Payment-related resources use `mode: test | live`; verification
-cases use their stored `providerEnvironment: sandbox | production`. These scopes
-remain distinct. Another project should use its own actual tenant/environment model.
+PostgreSQL listens on `resource_changes`. Notifications use a strict,
+ID-only schema. Subscriptions are isolated by resource kind, merchant and resource
+ID; each merchant has one financial dataset. Verification cases add their stored
+`providerEnvironment: sandbox | production` provenance. Publishers and listeners
+use the same current contract. Another project should use its own actual
+tenant/environment model.
 
 Triggers notify only on relevant changes. Timestamp-only updates and worker lease
 heartbeats stay quiet. Changes in related tables must wake the owning resource:

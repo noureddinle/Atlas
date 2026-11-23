@@ -58,7 +58,6 @@ export async function lockCheckoutInvoice(
     .select("invoice_id")
     .where("id", "=", input.checkout_session_id)
     .where("merchant_id", "=", input.merchant_id)
-    .where("mode", "=", input.mode)
     .executeTakeFirst();
   if (session?.invoice_id)
     await lockInvoiceContext(trx, { ...input, invoice_id: session.invoice_id });

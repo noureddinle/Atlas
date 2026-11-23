@@ -16,7 +16,6 @@ export function createConfiguredRefundsService({ db, queue, changes }: RefundsBo
         {
           version: 1,
           merchantId: target.merchant_id,
-          mode: target.mode,
           refundId: target.refund_id,
         },
         { transaction: trx },

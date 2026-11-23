@@ -23,8 +23,7 @@ function merchantAccountVerifications(
     .select(accountVerificationColumns.map((column) => `account_verifications.${column}` as const))
     .select("payment_providers.code as payment_provider_code")
     .where("account_verifications.merchant_id", "=", scope.merchant_id)
-    .where("account_verifications.account_id", "=", scope.account_id)
-    .where("account_verifications.mode", "=", scope.mode);
+    .where("account_verifications.account_id", "=", scope.account_id);
 }
 
 export function findMerchantAccountVerificationById(
@@ -59,7 +58,6 @@ export async function listMerchantAccountVerifications(
         WHERE cursor.id = ${input.after_verification_id}::uuid
           AND cursor.merchant_id = ${input.merchant_id}::uuid
           AND cursor.account_id = ${input.account_id}::uuid
-          AND cursor.mode = ${input.mode}::public.env_mode
       )
     `);
   }

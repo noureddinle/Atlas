@@ -54,7 +54,7 @@ startup.
 
 The shared engine creates a fresh tool session per turn. User identifiers and
 the read grant stay out of inference prompts. All returned merchant records
-must match the authorized merchant and mode. HTTP credentials are supplied per
+must match the authorized merchant. HTTP credentials are supplied per
 request; shared clients do not store a particular merchant's authorization.
 
 Tool planning is completed before final text generation. Final text is streamed
@@ -122,8 +122,8 @@ the merchant user, issues scoped read grants, and rechecks authorization for
 each tool call. Python accesses merchant data through that API.
 
 See [INTEGRATION.md](INTEGRATION.md) for the request/response protocol and
-confirmation flow. Voice tokens carry trusted user, merchant, mode and read
-grant claims. Unscoped tokens are rejected.
+confirmation flow. Voice tokens carry trusted user, merchant and read grant
+claims. Unscoped tokens are rejected.
 
 The TypeScript `VoiceReplyDoneEventSchema` reuses the chat response fields
 and matches Python's final `reply`, `citations` and `actions` event metadata.

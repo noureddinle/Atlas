@@ -12,7 +12,6 @@ export function toAccountVerificationDto(
     id: verification.id,
     accountId: verification.account_id,
     merchantId: verification.merchant_id,
-    mode: verification.mode,
     paymentProviderCode,
     method: verification.method,
     status: verification.status,

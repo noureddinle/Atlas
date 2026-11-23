@@ -4,7 +4,7 @@ import {
   BillingPeriodSchema,
   BillingQuantitySchema,
   CurrencySchema,
-  MerchantModeParamsSchema,
+  MerchantParamsSchema,
   PaginationQuerySchema,
   TimestampSchema,
   UuidSchema,
@@ -20,7 +20,7 @@ import {
 } from "./schemas.js";
 
 export const MAX_INVOICE_ITEMS = 200;
-export const InvoiceParamsSchema = MerchantModeParamsSchema.extend({ invoiceId: UuidSchema });
+export const InvoiceParamsSchema = MerchantParamsSchema.extend({ invoiceId: UuidSchema });
 export type InvoiceParams = z.infer<typeof InvoiceParamsSchema>;
 
 export const InvoiceItemInputSchema = z.union([

@@ -119,12 +119,6 @@ export function serializeAuditMetadata(metadata: AuditMetadata = {}): JsonObject
     }
   }
 
-  if (metadata.mode !== undefined) {
-    if (metadata.mode !== "test" && metadata.mode !== "live") {
-      throw new RangeError("Unknown audit mode");
-    }
-    data.mode = metadata.mode;
-  }
   if (metadata.permissions !== undefined) {
     if (!Array.isArray(metadata.permissions)) throw new RangeError("Invalid audit permissions");
     if (metadata.permissions.length > 0) assertApiKeyPermissions(metadata.permissions);

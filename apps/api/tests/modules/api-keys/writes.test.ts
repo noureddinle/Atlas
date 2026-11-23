@@ -73,7 +73,7 @@ const userId = "00000000-0000-4000-8000-000000000001";
 const merchantId = "00000000-0000-4000-8000-000000000002";
 const apiKeyId = "00000000-0000-4000-8000-000000000003";
 const createdAt = new Date("2026-01-01T00:00:00Z");
-const params = { merchantId, mode: "test" } as const;
+const params = { merchantId } as const;
 const body: CreateApiKeyBody = {
   label: "Synthetic server",
   permissions: ["payments:write", "payments:read"],
@@ -130,8 +130,8 @@ const service = createApiKeysService({
     }),
   }),
 });
-const create = (key: string, input: CreateApiKeyBody = body, mode: "test" | "live" = "test") =>
-  service.create(userId, { ...params, mode }, input, key);
+const create = (key: string, input: CreateApiKeyBody = body) =>
+  service.create(userId, params, input, key);
 
 async function errorCode(promise: Promise<unknown>): Promise<string> {
   const error = await promise.then(
@@ -153,11 +153,10 @@ beforeEach(() => {
   mocks.createApiKey.mockImplementation(
     async (
       _trx: unknown,
-      input: Pick<ApiKey, "merchant_id" | "mode" | "prefix" | "label" | "permissions">,
+      input: Pick<ApiKey, "merchant_id" | "prefix" | "label" | "permissions">,
     ): Promise<ApiKey> => ({
       id: apiKeyId,
       merchant_id: input.merchant_id,
-      mode: input.mode,
       prefix: input.prefix,
       label: input.label,
       permissions: input.permissions,
@@ -198,7 +197,7 @@ describe("API key creation", () => {
       "appendAuditLog",
       "completeIdempotentRequest",
     ]);
-    expect(created.secret).toMatch(/^sk_test_/);
+    expect(created.secret).toMatch(/^sk_[0-9A-Za-z]{32}$/);
     expect(created.apiKey).toMatchObject({
       id: apiKeyId,
       prefix: created.secret.slice(0, 16),
@@ -224,7 +223,7 @@ describe("API key creation", () => {
     const created = await create("create-key-1");
 
     const stored = mocks.records.get("create-key-1");
-    expect(stored).toMatchObject({ code: 201, body: { format: "encrypted-v1" } });
+    expect(stored).toMatchObject({ code: 201, body: { format: "encrypted-v2" } });
     expect(JSON.stringify(stored?.body)).not.toContain(created.secret);
   });
 
@@ -296,10 +295,10 @@ describe("API key creation", () => {
     expect(mocks.createApiKey).toHaveBeenCalledTimes(1);
   });
 
-  it("does not issue live keys for a merchant that is not approved", async () => {
+  it("does not issue keys for a merchant that is not approved", async () => {
     mocks.lockMerchantById.mockResolvedValue(merchant("submitted"));
 
-    expect(await errorCode(create("create-key-live", body, "live"))).toBe("forbidden");
+    expect(await errorCode(create("create-key-unapproved"))).toBe("forbidden");
     expect(mocks.calls).not.toContain("beginIdempotentRequest");
     expect(mocks.createApiKey).not.toHaveBeenCalled();
   });

@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { UuidSchema } from "../common/identifiers.js";
 import { PaginationQuerySchema } from "../common/pagination.js";
-import { MerchantModeParamsSchema } from "../common/params.js";
+import { MerchantParamsSchema } from "../common/params.js";
 import { DisplayNameSchema, EmailSchema, PhoneSchema } from "../common/text.js";
 import { CustomerExternalReferenceSchema, CustomerMetadataSchema } from "./schemas.js";
 
-export const CustomerParamsSchema = MerchantModeParamsSchema.extend({
+export const CustomerParamsSchema = MerchantParamsSchema.extend({
   customerId: UuidSchema,
 });
 export type CustomerParams = z.infer<typeof CustomerParamsSchema>;

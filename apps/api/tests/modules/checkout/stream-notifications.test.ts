@@ -15,12 +15,11 @@ import { createCheckoutStreamService } from "../../../src/modules/checkout/strea
 const target = {
   resource: "checkout_session" as const,
   merchantId: "aaaaaaaa-aaaa-4aaa-8aaa-000000000002",
-  mode: "test" as const,
   resourceId: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
 };
 const token = `checkout_${"x".repeat(43)}`;
 const context: AuthContext = {
-  principal: { kind: "checkout_token", checkoutSessionId: target.resourceId, mode: "test" },
+  principal: { kind: "checkout_token", checkoutSessionId: target.resourceId },
 };
 const snapshot = PublicCheckoutSessionResponseSchema.parse({
   checkoutSession: {
@@ -261,12 +260,11 @@ describe("notification-backed checkout subscriptions", () => {
     },
   );
 
-  it("ignores unrelated merchant, mode, resource and checkout hints", async () => {
+  it("ignores unrelated merchant, resource and checkout hints", async () => {
     const test = fixture();
     const iterator = await test.open();
     await iterator.next();
     const next = iterator.next();
-    test.hub.notify({ ...target, mode: "live" });
     test.hub.notify({ ...target, merchantId: "aaaaaaaa-aaaa-4aaa-8aaa-000000000003" });
     test.hub.notify({ ...target, resourceId: "aaaaaaaa-aaaa-4aaa-8aaa-000000000004" });
     test.hub.notify({ ...target, resource: "payment" });

@@ -43,7 +43,6 @@ export interface PublicCheckoutSession {
   inclusive_tax_minor: bigint;
   issuer_vat_status: string | null;
   id: string;
-  mode: SessionRow["mode"];
   status: CheckoutStatus;
   amount_minor: bigint;
   currency: string;
@@ -65,7 +64,6 @@ export interface PublicCheckoutSession {
 
 export interface CheckoutScope {
   merchant_id: string;
-  mode: SessionRow["mode"];
 }
 
 export interface CheckoutSessionTarget extends CheckoutScope {

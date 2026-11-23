@@ -30,13 +30,11 @@ export interface CustomerEncryptionOptions {
 function normalizeTarget(input: CustomerTarget): CustomerTarget {
   const params = CustomerParamsSchema.parse({
     merchantId: input.merchant_id,
-    mode: input.mode,
     customerId: input.customer_id,
   });
 
   return {
     merchant_id: params.merchantId.toLowerCase(),
-    mode: params.mode,
     customer_id: params.customerId.toLowerCase(),
   };
 }
@@ -44,7 +42,7 @@ function normalizeTarget(input: CustomerTarget): CustomerTarget {
 function encryptionOptions(target: CustomerTarget, field: CustomerField): EncryptOptions {
   return {
     context: `customer_${field}`,
-    aad: `customer:v1:${target.merchant_id}:${target.mode}:${target.customer_id}:${field}_encrypted`,
+    aad: `customer:${target.merchant_id}:${target.customer_id}:${field}_encrypted`,
   };
 }
 
@@ -86,10 +84,7 @@ export function createCustomerEncryption({ encryptor, indexer }: CustomerEncrypt
   ): Promise<EncryptedCustomerContact> {
     const canonical = field === "email" ? normalizers.email(value) : value;
 
-    const blindIndex = indexer.index(
-      canonical,
-      `customer_${field}:${target.merchant_id}:${target.mode}`,
-    );
+    const blindIndex = indexer.index(canonical, `customer_${field}:${target.merchant_id}`);
 
     return {
       ciphertext: await encryptText(canonical, target, field),
@@ -123,7 +118,6 @@ export function createCustomerEncryption({ encryptor, indexer }: CustomerEncrypt
   async function decryptFields(customer: CustomerPrivate): Promise<DecryptedFields> {
     const target = normalizeTarget({
       merchant_id: customer.merchant_id,
-      mode: customer.mode,
       customer_id: customer.id,
     });
 

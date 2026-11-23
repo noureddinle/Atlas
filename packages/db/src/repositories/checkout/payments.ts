@@ -32,8 +32,7 @@ export async function lockCheckoutSessionForPayment(
   assertSha256Hex(input.public_token_hash, "Checkout token digest");
   const merchant = await lockMerchantById(trx, scope.merchant_id);
   if (!merchant) throw new CheckoutSessionError("session_not_found");
-  if (!merchantMayOperate(merchant, scope.mode))
-    throw new CheckoutSessionError("merchant_not_eligible");
+  if (!merchantMayOperate(merchant)) throw new CheckoutSessionError("merchant_not_eligible");
   await lockCheckoutInvoice(trx, { ...scope, checkout_session_id: id });
   const row = await trx
     .selectFrom("checkout_sessions")
@@ -41,7 +40,6 @@ export async function lockCheckoutSessionForPayment(
     .select(sql<boolean>`expires_at <= statement_timestamp()`.as("is_expired"))
     .where("id", "=", id)
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .where("public_token", "=", input.public_token_hash)
     .forUpdate()
     .executeTakeFirst();
@@ -55,7 +53,7 @@ export async function lockCheckoutSessionForPayment(
 
 type CheckoutCustomerResolver = (
   trx: Transaction<Database>,
-  input: Pick<PrepareCheckoutPaymentInput, "merchant_id" | "mode" | "actor" | "request_id"> & {
+  input: Pick<PrepareCheckoutPaymentInput, "merchant_id" | "actor" | "request_id"> & {
     customer: NonNullable<PrepareCheckoutPaymentInput["customer"]>;
   },
 ) => Promise<string | null>;
@@ -83,7 +81,6 @@ export async function prepareCheckoutPayment(
 
   const scope = {
     merchant_id: session.merchant_id,
-    mode: session.mode,
   };
 
   if (session.payment_id !== null) {
@@ -181,7 +178,6 @@ export async function prepareCheckoutPayment(
       .set({ customer_id: customerId })
       .where("id", "=", session.id)
       .where("merchant_id", "=", scope.merchant_id)
-      .where("mode", "=", scope.mode)
       .where("customer_id", "is", null)
       .returning("id")
       .executeTakeFirstOrThrow();
@@ -203,7 +199,6 @@ export async function prepareCheckoutPayment(
       })
       .where("id", "=", session.id)
       .where("merchant_id", "=", scope.merchant_id)
-      .where("mode", "=", scope.mode)
       .execute();
   }
 
@@ -237,7 +232,6 @@ export async function recordCheckoutPaymentRedirect(
     .select(["payment_id", "payment_redirect_encrypted"])
     .where("id", "=", id)
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .forUpdate()
     .executeTakeFirst();
   if (!row) throw new CheckoutSessionError("session_not_found");

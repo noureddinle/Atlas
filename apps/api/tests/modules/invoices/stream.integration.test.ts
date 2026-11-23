@@ -62,7 +62,7 @@ describe.skipIf(!adminUrl)(
     const merchantId = randomUUID(),
       otherMerchantId = randomUUID();
     const userIds = [randomUUID(), randomUUID(), randomUUID()] as const;
-    const scope = { merchant_id: merchantId, mode: "test" as const };
+    const scope = { merchant_id: merchantId };
     const actor = { kind: "system", name: "api" } as const;
     const notifications: ResourceChangeTarget[] = [];
     const listener = new PostgresResourceChangeListener({
@@ -77,14 +77,13 @@ describe.skipIf(!adminUrl)(
     let app: Awaited<ReturnType<typeof buildApp>> | undefined;
     let encryption: ReturnType<typeof createInvoiceEncryption>;
     let origin: string, providerId: number, walletId: string;
-    const customers = new Map<string, string>();
+    let customerId: string;
     let sessions: Array<{ id: string; token: string }>;
-    const path = (id: string, merchant: string = merchantId, mode = "test") =>
-      `/v1/merchants/${merchant}/${mode}/invoices/${id}/stream`;
+    const path = (id: string, merchant: string = merchantId) =>
+      `/v1/merchants/${merchant}/invoices/${id}/stream`;
     const headers = (index = 0) => ({ authorization: `Bearer ${sessions[index]?.token}` });
     const invoiceTarget = (invoice: Invoice) => ({
       merchant_id: invoice.merchant_id,
-      mode: invoice.mode,
       invoice_id: invoice.id,
       actor,
     });
@@ -129,14 +128,12 @@ describe.skipIf(!adminUrl)(
         .insertInto("merchant_members")
         .values({ merchant_id: otherMerchantId, user_id: userIds[0], role: "owner" })
         .execute();
-      for (const mode of ["test", "live"] as const) {
-        const customer = await db
-          .insertInto("customers")
-          .values({ merchant_id: merchantId, mode })
-          .returning("id")
-          .executeTakeFirstOrThrow();
-        customers.set(mode, customer.id);
-      }
+      const customer = await db
+        .insertInto("customers")
+        .values({ merchant_id: merchantId })
+        .returning("id")
+        .executeTakeFirstOrThrow();
+      customerId = customer.id;
       const provider = await db
         .insertInto("payment_providers")
         .values({
@@ -181,7 +178,6 @@ describe.skipIf(!adminUrl)(
         ])
           await provision(trx, {
             payment_provider_id: providerId,
-            mode: "test",
             currency: "MAD",
             actor,
           });
@@ -250,19 +246,19 @@ describe.skipIf(!adminUrl)(
         throw new AggregateError(errors, "Could not clean up invoice SSE fixtures");
     }, 30_000);
 
-    async function fresh(issued = true, mode: "test" | "live" = "test") {
-      const customerId = customers.get(mode);
-      if (!customerId) throw new Error("Missing fixture customer");
+    async function fresh(issued = true) {
       const id = randomUUID();
-      const target = { merchant_id: merchantId, mode, invoice_id: id };
-      const ciphertext = await encryption.encryptDetails(target, {
-        issuer: { name: "Private issuer fixture" },
-        recipient: { name: "Private recipient fixture" },
-      });
+      const target = { merchant_id: merchantId, invoice_id: id };
+      const ciphertext = await encryption.encryptDetails(
+        { ...target },
+        {
+          issuer: { name: "Private issuer fixture" },
+          recipient: { name: "Private recipient fixture" },
+        },
+      );
       const invoice = await db.transaction().execute(async (trx) => {
         const draft = await createInvoice(trx, {
           merchant_id: merchantId,
-          mode,
           id,
           actor,
           customer_id: customerId,
@@ -319,18 +315,15 @@ describe.skipIf(!adminUrl)(
       if (!user || !session) throw new Error("Missing fixture session");
       return {
         principal: { kind: "session", user, session },
-        merchant: { merchantId, mode: "test", role: "owner" },
+        merchant: { merchantId, role: "owner" },
       };
     }
     async function open(invoice: Invoice, requestHeaders: Record<string, string> = headers()) {
       const controller = new AbortController();
-      const response = await fetch(
-        `${origin}${path(invoice.id, invoice.merchant_id, invoice.mode)}`,
-        {
-          headers: requestHeaders,
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
-        },
-      );
+      const response = await fetch(`${origin}${path(invoice.id, invoice.merchant_id)}`, {
+        headers: requestHeaders,
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
+      });
       expect(response.status).toBe(200);
       const reader = response.body?.getReader();
       if (!reader) throw new Error("Missing SSE body");
@@ -389,7 +382,7 @@ describe.skipIf(!adminUrl)(
         );
         await vi.waitFor(() =>
           expect(notifications.filter((n) => n.resourceId === invoice.id)).toEqual([
-            { resource: "invoice", merchantId, mode: "test", resourceId: invoice.id },
+            { resource: "invoice", merchantId, resourceId: invoice.id },
           ]),
         );
         notifications.length = 0;
@@ -448,7 +441,7 @@ describe.skipIf(!adminUrl)(
         });
         await vi.waitFor(() =>
           expect(notifications.filter((n) => n.resourceId === invoice.id)).toEqual([
-            { resource: "invoice", merchantId, mode: "test", resourceId: invoice.id },
+            { resource: "invoice", merchantId, resourceId: invoice.id },
           ]),
         );
       } finally {
@@ -531,12 +524,11 @@ describe.skipIf(!adminUrl)(
       }
     }, 10_000);
 
-    it("enforces merchant and mode scope and permits viewer cookie sessions", async () => {
+    it("enforces merchant scope and permits viewer cookie sessions", async () => {
       const invoice = await fresh();
       if (!app) throw new Error("Missing fixture app");
       for (const request of [
         { url: path(invoice.id, otherMerchantId), headers: headers() },
-        { url: path(invoice.id, merchantId, "live"), headers: headers() },
         { url: path(invoice.id), headers: headers(2) },
       ]) {
         const response = await app.inject(request);
@@ -597,14 +589,14 @@ describe.skipIf(!adminUrl)(
       }
     });
 
-    it("continues observing void invoices and routes live-mode updates correctly", async () => {
-      const invoice = await fresh(true, "live");
+    it("continues observing void invoices and routes their updates correctly", async () => {
+      const invoice = await fresh(true);
       await db.transaction().execute((trx) => voidInvoice(trx, invoiceTarget(invoice)));
       const stream = await open(invoice);
       try {
         expect(await stream.next()).toMatchObject({
           type: "invoice.snapshot",
-          data: { invoice: { status: "void", mode: "live" } },
+          data: { invoice: { status: "void" } },
         });
         const next = stream.next();
         await db.transaction().execute((trx) =>
@@ -616,14 +608,12 @@ describe.skipIf(!adminUrl)(
         expect(await next).toMatchObject({
           type: "invoice.snapshot",
           data: {
-            invoice: { status: "void", mode: "live", metadata: { reconciliation: "pending" } },
+            invoice: { status: "void", metadata: { reconciliation: "pending" } },
           },
         });
         await vi.waitFor(() =>
           expect(
-            notifications.some(
-              (n) => n.resourceId === invoice.id && n.resource === "invoice" && n.mode === "live",
-            ),
+            notifications.some((n) => n.resourceId === invoice.id && n.resource === "invoice"),
           ).toBe(true),
         );
       } finally {

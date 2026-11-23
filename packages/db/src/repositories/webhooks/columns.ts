@@ -5,7 +5,6 @@ import type { Database } from "../../client/types.js";
 export const webhookEndpointColumns = [
   "id",
   "merchant_id",
-  "mode",
   "url",
   "event_types",
   "active",

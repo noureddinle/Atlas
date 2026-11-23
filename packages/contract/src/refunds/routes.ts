@@ -4,7 +4,7 @@ import {
   AuthorizationHeadersSchema,
 } from "../common/headers.js";
 import type { ContractGroup } from "../common/http.js";
-import { MerchantModeParamsSchema } from "../common/params.js";
+import { MerchantParamsSchema } from "../common/params.js";
 import {
   authenticatedErrorResponses,
   conflictErrorResponses,
@@ -16,7 +16,7 @@ import { RefundListResponseSchema, RefundResponseSchema } from "./responses.js";
 export const refundsContract = {
   request: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/refunds",
+    url: "/v1/merchants/:merchantId/refunds",
     config: {
       access: {
         kind: "merchant",
@@ -31,7 +31,7 @@ export const refundsContract = {
       summary: "Request",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthenticatedMutationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       body: RequestRefundBodySchema,
       response: {
         ...authenticatedErrorResponses,
@@ -42,7 +42,7 @@ export const refundsContract = {
   },
   list: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/refunds",
+    url: "/v1/merchants/:merchantId/refunds",
     config: {
       access: {
         kind: "merchant",
@@ -57,14 +57,14 @@ export const refundsContract = {
       summary: "List",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthorizationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       querystring: ListRefundsQuerySchema,
       response: { ...authenticatedErrorResponses, 200: RefundListResponseSchema },
     },
   },
   get: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/refunds/:refundId",
+    url: "/v1/merchants/:merchantId/refunds/:refundId",
     config: {
       access: {
         kind: "merchant",
@@ -85,7 +85,7 @@ export const refundsContract = {
   },
   cancel: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/refunds/:refundId/cancel",
+    url: "/v1/merchants/:merchantId/refunds/:refundId/cancel",
     config: {
       access: {
         kind: "merchant",
@@ -111,7 +111,7 @@ export const refundsContract = {
   },
   stream: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/refunds/:refundId/stream",
+    url: "/v1/merchants/:merchantId/refunds/:refundId/stream",
     config: {
       access: {
         kind: "merchant",

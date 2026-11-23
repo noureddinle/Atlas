@@ -50,7 +50,6 @@ export function createChatStreamService({ getRunStreamState, changes }: ChatStre
           subscription = changes.subscribe({
             resource: "chat_run",
             merchantId: run.merchantId,
-            mode: run.mode,
             resourceId: run.id,
           });
           signal.addEventListener("abort", closeSubscription, { once: true });

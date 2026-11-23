@@ -3,7 +3,7 @@ import type {
   ChangeProductStatusBody,
   CreateProductBody,
   ListProductsQuery,
-  MerchantModeParams,
+  MerchantParams,
   ProductListResponse,
   ProductParams,
   ProductResponse,
@@ -16,7 +16,7 @@ import type { ProductsService } from "./service.js";
 export function createProductsHandlers(service: ProductsService) {
   async function create(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Body: CreateProductBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
@@ -34,7 +34,7 @@ export function createProductsHandlers(service: ProductsService) {
 
   async function list(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Querystring: ListProductsQuery;
     }>,
   ): Promise<ProductListResponse> {

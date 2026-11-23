@@ -24,9 +24,8 @@ export function createConfiguredVerificationsService({
       const id = await queue.send(
         processAccountVerificationJob,
         {
-          version: 2,
+          version: 1,
           merchantId: target.merchant_id,
-          mode: target.mode,
           accountId: target.account_id,
           paymentProviderId: target.payment_provider_id,
           verificationId: target.verification_id,

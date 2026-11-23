@@ -137,7 +137,6 @@ export async function buildInvoiceTaxPlan(
           .selectFrom("tax_rates")
           .select(taxRateColumns)
           .where("merchant_id", "=", scope.merchant_id)
-          .where("mode", "=", scope.mode)
           .where("id", "in", ids)
           .orderBy("id", "asc")
           .forShare()

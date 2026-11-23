@@ -2,7 +2,7 @@
 
 General invoices support manual lines and stored-price snapshots. Subscriptions
 are an optional origin, handled by `createSubscriptionInvoice`. Every public
-lookup and mutation is scoped by merchant and test/live mode.
+lookup and mutation is scoped by merchant.
 
 - `commands.ts`: create drafts, update draft fields, and replace metadata.
 - `items.ts`: resolve immutable price amounts, replace draft lines, and reconcile
@@ -29,13 +29,14 @@ before entering the payment confirmation flow, then record its receipt.
 `id` is allocated by the caller before encrypting the issuer/recipient snapshot.
 Plaintext validation and encryption belong to the API. Default reads and write
 results omit the encrypted snapshot; private reads and locking reads expose it.
+Encryption binds the snapshot to its merchant and invoice UUID.
 
 ## VAT calculation
 
 Omitting both calculation mode and selectors preserves manual invoice taxation.
 An explicit rate selector (including `null`) or `tax_calculation: "rates"` enables
 calculated taxation. On activation, an omitted document default resolves the
-merchant's default for that mode once. Later draft updates retain the stored
+merchant's default once. Later draft updates retain the stored
 selection; changing merchant settings does not rewrite existing invoices.
 An omitted line selector inherits the invoice default. An explicit `null` opts
 that line out, while a zero-percent rate still produces a tax snapshot.

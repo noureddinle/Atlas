@@ -27,8 +27,6 @@ export type DeliveryStatus = "failed" | "gave_up" | "pending" | "succeeded";
 
 export type EntryDirection = "credit" | "debit";
 
-export type EnvMode = "live" | "test";
-
 export type Generated<T> = T extends ColumnType<infer S, infer I, infer U>
   ? ColumnType<S, I | undefined, U>
   : ColumnType<T, T | undefined, T>;
@@ -93,7 +91,7 @@ export interface Accounts {
   rib_last4: string;
   updated_at: Generated<Timestamp>;
   /**
-   * @deprecated Legacy flag only. Payout eligibility requires a matching payment provider/mode account_verifications result and an active account.
+   * @deprecated Legacy flag only. Payout eligibility requires a matching payment provider account_verifications result and an active account.
    */
   verified: Generated<boolean>;
 }
@@ -105,7 +103,6 @@ export interface AccountVerifications {
   id: Generated<string>;
   merchant_id: string;
   method: AccountVerificationMethod;
-  mode: EnvMode;
   payment_provider_id: number;
   provider_account_id: string | null;
   provider_reference: string | null;
@@ -124,7 +121,6 @@ export interface ApiKeys {
   label: Generated<string>;
   last_used_at: Timestamp | null;
   merchant_id: string;
-  mode: EnvMode;
   /**
    * Explicit permissions. Empty means no access; write does not implicitly grant read.
    */
@@ -176,7 +172,6 @@ export interface ChatRuns {
   lease_expires_at: Timestamp | null;
   lease_token: string | null;
   merchant_id: string;
-  mode: EnvMode;
   request_encrypted: string;
   result_encrypted: string | null;
   session_id: string;
@@ -194,7 +189,6 @@ export interface CheckoutLineItems {
   image_url: string | null;
   line_amount_minor: Generated<bigint | null>;
   merchant_id: string;
-  mode: EnvMode;
   name: string;
   quantity: Generated<number>;
   tax_rate_id: string | null;
@@ -215,7 +209,6 @@ export interface CheckoutLineItemTaxes {
   display_name: string;
   inclusive: boolean;
   merchant_id: string;
-  mode: EnvMode;
   percentage: Numeric;
   tax_rate_id: string;
   /**
@@ -232,7 +225,6 @@ export interface CheckoutOrigins {
   created_at: Generated<Timestamp>;
   id: Generated<string>;
   merchant_id: string;
-  mode: EnvMode;
   /**
    * Canonical URL.origin: scheme, host and optional port. Application code validates and canonicalizes the URL before writing.
    */
@@ -270,11 +262,10 @@ export interface CheckoutSessions {
   locale: Generated<string>;
   merchant_id: string;
   metadata: Generated<Json>;
-  mode: EnvMode;
   payment_id: string | null;
   payment_link_id: string | null;
   /**
-   * Encrypted hosted-payment redirect, authenticated to merchant, mode, checkout and payment. Never expose in default projections.
+   * Encrypted hosted-payment redirect, authenticated to merchant, checkout and payment. Never expose in default projections.
    */
   payment_redirect_encrypted: string | null;
   public_token: string;
@@ -305,7 +296,6 @@ export interface Customers {
   id: Generated<string>;
   merchant_id: string;
   metadata: Generated<Json>;
-  mode: EnvMode;
   name_encrypted: string | null;
   phone_encrypted: string | null;
   phone_index: string | null;
@@ -317,7 +307,6 @@ export interface Events {
   data: Json;
   id: Generated<string>;
   merchant_id: string;
-  mode: EnvMode;
   published_at: Timestamp | null;
   type: string;
 }
@@ -349,7 +338,6 @@ export interface InvoiceItems {
   invoice_id: string;
   line_amount_minor: Generated<bigint | null>;
   merchant_id: string;
-  mode: EnvMode;
   position: number;
   price_id: string | null;
   quantity: number;
@@ -371,7 +359,6 @@ export interface InvoiceItemTaxes {
   invoice_id: string;
   invoice_item_id: string;
   merchant_id: string;
-  mode: EnvMode;
   percentage: Numeric;
   tax_rate_id: string;
   /**
@@ -383,7 +370,6 @@ export interface InvoiceItemTaxes {
 export interface InvoiceNumberCounters {
   last_value: Generated<bigint>;
   merchant_id: string;
-  mode: EnvMode;
 }
 
 export interface InvoicePayments {
@@ -393,7 +379,6 @@ export interface InvoicePayments {
   id: Generated<string>;
   invoice_id: string;
   merchant_id: string;
-  mode: EnvMode;
   payment_id: string;
 }
 
@@ -423,7 +408,6 @@ export interface Invoices {
   issuer_vat_status: string | null;
   merchant_id: string;
   metadata: Generated<Json>;
-  mode: EnvMode;
   number: string | null;
   paid_at: Timestamp | null;
   period_end: Timestamp | null;
@@ -466,7 +450,7 @@ export interface KybDecisions {
   policy_snapshot: Json;
   policy_version: string;
   /**
-   * Provider provenance bound to the evidence case, independent of payment mode.
+   * Provider provenance (sandbox or production) bound to the evidence case. Sandbox evidence never establishes production approval.
    */
   provider_environment: string;
   reasons: Json;
@@ -482,7 +466,6 @@ export interface LedgerAccounts {
   created_at: Generated<Timestamp>;
   currency: Generated<string>;
   id: Generated<string>;
-  mode: EnvMode;
   normal_balance: NormalSide;
   payment_provider_id: number | null;
   type: LedgerAccountType;
@@ -505,7 +488,6 @@ export interface LedgerTransactions {
   id: Generated<string>;
   idempotency_key: string;
   merchant_id: string | null;
-  mode: EnvMode;
   payment_id: string | null;
   payout_id: string | null;
   posted_at: Generated<Timestamp>;
@@ -560,7 +542,6 @@ export interface MerchantTaxSettings {
    */
   default_tax_rate_id: string | null;
   merchant_id: string;
-  mode: EnvMode;
   updated_at: Generated<Timestamp>;
 }
 
@@ -570,7 +551,6 @@ export interface MerchantVerifications {
   level: WalletTier | null;
   merchant_id: string;
   method: VerificationMethod;
-  mode: EnvMode;
   payment_provider_id: number;
   provider_reference: string;
   status: Generated<VerificationStatus>;
@@ -625,7 +605,6 @@ export interface PaymentLinks {
   expires_at: Timestamp | null;
   id: Generated<string>;
   merchant_id: string;
-  mode: EnvMode;
   slug: string;
   tax_calculation: Generated<string>;
   title: string;
@@ -686,7 +665,6 @@ export interface Payments {
   invoice_id: string | null;
   merchant_id: string;
   metadata: Generated<Json>;
-  mode: EnvMode;
   order_ref: string;
   outcome_source: string | null;
   payment_link_id: string | null;
@@ -714,7 +692,6 @@ export interface Payouts {
   id: Generated<string>;
   idempotency_key: string;
   merchant_id: string;
-  mode: EnvMode;
   paid_at: Timestamp | null;
   payment_provider_id: number | null;
   processing_started_at: Timestamp | null;
@@ -735,7 +712,6 @@ export interface Plans {
   id: Generated<string>;
   merchant_id: string;
   metadata: Generated<Json>;
-  mode: EnvMode;
   name: string;
   product_id: string;
   updated_at: Generated<Timestamp>;
@@ -753,7 +729,6 @@ export interface ProductPrices {
   interval_count: number | null;
   merchant_id: string;
   metadata: Generated<Json>;
-  mode: EnvMode;
   plan_id: string | null;
   pricing_type: Generated<string>;
   product_id: string;
@@ -778,7 +753,6 @@ export interface Products {
   image_url: string | null;
   merchant_id: string;
   metadata: Generated<Json>;
-  mode: EnvMode;
   name: string;
   updated_at: Generated<Timestamp>;
 }
@@ -790,7 +764,6 @@ export interface ProviderAccounts {
   external_merchant_id: string;
   id: Generated<string>;
   merchant_id: string;
-  mode: EnvMode;
   payment_provider_id: number;
 }
 
@@ -806,7 +779,6 @@ export interface ReconciliationRuns {
   ledger_liabilities_minor: bigint;
   ledger_receivable_minor: bigint | null;
   ledger_safeguard_minor: bigint;
-  mode: EnvMode;
   overall_status: Generated<string | null>;
   payment_provider_id: number;
   provider_reported_minor: bigint;
@@ -832,7 +804,6 @@ export interface Refunds {
   id: Generated<string>;
   idempotency_key: string | null;
   merchant_id: string | null;
-  mode: EnvMode | null;
   payment_id: string;
   payment_provider_id: number | null;
   processing_started_at: Timestamp | null;
@@ -867,7 +838,6 @@ export interface Settlements {
   gross_minor: bigint;
   id: Generated<string>;
   merchant_id: string;
-  mode: EnvMode | null;
   net_minor: bigint;
   payment_provider_id: number;
   period_end: Timestamp;
@@ -899,7 +869,6 @@ export interface Subscriptions {
   id: Generated<string>;
   merchant_id: string;
   metadata: Generated<Json>;
-  mode: EnvMode;
   next_invoice_at: Timestamp | null;
   price_id: string;
   quantity: Generated<number>;
@@ -923,7 +892,6 @@ export interface TaxRates {
    */
   inclusive: Generated<boolean>;
   merchant_id: string;
-  mode: EnvMode;
   /**
    * Exact percentage with at most two fractional decimal places; 20 means 20%.
    */
@@ -992,7 +960,6 @@ export interface WalletBalances {
   available_minor: bigint | null;
   currency: string | null;
   merchant_id: string | null;
-  mode: EnvMode | null;
   pending_minor: bigint | null;
   reserved_minor: bigint | null;
   status: WalletStatus | null;
@@ -1006,7 +973,6 @@ export interface Wallets {
   frozen_reason: string | null;
   id: Generated<string>;
   merchant_id: string;
-  mode: EnvMode;
   payment_provider_id: number | null;
   status: Generated<WalletStatus>;
   tier: Generated<WalletTier>;
@@ -1042,7 +1008,6 @@ export interface WebhookEndpoints {
   event_types: Generated<string[]>;
   id: Generated<string>;
   merchant_id: string;
-  mode: EnvMode;
   secret_encrypted: Buffer;
   url: string;
 }

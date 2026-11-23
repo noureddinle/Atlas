@@ -46,7 +46,6 @@ export function createInvoiceStreamService({ getSnapshot, changes }: InvoiceStre
           subscription = changes.subscribe({
             resource: "invoice",
             merchantId: invoice.merchantId,
-            mode: invoice.mode,
             resourceId: invoice.id,
           });
 

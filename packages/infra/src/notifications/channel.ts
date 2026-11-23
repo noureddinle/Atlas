@@ -1,4 +1,4 @@
-export const RESOURCE_CHANGE_CHANNEL = "resource_changes_v1";
+export const RESOURCE_CHANGE_CHANNEL = "resource_changes";
 
 /** Redis Pub/Sub ignores database selection, so scope channels explicitly. */
 export function resourceChangeRedisChannel(options: {

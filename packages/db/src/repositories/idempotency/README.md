@@ -16,8 +16,8 @@ alone to prevent a double charge.
 - `mismatch`: answer 422, the key was used for a different method, path or body.
 
 `request_hash` is the SHA-256 of the canonical request computed by the service.
-The table has no mode column, so the mode is part of the stored key: a test key
-never replays a live response.
+Merchant keys are stored as `http:merchant:<key>` and user keys as `http:user:<key>`.
+Receipts use one request identity and encryption binding.
 
 Two usage patterns:
 

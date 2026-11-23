@@ -23,10 +23,7 @@ import {
 } from "./validation.js";
 
 function scopedCustomers(db: Kysely<Database>, scope: CustomerScope) {
-  return db
-    .selectFrom("customers")
-    .where("customers.merchant_id", "=", scope.merchant_id)
-    .where("customers.mode", "=", scope.mode);
+  return db.selectFrom("customers").where("customers.merchant_id", "=", scope.merchant_id);
 }
 
 export async function findCustomerById(
@@ -128,7 +125,6 @@ export async function listCustomerPayments(
   const baseQuery = db
     .selectFrom("payments")
     .where("payments.merchant_id", "=", scope.merchant_id)
-    .where("payments.mode", "=", scope.mode)
     .where("payments.customer_id", "=", customerId);
 
   let query = baseQuery

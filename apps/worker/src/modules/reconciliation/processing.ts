@@ -17,7 +17,6 @@ export function createReconciliationProcessor({
     if (
       !statement ||
       statement.payment_provider_id !== payload.paymentProviderId ||
-      statement.mode !== payload.mode ||
       statement.currency !== payload.currency ||
       statement.statement_reference !== payload.statementReference
     )

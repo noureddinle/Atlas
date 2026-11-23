@@ -17,7 +17,7 @@ import { apiErrorHandler, configureValidation } from "../../../src/plugins/index
 import { configureTestSse } from "../../support/sse.js";
 import { context, id, openInvoice } from "./stream-fixtures.js";
 
-const url = `/v1/merchants/${id}/test/invoices/${id}/stream`;
+const url = `/v1/merchants/${id}/invoices/${id}/stream`;
 const headers = { authorization: "Bearer synthetic-session" };
 const apps: ReturnType<typeof Fastify>[] = [];
 afterEach(async () => {
@@ -169,7 +169,7 @@ describe("registered invoice SSE HTTP boundary", () => {
     const { app } = await setup();
     expect(app.swagger()).toMatchObject({
       paths: {
-        "/v1/merchants/{merchantId}/{mode}/invoices/{invoiceId}/stream": {
+        "/v1/merchants/{merchantId}/invoices/{invoiceId}/stream": {
           get: {
             responses: {
               200: { content: { "text/event-stream": { schema: { type: "string" } } } },

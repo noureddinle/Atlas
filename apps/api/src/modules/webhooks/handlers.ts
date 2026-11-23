@@ -7,7 +7,7 @@ import {
   type EmptyBody,
   IDEMPOTENCY_KEY_HEADER,
   type ListWebhookEndpointsQuery,
-  type MerchantModeParams,
+  type MerchantParams,
   type PaginationQuery,
   type RotateWebhookSecretResponse,
   type UpdateWebhookEndpointBody,
@@ -24,7 +24,7 @@ import type { WebhooksService } from "./service.js";
 export function createWebhooksHandlers(service: WebhooksService) {
   async function create(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Body: CreateWebhookEndpointBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
@@ -40,7 +40,7 @@ export function createWebhooksHandlers(service: WebhooksService) {
     return result;
   }
   async function list(
-    request: FastifyRequest<{ Params: MerchantModeParams; Querystring: ListWebhookEndpointsQuery }>,
+    request: FastifyRequest<{ Params: MerchantParams; Querystring: ListWebhookEndpointsQuery }>,
     reply: FastifyReply,
   ): Promise<WebhookEndpointListResponse> {
     reply.header("Cache-Control", "no-store");

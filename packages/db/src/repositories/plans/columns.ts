@@ -4,7 +4,6 @@ export const planColumns = [
   "id",
   "product_id",
   "merchant_id",
-  "mode",
   "name",
   "description",
   "active",

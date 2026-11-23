@@ -5,7 +5,7 @@ const messages = {
     "Safeguarding payment provider does not match the journal context",
   merchant_not_found: "Ledger merchant does not exist",
   account_not_found: "A ledger account does not exist",
-  account_context_mismatch: "Ledger account ownership, mode or currency does not match",
+  account_context_mismatch: "Ledger account ownership or currency does not match",
   balance_cache_missing: "A ledger balance cache is missing despite existing history",
   balance_cache_invalid: "A protected ledger account has an invalid opening balance",
   insufficient_balance: "Ledger posting would cause insufficient balance",

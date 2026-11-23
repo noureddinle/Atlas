@@ -110,13 +110,12 @@ const context: AuthContext = {
       revoked_at: null,
     },
   },
-  merchant: { merchantId: scope.merchant_id, mode: scope.mode },
+  merchant: { merchantId: scope.merchant_id },
 };
 const sdkKey: ApiKey = {
   id: id(20),
   merchant_id: scope.merchant_id,
-  mode: scope.mode,
-  prefix: "sk_test_fixture1",
+  prefix: "sk_productsKey01",
   label: "SDK product key",
   permissions: ["products:read", "products:write"],
   created_at: at,
@@ -126,7 +125,7 @@ const sdkKey: ApiKey = {
 };
 const sdkContext: AuthContext = {
   principal: { kind: "api_key", apiKey: sdkKey, keyHash: "a".repeat(64) },
-  merchant: { merchantId: scope.merchant_id, mode: scope.mode },
+  merchant: { merchantId: scope.merchant_id },
 };
 const db = {} as DatabaseClient;
 const operations = [

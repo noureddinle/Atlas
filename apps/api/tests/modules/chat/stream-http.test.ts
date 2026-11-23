@@ -18,7 +18,6 @@ const queued = ChatRunResponseSchema.parse({
   run: {
     id,
     merchantId: id,
-    mode: "test",
     status: "queued",
     createdAt: at,
     updatedAt: at,
@@ -37,7 +36,7 @@ const completed = ChatRunResponseSchema.parse({
     result: { reply: "سلام\nSynthetic answer", citations: [], actions: [] },
   },
 });
-const url = `/v1/merchants/${id}/test/chat/runs/${id}/events`;
+const url = `/v1/merchants/${id}/chat/runs/${id}/events`;
 const headers = { authorization: "Bearer synthetic-session" };
 const apps: ReturnType<typeof Fastify>[] = [];
 afterEach(async () => {
@@ -157,7 +156,7 @@ describe("chat SSE HTTP boundary", () => {
     const schema = chatContract.streamRun.schema.response[200];
     expect(app.swagger()).toMatchObject({
       paths: {
-        "/v1/merchants/{merchantId}/{mode}/chat/runs/{chatRunId}/events": {
+        "/v1/merchants/{merchantId}/chat/runs/{chatRunId}/events": {
           get: {
             responses: {
               200: { content: { "text/event-stream": { schema: { type: "string" } } } },
@@ -165,7 +164,7 @@ describe("chat SSE HTTP boundary", () => {
             },
           },
         },
-        "/v1/merchants/{merchantId}/{mode}/chat/runs/{chatRunId}": {
+        "/v1/merchants/{merchantId}/chat/runs/{chatRunId}": {
           get: {
             responses: {
               200: { content: { "application/json": expect.any(Object) } },

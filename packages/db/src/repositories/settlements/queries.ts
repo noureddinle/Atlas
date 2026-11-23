@@ -18,8 +18,7 @@ function scopedSettlements(db: Kysely<Database>, input: SettlementScope) {
   return db
     .selectFrom("settlements")
     .select(settlementColumns)
-    .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode);
+    .where("merchant_id", "=", scope.merchant_id);
 }
 export function findSettlementById(
   db: Kysely<Database>,
@@ -39,8 +38,7 @@ export function findSettlementByProviderReference(
     .where("provider_reference", "=", scope.provider_reference)
     .executeTakeFirst();
 }
-// Managed batches are capped at 50 lines. Legacy headers have mode=NULL and are
-// deliberately excluded from mode-scoped APIs until their routing is reconciled.
+// Merchant-scoped settlement batches are capped at 50 lines.
 export async function listSettlementLines(
   db: Kysely<Database>,
   input: SettlementTarget,
@@ -52,7 +50,6 @@ export async function listSettlementLines(
     .select(settlementLineColumns.map((column) => `settlement_lines.${column}` as const))
     .where("settlements.id", "=", normalizeLedgerUuid(input.settlement_id))
     .where("settlements.merchant_id", "=", scope.merchant_id)
-    .where("settlements.mode", "=", scope.mode)
     .orderBy("settlement_lines.payment_id", "asc")
     .limit(50)
     .execute();
@@ -72,7 +69,7 @@ export async function listMerchantSettlements(
   if (input.after_settlement_id !== undefined)
     query = query.where(sql<boolean>`(settlements.created_at, settlements.id) < (
     SELECT cursor.created_at, cursor.id FROM public.settlements cursor WHERE cursor.id = ${normalizeLedgerUuid(input.after_settlement_id)}::uuid
-      AND cursor.merchant_id = ${scope.merchant_id}::uuid AND cursor.mode = ${scope.mode}::public.env_mode)`);
+      AND cursor.merchant_id = ${scope.merchant_id}::uuid)`);
   const rows = await query.execute();
   const items = rows.slice(0, limit);
   return { items, next_cursor: rows.length > limit ? (items[items.length - 1]?.id ?? null) : null };

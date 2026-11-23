@@ -13,7 +13,6 @@ const requested = PayoutResponseSchema.parse({
     merchantId: id,
     walletId: id,
     accountId: id,
-    mode: "test",
     status: "requested",
     amountMinor: "9007199254740993",
     feeMinor: "1",
@@ -32,7 +31,6 @@ const paid = PayoutResponseSchema.parse({
 const target = {
   resource: "payout" as const,
   merchantId: id,
-  mode: "test" as const,
   resourceId: id,
 };
 const cleanups: Array<() => Promise<void>> = [];
@@ -162,14 +160,13 @@ describe("payout subscriptions", () => {
     expect((await next).value).toEqual({ type: "payout.snapshot", data: paid });
   });
 
-  it("ignores other merchants, modes, resources and payouts", async () => {
+  it("ignores other merchants, resources and payouts", async () => {
     const f = await open();
     await f.iterator.next();
     const next = f.iterator.next();
     for (const other of [
       { merchantId: "bbbbbbbb-bbbb-4bbb-8bbb-000000000002" },
       { resourceId: "bbbbbbbb-bbbb-4bbb-8bbb-000000000002" },
-      { mode: "live" as const },
       { resource: "payment" as const },
     ])
       f.hub.notify({ ...target, ...other });

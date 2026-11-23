@@ -5,7 +5,7 @@ import type {
   InvoiceListResponse,
   ListSubscriptionInvoicesQuery,
   ListSubscriptionsQuery,
-  MerchantModeParams,
+  MerchantParams,
   SetSubscriptionCancellationBody,
   SubscriptionListResponse,
   SubscriptionParams,
@@ -24,7 +24,7 @@ export function createSubscriptionsHandlers(
 ) {
   async function create(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Body: CreateSubscriptionBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
@@ -42,7 +42,7 @@ export function createSubscriptionsHandlers(
 
   async function list(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Querystring: ListSubscriptionsQuery;
     }>,
   ): Promise<SubscriptionListResponse> {

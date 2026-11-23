@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { EnvironmentModeSchema } from "../../common/environment.js";
 import { UuidSchema } from "../../common/identifiers.js";
 import { MerchantKybResponseSchema } from "../../verifications/cases/schemas.js";
 import { MerchantStatusSchema } from "../schemas.js";
@@ -8,7 +7,6 @@ import { MerchantOnboardingStepKeySchema, MerchantOnboardingStepSchema } from ".
 export const MerchantOnboardingResponseSchema = z.strictObject({
   onboarding: z.strictObject({
     merchantId: UuidSchema,
-    mode: EnvironmentModeSchema,
     merchantStatus: MerchantStatusSchema,
     kyb: MerchantKybResponseSchema.nullable(),
     steps: z

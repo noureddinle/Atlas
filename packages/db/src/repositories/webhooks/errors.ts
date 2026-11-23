@@ -1,6 +1,6 @@
 const messages = {
   merchant_not_found: "Webhook merchant does not exist",
-  merchant_not_eligible: "Merchant cannot configure webhooks in this mode",
+  merchant_not_eligible: "Merchant is not eligible to configure webhooks",
   endpoint_limit: "Maximum number of active webhook endpoints reached",
   endpoint_not_found: "Webhook endpoint does not exist in this context",
   endpoint_inactive: "Webhook endpoint is disabled",

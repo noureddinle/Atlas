@@ -25,7 +25,6 @@ export async function createMerchantVerification(
     .values({
       merchant_id: input.merchant_id,
       payment_provider_id: input.payment_provider_id,
-      mode: input.mode,
       method: input.method,
       provider_reference: input.provider_reference,
       status: "pending",
@@ -34,7 +33,7 @@ export async function createMerchantVerification(
       updated_at: sql<Date>`statement_timestamp()`,
     })
     .onConflict((conflict) =>
-      conflict.columns(["payment_provider_id", "mode", "provider_reference"]).doNothing(),
+      conflict.columns(["payment_provider_id", "provider_reference"]).doNothing(),
     )
     .returning(verificationColumns)
     .executeTakeFirst();
@@ -85,7 +84,6 @@ export async function applyIdentityVerificationResult(
     .where("id", "=", input.verification_id)
     .where("merchant_id", "=", input.merchant_id)
     .where("payment_provider_id", "=", input.payment_provider_id)
-    .where("mode", "=", input.mode)
     .where("provider_reference", "=", input.provider_reference)
     .where("status", "=", input.expected_status)
     .returning(verificationColumns)

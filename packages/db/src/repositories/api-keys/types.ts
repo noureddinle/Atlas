@@ -8,7 +8,7 @@ export type ApiKey = Pick<ApiKeyRow, (typeof apiKeyColumns)[number]>;
 
 export type ApiKeyPermission = ApiKeyRow["permissions"][number];
 
-export type ApiKeyScope = Pick<ApiKeyRow, "merchant_id" | "mode">;
+export type ApiKeyScope = Pick<ApiKeyRow, "merchant_id">;
 
 export interface ApiKeyTarget extends ApiKeyScope {
   api_key_id: string;
@@ -22,7 +22,6 @@ export type CreateApiKeyInput = ApiKeyScope &
 
 export interface AuthenticateApiKeyInput {
   key_hash: string;
-  mode: ApiKeyRow["mode"];
   required_permission: ApiKeyPermission;
 }
 

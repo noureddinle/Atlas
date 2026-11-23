@@ -17,7 +17,7 @@ export async function createApiKey(
     !merchant ||
     merchant.status === "suspended" ||
     merchant.status === "rejected" ||
-    (input.mode === "live" && merchant.status !== "approved")
+    merchant.status !== "approved"
   ) {
     return undefined;
   }
@@ -26,7 +26,6 @@ export async function createApiKey(
     .insertInto("api_keys")
     .values({
       merchant_id: input.merchant_id,
-      mode: input.mode,
       key_hash: input.key_hash,
       prefix: input.prefix,
       label: input.label,
@@ -54,7 +53,6 @@ export async function renameApiKey(
     .set({ label })
     .where("id", "=", input.api_key_id)
     .where("merchant_id", "=", input.merchant_id)
-    .where("mode", "=", input.mode)
     .returning(apiKeySelection)
     .executeTakeFirst();
 }
@@ -74,14 +72,11 @@ export async function touchApiKey(
     .whereRef("merchants.id", "=", "api_keys.merchant_id")
     .where("api_keys.id", "=", input.api_key_id)
     .where("api_keys.merchant_id", "=", input.merchant_id)
-    .where("api_keys.mode", "=", input.mode)
     .where("api_keys.revoked_at", "is", null)
     .where("api_keys.expires_at", ">", sql<Date>`statement_timestamp()`)
     .where(sql<boolean>`cardinality(api_keys.permissions) > 0`)
     .where("merchants.status", "not in", ["suspended", "rejected"])
-    .where((eb) =>
-      eb.or([eb("api_keys.mode", "=", "test"), eb("merchants.status", "=", "approved")]),
-    )
+    .where("merchants.status", "=", "approved")
     .returning(qualifiedApiKeyColumns)
     .executeTakeFirst();
 }
@@ -97,7 +92,6 @@ export async function revokeApiKey(
     .set({ revoked_at: sql<Date>`statement_timestamp()` })
     .where("id", "=", input.api_key_id)
     .where("merchant_id", "=", input.merchant_id)
-    .where("mode", "=", input.mode)
     .where("revoked_at", "is", null)
     .returning(apiKeySelection)
     .executeTakeFirst();
@@ -114,7 +108,6 @@ export async function revokeMerchantApiKeys(
     .updateTable("api_keys")
     .set({ revoked_at: sql<Date>`statement_timestamp()` })
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .where("revoked_at", "is", null);
   if (exceptApiKeyId !== undefined) query = query.where("id", "!=", exceptApiKeyId);
   const result = await query.executeTakeFirstOrThrow();

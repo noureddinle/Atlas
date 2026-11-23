@@ -34,7 +34,6 @@ export function createPayoutsHandler({
       context.logger.info(
         {
           merchantId: payload.merchantId,
-          mode: payload.mode,
           payoutId: result.payoutId,
           status: result.status,
         },
@@ -47,7 +46,6 @@ export function createPayoutsHandler({
         context.logger.warn(
           {
             merchantId: payload.merchantId,
-            mode: payload.mode,
             payoutId: payload.payoutId,
             code: failure.code,
             permanent: failure.permanent,

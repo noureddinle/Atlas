@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MerchantModeParamsSchema, PaginationQuerySchema, UuidSchema } from "../common/index.js";
+import { MerchantParamsSchema, PaginationQuerySchema, UuidSchema } from "../common/index.js";
 import {
   TaxRateCountrySchema,
   TaxRateDescriptionSchema,
@@ -7,7 +7,7 @@ import {
   TaxRatePercentageSchema,
 } from "./schemas.js";
 
-export const TaxRateParamsSchema = MerchantModeParamsSchema.extend({
+export const TaxRateParamsSchema = MerchantParamsSchema.extend({
   taxRateId: UuidSchema,
 });
 export type TaxRateParams = z.infer<typeof TaxRateParamsSchema>;

@@ -13,7 +13,7 @@ export function payoutIdempotencyKey(scope: PayoutScope, key: string): string {
       "Payout idempotency key must contain 1-255 printable non-space ASCII characters",
     );
   }
-  return `payout:${scope.merchant_id}:${scope.mode}:${key}`;
+  return `payout:${scope.merchant_id}:${key}`;
 }
 
 // Fee is charged in addition to the amount received by the bank. Fee quoting,
@@ -44,12 +44,9 @@ export function preparePayoutIntent(input: RequestPayoutInput) {
   const requestHash = createHash("sha256")
     .update(
       JSON.stringify({
-        version: 1,
         merchant_id: intent.merchant_id,
-        mode: intent.mode,
         wallet_id: intent.wallet_id,
-        // This serialized key is part of previously persisted request hashes.
-        bank_account_id: intent.account_id,
+        account_id: intent.account_id,
         currency: intent.currency,
         amount_minor: intent.amount_minor.toString(),
         fee_minor: intent.fee_minor.toString(),

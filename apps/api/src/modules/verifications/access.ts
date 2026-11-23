@@ -1,4 +1,4 @@
-import { accountVerificationsContract, MerchantModeParamsSchema } from "@atlas/contract";
+import { accountVerificationsContract, MerchantParamsSchema } from "@atlas/contract";
 import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../auth/identity/index.js";
 
@@ -21,18 +21,14 @@ export function requireActor(context: AuthContext | null) {
     );
   }
 
-  const parsed = MerchantModeParamsSchema.safeParse({
-    merchantId: merchant.merchantId,
-    mode: merchant.mode,
-  });
+  const parsed = MerchantParamsSchema.safeParse({ merchantId: merchant.merchantId });
 
   if (!parsed.success) {
-    throw new AppError("forbidden", "Merchant and mode access is required.");
+    throw new AppError("forbidden", "Merchant access is required.");
   }
 
   return {
     userId: principal.user.id,
     merchantId: parsed.data.merchantId.toLowerCase(),
-    mode: parsed.data.mode,
   };
 }

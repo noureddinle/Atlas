@@ -46,7 +46,6 @@ export function createRefundStreamService({ getSnapshot, changes }: RefundStream
           subscription = changes.subscribe({
             resource: "refund",
             merchantId: refund.merchantId,
-            mode: refund.mode,
             resourceId: refund.id,
           });
 

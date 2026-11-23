@@ -94,7 +94,6 @@ const session: CheckoutSession = {
   id,
   merchant_id: id,
   wallet_id: id,
-  mode: "test",
   status: "redirected",
   payment_link_id: null,
   payment_id: paymentId,
@@ -113,12 +112,11 @@ const session: CheckoutSession = {
 const payment = {
   id: paymentId,
   merchant_id: id,
-  mode: "test",
   order_ref: "pay_test_synthetic",
   amount_minor: 1000n,
 } as Payment;
 const context: AuthContext = {
-  principal: { kind: "checkout_token", checkoutSessionId: id, mode: "test" },
+  principal: { kind: "checkout_token", checkoutSessionId: id },
 };
 
 function fixture() {
@@ -219,7 +217,7 @@ describe("checkout payment orchestration", () => {
     expect(f.recover).not.toHaveBeenCalled();
     expect(mocks.prepare).toHaveBeenCalledTimes(1);
     const stored = JSON.stringify([...mocks.records.values()]);
-    expect(stored).toContain("encrypted-v1");
+    expect(stored).toContain("encrypted-v2");
     expect(stored).not.toContain(f.response.redirectUrl);
     expect(stored).not.toContain(token);
     expect(mocks.ciphertext).not.toContain(f.response.redirectUrl);
@@ -245,15 +243,12 @@ describe("checkout payment orchestration", () => {
     expect(f.create).toHaveBeenCalledTimes(1);
   });
 
-  it("rejects another session or mode before preparing a payment", async () => {
+  it("rejects another session before preparing a payment", async () => {
     const f = fixture();
-    for (const principal of [
-      { kind: "checkout_token" as const, checkoutSessionId: otherId, mode: "test" as const },
-      { kind: "checkout_token" as const, checkoutSessionId: id, mode: "live" as const },
-    ])
-      await expect(f.service.pay({ principal }, token, {}, "key")).rejects.toMatchObject({
-        code: "unauthorized",
-      });
+    const principal = { kind: "checkout_token" as const, checkoutSessionId: otherId };
+    await expect(f.service.pay({ principal }, token, {}, "key")).rejects.toMatchObject({
+      code: "unauthorized",
+    });
     expect(mocks.prepare).not.toHaveBeenCalled();
     expect(f.create).not.toHaveBeenCalled();
   });
@@ -331,7 +326,7 @@ describe("checkout payment orchestration", () => {
     expect(mocks.record).not.toHaveBeenCalled();
   });
 
-  it("binds stored redirect encryption to its checkout, payment and mode", async () => {
+  it("binds stored redirect encryption to its checkout, payment and encryption version", async () => {
     const f = fixture();
     await f.service.pay(context, token, {}, "key");
     await expect(
@@ -339,7 +334,6 @@ describe("checkout payment orchestration", () => {
         mocks.ciphertext ?? "",
         {
           merchant_id: id,
-          mode: "live",
           checkout_session_id: id,
           payment_id: paymentId,
         },
@@ -362,7 +356,7 @@ describe("checkout payment orchestration", () => {
       redirect_encrypted: null,
     });
     await f.service.pay(
-      { principal: { kind: "checkout_token", checkoutSessionId: otherId, mode: "test" } },
+      { principal: { kind: "checkout_token", checkoutSessionId: otherId } },
       token,
       {},
       "same-key",
@@ -424,7 +418,7 @@ describe("checkout payment orchestration", () => {
 describe("merchant checkout commands", () => {
   const merchantContext = {
     principal: { kind: "session", user: { id } },
-    merchant: { merchantId: id, mode: "test", role: "owner" },
+    merchant: { merchantId: id, role: "owner" },
   } as unknown as AuthContext;
   const body = {
     walletId: id,
@@ -599,7 +593,6 @@ it("registers origin operations through the checkout plugin and rejects unknown 
   const origin = {
     id,
     merchantId: id,
-    mode: "test" as const,
     origin: "https://shop.example",
     active: true,
     createdAt: "2026-11-13T00:00:00Z",
@@ -618,7 +611,7 @@ it("registers origin operations through the checkout plugin and rejects unknown 
   app.setErrorHandler(apiErrorHandler);
   app.decorateRequest("auth", null);
   await app.register(checkoutRoutes, { service: f.service });
-  const url = `/v1/merchants/${id}/test/checkout-origins`;
+  const url = `/v1/merchants/${id}/checkout-origins`;
   const headers = { authorization: "Bearer synthetic-session", "idempotency-key": "origin-key" };
   try {
     expect(

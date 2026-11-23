@@ -17,8 +17,7 @@ import {
 function scopedCheckoutOrigins(db: Kysely<Database>, scope: CheckoutOriginScope) {
   return db
     .selectFrom("checkout_origins")
-    .where("checkout_origins.merchant_id", "=", scope.merchant_id)
-    .where("checkout_origins.mode", "=", scope.mode);
+    .where("checkout_origins.merchant_id", "=", scope.merchant_id);
 }
 
 export async function findCheckoutOriginById(

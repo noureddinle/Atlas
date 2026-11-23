@@ -3,7 +3,6 @@ import {
   BillingPositiveMinorAmountSchema,
   CatalogueMetadataSchema,
   CurrencySchema,
-  EnvironmentModeSchema,
   TimestampSchema,
   UuidSchema,
 } from "../common/index.js";
@@ -20,7 +19,6 @@ const PriceBaseSchema = z.strictObject({
   productId: UuidSchema,
   planId: UuidSchema.nullable(),
   merchantId: UuidSchema,
-  mode: EnvironmentModeSchema,
   currency: CurrencySchema,
   unitAmountMinor: BillingPositiveMinorAmountSchema,
   active: z.boolean(),

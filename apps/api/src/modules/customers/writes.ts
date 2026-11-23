@@ -15,6 +15,7 @@ import {
   type CustomerTarget,
   createCustomer,
   type DatabaseClient,
+  findCustomerById,
   updateCustomer,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
@@ -79,9 +80,7 @@ export function createCustomersWriteService({ db, encryption }: CustomersWriteSe
         scope: access.scope,
         key,
         method: route.method,
-        path: route.url
-          .replace(":merchantId", access.scope.merchant_id)
-          .replace(":mode", access.scope.mode),
+        path: route.url.replace(":merchantId", access.scope.merchant_id),
         body: input,
         responseCode: 201,
         responseSchema: CustomerResponseSchema,
@@ -92,7 +91,6 @@ export function createCustomersWriteService({ db, encryption }: CustomersWriteSe
             ...access.scope,
             customer_id: randomUUID(),
           };
-
           const fields = await encryption.encryptFields(target, input);
 
           const customer = await createCustomer(trx, {
@@ -142,7 +140,6 @@ export function createCustomersWriteService({ db, encryption }: CustomersWriteSe
         method: route.method,
         path: route.url
           .replace(":merchantId", target.merchant_id)
-          .replace(":mode", target.mode)
           .replace(":customerId", target.customer_id),
         body: input,
         responseCode: 200,
@@ -150,6 +147,11 @@ export function createCustomersWriteService({ db, encryption }: CustomersWriteSe
         authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
+          // Ciphertext written into an existing row uses that row's stored version.
+          const current = await findCustomerById(trx, target);
+
+          if (!current) throw new CustomerError("customer_not_found");
+
           const fields = await encryption.encryptFields(target, input);
 
           const customer = await updateCustomer(trx, {
@@ -192,7 +194,6 @@ export function createCustomersWriteService({ db, encryption }: CustomersWriteSe
         method: route.method,
         path: route.url
           .replace(":merchantId", target.merchant_id)
-          .replace(":mode", target.mode)
           .replace(":customerId", target.customer_id),
         body: {},
         responseCode: 200,

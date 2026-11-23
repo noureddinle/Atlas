@@ -3,7 +3,6 @@ import type { Database } from "../../client/types.js";
 export const productColumns = [
   "id",
   "merchant_id",
-  "mode",
   "name",
   "description",
   "image_url",

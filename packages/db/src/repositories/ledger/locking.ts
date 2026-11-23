@@ -30,10 +30,9 @@ export async function lockLedgerPostingAccounts(
       ? []
       : await trx
           .selectFrom("wallets")
-          .select(["id", "merchant_id", "mode", "currency", "payment_provider_id"])
+          .select(["id", "merchant_id", "currency", "payment_provider_id"])
           .where("id", "in", walletIds)
           .where("merchant_id", "=", posting.merchant_id)
-          .where("mode", "=", posting.mode)
           .orderBy("id", "asc")
           .forUpdate()
           .execute();
@@ -52,7 +51,7 @@ export async function lockLedgerPostingAccounts(
 
   for (const entry of posting.entries) {
     const account = accountMap.get(entry.account_id);
-    if (!account || account.mode !== posting.mode || account.currency !== entry.currency) {
+    if (!account || account.currency !== entry.currency) {
       throw new LedgerPostingError("account_context_mismatch");
     }
     if (account.wallet_id !== null) {

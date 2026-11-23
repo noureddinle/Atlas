@@ -10,7 +10,6 @@ export function toLedgerTransactionDto(transaction: LedgerTransaction): LedgerTr
   return LedgerTransactionSchema.parse({
     id: transaction.id,
     merchantId: transaction.merchant_id,
-    mode: transaction.mode,
     type: transaction.type,
     paymentId: transaction.payment_id,
     refundId: transaction.refund_id,

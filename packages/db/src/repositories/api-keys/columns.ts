@@ -5,7 +5,6 @@ import type { ApiKeyPermission } from "../../generated/db.js";
 export const apiKeyColumns = [
   "id",
   "merchant_id",
-  "mode",
   "prefix",
   "label",
   "permissions",

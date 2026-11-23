@@ -9,9 +9,13 @@ Checkout sessions and approved redirect origins share one feature:
 - Database repositories: `packages/db/src/repositories/checkout/`, with origin
   implementation files under `origins/` and one public repository barrel.
 
-The ten checkout HTTP operations retain their existing paths. Origin administration still requires
+The checkout HTTP operations keep their resource paths; merchant-scoped operations
+no longer contain the former `/:mode` segment (for example
+`/v1/merchants/:merchantId/checkout-origins`). Origin administration still requires
 an owner/admin session; consolidating ownership grants no additional API-key or
 developer permissions. Sessions and origins retain their distinct database tables.
+Checkout origins must use HTTPS, and creating checkout sessions requires an
+approved merchant.
 
 ## Accounts rename
 
@@ -20,17 +24,20 @@ receivable, and payment-provider accounts retain their separate domain names.
 The new names apply to contracts, SQL tables, repositories, API services, gateway
 interfaces, workers, chat tools, and external API consumers.
 
-| Previous                                            | Current                                    |
-| --------------------------------------------------- | ------------------------------------------ |
-| `bank_accounts`                                     | `accounts`                                 |
-| `bank_account_verifications`                        | `account_verifications`                    |
-| `bank_account_id` / `bankAccountId`                 | `account_id` / `accountId`                 |
-| payout `bank_verification_id`                       | `account_verification_id`                  |
-| `BankAccountSchema` / `bankAccountsContract`        | `AccountSchema` / `accountsContract`       |
-| `bankVerificationsContract`                         | `accountVerificationsContract`             |
-| `/v1/merchants/:merchantId/bank-accounts`           | `/v1/merchants/:merchantId/accounts`       |
-| `/:mode/bank-accounts/:bankAccountId/verifications` | `/:mode/accounts/:accountId/verifications` |
-| `{ bankAccount: ... }`                              | `{ account: ... }`                         |
+| Previous                                            | Current                              |
+| --------------------------------------------------- | ------------------------------------ |
+| `bank_accounts`                                     | `accounts`                           |
+| `bank_account_verifications`                        | `account_verifications`              |
+| `bank_account_id` / `bankAccountId`                 | `account_id` / `accountId`           |
+| payout `bank_verification_id`                       | `account_verification_id`            |
+| `BankAccountSchema` / `bankAccountsContract`        | `AccountSchema` / `accountsContract` |
+| `bankVerificationsContract`                         | `accountVerificationsContract`       |
+| `/v1/merchants/:merchantId/bank-accounts`           | `/v1/merchants/:merchantId/accounts` |
+| `/:mode/bank-accounts/:bankAccountId/verifications` | `/accounts/:accountId/verifications` |
+| `{ bankAccount: ... }`                              | `{ account: ... }`                   |
+
+Verification paths are nested under `/v1/merchants/:merchantId` without the former
+`/:mode` segment.
 
 Payout requests, quotes, responses, and chat payout proposals use `accountId`.
 Banking fields such as `bankName`, `holderName`, and `ribLast4` retain their meaning.
@@ -49,22 +56,9 @@ databases advance through the same history. The migration renames tables,
 columns, constraints, indexes, trigger functions, triggers, and the verification
 method enum in place; it refreshes PL/pgSQL guard bodies after column renames.
 
-## Durable compatibility
+## Request identity
 
-- Existing RIB ciphertext keeps the `bank_account:<merchant>:<account>` binding.
-  Renaming this authenticated value would prevent decryption.
-- Payout request fingerprints retain their historical serialized
-  `bank_account_id` key, and provider verification retries retain their existing
-  `software:bank-verification:...` operation keys.
-- `processAccountVerificationJob` retains its durable `process-bank-verification`
-  queue name. New payloads use version 2 and `accountId`; version 1 payloads with
-  `bankAccountId` are validated and normalized before reaching worker handlers.
-- Existing audit rows remain untouched. Reads normalize old account and
-  verification action/target names; new audit writes use the new names.
-- New payout events use `accountId`. Historical event snapshots retain
-  `bankAccountId` and remain deliverable without rewriting an existing event.
-- Previously encrypted chat payout proposals normalize `bankAccountId` on
-  read and then validate against the current response contract.
-
-The generated database type snapshot reflects the new schema. Regenerate it
-against the migrated target database as part of the deployment steps above.
+Payout fingerprints use the current `account_id` field. Account-verification
+retries derive `software:account-verification:<id>` from the verification UUID.
+Workers accept only the current payload with `version: 1` and `accountId`.
+Account ciphertext binds to its merchant and account identity.

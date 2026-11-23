@@ -1,4 +1,4 @@
-import type { MerchantModeParams } from "@atlas/contract";
+import type { MerchantParams } from "@atlas/contract";
 import type { DatabaseClient, DatabaseTransaction, Payment, PublicPaymentLink } from "@atlas/db";
 import type { PaymentGateway } from "@atlas/gateways";
 import type { ResourceChangeSource } from "@atlas/infra";
@@ -25,7 +25,7 @@ export interface CheckoutServiceOptions {
   publicCheckoutBaseUrl: string;
   getAllowedRedirectOrigins(
     trx: DatabaseTransaction,
-    scope: MerchantModeParams,
+    scope: MerchantParams,
   ): Promise<readonly string[]>;
   resolveGateway?(payment: Payment): Promise<CheckoutGatewayResolution>;
   resolvePaymentLinkReturnUrls?(

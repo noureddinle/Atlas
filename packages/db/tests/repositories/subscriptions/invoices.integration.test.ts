@@ -45,7 +45,7 @@ describe.skipIf(!process.env.DATABASE_URL)("subscription invoice PostgreSQL inte
     const customerId = randomUUID();
     const productId = randomUUID();
     const priceId = randomUUID();
-    const scope = { merchant_id: merchantId, mode: "test" as const };
+    const scope = { merchant_id: merchantId };
 
     await trx
       .insertInto("merchants")
@@ -105,7 +105,6 @@ describe.skipIf(!process.env.DATABASE_URL)("subscription invoice PostgreSQL inte
   async function issue(trx: DatabaseTransaction, subscription: Subscription, discountMinor = 0n) {
     const scope = {
       merchant_id: subscription.merchant_id,
-      mode: subscription.mode,
     };
     const draft = await createSubscriptionInvoice(trx, {
       ...scope,
@@ -129,7 +128,7 @@ describe.skipIf(!process.env.DATABASE_URL)("subscription invoice PostgreSQL inte
 
       expect(await allocateInvoiceNumber(trx, first.scope)).toBe("INV-000001");
       expect(await allocateInvoiceNumber(trx, first.scope)).toBe("INV-000002");
-      expect(await allocateInvoiceNumber(trx, { ...first.scope, mode: "live" })).toBe("INV-000001");
+      expect(await allocateInvoiceNumber(trx, { ...first.scope })).toBe("INV-000001");
       expect(await allocateInvoiceNumber(trx, second.scope)).toBe("INV-000001");
     });
   });

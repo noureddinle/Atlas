@@ -14,13 +14,8 @@ export function normalizeProductUuid(value: string): string {
 }
 
 export function normalizeProductScope(input: ProductScope): ProductScope {
-  if (input.mode !== "test" && input.mode !== "live") {
-    throw new RangeError("Product mode must be test or live");
-  }
-
   return {
     merchant_id: normalizeProductUuid(input.merchant_id),
-    mode: input.mode,
   };
 }
 

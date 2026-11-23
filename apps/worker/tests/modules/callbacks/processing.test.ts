@@ -45,7 +45,6 @@ const payment: Payment = {
   payment_link_id: null,
   invoice_id: invoiceId,
   customer_id: id(4),
-  mode: "test",
   status: "pending",
   amount_minor: 1000n,
   amount_refunded_minor: 0n,
@@ -77,7 +76,6 @@ const capturedPayment: Payment = {
 const invoice: Invoice = {
   id: invoiceId,
   merchant_id: merchantId,
-  mode: "test",
   customer_id: id(4),
   currency: "MAD",
   number: "INV-2026-1",
@@ -111,7 +109,6 @@ const receipt: InvoicePaymentResult = {
     invoice_id: invoiceId,
     payment_id: paymentId,
     merchant_id: merchantId,
-    mode: "test",
     currency: "MAD",
     amount_minor: 1000n,
     created_at: capturedAt,
@@ -181,12 +178,10 @@ describe("invoice payment callbacks", () => {
 
     expect(mocks.lockInvoiceContext).toHaveBeenCalledWith(trx, {
       merchant_id: merchantId,
-      mode: "test",
       invoice_id: invoiceId,
     });
     expect(mocks.lockPaymentById).toHaveBeenCalledWith(trx, {
       merchant_id: merchantId,
-      mode: "test",
       payment_id: paymentId,
     });
     expect(mocks.confirmPaymentSucceeded).toHaveBeenCalledWith(
@@ -199,7 +194,6 @@ describe("invoice payment callbacks", () => {
     );
     expect(mocks.recordInvoicePayment).toHaveBeenCalledWith(trx, {
       merchant_id: merchantId,
-      mode: "test",
       invoice_id: invoiceId,
       payment_id: paymentId,
       actor: { kind: "system", name: "scheduler" },

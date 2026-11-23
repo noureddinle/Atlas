@@ -26,9 +26,8 @@ export async function postPreparedLedgerTransaction(
     throw new LedgerPostingError("merchant_not_found");
   const previous = await trx
     .selectFrom("ledger_transactions")
-    .select(["id", "request_hash"])
+    .select(["id", "idempotency_key", "request_hash"])
     .where("merchant_id", "=", posting.merchant_id)
-    .where("mode", "=", posting.mode)
     .where("idempotency_key", "=", posting.idempotency_key)
     .executeTakeFirst();
   if (previous) {
@@ -66,7 +65,6 @@ export async function postPreparedLedgerTransaction(
     .insertInto("ledger_transactions")
     .values({
       merchant_id: posting.merchant_id,
-      mode: posting.mode,
       type: posting.type,
       idempotency_key: posting.idempotency_key,
       request_hash: posting.request_hash,
@@ -90,7 +88,6 @@ export async function postPreparedLedgerTransaction(
     action: posting.reversal_of === null ? "ledger.posted" : "ledger.reversed",
     target: { kind: "ledger_transaction", id: inserted.id },
     metadata: {
-      mode: posting.mode,
       affected_count: BigInt(posting.entries.length),
       ...(posting.request_id === undefined ? {} : { request_id: posting.request_id }),
       ...(posting.reversal_of === null ? {} : { reversal_of: posting.reversal_of }),

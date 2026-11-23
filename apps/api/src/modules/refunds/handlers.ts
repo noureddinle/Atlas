@@ -3,7 +3,7 @@ import {
   type EmptyBody,
   IDEMPOTENCY_KEY_HEADER,
   type ListRefundsQuery,
-  type MerchantModeParams,
+  type MerchantParams,
   type RefundListResponse,
   type RefundParams,
   type RefundResponse,
@@ -17,7 +17,7 @@ import type { RefundsService } from "./service.js";
 export function createRefundsHandlers(service: RefundsService, shutdownSignal?: AbortSignal) {
   async function request(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Body: RequestRefundBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
@@ -33,7 +33,7 @@ export function createRefundsHandlers(service: RefundsService, shutdownSignal?: 
     return response;
   }
   async function list(
-    request: FastifyRequest<{ Params: MerchantModeParams; Querystring: ListRefundsQuery }>,
+    request: FastifyRequest<{ Params: MerchantParams; Querystring: ListRefundsQuery }>,
     reply: FastifyReply,
   ): Promise<RefundListResponse> {
     reply.header("Cache-Control", "no-store");

@@ -44,7 +44,6 @@ export async function recordAccountVerificationSubmission(
       .where("merchant_id", "=", input.merchant_id)
       .where("account_id", "=", input.account_id)
       .where("payment_provider_id", "=", input.payment_provider_id)
-      .where("mode", "=", input.mode)
       .where("provider_account_id", "=", existing.provider_account_id)
       .where("dispatch_started_at", "is not", null)
       .where("provider_reference", "is", null)

@@ -17,9 +17,7 @@ export function listWalletLedgerAccounts(
     .select(qualifiedLedgerAccountColumns)
     .where("wallets.merchant_id", "=", scope.merchant_id)
     .where("wallets.id", "=", scope.wallet_id)
-    .where("wallets.mode", "=", scope.mode)
     .where("wallets.currency", "=", scope.currency)
-    .where("ledger_accounts.mode", "=", scope.mode)
     .where("ledger_accounts.currency", "=", scope.currency)
     .orderBy("ledger_accounts.type", "asc")
     .execute();
@@ -29,13 +27,13 @@ export function findPlatformLedgerAccount(
   db: Kysely<Database>,
   scope: PlatformLedgerAccountScope,
 ): Promise<LedgerAccount | undefined> {
+  // Historical codes are opaque; the unique scope is account type and currency.
   return db
     .selectFrom("ledger_accounts")
     .select(ledgerAccountColumns)
     .where("wallet_id", "is", null)
+    .where("payment_provider_id", "is", null)
     .where("type", "=", scope.account_type)
-    .where("mode", "=", scope.mode)
     .where("currency", "=", scope.currency)
-    .where("code", "=", `platform:${scope.account_type}:${scope.mode}`)
     .executeTakeFirst();
 }

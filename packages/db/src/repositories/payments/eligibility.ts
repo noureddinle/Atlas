@@ -48,7 +48,6 @@ export async function lockPaymentLink(
     .select(["id", "amount_minor", "tax_calculation"])
     .where("id", "=", input.payment_link_id)
     .where("merchant_id", "=", input.merchant_id)
-    .where("mode", "=", input.mode)
     .where("currency", "=", input.currency)
     .where("active", "=", true)
     .where((eb) =>
@@ -70,7 +69,6 @@ export async function lockPaymentLink(
             .select("id")
             .where("payment_id", "=", input.payment_id)
             .where("merchant_id", "=", input.merchant_id)
-            .where("mode", "=", input.mode)
             .executeTakeFirst()
         )?.id);
   if (checkoutId !== undefined) {
@@ -80,7 +78,6 @@ export async function lockPaymentLink(
       .select(["subtotal_minor", "amount_minor"])
       .where("id", "=", checkoutId)
       .where("merchant_id", "=", input.merchant_id)
-      .where("mode", "=", input.mode)
       .where("currency", "=", input.currency)
       .where("wallet_id", "=", input.wallet_id)
       .where("payment_link_id", "=", link.id)
@@ -114,7 +111,6 @@ export async function lockPaymentCustomer(
     .select("id")
     .where("id", "=", input.customer_id)
     .where("merchant_id", "=", input.merchant_id)
-    .where("mode", "=", input.mode)
     .where("anonymized_at", "is", null)
     .forShare()
     .executeTakeFirst();

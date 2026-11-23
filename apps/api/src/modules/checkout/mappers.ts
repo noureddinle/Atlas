@@ -30,7 +30,6 @@ export function toCheckoutSessionDto(session: CheckoutSession): CheckoutSessionD
     ...toQuoteTotals(session),
     id: session.id,
     merchantId: session.merchant_id,
-    mode: session.mode,
     status: session.status,
     paymentId: session.payment_id,
     customerId: session.customer_id,
@@ -90,7 +89,6 @@ export function toCheckoutOriginDto(checkoutOrigin: CheckoutOrigin): CheckoutOri
   return CheckoutOriginSchema.parse({
     id: checkoutOrigin.id,
     merchantId: checkoutOrigin.merchant_id,
-    mode: checkoutOrigin.mode,
     origin: checkoutOrigin.origin,
     active: checkoutOrigin.active,
     createdAt: checkoutOrigin.created_at.toISOString(),

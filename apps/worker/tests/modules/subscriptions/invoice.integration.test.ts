@@ -36,7 +36,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
       async (scenario) => {
         const trx = await db.startTransaction().execute();
         try {
-          const scope = { merchant_id: randomUUID(), mode: "test" as const };
+          const scope = { merchant_id: randomUUID() };
           const customerId = randomUUID();
           const productId = randomUUID();
           const priceId = randomUUID();
@@ -118,10 +118,14 @@ describe.skipIf(!process.env.DATABASE_URL)(
             await updateInvoiceDraft(trx, {
               ...target,
               actor,
-              billing_details_encrypted: await encryptInvoiceBillingDetails(encryption, target, {
-                issuer: { name: "Old name" },
-                recipient: { name: "Preserved recipient" },
-              }),
+              billing_details_encrypted: await encryptInvoiceBillingDetails(
+                encryption,
+                { ...target },
+                {
+                  issuer: { name: "Old name" },
+                  recipient: { name: "Preserved recipient" },
+                },
+              ),
             });
           } else {
             await updateSubscription(trx, {
@@ -171,7 +175,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
           expect(
             await decryptInvoiceBillingDetails(
               encryption,
-              target,
+              { ...target },
               issued.billing_details_encrypted,
             ),
           ).toMatchObject({

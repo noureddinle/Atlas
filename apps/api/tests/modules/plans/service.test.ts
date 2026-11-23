@@ -103,7 +103,7 @@ const context: AuthContext = {
       revoked_at: null,
     },
   },
-  merchant: { merchantId: scope.merchant_id, mode: scope.mode },
+  merchant: { merchantId: scope.merchant_id },
 };
 const db = {} as DatabaseClient;
 const operations = [

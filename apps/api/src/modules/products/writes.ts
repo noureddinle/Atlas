@@ -34,7 +34,7 @@ function throwProductError(error: unknown): never {
         throw new AppError("not_found", "Product not found.");
 
       case "merchant_not_eligible":
-        throw new AppError("forbidden", "Merchant cannot configure products in this mode.");
+        throw new AppError("forbidden", "Merchant cannot configure products.");
     }
   }
 
@@ -63,9 +63,7 @@ export function createProductsWriteService({ db, cache }: ProductsWriteServiceOp
         scope: access.scope,
         key,
         method: route.method,
-        path: route.url
-          .replace(":merchantId", access.scope.merchant_id)
-          .replace(":mode", access.scope.mode),
+        path: route.url.replace(":merchantId", access.scope.merchant_id),
         body: input,
         responseCode: 201,
         responseSchema: ProductResponseSchema,
@@ -120,7 +118,6 @@ export function createProductsWriteService({ db, cache }: ProductsWriteServiceOp
         method: route.method,
         path: route.url
           .replace(":merchantId", target.merchant_id)
-          .replace(":mode", target.mode)
           .replace(":productId", target.product_id),
         body: input,
         responseCode: 200,
@@ -176,7 +173,6 @@ export function createProductsWriteService({ db, cache }: ProductsWriteServiceOp
         method: route.method,
         path: route.url
           .replace(":merchantId", target.merchant_id)
-          .replace(":mode", target.mode)
           .replace(":productId", target.product_id),
         body: input,
         responseCode: 200,

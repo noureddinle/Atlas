@@ -68,7 +68,6 @@ const session: Session = {
 const key: ApiKey = {
   id,
   merchant_id: id,
-  mode: "test",
   prefix: "sk_test_synthetic",
   label: "Synthetic",
   permissions: ["payments:read"],
@@ -360,7 +359,7 @@ function merchantRoute(app: ReturnType<typeof Fastify>, path = "/merchants/:merc
 it("accepts permitted API keys without treating them as sessions", async () => {
   const f = fixture();
   merchantRoute(f.app);
-  const secret = hasher.generate("sk", "test").key;
+  const secret = hasher.generate("sk").key;
   try {
     expect(
       (
@@ -382,7 +381,7 @@ it.each([`/merchants/${other}/test`, `/merchants/${id}/live`])(
   async (url) => {
     const f = fixture();
     merchantRoute(f.app);
-    const secret = hasher.generate("sk", "test").key;
+    const secret = hasher.generate("sk").key;
     try {
       expect(
         (await f.app.inject({ url, headers: { authorization: `Bearer ${secret}` } })).statusCode,
@@ -403,7 +402,7 @@ it("rejects a permission revoked between key authentication and key touch", asyn
       (
         await f.app.inject({
           url: `/merchants/${id}/test`,
-          headers: { authorization: `Bearer ${hasher.generate("sk", "test").key}` },
+          headers: { authorization: `Bearer ${hasher.generate("sk").key}` },
         })
       ).statusCode,
     ).toBe(401);
@@ -420,7 +419,7 @@ it("rejects API keys on session-only routes", async () => {
       (
         await f.app.inject({
           url: "/v1/auth/session",
-          headers: { authorization: `Bearer ${hasher.generate("sk", "test").key}` },
+          headers: { authorization: `Bearer ${hasher.generate("sk").key}` },
         })
       ).statusCode,
     ).toBe(401);
@@ -470,7 +469,7 @@ it("fails closed on a route without an explicit access policy while preserving 4
 it("preserves fresh, locked merchant checks for mutations", async () => {
   const context: AuthContext = {
     principal: { kind: "session", user, session },
-    merchant: { merchantId: id, mode: "test" },
+    merchant: { merchantId: id },
   };
   const access = requireMerchantActor(context);
   const trx = {} as Parameters<typeof authorizeMerchantWrite>[0];
@@ -485,7 +484,7 @@ it("preserves fresh, locked merchant checks for mutations", async () => {
 it("rechecks API-key access on both reads and transactional writes", async () => {
   const context: AuthContext = {
     principal: { kind: "api_key", apiKey: key, keyHash: "synthetic-hash" },
-    merchant: { merchantId: id, mode: "test" },
+    merchant: { merchantId: id },
   };
   const access = requireMerchantActor(context);
   mocks.findKey.mockResolvedValueOnce(undefined);
@@ -591,7 +590,7 @@ describe("authorized identity rate limits", () => {
       merchantRateLimit: merchant.middleware,
       apiKeyRateLimit: identityRateLimit(1),
     });
-    const token = hasher.generate("sk", "test").key;
+    const token = hasher.generate("sk").key;
     expect((await f.request({ token, remoteAddress: "198.51.100.1" })).statusCode).toBe(200);
     const denied = await f.request({ token, remoteAddress: "198.51.100.2" });
     expect(denied.statusCode).toBe(429);
@@ -601,8 +600,8 @@ describe("authorized identity rate limits", () => {
 
   it("gives separate keys independent budgets within the same merchant", async () => {
     const f = quotaFixture({ apiKeyRateLimit: identityRateLimit(1) });
-    const first = hasher.generate("sk", "test").key;
-    const second = hasher.generate("sk", "test").key;
+    const first = hasher.generate("sk").key;
+    const second = hasher.generate("sk").key;
     const secondRecord = { ...key, id: other };
     mocks.findKey
       .mockResolvedValueOnce(key)
@@ -621,8 +620,8 @@ describe("authorized identity rate limits", () => {
 
   it("shares one merchant budget across distinct keys, environments and session transport", async () => {
     const f = quotaFixture({ merchantRateLimit: identityRateLimit(2) });
-    const first = hasher.generate("sk", "test").key;
-    const second = hasher.generate("sk", "live").key;
+    const first = hasher.generate("sk").key;
+    const second = hasher.generate("sk").key;
     const liveRecord = { ...key, id: other, mode: "live" as const };
     mocks.findKey.mockResolvedValueOnce(key).mockResolvedValueOnce(liveRecord);
     mocks.touchKey.mockResolvedValueOnce(key).mockResolvedValueOnce(liveRecord);
@@ -642,7 +641,7 @@ describe("authorized identity rate limits", () => {
     });
     mocks.findKey.mockResolvedValueOnce({ ...key, id: other });
     mocks.touchKey.mockResolvedValueOnce({ ...key, id: other });
-    const token = hasher.generate("sk", "test").key;
+    const token = hasher.generate("sk").key;
     expect((await f.request({ token })).statusCode).toBe(200);
 
     expect(merchant.consume.mock.calls[0]?.[0]).toMatch(/^api:merchant:[a-f0-9]{64}$/);
@@ -669,7 +668,7 @@ describe("authorized identity rate limits", () => {
         mocks.readMerchant.mockRejectedValueOnce(new AppError("forbidden", "Rejected"));
         expected = 403;
       } else {
-        token = hasher.generate("sk", "test").key;
+        token = hasher.generate("sk").key;
         if (failure === "key scope") merchantId = other;
         else mocks.touchKey.mockResolvedValueOnce({ ...key, permissions: [] });
       }
@@ -686,8 +685,7 @@ describe("authorized identity rate limits", () => {
     async (missing) => {
       const f = quotaFixture();
       delete f.middlewareOptions[missing];
-      const token =
-        missing === "apiKeyRateLimit" ? hasher.generate("sk", "test").key : "synthetic-session";
+      const token = missing === "apiKeyRateLimit" ? hasher.generate("sk").key : "synthetic-session";
       expect((await f.request({ token })).statusCode).toBe(500);
       expect(f.handler).not.toHaveBeenCalled();
     },
@@ -703,7 +701,7 @@ describe("authorized identity rate limits", () => {
           ? { merchantRateLimit: failing.middleware }
           : { apiKeyRateLimit: failing.middleware },
       );
-      const token = subject === "api_key" ? hasher.generate("sk", "test").key : "synthetic-session";
+      const token = subject === "api_key" ? hasher.generate("sk").key : "synthetic-session";
       const response = await f.request({ token });
 
       expect(response.statusCode).toBe(503);
@@ -729,7 +727,7 @@ describe("authorized identity rate limits", () => {
           ? { merchantRateLimit: denied.middleware }
           : { apiKeyRateLimit: denied.middleware },
       );
-      const token = subject === "api_key" ? hasher.generate("sk", "test").key : "synthetic-session";
+      const token = subject === "api_key" ? hasher.generate("sk").key : "synthetic-session";
       const response = await f.request({ token });
 
       expect(response.statusCode).toBe(429);
@@ -764,7 +762,7 @@ describe("authorized identity rate limits", () => {
         async () => ({ ok: true }),
       );
 
-      const token = hasher.generate("sk", "test").key;
+      const token = hasher.generate("sk").key;
       expect((await f.request({ token, path: "scoped" })).statusCode).toBe(200);
       const selected = subject === "merchant" ? merchant : apiKey;
       const otherLimiter = subject === "merchant" ? apiKey : merchant;

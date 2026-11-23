@@ -6,7 +6,7 @@ import {
   type ContractGroup,
   conflictErrorResponses,
   EmptyBodySchema,
-  MerchantModeParamsSchema,
+  MerchantParamsSchema,
 } from "../common/index.js";
 
 import {
@@ -31,7 +31,7 @@ import {
 export const invoicesContract = {
   create: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/invoices",
+    url: "/v1/merchants/:merchantId/invoices",
     config: {
       access: {
         kind: "merchant",
@@ -46,7 +46,7 @@ export const invoicesContract = {
       summary: "Create draft invoice",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthenticatedMutationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       body: CreateInvoiceBodySchema,
       response: {
         ...authenticatedErrorResponses,
@@ -58,7 +58,7 @@ export const invoicesContract = {
 
   list: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/invoices",
+    url: "/v1/merchants/:merchantId/invoices",
     config: {
       access: {
         kind: "merchant",
@@ -73,7 +73,7 @@ export const invoicesContract = {
       summary: "List invoices",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthorizationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       querystring: ListInvoicesQuerySchema,
       response: {
         ...authenticatedErrorResponses,
@@ -84,7 +84,7 @@ export const invoicesContract = {
 
   get: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/invoices/:invoiceId",
+    url: "/v1/merchants/:merchantId/invoices/:invoiceId",
     config: {
       access: {
         kind: "merchant",
@@ -109,7 +109,7 @@ export const invoicesContract = {
 
   stream: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/invoices/:invoiceId/stream",
+    url: "/v1/merchants/:merchantId/invoices/:invoiceId/stream",
     config: {
       access: {
         kind: "merchant",
@@ -137,7 +137,7 @@ export const invoicesContract = {
 
   update: {
     method: "PATCH",
-    url: "/v1/merchants/:merchantId/:mode/invoices/:invoiceId",
+    url: "/v1/merchants/:merchantId/invoices/:invoiceId",
     config: {
       access: {
         kind: "merchant",
@@ -164,7 +164,7 @@ export const invoicesContract = {
 
   updateMetadata: {
     method: "PATCH",
-    url: "/v1/merchants/:merchantId/:mode/invoices/:invoiceId/metadata",
+    url: "/v1/merchants/:merchantId/invoices/:invoiceId/metadata",
     config: {
       access: {
         kind: "merchant",
@@ -191,7 +191,7 @@ export const invoicesContract = {
 
   items: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/invoices/:invoiceId/items",
+    url: "/v1/merchants/:merchantId/invoices/:invoiceId/items",
     config: {
       access: {
         kind: "merchant",
@@ -216,7 +216,7 @@ export const invoicesContract = {
 
   replaceItems: {
     method: "PATCH",
-    url: "/v1/merchants/:merchantId/:mode/invoices/:invoiceId/items",
+    url: "/v1/merchants/:merchantId/invoices/:invoiceId/items",
     config: {
       access: {
         kind: "merchant",
@@ -243,7 +243,7 @@ export const invoicesContract = {
 
   finalize: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/invoices/:invoiceId/finalize",
+    url: "/v1/merchants/:merchantId/invoices/:invoiceId/finalize",
     config: {
       access: {
         kind: "merchant",
@@ -270,7 +270,7 @@ export const invoicesContract = {
 
   void: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/invoices/:invoiceId/void",
+    url: "/v1/merchants/:merchantId/invoices/:invoiceId/void",
     config: {
       access: {
         kind: "merchant",
@@ -297,7 +297,7 @@ export const invoicesContract = {
 
   markUncollectible: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/invoices/:invoiceId/uncollectible",
+    url: "/v1/merchants/:merchantId/invoices/:invoiceId/uncollectible",
     config: {
       access: {
         kind: "merchant",
@@ -324,7 +324,7 @@ export const invoicesContract = {
 
   balance: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/invoices/:invoiceId/balance",
+    url: "/v1/merchants/:merchantId/invoices/:invoiceId/balance",
     config: {
       access: {
         kind: "merchant",
@@ -349,7 +349,7 @@ export const invoicesContract = {
 
   payments: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/invoices/:invoiceId/payments",
+    url: "/v1/merchants/:merchantId/invoices/:invoiceId/payments",
     config: {
       access: {
         kind: "merchant",

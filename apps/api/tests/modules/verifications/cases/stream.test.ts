@@ -190,7 +190,6 @@ describe("verification case subscriptions", () => {
       resource: "payment",
       merchantId: target.merchantId,
       resourceId: id,
-      mode: "test",
     });
     await vi.advanceTimersByTimeAsync(100);
     expect(f.get).toHaveBeenCalledTimes(2);

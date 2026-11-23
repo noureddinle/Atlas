@@ -58,7 +58,7 @@ function throwLinkError(error: unknown): never {
         throw new AppError("not_found", "Payment link not found.");
 
       case "merchant_not_eligible":
-        throw new AppError("forbidden", "Merchant cannot manage payment links in this mode.");
+        throw new AppError("forbidden", "Merchant cannot manage payment links.");
 
       case "link_expired":
         throw new AppError("conflict", "Set a future expiry before reactivating this link.");
@@ -116,7 +116,7 @@ export function createPaymentLinksWriteService({
         scope,
         key,
         method: route.method,
-        path: route.url.replace(":merchantId", scope.merchant_id).replace(":mode", scope.mode),
+        path: route.url.replace(":merchantId", scope.merchant_id),
         body: input,
         responseCode: 201,
         responseSchema: PaymentLinkResponseSchema,
@@ -191,7 +191,6 @@ export function createPaymentLinksWriteService({
         method: route.method,
         path: route.url
           .replace(":merchantId", target.merchant_id)
-          .replace(":mode", target.mode)
           .replace(":paymentLinkId", target.payment_link_id),
         body: input,
         responseCode: 200,

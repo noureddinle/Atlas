@@ -3,7 +3,6 @@ import {
   BillingMinorAmountSchema,
   CatalogueDescriptionSchema,
   CatalogueNameSchema,
-  EnvironmentModeSchema,
   TimestampSchema,
   UuidSchema,
 } from "../common/index.js";
@@ -70,7 +69,6 @@ export type TaxLineSnapshot = z.infer<typeof TaxLineSnapshotSchema>;
 export const TaxRateSchema = z.strictObject({
   id: UuidSchema,
   merchantId: UuidSchema,
-  mode: EnvironmentModeSchema,
   displayName: TaxRateDisplayNameSchema,
   description: TaxRateDescriptionSchema.nullable(),
   percentage: TaxRatePercentageSchema,

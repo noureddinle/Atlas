@@ -12,43 +12,15 @@ export interface ChatRunBinding extends ChatGrantScope {
   chatRunId: string;
 }
 
-// Historical encrypted results retain their original bytes. Normalize the
-// previous payout field only when reading, then validate the complete result.
-function parseStoredResult(value: unknown): ChatResponse {
-  if (value === null || typeof value !== "object" || !("actions" in value)) {
-    return ChatResponseSchema.parse(value);
-  }
-  const actions = value.actions;
-  if (!Array.isArray(actions)) return ChatResponseSchema.parse(value);
-  return ChatResponseSchema.parse({
-    ...value,
-    actions: actions.map((action: unknown) => {
-      if (
-        action === null ||
-        typeof action !== "object" ||
-        !("type" in action) ||
-        action.type !== "payout_proposal" ||
-        !("bankAccountId" in action) ||
-        "accountId" in action
-      ) {
-        return action;
-      }
-      const { bankAccountId, ...fields } = action;
-      return { ...fields, accountId: bankAccountId };
-    }),
-  });
-}
+const BindingSchema = ChatGrantScopeSchema.extend({ chatRunId: UuidSchema });
 
 function options(input: ChatRunBinding, field: "request" | "result") {
-  const binding = ChatGrantScopeSchema.extend({ chatRunId: UuidSchema }).parse(input);
+  const binding = BindingSchema.parse(input);
   return {
-    // Persisted v1 crypto domain: renaming these bytes would orphan existing ciphertext.
-    context: "assistant_job",
+    context: "chat_run",
     aad: [
-      "assistant-job",
-      "v1",
+      "chat-run",
       binding.merchantId.toLowerCase(),
-      binding.mode,
       binding.chatRunId.toLowerCase(),
       binding.userId.toLowerCase(),
       binding.sessionId.toLowerCase(),
@@ -94,7 +66,7 @@ export function createChatRunEncryption(encryptor: Pick<FieldEncryptor, "encrypt
     encryptResult: (input: ChatRunBinding, value: ChatResponse) =>
       encrypt(input, "result", ChatResponseSchema.parse(value)),
     decryptResult: (input: ChatRunBinding, value: string) =>
-      decrypt(input, "result", value, { parse: parseStoredResult }),
+      decrypt(input, "result", value, ChatResponseSchema),
   };
 }
 

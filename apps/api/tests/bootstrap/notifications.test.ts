@@ -24,7 +24,6 @@ const config = {
 const target = {
   resource: "payment" as const,
   merchantId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-  mode: "test" as const,
   resourceId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
 };
 const resources: ManagedResourceChanges[] = [];

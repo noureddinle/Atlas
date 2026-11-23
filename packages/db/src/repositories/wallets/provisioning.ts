@@ -50,7 +50,6 @@ export async function provisionWallet(
     .insertInto("wallets")
     .values({
       merchant_id: input.merchant_id,
-      mode: input.mode,
       currency: input.currency,
       payment_provider_id: input.payment_provider_id,
       tier: verification.level,

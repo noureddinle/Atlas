@@ -22,7 +22,6 @@ const completed = RefundResponseSchema.parse({
     id,
     merchantId: id,
     paymentId: id,
-    mode: "test",
     status: "succeeded",
     amountMinor: "9007199254740993",
     currency: "MAD",
@@ -35,9 +34,9 @@ const requested = RefundResponseSchema.parse({
 });
 const context = {
   principal: { kind: "session", user: { id: userId }, session: { id: sessionId } },
-  merchant: { merchantId: id, mode: "test", role: "owner" },
+  merchant: { merchantId: id, role: "owner" },
 } as AuthContext;
-const url = `/v1/merchants/${id}/test/refunds/${id}/stream`;
+const url = `/v1/merchants/${id}/refunds/${id}/stream`;
 const headers = { authorization: "Bearer synthetic-session" };
 const apps: ReturnType<typeof Fastify>[] = [];
 
@@ -172,7 +171,7 @@ describe("registered refund SSE HTTP boundary", () => {
     const schema = refundsContract.stream.schema.response[200];
     expect(app.swagger()).toMatchObject({
       paths: {
-        "/v1/merchants/{merchantId}/{mode}/refunds/{refundId}/stream": {
+        "/v1/merchants/{merchantId}/refunds/{refundId}/stream": {
           get: {
             responses: {
               200: { content: { "text/event-stream": { schema: { type: "string" } } } },

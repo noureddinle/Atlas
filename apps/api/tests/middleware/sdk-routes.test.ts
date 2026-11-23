@@ -39,11 +39,10 @@ const id = "aaaaaaaa-aaaa-4aaa-8aaa-000000000001";
 const other = "aaaaaaaa-aaaa-4aaa-8aaa-000000000002";
 const at = new Date("2026-11-01T00:00:00Z");
 const hasher = new ApiKeyHasher(Buffer.alloc(32, 7));
-const token = hasher.generate("sk", "test").key;
+const token = hasher.generate("sk").key;
 const key: ApiKey = {
   id,
   merchant_id: id,
-  mode: "test",
   prefix: "sk_test_fixture1",
   label: "SDK fixture",
   permissions: [],
@@ -114,13 +113,11 @@ beforeEach(() => {
       _db: unknown,
       input: {
         key_hash: string;
-        mode: string;
         required_permission: ApiKeyPermission;
       },
     ) =>
       active &&
       input.key_hash === hasher.hash(token) &&
-      input.mode === active.mode &&
       active.permissions.includes(input.required_permission)
         ? active
         : undefined,

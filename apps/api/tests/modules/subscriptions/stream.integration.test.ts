@@ -68,17 +68,16 @@ describe.skipIf(!adminUrl)("subscription SSE with PostgreSQL and real API authen
       wakeAll() {},
     },
   });
-  const catalog = new Map<string, { customerId: string; priceId: string }>();
+  let catalog: { customerId: string; priceId: string } | undefined;
   let app: Awaited<ReturnType<typeof buildApp>> | undefined;
   let encryption: ReturnType<typeof createInvoiceEncryption>;
   let origin: string;
   let sessions: Array<{ id: string; token: string }>;
-  const path = (id: string, merchant: string = merchantId, mode = "test") =>
-    `/v1/merchants/${merchant}/${mode}/subscriptions/${id}/stream`;
+  const path = (id: string, merchant: string = merchantId) =>
+    `/v1/merchants/${merchant}/subscriptions/${id}/stream`;
   const headers = (index = 0) => ({ authorization: `Bearer ${sessions[index]?.token}` });
   const target = (subscription: Subscription) => ({
     merchant_id: subscription.merchant_id,
-    mode: subscription.mode,
     subscription_id: subscription.id,
     actor,
   });
@@ -126,33 +125,31 @@ describe.skipIf(!adminUrl)("subscription SSE with PostgreSQL and real API authen
       .insertInto("merchant_members")
       .values({ merchant_id: otherMerchantId, user_id: userIds[0], role: "owner" })
       .execute();
-    for (const mode of ["test", "live"] as const) {
-      const scope = { merchant_id: merchantId, mode };
-      const customer = await db
-        .insertInto("customers")
-        .values(scope)
-        .returning("id")
-        .executeTakeFirstOrThrow();
-      const product = await db
-        .insertInto("products")
-        .values({ ...scope, name: "Synthetic service" })
-        .returning("id")
-        .executeTakeFirstOrThrow();
-      const price = await db
-        .insertInto("product_prices")
-        .values({
-          ...scope,
-          product_id: product.id,
-          unit_amount_minor: 1000n,
-          currency: "MAD",
-          pricing_type: "recurring",
-          billing_interval: "month",
-          interval_count: 1,
-        })
-        .returning("id")
-        .executeTakeFirstOrThrow();
-      catalog.set(mode, { customerId: customer.id, priceId: price.id });
-    }
+    const scope = { merchant_id: merchantId };
+    const customer = await db
+      .insertInto("customers")
+      .values(scope)
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    const product = await db
+      .insertInto("products")
+      .values({ ...scope, name: "Synthetic service" })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    const price = await db
+      .insertInto("product_prices")
+      .values({
+        ...scope,
+        product_id: product.id,
+        unit_amount_minor: 1000n,
+        currency: "MAD",
+        pricing_type: "recurring",
+        billing_interval: "month",
+        interval_count: 1,
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    catalog = { customerId: customer.id, priceId: price.id };
     app = await buildApp({
       db,
       logger: false,
@@ -220,13 +217,12 @@ describe.skipIf(!adminUrl)("subscription SSE with PostgreSQL and real API authen
       throw new AggregateError(errors, "Could not clean up subscription SSE fixtures");
   }, 30_000);
 
-  async function fresh(mode: "test" | "live" = "test") {
-    const data = catalog.get(mode);
+  async function fresh() {
+    const data = catalog;
     if (!data) throw new Error("Missing fixture catalog");
     return db.transaction().execute((trx) =>
       createSubscription(trx, {
         merchant_id: merchantId,
-        mode,
         actor,
         customer_id: data.customerId,
         price_id: data.priceId,
@@ -241,7 +237,7 @@ describe.skipIf(!adminUrl)("subscription SSE with PostgreSQL and real API authen
   }
   async function issue(subscription: Subscription, fullyDiscounted = true) {
     const id = randomUUID();
-    const scope = { merchant_id: subscription.merchant_id, mode: subscription.mode };
+    const scope = { merchant_id: subscription.merchant_id };
     const ciphertext = await encryption.encryptDetails(
       { ...scope, invoice_id: id },
       {
@@ -269,13 +265,10 @@ describe.skipIf(!adminUrl)("subscription SSE with PostgreSQL and real API authen
     requestHeaders: Record<string, string> = headers(),
   ) {
     const controller = new AbortController();
-    const response = await fetch(
-      `${origin}${path(subscription.id, subscription.merchant_id, subscription.mode)}`,
-      {
-        headers: requestHeaders,
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
-      },
-    );
+    const response = await fetch(`${origin}${path(subscription.id, subscription.merchant_id)}`, {
+      headers: requestHeaders,
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]),
+    });
     expect(response.status).toBe(200);
     const body = response.body;
     if (!body) throw new Error("Missing SSE body");
@@ -435,7 +428,6 @@ describe.skipIf(!adminUrl)("subscription SSE with PostgreSQL and real API authen
     const rate = await db.transaction().execute((trx) =>
       createTaxRate(trx, {
         merchant_id: merchantId,
-        mode: "test",
         actor,
         display_name: "TVA",
         percentage: "20",
@@ -495,7 +487,7 @@ describe.skipIf(!adminUrl)("subscription SSE with PostgreSQL and real API authen
       });
       await vi.waitFor(() =>
         expect(notifications.filter((n) => n.resourceId === subscription.id)).toEqual([
-          { resource: "subscription", merchantId, mode: "test", resourceId: subscription.id },
+          { resource: "subscription", merchantId, resourceId: subscription.id },
         ]),
       );
     } finally {
@@ -519,12 +511,11 @@ describe.skipIf(!adminUrl)("subscription SSE with PostgreSQL and real API authen
     expect(notifications.filter((n) => n.resourceId === subscription.id)).toEqual([]);
   });
 
-  it("isolates merchants and modes, rejects anonymous access and permits viewer cookies", async () => {
+  it("isolates merchants, rejects anonymous access and permits viewer cookies", async () => {
     const subscription = await fresh();
     if (!app) throw new Error("Missing fixture app");
     for (const request of [
       { url: path(subscription.id, otherMerchantId), headers: headers() },
-      { url: path(subscription.id, merchantId, "live"), headers: headers() },
       { url: path(subscription.id), headers: headers(2) },
     ]) {
       const response = await app.inject(request);
@@ -603,14 +594,14 @@ describe.skipIf(!adminUrl)("subscription SSE with PostgreSQL and real API authen
     },
   );
 
-  it("routes stored live-mode changes and supports observing canceled state on reconnect", async () => {
-    const subscription = await fresh("live");
+  it("routes stored changes and supports observing canceled state on reconnect", async () => {
+    const subscription = await fresh();
     await db.transaction().execute((trx) => cancelSubscription(trx, target(subscription)));
     const stream = await open(subscription);
     try {
       expect(await stream.next()).toMatchObject({
         type: "subscription.snapshot",
-        data: { subscription: { status: "canceled", mode: "live" } },
+        data: { subscription: { status: "canceled" } },
       });
       const next = stream.next();
       await db
@@ -625,10 +616,7 @@ describe.skipIf(!adminUrl)("subscription SSE with PostgreSQL and real API authen
       await vi.waitFor(() =>
         expect(
           notifications.some(
-            (n) =>
-              n.resourceId === subscription.id &&
-              n.resource === "subscription" &&
-              n.mode === "live",
+            (n) => n.resourceId === subscription.id && n.resource === "subscription",
           ),
         ).toBe(true),
       );
@@ -644,7 +632,7 @@ describe.skipIf(!adminUrl)("subscription SSE with PostgreSQL and real API authen
     if (!user || !session) throw new Error("Missing fixture session");
     const context: AuthContext = {
       principal: { kind: "session", user, session },
-      merchant: { merchantId, mode: "test", role: "owner" },
+      merchant: { merchantId, role: "owner" },
     };
     const reads = createSubscriptionStreamReadService({ db });
     await db
@@ -659,7 +647,7 @@ describe.skipIf(!adminUrl)("subscription SSE with PostgreSQL and real API authen
       ...context,
       principal: {
         kind: "api_key",
-        apiKey: { id: randomUUID(), merchant_id: merchantId, mode: "test" },
+        apiKey: { id: randomUUID(), merchant_id: merchantId },
         keyHash: "a".repeat(64),
       },
     } as AuthContext;

@@ -22,7 +22,7 @@ import {
 export const accountVerificationsContract = {
   start: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/accounts/:accountId/verifications",
+    url: "/v1/merchants/:merchantId/accounts/:accountId/verifications",
     config: { access: { kind: "merchant", verifiedEmail: true, roles: ["owner", "admin"] } },
     schema: {
       operationId: "accountVerificationsStart",
@@ -42,7 +42,7 @@ export const accountVerificationsContract = {
   },
   list: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/accounts/:accountId/verifications",
+    url: "/v1/merchants/:merchantId/accounts/:accountId/verifications",
     config: { access: { kind: "merchant", verifiedEmail: true, roles: ["owner", "admin"] } },
     schema: {
       operationId: "accountVerificationsList",
@@ -57,7 +57,7 @@ export const accountVerificationsContract = {
   },
   get: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/accounts/:accountId/verifications/:verificationId",
+    url: "/v1/merchants/:merchantId/accounts/:accountId/verifications/:verificationId",
     config: { access: { kind: "merchant", verifiedEmail: true, roles: ["owner", "admin"] } },
     schema: {
       operationId: "accountVerificationsGet",

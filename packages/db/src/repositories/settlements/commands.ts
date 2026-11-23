@@ -29,7 +29,6 @@ export async function recordConfirmedSettlement(
     .select(["id", "request_hash"])
     .where("merchant_id", "=", intent.merchant_id)
     .where("payment_provider_id", "=", intent.payment_provider_id)
-    .where("mode", "=", intent.mode)
     .where("provider_reference", "=", intent.provider_reference)
     .executeTakeFirst();
   if (previous) {
@@ -93,7 +92,6 @@ export async function recordConfirmedSettlement(
     .values({
       merchant_id: intent.merchant_id,
       payment_provider_id: intent.payment_provider_id,
-      mode: intent.mode,
       wallet_id: wallet.id,
       provider_account_id: first.provider_account_id,
       provider_reference: intent.provider_reference,
@@ -163,7 +161,6 @@ export async function recordConfirmedSettlement(
     action: "settlement.confirmed",
     target: { kind: "settlement", id: settlement.id },
     metadata: {
-      mode: intent.mode,
       affected_count: BigInt(intent.lines.length),
       ...(intent.request_id === undefined ? {} : { request_id: intent.request_id }),
     },

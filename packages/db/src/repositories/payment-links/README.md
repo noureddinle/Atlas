@@ -7,15 +7,13 @@ merchant and append their audit record in the same transaction.
 URL-safe characters, e.g. packages/crypto `randomBase62`), a title, an
 optional fixed amount in centimes (null lets the customer choose), MAD, and an
 optional expiry between now and one year (checked against database time).
-Suspended or rejected merchants cannot create links; live mode requires an
-approved merchant. Slug, amount and currency are immutable: payments reference
-the link by `(id, merchant, mode, currency)` and customers may already hold the
-URL. Title, expiry, active status and future tax settings can change through
+Only approved merchants can create links (suspended or rejected merchants
+never can). Slug, amount and currency are immutable: payments reference the
+link by `(id, merchant, currency)` and customers may already hold the URL. Title, expiry, active status and future tax settings can change through
 their respective commands.
 
 `tax_calculation: "rates"` or an explicit `default_tax_rate_id` activates calculated
-tax. Creation copies an omitted default from the merchant's settings for this
-mode. `updatePaymentLinkTaxSettings` preserves omitted settings and treats null
+tax. Creation copies an omitted default from the merchant's tax settings. `updatePaymentLinkTaxSettings` preserves omitted settings and treats null
 as an explicit opt-out. Calculated links cannot switch back to manual tax.
 Changes are audited as `payment_link.tax_settings_updated` and affect new quotes.
 
@@ -31,6 +29,6 @@ are unaffected. `reactivatePaymentLink` refuses expired links. Both are
 idempotent.
 
 `findPublicPaymentLinkBySlug` serves the public payment page. It returns
-nothing unless the link is active, unexpired and its merchant may currently
-accept payments in that mode. Show "not found" and "unavailable" the same way.
+nothing unless the link is active, unexpired and its merchant is approved to
+accept payments. Show "not found" and "unavailable" the same way.
 It exposes the merchant's display name and logo only.

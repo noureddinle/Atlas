@@ -1,7 +1,6 @@
 import { MAX_WEBHOOK_EVENT_SUBSCRIPTIONS } from "@atlas/shared";
 import { z } from "zod";
 import { TimestampSchema } from "../common/dates.js";
-import { EnvironmentModeSchema } from "../common/environment.js";
 import { SequenceIdSchema, UuidSchema } from "../common/identifiers.js";
 import { HttpsUrlSchema } from "../common/text.js";
 import { EventTypeSchema } from "../events/schemas.js";
@@ -22,7 +21,6 @@ export type WebhookSubscription = z.infer<typeof WebhookSubscriptionSchema>;
 export const WebhookEndpointSchema = z.strictObject({
   id: UuidSchema,
   merchantId: UuidSchema,
-  mode: EnvironmentModeSchema,
   url: HttpsUrlSchema,
   eventTypes: WebhookSubscriptionSchema,
   active: z.boolean(),

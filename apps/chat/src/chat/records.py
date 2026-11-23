@@ -6,7 +6,6 @@ from src.chat.contracts import (
     Contract,
     Identifier,
     MinorAmount,
-    Mode,
     PositiveAmount,
 )
 
@@ -14,7 +13,6 @@ from src.chat.contracts import (
 class MerchantRecord(Contract):
     id: Identifier
     merchantId: Identifier
-    mode: Mode
 
 
 class Wallet(MerchantRecord):
@@ -104,7 +102,6 @@ class PayoutDestination(Contract):
 
 class PayoutDestinations(Contract):
     merchantId: Identifier
-    mode: Mode
     items: list[PayoutDestination] = Field(max_length=50)
 
 

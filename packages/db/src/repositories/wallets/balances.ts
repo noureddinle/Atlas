@@ -18,7 +18,6 @@ export function findWalletBalance(
     ])
     .where("wallets.id", "=", input.wallet_id)
     .where("wallets.merchant_id", "=", input.merchant_id)
-    .where("wallets.mode", "=", input.mode)
     .where("wallets.currency", "=", input.currency)
     .executeTakeFirst();
 }

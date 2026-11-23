@@ -19,7 +19,6 @@ function eligibleAccounts(db: Kysely<Database>, scope: BankPayoutScope) {
           .whereRef("verification.account_id", "=", "accounts.id")
           .whereRef("verification.merchant_id", "=", "accounts.merchant_id")
           .where("verification.payment_provider_id", "=", scope.payment_provider_id)
-          .where("verification.mode", "=", scope.mode)
           .orderBy("verification.created_at", "desc")
           .orderBy("verification.id", "desc")
           .limit(1)
@@ -33,9 +32,7 @@ function eligibleAccounts(db: Kysely<Database>, scope: BankPayoutScope) {
     .where("payment_providers.active", "=", true)
     .where("latest_verification.status", "=", "verified")
     .where("merchants.status", "not in", ["suspended", "rejected"])
-    .where((eb) =>
-      scope.mode === "test" ? eb.val(true) : eb("merchants.status", "=", "approved"),
-    );
+    .where("merchants.status", "=", "approved");
 }
 
 export function findEligibleAccountForPayout(

@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { TimestampSchema } from "../common/dates.js";
-import { EnvironmentModeSchema } from "../common/environment.js";
 import { UuidSchema } from "../common/identifiers.js";
 import { CurrencySchema, MinorAmountSchema } from "../common/money.js";
 import { VerificationLevelSchema } from "../verifications/identity/schemas.js";
@@ -11,7 +10,6 @@ export type WalletStatus = z.infer<typeof WalletStatusSchema>;
 export const WalletSchema = z.strictObject({
   id: UuidSchema,
   merchantId: UuidSchema,
-  mode: EnvironmentModeSchema,
   currency: CurrencySchema,
   status: WalletStatusSchema,
   tier: VerificationLevelSchema,

@@ -1,8 +1,9 @@
 # Webhook endpoints and deliveries
 
 Import from `@atlas/db`. Endpoint commands lock the
-merchant, append their audit record in the same transaction and require
-merchant/mode from authentication.
+merchant, append their audit record in the same transaction and require the
+merchant from authentication. Each merchant has a single endpoint/delivery
+dataset.
 
 ## Endpoints
 
@@ -10,22 +11,23 @@ merchant/mode from authentication.
 subscription (`["*"]` alone, or event types from the outbox catalogue) and the
 signing secret already encrypted by the service. The service generates the
 secret (packages/crypto `generateWebhookSecret`), shows it once and must check
-that the URL resolves to a public address before any delivery (SSRF). Suspended
-or rejected merchants cannot configure endpoints; live mode requires an
-approved merchant. At most 16 active endpoints per merchant and mode.
+that the URL resolves to a public address before any delivery (SSRF). Only
+approved merchants can create or re-enable endpoints. At most 16 active
+endpoints per merchant.
 
 `updateWebhookEndpoint` changes URL and/or subscription.
 `rotateWebhookEndpointSecret` is optimistic on the secret the caller read.
 `disableWebhookEndpoint` abandons the endpoint's pending deliveries
 (`failed`, `endpoint_disabled`) so nothing reaches a URL the merchant turned
 off; `enableWebhookEndpoint` does not resend them. The default projection never
-includes the secret.
+includes the secret. `findWebhookEndpointCredentials` returns the encrypted
+secret. Encryption binds the secret to its merchant and endpoint UUID.
 
 ## Deliveries
 
 `enqueueWebhookDeliveries` (called by the outbox publisher) creates one
-delivery per active endpoint of the SAME merchant and mode that subscribes to
-the event type and existed when the event was created. It is idempotent and
+delivery per active endpoint of the SAME merchant that subscribes to the
+event type and existed when the event was created. It is idempotent and
 takes the same merchant lock as endpoint lifecycle commands. Disable therefore
 waits for in-flight fan-out, then abandons its deliveries before committing.
 
@@ -36,8 +38,8 @@ The delivery worker:
    pushes `next_retry_at` forward by a lease (default 120 s). If the worker
    dies, the delivery becomes due again when the lease ends; a delivery whose
    final attempt's lease expires becomes `gave_up` (`lease_expired`). The
-   result includes the encrypted secret and the event payload: trusted worker
-   code only.
+   result includes the encrypted secret and event payload for trusted worker code
+   only. Decrypt using the merchant and endpoint binding.
 2. Sign (packages/crypto `signWebhook`) and send outside any transaction.
 3. Record with `recordWebhookDeliverySucceeded` (2xx) or
    `recordWebhookDeliveryFailed` (technical code only, never the response

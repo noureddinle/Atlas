@@ -47,7 +47,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
       }
     }
     async function seed(trx: DatabaseTransaction) {
-      const scope = { merchant_id: randomUUID(), mode: "test" as const };
+      const scope = { merchant_id: randomUUID() };
       await trx
         .insertInto("merchants")
         .values({
@@ -98,7 +98,6 @@ describe.skipIf(!process.env.DATABASE_URL)(
       if (!wallet) throw new Error("Missing wallet");
       await provisionPaymentProviderReceivableAccount(trx, {
         payment_provider_id: provider.id,
-        mode: "test",
         currency: "MAD",
         actor,
       });

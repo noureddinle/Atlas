@@ -7,6 +7,6 @@ Queue transport, scheduling and delivery are shared through pg-boss and
 `@atlas/infra`. This repository owns request ownership, encrypted data,
 processing claims and recorded outcomes. It is not a generic job queue.
 
-Migration `0051_chat_runs_naming` preserves existing rows and encrypted bytes.
-See [the chat upgrade guide](../../../../../docs/chat.md) for compatibility and
-coordinated rollout details.
+Runs are scoped by merchant (and user for reads); there is no test/live split.
+Requests and results share one authenticated binding to the merchant, chat run,
+user and session. See the [chat guide](../../../../../docs/chat.md).

@@ -3,7 +3,7 @@ const messages = {
   collection_balance_changed: "Invoice balance changed; create a new checkout",
   payment_in_progress: "Invoice already has a payment that may still succeed",
   merchant_not_found: "Invoice merchant does not exist",
-  merchant_not_eligible: "Merchant cannot create or issue invoices in this mode",
+  merchant_not_eligible: "Merchant cannot create or issue invoices",
   customer_not_eligible: "Invoice customer is unavailable in this context",
   invoice_not_found: "Invoice does not exist in this context",
   invoice_conflict: "Invoice ID, number or subscription period is already in use",
@@ -16,7 +16,7 @@ const messages = {
   invalid_totals: "Invoice totals exceed supported bounds or conflict with its lines",
   invalid_tax_configuration:
     "Manual tax amounts and modes cannot be combined with calculated tax selections",
-  tax_rate_not_eligible: "Invoice tax rates must be active and belong to its merchant and mode",
+  tax_rate_not_eligible: "Invoice tax rates must be active and belong to its merchant",
   vat_status_unknown: "Configure the merchant VAT profile before calculating invoice tax",
   vat_not_registered: "Only VAT-registered merchants can select invoice tax rates",
   billing_snapshot_mismatch:

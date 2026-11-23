@@ -77,11 +77,9 @@ export function prepareLedgerPosting(
   const requestHash = createHash("sha256")
     .update(
       JSON.stringify({
-        version: 1,
         merchant_id: posting.merchant_id,
-        mode: posting.mode,
-        type: posting.type,
         idempotency_key: posting.idempotency_key,
+        type: posting.type,
         created_by: posting.created_by,
         description: posting.description,
         payment_id: posting.payment_id,

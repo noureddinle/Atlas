@@ -69,7 +69,7 @@ function throwPaymentError(error: unknown): never {
       case "receivable_not_ready":
         throw new AppError("service_unavailable", "Payment processing is unavailable.");
       case "customer_not_eligible":
-        throw new AppError("conflict", "Customer is unavailable in this merchant and mode.");
+        throw new AppError("conflict", "Customer is unavailable for this merchant.");
     }
   }
 
@@ -114,7 +114,7 @@ export function createPaymentsWriteService({ db, enqueueProcessing }: PaymentsWr
         scope,
         key,
         method: route.method,
-        path: route.url.replace(":merchantId", scope.merchant_id).replace(":mode", scope.mode),
+        path: route.url.replace(":merchantId", scope.merchant_id),
         body: input,
         responseCode: 201,
         responseSchema: PaymentResponseSchema,
@@ -132,7 +132,6 @@ export function createPaymentsWriteService({ db, enqueueProcessing }: PaymentsWr
 
           const apiKey = await lockActiveApiKeyByHash(trx, {
             key_hash: principal.keyHash,
-            mode: scope.mode,
             required_permission: route.config.access.apiKeyPermission,
           });
 

@@ -11,7 +11,6 @@ export function calculateNextSubscriptionPeriod(
   if (
     price.id !== subscription.price_id ||
     price.merchant_id !== subscription.merchant_id ||
-    price.mode !== subscription.mode ||
     price.currency !== subscription.currency ||
     price.pricing_type !== "recurring"
   ) {

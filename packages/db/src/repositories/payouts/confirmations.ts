@@ -103,7 +103,6 @@ export async function confirmPayoutPaid(
     })
     .where("id", "=", payout.id)
     .where("merchant_id", "=", command.merchant_id)
-    .where("mode", "=", command.mode)
     .returning(payoutColumns)
     .executeTakeFirstOrThrow();
   await appendAuditLog(trx, {
@@ -112,7 +111,6 @@ export async function confirmPayoutPaid(
     action: "payout.paid",
     target: { kind: "payout", id: payout.id },
     metadata: {
-      mode: command.mode,
       ...(command.request_id === undefined ? {} : { request_id: command.request_id }),
     },
   });
@@ -157,7 +155,6 @@ export async function confirmPayoutFailed(
     })
     .where("id", "=", payout.id)
     .where("merchant_id", "=", command.merchant_id)
-    .where("mode", "=", command.mode)
     .returning(payoutColumns)
     .executeTakeFirstOrThrow();
   await appendAuditLog(trx, {
@@ -166,7 +163,6 @@ export async function confirmPayoutFailed(
     action: "payout.failed",
     target: { kind: "payout", id: payout.id },
     metadata: {
-      mode: command.mode,
       reversal_of: payout.reservation_transaction_id,
       ...(command.request_id === undefined ? {} : { request_id: command.request_id }),
     },

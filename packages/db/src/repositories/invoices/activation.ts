@@ -30,7 +30,6 @@ export async function activateSubscriptionFromInvoice(
 
   const target = {
     merchant_id: invoice.merchant_id,
-    mode: invoice.mode,
     subscription_id: invoice.subscription_id,
     actor: input.actor,
     ...(input.request_id === undefined ? {} : { request_id: input.request_id }),

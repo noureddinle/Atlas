@@ -42,7 +42,7 @@ const session: Session = {
 };
 const context: AuthContext = {
   principal: { kind: "session", user, session },
-  merchant: { merchantId, mode: "test", role: "owner" },
+  merchant: { merchantId, role: "owner" },
 };
 const grants = createChatGrants(Buffer.alloc(32, 7));
 const access = createChatAccess({ db: {} as DatabaseClient, grants });
@@ -68,7 +68,7 @@ describe("chat grant authorization through feature-owned access helpers", () => 
       mocks.findMerchantForUser.mockResolvedValue({ id: merchantId, membership_role: "viewer" });
       const restored = await access.authenticateTool(headers, tool);
       expect(restored.principal).toEqual({ kind: "session", user, session });
-      expect(restored.merchant).toEqual({ merchantId, mode: "test", role: "viewer" });
+      expect(restored.merchant).toEqual({ merchantId, role: "viewer" });
       expect(mocks.findActiveUserSessionById).toHaveBeenLastCalledWith(
         expect.anything(),
         userId,

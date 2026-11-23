@@ -46,7 +46,6 @@ export function createSubscriptionInvoiceIssuer({
 
     const scope = {
       merchant_id: expected.merchant_id,
-      mode: expected.mode,
     };
 
     const merchant = await lockMerchantById(trx, scope.merchant_id);
@@ -123,6 +122,8 @@ export function createSubscriptionInvoiceIssuer({
 
     if (existing) {
       const draft = await lockInvoiceContext(trx, target, true);
+      // Writes into an existing invoice keep that row's encryption version.
+      const encryptionTarget = target;
       const changes: Pick<UpdateInvoiceDraftInput, "number" | "billing_details_encrypted"> = {};
 
       if (draft.number === null) {
@@ -135,7 +136,7 @@ export function createSubscriptionInvoiceIssuer({
             ? (await prepareInvoiceDetails(trx, subscription, signal)).billingDetails
             : await decryptInvoiceBillingDetails(
                 encryption,
-                target,
+                encryptionTarget,
                 draft.billing_details_encrypted,
                 signal,
               );
@@ -144,7 +145,7 @@ export function createSubscriptionInvoiceIssuer({
         }
         changes.billing_details_encrypted = await encryptInvoiceBillingDetails(
           encryption,
-          target,
+          encryptionTarget,
           billingDetails,
           signal,
         );

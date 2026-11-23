@@ -15,15 +15,11 @@ import { hashCheckoutToken } from "./tokens.js";
 
 export function requireCheckoutPrincipal(
   context: AuthContext | null,
-  session: { id: string; mode: "test" | "live" },
+  session: { id: string },
 ): CheckoutPrincipal {
   const principal = context?.principal;
 
-  if (
-    principal?.kind !== "checkout_token" ||
-    principal.checkoutSessionId !== session.id ||
-    principal.mode !== session.mode
-  ) {
+  if (principal?.kind !== "checkout_token" || principal.checkoutSessionId !== session.id) {
     throw new AppError("unauthorized", "Checkout authentication failed.");
   }
 
@@ -66,7 +62,6 @@ export function createCheckoutPublicService({ db }: { db: DatabaseClient }) {
     return {
       kind: "checkout_token",
       checkoutSessionId: session.id,
-      mode: session.mode,
     };
   }
 
@@ -105,7 +100,6 @@ export function createCheckoutStreamReadService({ db }: { db: DatabaseClient }) 
       target: ResourceChangeTargetSchema.parse({
         resource: "checkout_session",
         merchantId: session.merchant_id,
-        mode: session.mode,
         resourceId: session.id,
       }),
     };

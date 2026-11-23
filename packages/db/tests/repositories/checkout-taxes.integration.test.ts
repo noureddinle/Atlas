@@ -41,7 +41,7 @@ describe.skipIf(!process.env.DATABASE_URL)("checkout and recurring VAT PostgreSQ
     }
   }
   async function seed(trx: DatabaseTransaction) {
-    const scope = { merchant_id: randomUUID(), mode: "test" as const };
+    const scope = { merchant_id: randomUUID() };
     await trx
       .insertInto("merchants")
       .values({
@@ -92,7 +92,6 @@ describe.skipIf(!process.env.DATABASE_URL)("checkout and recurring VAT PostgreSQ
     if (!provisioned) throw new Error("Missing fixture wallet");
     await provisionPaymentProviderReceivableAccount(trx, {
       payment_provider_id: provider.id,
-      mode: "test",
       currency: "MAD",
       actor,
     });
@@ -127,10 +126,7 @@ describe.skipIf(!process.env.DATABASE_URL)("checkout and recurring VAT PostgreSQ
     };
     return { scope, exclusive, inclusive, zero, create };
   }
-  async function subscription(
-    trx: DatabaseTransaction,
-    scope: { merchant_id: string; mode: "test" },
-  ) {
+  async function subscription(trx: DatabaseTransaction, scope: { merchant_id: string }) {
     const customer = await trx
       .insertInto("customers")
       .values(scope)
@@ -345,7 +341,6 @@ describe.skipIf(!process.env.DATABASE_URL)("checkout and recurring VAT PostgreSQ
       ).rejects.toMatchObject({ code: "quote_amount_mismatch" });
       const live = await createTaxRate(trx, {
         ...scope,
-        mode: "live",
         actor,
         display_name: "Live",
         percentage: "20",

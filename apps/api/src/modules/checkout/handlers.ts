@@ -12,7 +12,7 @@ import {
   type EmptyBody,
   IDEMPOTENCY_KEY_HEADER,
   type ListCheckoutOriginsQuery,
-  type MerchantModeParams,
+  type MerchantParams,
   type PaginationQuery,
   type PayCheckoutBody,
   type PayCheckoutResponse,
@@ -29,7 +29,7 @@ import type { CheckoutService } from "./service.js";
 export function createCheckoutHandlers(service: CheckoutService, shutdownSignal?: AbortSignal) {
   async function create(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Body: CreateCheckoutSessionBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
@@ -45,7 +45,7 @@ export function createCheckoutHandlers(service: CheckoutService, shutdownSignal?
     return response;
   }
   async function list(
-    request: FastifyRequest<{ Params: MerchantModeParams; Querystring: PaginationQuery }>,
+    request: FastifyRequest<{ Params: MerchantParams; Querystring: PaginationQuery }>,
     reply: FastifyReply,
   ): Promise<CheckoutSessionListResponse> {
     reply.header("Cache-Control", "no-store");
@@ -117,7 +117,7 @@ export function createCheckoutHandlers(service: CheckoutService, shutdownSignal?
   }
   async function createOrigin(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Body: CreateCheckoutOriginBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
@@ -135,7 +135,7 @@ export function createCheckoutHandlers(service: CheckoutService, shutdownSignal?
 
   async function listOrigins(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Querystring: ListCheckoutOriginsQuery;
     }>,
   ): Promise<CheckoutOriginListResponse> {

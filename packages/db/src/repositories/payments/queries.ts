@@ -22,8 +22,7 @@ function scopedPayments(db: Kysely<Database>, input: PaymentScope) {
   return db
     .selectFrom("payments")
     .select(paymentColumns)
-    .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode);
+    .where("merchant_id", "=", scope.merchant_id);
 }
 export function findPaymentById(
   db: Kysely<Database>,
@@ -42,7 +41,7 @@ export function findPaymentByIdempotencyKey(
     .where("idempotency_key", "=", paymentIdempotencyKey(scope, input.idempotency_key))
     .executeTakeFirst();
 }
-// Caller resolves merchant/mode from trusted stored gateway routing, not an
+// Caller resolves the merchant from trusted stored gateway routing, not an
 // unsigned callback field. This read alone does not authenticate a callback.
 export function findPaymentByOrderReference(
   db: Kysely<Database>,
@@ -94,7 +93,7 @@ export async function listMerchantPayments(
     (payments.created_at, payments.id) < (
       SELECT cursor.created_at, cursor.id FROM public.payments AS cursor
       WHERE cursor.id = ${normalizeLedgerUuid(input.after_payment_id)}::uuid
-        AND cursor.merchant_id = ${scope.merchant_id}::uuid AND cursor.mode = ${scope.mode}::public.env_mode
+        AND cursor.merchant_id = ${scope.merchant_id}::uuid
     )`);
   const rows = await query.execute();
   const items = rows.slice(0, limit);
@@ -112,7 +111,6 @@ export async function listPaymentEvents(
     .select(paymentEventColumns.map((column) => `payment_events.${column}` as const))
     .where("payments.id", "=", normalizeLedgerUuid(input.payment_id))
     .where("payments.merchant_id", "=", scope.merchant_id)
-    .where("payments.mode", "=", scope.mode)
     .orderBy("payment_events.id", "asc")
     .limit(limit + 1);
   if (input.after_event_id !== undefined) {

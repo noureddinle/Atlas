@@ -13,7 +13,6 @@ import type {
 
 const taxSettingsColumns = [
   "merchant_id",
-  "mode",
   "default_tax_rate_id",
 ] as const satisfies readonly (keyof Database["merchant_tax_settings"])[];
 
@@ -27,7 +26,6 @@ export function findMerchantTaxSettings(
     .selectFrom("merchant_tax_settings")
     .select(taxSettingsColumns)
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .executeTakeFirst();
 }
 
@@ -46,7 +44,7 @@ export async function updateMerchantTaxSettings(
   }
 
   if (defaultTaxRateId !== null) {
-    if (!merchantMayOperate(merchant, scope.mode)) {
+    if (!merchantMayOperate(merchant)) {
       throw new TaxRateError("merchant_not_eligible");
     }
 
@@ -79,7 +77,7 @@ export async function updateMerchantTaxSettings(
       default_tax_rate_id: defaultTaxRateId,
     })
     .onConflict((conflict) =>
-      conflict.columns(["merchant_id", "mode"]).doUpdateSet({
+      conflict.columns(["merchant_id"]).doUpdateSet({
         default_tax_rate_id: defaultTaxRateId,
         updated_at: sql<Date>`statement_timestamp()`,
       }),

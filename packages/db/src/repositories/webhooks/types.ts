@@ -20,7 +20,6 @@ export type WebhookEventSubscription = readonly ["*"] | readonly OutboxEventType
 
 export interface WebhookScope {
   merchant_id: string;
-  mode: EndpointRow["mode"];
 }
 
 export interface WebhookEndpointTarget extends WebhookScope {
@@ -78,7 +77,6 @@ export interface ClaimedWebhookDelivery {
   event: {
     id: string;
     merchant_id: string;
-    mode: EndpointRow["mode"];
     type: string;
     data: JsonValue;
     created_at: Date;

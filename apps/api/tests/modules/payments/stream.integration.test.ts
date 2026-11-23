@@ -46,11 +46,7 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
     const merchantIds = [randomUUID(), randomUUID()] as const;
     const userIds = [randomUUID(), randomUUID()] as const;
     const actor = { kind: "system", name: "api" } as const;
-    const scopes = [
-      { merchant_id: merchantIds[0], mode: "test" as const },
-      { merchant_id: merchantIds[0], mode: "live" as const },
-      { merchant_id: merchantIds[1], mode: "test" as const },
-    ];
+    const scopes = [{ merchant_id: merchantIds[0] }, { merchant_id: merchantIds[1] }];
     const wallets: string[] = [];
     let providerId: number;
     let app: Awaited<ReturnType<typeof buildApp>> | undefined;
@@ -61,8 +57,8 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
     let ownerToken: string;
     let outsiderToken: string;
     let apiKey: { id: string; token: string };
-    const path = (merchantId = merchantIds[0], mode = "test", paymentId = payment.id) =>
-      `/v1/merchants/${merchantId}/${mode}/payments/${paymentId}/stream`;
+    const path = (merchantId = merchantIds[0], paymentId = payment.id) =>
+      `/v1/merchants/${merchantId}/payments/${paymentId}/stream`;
     const headers = (token = ownerToken) => ({ authorization: `Bearer ${token}` });
 
     beforeAll(async () => {
@@ -139,7 +135,6 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
           wallets.push(provisioned.wallet.id);
           await provisionPaymentProviderReceivableAccount(trx, {
             payment_provider_id: providerId,
-            mode: scope.mode,
             currency: "MAD",
             actor,
           });
@@ -196,11 +191,10 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
           ownerToken = secret.token;
         } else outsiderToken = secret.token;
       }
-      const generated = hasher.generate("sk", "test");
+      const generated = hasher.generate("sk");
       const stored = await db.transaction().execute((trx) =>
         createApiKey(trx, {
           merchant_id: merchantIds[0],
-          mode: "test",
           key_hash: generated.hash,
           prefix: generated.prefix,
           label: "SSE fixture",
@@ -249,7 +243,6 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
         await db.transaction().execute((trx) =>
           claimPaymentForProcessing(trx, {
             merchant_id: payment.merchant_id,
-            mode: payment.mode,
             payment_id: payment.id,
             actor,
           }),
@@ -260,7 +253,6 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
     function outcome() {
       return {
         merchant_id: payment.merchant_id,
-        mode: payment.mode,
         payment_id: payment.id,
         payment_provider_id: providerId,
         order_ref: payment.order_ref,
@@ -350,12 +342,10 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
       }
     }, 15_000);
 
-    it("isolates merchant, mode and membership through the real middleware", async () => {
+    it("isolates merchant and membership through the real middleware", async () => {
       for (const [url, token, status] of [
         [path(merchantIds[1]), ownerToken, 404],
-        [path(merchantIds[0], "live"), ownerToken, 404],
         [path(), outsiderToken, 404],
-        [path(merchantIds[0], "live"), apiKey.token, 401],
       ] as const) {
         const response = await app?.inject({ url, headers: headers(token) });
         expect(response?.statusCode).toBe(status);

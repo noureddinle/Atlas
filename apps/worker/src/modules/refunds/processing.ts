@@ -26,7 +26,6 @@ export function createRefundsProcessor({ db, submitRefund, recoverRefund }: Refu
     signal?.throwIfAborted();
     const target = {
       merchant_id: payload.merchantId.toLowerCase(),
-      mode: payload.mode,
       refund_id: payload.refundId.toLowerCase(),
     };
     const prepared = await withTransaction(db, async (trx) => {
@@ -62,7 +61,6 @@ export function createRefundsProcessor({ db, submitRefund, recoverRefund }: Refu
     if (
       result.refund_id !== claim.refund.id ||
       result.merchant_id !== claim.refund.merchant_id ||
-      result.mode !== claim.refund.mode ||
       result.payment_id !== claim.refund.payment_id ||
       result.payment_provider_id !== claim.refund.payment_provider_id ||
       result.provider_transaction_reference !== claim.provider_transaction_reference ||

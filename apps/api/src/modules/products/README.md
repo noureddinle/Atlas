@@ -6,11 +6,13 @@ reads and writes. Callers can omit `cache` to read directly from PostgreSQL.
 
 Both detail and list reads authorize against PostgreSQL before looking in the
 cache. List filters and cursor ownership are validated before cache access.
-Keys isolate merchant, test/live mode, product ID, page size, active filter and
-cursor. Cached responses are validated against their contracts and scope.
+Keys isolate merchant, product ID, page size, active filter and cursor. The key
+version was bumped when the test/live partition was removed, so earlier entries
+are never read and simply expire. Cached responses are validated against their
+contracts and scope.
 
 Product data expires after at most 30 seconds from the cache write. A successful
-create, update or status change rotates the merchant/mode cache version after
+create, update or status change rotates the merchant's cache version after
 the database transaction commits. Authorized idempotent replays also rotate it.
 This invalidates all detail and list variants without scanning Redis. A load
 that started before the write can fill only its earlier version. Version keys

@@ -64,7 +64,7 @@ export function createWebhookEndpointsService({
         scope,
         key,
         method: route.method,
-        path: route.url.replace(":merchantId", scope.merchant_id).replace(":mode", scope.mode),
+        path: route.url.replace(":merchantId", scope.merchant_id),
         body: input,
         responseCode: 201,
         responseSchema: CreateWebhookEndpointResponseSchema,
@@ -73,6 +73,7 @@ export function createWebhookEndpointsService({
         execute: async (trx) => {
           const endpointId = randomUUID();
           const signingSecret = generateWebhookSecret();
+          // The row is inserted with the default encryption version.
           const secret = await encryptWebhookSecret(
             signingSecret,
             { ...scope, endpoint_id: endpointId },
@@ -154,7 +155,6 @@ export function createWebhookEndpointsService({
         method: route.method,
         path: route.url
           .replace(":merchantId", scope.merchant_id)
-          .replace(":mode", scope.mode)
           .replace(":endpointId", target.endpoint_id),
         body: input,
         responseCode: 200,
@@ -205,7 +205,6 @@ export function createWebhookEndpointsService({
         method: route.method,
         path: route.url
           .replace(":merchantId", scope.merchant_id)
-          .replace(":mode", scope.mode)
           .replace(":endpointId", target.endpoint_id),
         body: {},
         responseCode: 200,
@@ -238,7 +237,6 @@ export function createWebhookEndpointsService({
         method: route.method,
         path: route.url
           .replace(":merchantId", scope.merchant_id)
-          .replace(":mode", scope.mode)
           .replace(":endpointId", target.endpoint_id),
         body: {},
         responseCode: 200,
@@ -249,6 +247,7 @@ export function createWebhookEndpointsService({
           const current = await findWebhookEndpointCredentials(trx, target);
           if (!current) throw new AppError("not_found", "Webhook endpoint not found.");
           const signingSecret = generateWebhookSecret();
+          // The rotated secret is written into the same row, so it keeps the row's version.
           const secret = await encryptWebhookSecret(signingSecret, target, encryptor);
           await rotateWebhookEndpointSecret(trx, {
             ...target,

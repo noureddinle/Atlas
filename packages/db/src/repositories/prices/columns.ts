@@ -5,7 +5,6 @@ export const priceColumns = [
   "product_id",
   "plan_id",
   "merchant_id",
-  "mode",
   "currency",
   "unit_amount_minor",
   "pricing_type",

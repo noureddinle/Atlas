@@ -25,7 +25,6 @@ export async function findWebhookEndpointById(
     .select(webhookEndpointColumns)
     .where("id", "=", normalizeLedgerUuid(input.endpoint_id))
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .executeTakeFirst();
 }
 
@@ -39,7 +38,6 @@ export async function listWebhookEndpoints(
     .selectFrom("webhook_endpoints")
     .select(webhookEndpointColumns)
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .orderBy("created_at", "desc")
     .orderBy("id", "desc")
     .limit(limit + 1);
@@ -50,7 +48,6 @@ export async function listWebhookEndpoints(
         SELECT cursor.created_at, cursor.id FROM public.webhook_endpoints AS cursor
         WHERE cursor.id = ${normalizeLedgerUuid(input.after_endpoint_id)}::uuid
           AND cursor.merchant_id = ${scope.merchant_id}::uuid
-          AND cursor.mode = ${scope.mode}::public.env_mode
       )
     `);
   }
@@ -64,8 +61,7 @@ function scopedDeliveries(db: Kysely<Database>, scope: WebhookScope) {
     .selectFrom("webhook_deliveries")
     .innerJoin("webhook_endpoints", "webhook_endpoints.id", "webhook_deliveries.endpoint_id")
     .select(qualifiedWebhookDeliveryColumns)
-    .where("webhook_endpoints.merchant_id", "=", scope.merchant_id)
-    .where("webhook_endpoints.mode", "=", scope.mode);
+    .where("webhook_endpoints.merchant_id", "=", scope.merchant_id);
 }
 
 export async function findWebhookDeliveryById(

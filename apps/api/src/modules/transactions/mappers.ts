@@ -1,17 +1,11 @@
-import {
-  type Transaction as TransactionDto,
-  TransactionSchema,
-} from "@atlas/contract";
+import { type Transaction as TransactionDto, TransactionSchema } from "@atlas/contract";
 import type { MerchantTransaction } from "@atlas/db";
 
-export function toTransactionDto(
-  transaction: MerchantTransaction,
-): TransactionDto {
+export function toTransactionDto(transaction: MerchantTransaction): TransactionDto {
   return TransactionSchema.parse({
     kind: transaction.kind,
     resourceId: transaction.resource_id,
     merchantId: transaction.merchant_id,
-    mode: transaction.mode,
     walletId: transaction.wallet_id,
     direction: transaction.direction,
     status: transaction.status,

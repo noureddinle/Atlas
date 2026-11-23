@@ -34,7 +34,7 @@ describe.skipIf(!process.env.DATABASE_URL)("checkout VAT services PostgreSQL", (
 
   it("creates invoice-bound checkout from frozen totals with scoped, encrypted idempotent replay", async () =>
     fixture(async ({ trx, checkout, context, walletId, customerId, rateId }) => {
-      const scope = { merchant_id: context.merchant?.merchantId ?? "", mode: "test" as const };
+      const scope = { merchant_id: context.merchant?.merchantId ?? "" };
       const actor = { kind: "system", name: "api" } as const;
       const draft = await createInvoice(trx, {
         ...scope,
@@ -84,13 +84,6 @@ describe.skipIf(!process.env.DATABASE_URL)("checkout VAT services PostgreSQL", (
       expect(rows).toHaveLength(1);
       await expect(
         checkout.create(context, { ...body, invoiceId: randomUUID() }, randomUUID()),
-      ).rejects.toMatchObject({ code: "not_found" });
-      await expect(
-        checkout.create(
-          { ...context, merchant: { merchantId: scope.merchant_id, mode: "live", role: "owner" } },
-          body,
-          randomUUID(),
-        ),
       ).rejects.toMatchObject({ code: "not_found" });
       await voidInvoice(trx, { ...scope, actor, invoice_id: draft.id });
       await expect(checkout.create(context, body, randomUUID())).rejects.toMatchObject({
@@ -147,7 +140,7 @@ describe.skipIf(!process.env.DATABASE_URL)("checkout VAT services PostgreSQL", (
       },
     });
     try {
-      const scope = { merchant_id: randomUUID(), mode: "test" as const };
+      const scope = { merchant_id: randomUUID() };
       const userId = randomUUID();
       await trx
         .insertInto("merchants")
@@ -193,7 +186,7 @@ describe.skipIf(!process.env.DATABASE_URL)("checkout VAT services PostgreSQL", (
             expires_at: new Date(now.getTime() + 3600000),
           },
         },
-        merchant: { merchantId: scope.merchant_id, mode: "test", role: "owner" },
+        merchant: { merchantId: scope.merchant_id, role: "owner" },
       };
       const provider = await trx
         .insertInto("payment_providers")
@@ -306,7 +299,6 @@ describe.skipIf(!process.env.DATABASE_URL)("checkout VAT services PostgreSQL", (
       expect(stored.amount_minor).toBe(120n);
       await updateTaxRate(trx, {
         merchant_id: context.merchant?.merchantId ?? "",
-        mode: "test",
         actor: { kind: "system", name: "api" },
         tax_rate_id: rateId,
         active: false,

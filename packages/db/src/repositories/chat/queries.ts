@@ -8,7 +8,6 @@ export function findUserChatRun(db: DatabaseClient, input: ChatRunTarget & { use
     .selectAll()
     .where("id", "=", input.chat_run_id)
     .where("merchant_id", "=", input.merchant_id)
-    .where("mode", "=", input.mode)
     .where("user_id", "=", input.user_id)
     .executeTakeFirst();
 }
@@ -16,7 +15,7 @@ export function findUserChatRun(db: DatabaseClient, input: ChatRunTarget & { use
 export function listRecoverableChatRuns(db: DatabaseClient) {
   return db
     .selectFrom("chat_runs")
-    .select(["id", "merchant_id", "mode"])
+    .select(["id", "merchant_id"])
     .where("attempts", "<", 3)
     .where((eb) =>
       eb.or([
@@ -42,7 +41,6 @@ export async function hasChatRunLease(db: DatabaseClient, input: ChatRunLease): 
     .select("id")
     .where("id", "=", input.chat_run_id)
     .where("merchant_id", "=", input.merchant_id)
-    .where("mode", "=", input.mode)
     .where("status", "=", "running")
     .where("lease_token", "=", input.lease_token)
     .where("lease_expires_at", ">", sql<Date>`statement_timestamp()`)

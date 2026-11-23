@@ -14,10 +14,7 @@ export async function listRecoverablePayouts(
 ): Promise<PayoutTarget[]> {
   const limit = input.limit ?? 100;
 
-  if (
-    !(input.stale_before instanceof Date) ||
-    !Number.isFinite(input.stale_before.getTime())
-  ) {
+  if (!(input.stale_before instanceof Date) || !Number.isFinite(input.stale_before.getTime())) {
     throw new RangeError("Payout recovery cutoff must be a valid date");
   }
 
@@ -27,27 +24,19 @@ export async function listRecoverablePayouts(
 
   const cutoff = new Date(input.stale_before.getTime());
   const afterId =
-    input.after_payout_id === undefined
-      ? undefined
-      : normalizeLedgerUuid(input.after_payout_id);
+    input.after_payout_id === undefined ? undefined : normalizeLedgerUuid(input.after_payout_id);
 
   let query = db
     .selectFrom("payouts")
-    .select(["id as payout_id", "merchant_id", "mode"])
+    .select(["id as payout_id", "merchant_id"])
     .where("payment_provider_id", "is not", null)
     .where("reservation_transaction_id", "is not", null)
     .where("provider_account_id", "is not", null)
     .where("account_verification_id", "is not", null)
     .where((eb) =>
       eb.or([
-        eb.and([
-          eb("status", "=", "requested"),
-          eb("requested_at", "<", cutoff),
-        ]),
-        eb.and([
-          eb("status", "=", "processing"),
-          eb("processing_started_at", "<", cutoff),
-        ]),
+        eb.and([eb("status", "=", "requested"), eb("requested_at", "<", cutoff)]),
+        eb.and([eb("status", "=", "processing"), eb("processing_started_at", "<", cutoff)]),
       ]),
     );
 

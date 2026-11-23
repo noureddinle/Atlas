@@ -10,6 +10,7 @@ import type {
   ProvisionPaymentProviderSafeguardInput,
 } from "./types.js";
 import {
+  isPaymentProviderSafeguardCode,
   normalizePaymentProviderSafeguardScope,
   paymentProviderSafeguardCode,
 } from "./validation.js";
@@ -47,7 +48,7 @@ export async function provisionPaymentProviderSafeguardAccount(
           allow_negative: false,
         })
         .onConflict((conflict) =>
-          conflict.columns(["payment_provider_id", "mode", "currency", "type"]).doNothing(),
+          conflict.columns(["payment_provider_id", "currency", "type"]).doNothing(),
         )
         .returning(ledgerAccountColumns)
         .executeTakeFirst();
@@ -55,14 +56,13 @@ export async function provisionPaymentProviderSafeguardAccount(
     .selectFrom("ledger_accounts")
     .select(ledgerAccountColumns)
     .where("payment_provider_id", "=", scope.payment_provider_id)
-    .where("mode", "=", scope.mode)
     .where("currency", "=", scope.currency)
     .where("type", "=", "safeguarding_asset")
     .forUpdate()
     .executeTakeFirst();
   if (
     !account ||
-    account.code !== paymentProviderSafeguardCode(scope) ||
+    !isPaymentProviderSafeguardCode(scope, account.code) ||
     account.wallet_id !== null ||
     account.normal_balance !== "debit" ||
     account.allow_negative
@@ -89,7 +89,7 @@ export async function provisionPaymentProviderSafeguardAccount(
       actor,
       action: "ledger_account.provisioned",
       target: { kind: "ledger_account", id: account.id },
-      metadata: { mode: scope.mode, ...(requestId === undefined ? {} : { request_id: requestId }) },
+      metadata: requestId === undefined ? {} : { request_id: requestId },
     });
   return { account, created: inserted !== undefined };
 }

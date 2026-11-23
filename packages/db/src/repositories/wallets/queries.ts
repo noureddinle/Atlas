@@ -18,7 +18,6 @@ export function findWalletByScope(
     .selectFrom("wallets")
     .select(walletColumns)
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .where("currency", "=", scope.currency)
     .executeTakeFirst();
 }
@@ -32,7 +31,6 @@ export function findWalletById(
     .select(walletColumns)
     .where("id", "=", input.wallet_id)
     .where("merchant_id", "=", input.merchant_id)
-    .where("mode", "=", input.mode)
     .where("currency", "=", input.currency)
     .executeTakeFirst();
 }
@@ -47,7 +45,6 @@ export async function lockWalletById(
     .select(walletColumns)
     .where("id", "=", input.wallet_id)
     .where("merchant_id", "=", input.merchant_id)
-    .where("mode", "=", input.mode)
     .where("currency", "=", input.currency)
     .forUpdate()
     .executeTakeFirst();
@@ -64,7 +61,6 @@ export async function listMerchantWallets(
     .selectFrom("wallets")
     .select(walletColumns)
     .where("merchant_id", "=", input.merchant_id)
-    .where("mode", "=", input.mode)
     .orderBy("created_at", "desc")
     .orderBy("id", "desc")
     .limit(limit + 1);
@@ -74,7 +70,6 @@ export async function listMerchantWallets(
       SELECT cursor.created_at, cursor.id FROM public.wallets AS cursor
       WHERE cursor.id = ${input.after_wallet_id}::uuid
         AND cursor.merchant_id = ${input.merchant_id}::uuid
-        AND cursor.mode = ${input.mode}::public.env_mode
     )
   `);
   const rows = await query.execute();

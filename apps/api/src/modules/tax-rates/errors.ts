@@ -13,7 +13,7 @@ export function throwTaxRateError(error: unknown): never {
         throw new AppError("not_found", "Tax rate not found.");
 
       case "merchant_not_eligible":
-        throw new AppError("forbidden", "Merchant cannot configure tax rates in this mode.");
+        throw new AppError("forbidden", "Merchant cannot configure tax rates.");
 
       case "tax_rate_inactive":
       case "vat_status_unknown":

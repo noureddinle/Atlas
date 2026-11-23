@@ -12,7 +12,7 @@ import type {
   InvoiceStreamEvent,
   ListInvoicePaymentsQuery,
   ListInvoicesQuery,
-  MerchantModeParams,
+  MerchantParams,
   ReplaceInvoiceItemsBody,
   UpdateInvoiceDraftBody,
   UpdateInvoiceMetadataBody,
@@ -25,7 +25,7 @@ import type { InvoicesService } from "./service.js";
 export function createInvoicesHandlers(service: InvoicesService, shutdownSignal?: AbortSignal) {
   async function create(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Body: CreateInvoiceBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
@@ -43,7 +43,7 @@ export function createInvoicesHandlers(service: InvoicesService, shutdownSignal?
 
   async function list(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Querystring: ListInvoicesQuery;
     }>,
   ): Promise<InvoiceListResponse> {

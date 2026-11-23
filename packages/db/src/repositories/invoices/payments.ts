@@ -26,7 +26,6 @@ export async function recordInvoicePayment(
     if (
       previous.invoice_id !== invoice.id ||
       previous.merchant_id !== invoice.merchant_id ||
-      previous.mode !== invoice.mode ||
       previous.currency !== invoice.currency
     )
       throw new InvoiceError("payment_conflict");
@@ -55,7 +54,6 @@ export async function recordInvoicePayment(
       "succeeded_at",
     ])
     .where("merchant_id", "=", invoice.merchant_id)
-    .where("mode", "=", invoice.mode)
     .where("id", "=", paymentId)
     .forUpdate()
     .executeTakeFirst();
@@ -77,7 +75,6 @@ export async function recordInvoicePayment(
       invoice_id: invoice.id,
       payment_id: payment.id,
       merchant_id: invoice.merchant_id,
-      mode: invoice.mode,
       currency: invoice.currency,
       amount_minor: payment.amount_minor,
     })

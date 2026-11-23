@@ -64,7 +64,6 @@ export function createAuthorization(db: DatabaseClient): AuthorizeRequest {
       principal.kind !== "api_key" ||
       policy.apiKeyPermission === undefined ||
       principal.apiKey.merchant_id !== scope.merchantId ||
-      principal.apiKey.mode !== scope.mode ||
       !principal.apiKey.permissions.includes(policy.apiKeyPermission)
     ) {
       throw authenticationFailed();
@@ -73,7 +72,6 @@ export function createAuthorization(db: DatabaseClient): AuthorizeRequest {
     const apiKey = await withTransaction(db, (trx) =>
       touchApiKey(trx, {
         merchant_id: scope.merchantId,
-        mode: principal.apiKey.mode,
         api_key_id: principal.apiKey.id,
       }),
     );
@@ -81,7 +79,6 @@ export function createAuthorization(db: DatabaseClient): AuthorizeRequest {
     if (
       !apiKey ||
       apiKey.merchant_id !== scope.merchantId ||
-      apiKey.mode !== scope.mode ||
       !apiKey.permissions.includes(policy.apiKeyPermission)
     ) {
       throw authenticationFailed();

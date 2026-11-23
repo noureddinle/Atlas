@@ -1,13 +1,13 @@
 import { AuthorizationHeadersSchema } from "../common/headers.js";
 import type { ContractGroup } from "../common/http.js";
-import { MerchantModeParamsSchema } from "../common/params.js";
+import { MerchantParamsSchema } from "../common/params.js";
 import { authenticatedErrorResponses, EmptyBodySchema } from "../common/responses.js";
 import { VoiceTokenResponseSchema } from "./responses.js";
 
 export const voiceContract = {
   createToken: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/chat/voice-token",
+    url: "/v1/merchants/:merchantId/chat/voice-token",
     config: {
       access: {
         kind: "merchant",
@@ -21,7 +21,7 @@ export const voiceContract = {
       summary: "Create token",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }],
       headers: AuthorizationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       body: EmptyBodySchema,
       response: { ...authenticatedErrorResponses, 201: VoiceTokenResponseSchema },
     },

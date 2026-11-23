@@ -2,7 +2,6 @@ import { z } from "zod";
 import {
   BillingQuantitySchema,
   CurrencySchema,
-  EnvironmentModeSchema,
   TimestampSchema,
   technicalMetadataSchema,
   UuidSchema,
@@ -21,7 +20,6 @@ export const SubscriptionMetadataSchema = technicalMetadataSchema();
 export const SubscriptionSchema = TaxConfigurationSchema.safeExtend({
   id: UuidSchema,
   merchantId: UuidSchema,
-  mode: EnvironmentModeSchema,
   customerId: UuidSchema,
   priceId: UuidSchema,
   currency: CurrencySchema,

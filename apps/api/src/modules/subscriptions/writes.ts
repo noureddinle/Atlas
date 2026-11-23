@@ -47,7 +47,7 @@ function throwSubscriptionError(error: unknown): never {
         throw new AppError("not_found", "Subscription not found.");
 
       case "merchant_not_eligible":
-        throw new AppError("forbidden", "Merchant cannot create subscriptions in this mode.");
+        throw new AppError("forbidden", "Merchant cannot create subscriptions.");
 
       case "customer_not_eligible":
         throw new AppError("conflict", "Customer is unavailable for this subscription.");
@@ -91,9 +91,7 @@ export function createSubscriptionsWriteService({ db }: SubscriptionsWriteServic
         scope: access.scope,
         key,
         method: route.method,
-        path: route.url
-          .replace(":merchantId", access.scope.merchant_id)
-          .replace(":mode", access.scope.mode),
+        path: route.url.replace(":merchantId", access.scope.merchant_id),
         body: input,
         responseCode: 201,
         responseSchema: SubscriptionResponseSchema,
@@ -195,7 +193,6 @@ export function createSubscriptionsWriteService({ db }: SubscriptionsWriteServic
         method: route.method,
         path: route.url
           .replace(":merchantId", target.merchant_id)
-          .replace(":mode", target.mode)
           .replace(":subscriptionId", target.subscription_id),
         body: input,
         responseCode: 200,
@@ -239,7 +236,6 @@ export function createSubscriptionsWriteService({ db }: SubscriptionsWriteServic
         method: route.method,
         path: route.url
           .replace(":merchantId", target.merchant_id)
-          .replace(":mode", target.mode)
           .replace(":subscriptionId", target.subscription_id),
         body: {},
         responseCode: 200,
@@ -290,7 +286,6 @@ export function createSubscriptionsWriteService({ db }: SubscriptionsWriteServic
         method: route.method,
         path: route.url
           .replace(":merchantId", target.merchant_id)
-          .replace(":mode", target.mode)
           .replace(":subscriptionId", target.subscription_id),
         body: input,
         responseCode: 200,

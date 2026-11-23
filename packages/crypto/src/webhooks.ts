@@ -136,19 +136,17 @@ function normalizeSecrets(secrets: string | string[]): string[] {
   return list;
 }
 
-/** Shared with the delivery worker; encrypt/decrypt secrets using the stored endpoint identity. */
+/** Shared merchant and endpoint binding for secret encryption and delivery. */
 export function webhookSecretEncryptionOptions(input: {
   merchantId: string;
-  mode: "test" | "live";
   endpointId: string;
 }): EncryptOptions {
   const merchant = input.merchantId.toLowerCase();
   const endpoint = input.endpointId.toLowerCase();
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   assertInput(uuid.test(merchant) && uuid.test(endpoint), "invalid webhook encryption identity");
-  assertInput(input.mode === "test" || input.mode === "live", "invalid webhook encryption mode");
   return {
     context: "webhook_secret",
-    aad: `webhook_endpoint:v1:${merchant}:${input.mode}:${endpoint}`,
+    aad: `webhook_endpoint:${merchant}:${endpoint}`,
   };
 }

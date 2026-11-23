@@ -23,7 +23,6 @@ const completed = PayoutResponseSchema.parse({
     merchantId: id,
     walletId: id,
     accountId: id,
-    mode: "test",
     status: "paid",
     amountMinor: "9007199254740993",
     feeMinor: "0",
@@ -38,9 +37,9 @@ const requested = PayoutResponseSchema.parse({
 });
 const context = {
   principal: { kind: "session", user: { id: userId }, session: { id: sessionId } },
-  merchant: { merchantId: id, mode: "test", role: "owner" },
+  merchant: { merchantId: id, role: "owner" },
 } as AuthContext;
-const url = `/v1/merchants/${id}/test/payouts/${id}/stream`;
+const url = `/v1/merchants/${id}/payouts/${id}/stream`;
 const headers = { authorization: "Bearer synthetic-session" };
 const apps: ReturnType<typeof Fastify>[] = [];
 
@@ -176,7 +175,7 @@ describe("registered payout SSE HTTP boundary", () => {
     const schema = payoutsContract.stream.schema.response[200];
     expect(app.swagger()).toMatchObject({
       paths: {
-        "/v1/merchants/{merchantId}/{mode}/payouts/{payoutId}/stream": {
+        "/v1/merchants/{merchantId}/payouts/{payoutId}/stream": {
           get: {
             responses: {
               200: { content: { "text/event-stream": { schema: { type: "string" } } } },

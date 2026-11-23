@@ -11,7 +11,6 @@ export type PaymentEvent = Pick<
 >;
 export interface PaymentScope {
   merchant_id: string;
-  mode: PaymentRow["mode"];
 }
 export interface PaymentTarget extends PaymentScope {
   payment_id: string;

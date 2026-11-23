@@ -11,7 +11,6 @@ const queued = ChatRunResponseSchema.parse({
   run: {
     id,
     merchantId: id,
-    mode: "test",
     status: "queued",
     createdAt: at,
     updatedAt: at,

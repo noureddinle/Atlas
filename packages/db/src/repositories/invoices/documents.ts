@@ -23,7 +23,6 @@ function setStatus(
     .set({ status })
     .where("id", "=", invoice.id)
     .where("merchant_id", "=", invoice.merchant_id)
-    .where("mode", "=", invoice.mode)
     .returning(invoiceColumns)
     .executeTakeFirstOrThrow();
 }

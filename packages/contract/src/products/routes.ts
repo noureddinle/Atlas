@@ -4,7 +4,7 @@ import {
   authenticatedErrorResponses,
   type ContractGroup,
   conflictErrorResponses,
-  MerchantModeParamsSchema,
+  MerchantParamsSchema,
 } from "../common/index.js";
 
 import {
@@ -20,7 +20,7 @@ import { ProductListResponseSchema, ProductResponseSchema } from "./responses.js
 export const productsContract = {
   create: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/products",
+    url: "/v1/merchants/:merchantId/products",
     config: {
       access: {
         kind: "merchant",
@@ -35,7 +35,7 @@ export const productsContract = {
       summary: "Create product",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthenticatedMutationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       body: CreateProductBodySchema,
       response: {
         ...authenticatedErrorResponses,
@@ -47,7 +47,7 @@ export const productsContract = {
 
   list: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/products",
+    url: "/v1/merchants/:merchantId/products",
     config: {
       access: {
         kind: "merchant",
@@ -62,7 +62,7 @@ export const productsContract = {
       summary: "List products",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthorizationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       querystring: ListProductsQuerySchema,
       response: {
         ...authenticatedErrorResponses,
@@ -73,7 +73,7 @@ export const productsContract = {
 
   get: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/products/:productId",
+    url: "/v1/merchants/:merchantId/products/:productId",
     config: {
       access: {
         kind: "merchant",
@@ -98,7 +98,7 @@ export const productsContract = {
 
   update: {
     method: "PATCH",
-    url: "/v1/merchants/:merchantId/:mode/products/:productId",
+    url: "/v1/merchants/:merchantId/products/:productId",
     config: {
       access: {
         kind: "merchant",
@@ -125,7 +125,7 @@ export const productsContract = {
 
   changeStatus: {
     method: "PATCH",
-    url: "/v1/merchants/:merchantId/:mode/products/:productId/status",
+    url: "/v1/merchants/:merchantId/products/:productId/status",
     config: {
       access: {
         kind: "merchant",

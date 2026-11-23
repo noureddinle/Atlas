@@ -3,7 +3,7 @@ import {
   AuthorizationHeadersSchema,
 } from "../common/headers.js";
 import type { ContractGroup } from "../common/http.js";
-import { MerchantModeParamsSchema } from "../common/params.js";
+import { MerchantParamsSchema } from "../common/params.js";
 import {
   authenticatedErrorResponses,
   conflictErrorResponses,
@@ -26,7 +26,7 @@ import {
 export const customersContract = {
   create: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/customers",
+    url: "/v1/merchants/:merchantId/customers",
     config: {
       access: {
         kind: "merchant",
@@ -41,7 +41,7 @@ export const customersContract = {
       summary: "Create customer",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthenticatedMutationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       body: CreateCustomerBodySchema,
       response: {
         ...authenticatedErrorResponses,
@@ -52,7 +52,7 @@ export const customersContract = {
   },
   list: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/customers",
+    url: "/v1/merchants/:merchantId/customers",
     config: {
       access: {
         kind: "merchant",
@@ -67,7 +67,7 @@ export const customersContract = {
       summary: "List customers",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthorizationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       querystring: ListCustomersQuerySchema,
       response: {
         ...authenticatedErrorResponses,
@@ -77,7 +77,7 @@ export const customersContract = {
   },
   get: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/customers/:customerId",
+    url: "/v1/merchants/:merchantId/customers/:customerId",
     config: {
       access: {
         kind: "merchant",
@@ -101,7 +101,7 @@ export const customersContract = {
   },
   update: {
     method: "PATCH",
-    url: "/v1/merchants/:merchantId/:mode/customers/:customerId",
+    url: "/v1/merchants/:merchantId/customers/:customerId",
     config: {
       access: {
         kind: "merchant",
@@ -127,7 +127,7 @@ export const customersContract = {
   },
   anonymize: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/customers/:customerId/anonymize",
+    url: "/v1/merchants/:merchantId/customers/:customerId/anonymize",
     config: {
       access: {
         kind: "merchant",
@@ -153,7 +153,7 @@ export const customersContract = {
   },
   payments: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/customers/:customerId/payments",
+    url: "/v1/merchants/:merchantId/customers/:customerId/payments",
     config: {
       access: {
         kind: "merchant",

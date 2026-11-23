@@ -3,7 +3,6 @@ import type { LedgerAccount } from "../ledger-accounts/types.js";
 
 export interface PaymentProviderReceivableScope {
   payment_provider_id: number;
-  mode: LedgerAccount["mode"];
   currency: string;
 }
 

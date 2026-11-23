@@ -51,10 +51,10 @@ export interface MerchantPage {
 
 export type MerchantTaxSettings = Pick<
   Selectable<Database["merchant_tax_settings"]>,
-  "merchant_id" | "mode" | "default_tax_rate_id"
+  "merchant_id" | "default_tax_rate_id"
 >;
 
-export type MerchantTaxSettingsScope = Pick<MerchantTaxSettings, "merchant_id" | "mode">;
+export type MerchantTaxSettingsScope = Pick<MerchantTaxSettings, "merchant_id">;
 
 export interface UpdateMerchantTaxSettingsInput extends MerchantTaxSettingsScope {
   default_tax_rate_id: MerchantTaxSettings["default_tax_rate_id"];

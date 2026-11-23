@@ -14,7 +14,6 @@ export async function encryptWebhookSecret(
       plaintext,
       webhookSecretEncryptionOptions({
         merchantId: target.merchant_id,
-        mode: target.mode,
         endpointId: target.endpoint_id,
       }),
     );

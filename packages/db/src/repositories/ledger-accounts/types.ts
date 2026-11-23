@@ -10,12 +10,10 @@ export type PlatformAccountType = Exclude<LedgerAccount["type"], WalletAccountTy
 export interface WalletLedgerAccountScope {
   merchant_id: string;
   wallet_id: string;
-  mode: LedgerAccount["mode"];
   currency: string;
 }
 
 export interface PlatformLedgerAccountScope {
-  mode: LedgerAccount["mode"];
   currency: string;
   account_type: PlatformAccountType;
 }

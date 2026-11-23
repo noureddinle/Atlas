@@ -47,7 +47,7 @@ describe.skipIf(!process.env.DATABASE_URL)("invoice VAT PostgreSQL integration",
   }
 
   async function seed(trx: DatabaseTransaction) {
-    const scope = { merchant_id: randomUUID(), mode: "test" as const };
+    const scope = { merchant_id: randomUUID() };
     const customerId = randomUUID();
     await trx
       .insertInto("merchants")
@@ -261,7 +261,6 @@ describe.skipIf(!process.env.DATABASE_URL)("invoice VAT PostgreSQL integration",
       }
       const live = await createTaxRate(trx, {
         ...scope,
-        mode: "live",
         actor,
         display_name: "Live",
         percentage: "20",

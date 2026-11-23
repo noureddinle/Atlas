@@ -23,7 +23,6 @@ const completed = PaymentResponseSchema.parse({
     merchantId: id,
     walletId: id,
     paymentLinkId: null,
-    mode: "test",
     status: "succeeded",
     amountMinor: "9007199254740993",
     amountRefundedMinor: "0",
@@ -41,9 +40,9 @@ const pending = PaymentResponseSchema.parse({
 });
 const context = {
   principal: { kind: "session", user: { id: userId }, session: { id: sessionId } },
-  merchant: { merchantId: id, mode: "test", role: "owner" },
+  merchant: { merchantId: id, role: "owner" },
 } as AuthContext;
-const url = `/v1/merchants/${id}/test/payments/${id}/stream`;
+const url = `/v1/merchants/${id}/payments/${id}/stream`;
 const headers = { authorization: "Bearer synthetic-session" };
 const apps: ReturnType<typeof Fastify>[] = [];
 
@@ -185,7 +184,7 @@ describe("registered payment SSE HTTP boundary", () => {
     const schema = paymentsContract.stream.schema.response[200];
     expect(app.swagger()).toMatchObject({
       paths: {
-        "/v1/merchants/{merchantId}/{mode}/payments/{paymentId}/stream": {
+        "/v1/merchants/{merchantId}/payments/{paymentId}/stream": {
           get: {
             responses: {
               200: { content: { "text/event-stream": { schema: { type: "string" } } } },

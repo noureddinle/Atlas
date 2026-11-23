@@ -17,7 +17,6 @@ BODY = {
     "scope": {
         "userId": "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
         "merchantId": "aaaaaaaa-aaaa-4aaa-8aaa-000000000002",
-        "mode": "test",
         "toolToken": "synthetic-private-read-grant",
     },
     "message": "Synthetic private request",

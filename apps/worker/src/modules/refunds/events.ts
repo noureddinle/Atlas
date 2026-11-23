@@ -2,7 +2,7 @@ import { RefundSchema } from "@atlas/contract";
 import { appendOutboxEvent, type DatabaseTransaction, type Refund, RefundError } from "@atlas/db";
 
 export async function appendRefundEvent(trx: DatabaseTransaction, refund: Refund): Promise<void> {
-  if (refund.merchant_id === null || refund.mode === null || refund.currency === null) {
+  if (refund.merchant_id === null || refund.currency === null) {
     throw new RefundError("legacy_metadata_missing");
   }
   if (refund.status === "processing") {
@@ -10,14 +10,12 @@ export async function appendRefundEvent(trx: DatabaseTransaction, refund: Refund
   }
   await appendOutboxEvent(trx, {
     merchant_id: refund.merchant_id,
-    mode: refund.mode,
     type: `refund.${refund.status}`,
     data: {
       refund: RefundSchema.parse({
         id: refund.id,
         merchantId: refund.merchant_id,
         paymentId: refund.payment_id,
-        mode: refund.mode,
         status: refund.status,
         amountMinor: refund.amount_minor.toString(),
         currency: refund.currency,

@@ -1,6 +1,6 @@
 import type {
   ListTransactionsQuery,
-  MerchantModeParams,
+  MerchantParams,
   TransactionListResponse,
   TransactionParams,
   TransactionResponse,
@@ -16,7 +16,7 @@ export function createTransactionsHandlers(
 ) {
   async function list(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Querystring: ListTransactionsQuery;
     }>,
     reply: FastifyReply,
@@ -34,16 +34,12 @@ export function createTransactionsHandlers(
   ): Promise<TransactionResponse> {
     reply.header("Cache-Control", "no-store");
 
-    return service.get(
-      request.auth ?? null,
-      request.params.kind,
-      request.params.resourceId,
-    );
+    return service.get(request.auth ?? null, request.params.kind, request.params.resourceId);
   }
 
   async function stream(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
     }>,
     reply: FastifyReply,
   ): Promise<void> {
@@ -60,6 +56,4 @@ export function createTransactionsHandlers(
   return { list, get, stream };
 }
 
-export type TransactionsHandlers = ReturnType<
-  typeof createTransactionsHandlers
->;
+export type TransactionsHandlers = ReturnType<typeof createTransactionsHandlers>;

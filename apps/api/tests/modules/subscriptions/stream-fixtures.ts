@@ -6,13 +6,12 @@ export const at = "2026-11-16T00:00:00.000Z";
 export const end = "2026-12-16T00:00:00.000Z";
 export const context = {
   principal: { kind: "session", user: { id }, session: { id } },
-  merchant: { merchantId: id, mode: "test", role: "owner" },
+  merchant: { merchantId: id, role: "owner" },
 } as AuthContext;
 export const pending = SubscriptionResponseSchema.parse({
   subscription: {
     id,
     merchantId: id,
-    mode: "test",
     customerId: id,
     priceId: id,
     currency: "MAD",
@@ -45,6 +44,5 @@ export const active = snapshotForStatus("active");
 export const target = {
   resource: "subscription" as const,
   merchantId: id,
-  mode: "test" as const,
   resourceId: id,
 };

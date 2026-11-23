@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { TimestampSchema } from "../common/dates.js";
-import { EnvironmentModeSchema } from "../common/environment.js";
 import { UuidSchema } from "../common/identifiers.js";
 import { DisplayNameSchema, EmailSchema, PhoneSchema } from "../common/text.js";
 
@@ -32,7 +31,6 @@ export type CustomerMetadata = z.infer<typeof CustomerMetadataSchema>;
 export const CustomerSchema = z.strictObject({
   id: UuidSchema,
   merchantId: UuidSchema,
-  mode: EnvironmentModeSchema,
   externalReference: CustomerExternalReferenceSchema.nullable(),
   metadata: CustomerMetadataSchema,
   createdAt: TimestampSchema,

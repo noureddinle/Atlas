@@ -8,7 +8,6 @@ export function toPriceDto(price: Price): PriceDto {
     productId: price.product_id,
     planId: price.plan_id,
     merchantId: price.merchant_id,
-    mode: price.mode,
     currency: price.currency,
     unitAmountMinor: price.unit_amount_minor.toString(),
     pricingType: price.pricing_type,

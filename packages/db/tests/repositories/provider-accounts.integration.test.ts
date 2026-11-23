@@ -57,7 +57,7 @@ describe.skipIf(!process.env.DATABASE_URL)("provider accounts PostgreSQL", () =>
       .returning("id")
       .executeTakeFirstOrThrow();
     return {
-      scope: { merchant_id: merchantId, payment_provider_id: provider.id, mode: "test" as const },
+      scope: { merchant_id: merchantId, payment_provider_id: provider.id },
       otherMerchantId,
     };
   }
@@ -85,7 +85,7 @@ describe.skipIf(!process.env.DATABASE_URL)("provider accounts PostgreSQL", () =>
       expect(
         await findProviderAccount(trx, { ...scope, merchant_id: otherMerchantId }),
       ).toBeUndefined();
-      expect(await findProviderAccount(trx, { ...scope, mode: "live" })).toBeUndefined();
+      expect(await findProviderAccount(trx, { ...scope })).toBeUndefined();
       expect(await findProviderAccountCredentials(trx, scope)).toMatchObject({
         credentials_encrypted: original,
       });

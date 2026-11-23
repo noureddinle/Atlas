@@ -1,5 +1,5 @@
 import type {
-  MerchantModeParams,
+  MerchantParams,
   PaginationQuery,
   WalletBalanceResponse,
   WalletLimitsResponse,
@@ -13,7 +13,7 @@ import type { WalletsService } from "./service.js";
 export function createWalletsHandlers(service: WalletsService) {
   async function list(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Querystring: PaginationQuery;
     }>,
   ): Promise<WalletListResponse> {

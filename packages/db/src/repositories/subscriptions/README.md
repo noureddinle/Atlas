@@ -2,7 +2,7 @@
 
 Subscriptions store scoped recurring invoice schedules. They begin pending with
 an active recurring price, active product, optional active plan, and an eligible
-customer in the same merchant, mode, and currency.
+customer in the same merchant and currency.
 
 - `commands.ts`: create subscriptions, update tax settings or technical metadata, and apply
   explicit internal billing status changes. Pausing clears the next invoice

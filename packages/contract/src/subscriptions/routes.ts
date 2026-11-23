@@ -6,7 +6,7 @@ import {
   type ContractGroup,
   conflictErrorResponses,
   EmptyBodySchema,
-  MerchantModeParamsSchema,
+  MerchantParamsSchema,
 } from "../common/index.js";
 
 import { InvoiceListResponseSchema } from "../invoices/index.js";
@@ -25,7 +25,7 @@ import { SubscriptionListResponseSchema, SubscriptionResponseSchema } from "./re
 export const subscriptionsContract = {
   create: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/subscriptions",
+    url: "/v1/merchants/:merchantId/subscriptions",
     config: {
       access: {
         kind: "merchant",
@@ -40,7 +40,7 @@ export const subscriptionsContract = {
       summary: "Create pending subscription",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthenticatedMutationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       body: CreateSubscriptionBodySchema,
       response: {
         ...authenticatedErrorResponses,
@@ -52,7 +52,7 @@ export const subscriptionsContract = {
 
   list: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/subscriptions",
+    url: "/v1/merchants/:merchantId/subscriptions",
     config: {
       access: {
         kind: "merchant",
@@ -67,7 +67,7 @@ export const subscriptionsContract = {
       summary: "List subscriptions",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthorizationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       querystring: ListSubscriptionsQuerySchema,
       response: {
         ...authenticatedErrorResponses,
@@ -78,7 +78,7 @@ export const subscriptionsContract = {
 
   get: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/subscriptions/:subscriptionId",
+    url: "/v1/merchants/:merchantId/subscriptions/:subscriptionId",
     config: {
       access: {
         kind: "merchant",
@@ -103,7 +103,7 @@ export const subscriptionsContract = {
 
   stream: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/subscriptions/:subscriptionId/stream",
+    url: "/v1/merchants/:merchantId/subscriptions/:subscriptionId/stream",
     config: {
       access: {
         kind: "merchant",
@@ -131,7 +131,7 @@ export const subscriptionsContract = {
 
   update: {
     method: "PATCH",
-    url: "/v1/merchants/:merchantId/:mode/subscriptions/:subscriptionId",
+    url: "/v1/merchants/:merchantId/subscriptions/:subscriptionId",
     config: {
       access: {
         kind: "merchant",
@@ -158,7 +158,7 @@ export const subscriptionsContract = {
 
   cancel: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/subscriptions/:subscriptionId/cancel",
+    url: "/v1/merchants/:merchantId/subscriptions/:subscriptionId/cancel",
     config: {
       access: {
         kind: "merchant",
@@ -185,7 +185,7 @@ export const subscriptionsContract = {
 
   setCancellation: {
     method: "PATCH",
-    url: "/v1/merchants/:merchantId/:mode/subscriptions/:subscriptionId/cancellation",
+    url: "/v1/merchants/:merchantId/subscriptions/:subscriptionId/cancellation",
     config: {
       access: {
         kind: "merchant",
@@ -212,7 +212,7 @@ export const subscriptionsContract = {
 
   invoices: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/subscriptions/:subscriptionId/invoices",
+    url: "/v1/merchants/:merchantId/subscriptions/:subscriptionId/invoices",
     config: {
       access: {
         kind: "merchant",

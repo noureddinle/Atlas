@@ -18,7 +18,6 @@ function scopedRuns(db: Kysely<Database>, input: ReconciliationScope) {
     .selectFrom("reconciliation_runs")
     .select(reconciliationSelection)
     .where("payment_provider_id", "=", scope.payment_provider_id)
-    .where("mode", "=", scope.mode)
     .where("currency", "=", scope.currency);
 }
 export function findReconciliationRunById(
@@ -52,7 +51,7 @@ export async function listReconciliationRuns(
   if (input.after_run_id !== undefined)
     query = query.where(sql<boolean>`(reconciliation_runs.created_at, reconciliation_runs.id) < (
     SELECT cursor.created_at, cursor.id FROM public.reconciliation_runs cursor WHERE cursor.id = ${normalizeLedgerUuid(input.after_run_id)}::uuid
-      AND cursor.payment_provider_id = ${scope.payment_provider_id} AND cursor.mode = ${scope.mode}::public.env_mode AND cursor.currency = ${scope.currency})`);
+      AND cursor.payment_provider_id = ${scope.payment_provider_id} AND cursor.currency = ${scope.currency})`);
   const rows = await query.execute();
   const items = rows.slice(0, limit);
   return { items, next_cursor: rows.length > limit ? (items[items.length - 1]?.id ?? null) : null };

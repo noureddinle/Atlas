@@ -2,7 +2,7 @@ import type {
   LedgerTransactionListResponse,
   LedgerTransactionParams,
   LedgerTransactionResponse,
-  MerchantModeParams,
+  MerchantParams,
   PaginationQuery,
   WalletLedgerEntryListResponse,
   WalletParams,
@@ -13,7 +13,7 @@ import type { LedgerService } from "./service.js";
 export function createLedgerHandlers(service: LedgerService) {
   async function list(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Querystring: PaginationQuery;
     }>,
   ): Promise<LedgerTransactionListResponse> {

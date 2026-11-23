@@ -57,7 +57,6 @@ export function createChatAccess({ db, grants }: ChatAccessOptions) {
     try {
       const merchantScope = parseMerchantScope({
         merchantId: scope.merchantId,
-        mode: scope.mode,
       });
       const merchant = await requireMerchantAccess(
         db,
@@ -93,7 +92,6 @@ export function createChatAccess({ db, grants }: ChatAccessOptions) {
       userId: access.principal.user.id,
       sessionId: access.principal.session.id,
       merchantId: access.scope.merchant_id,
-      mode: access.scope.mode,
     };
 
     await restoreContext(scope, channel);
@@ -101,7 +99,6 @@ export function createChatAccess({ db, grants }: ChatAccessOptions) {
     return ChatScopeSchema.parse({
       userId: scope.userId,
       merchantId: scope.merchantId,
-      mode: scope.mode,
       toolToken: grants.issue(scope, channel),
     });
   }

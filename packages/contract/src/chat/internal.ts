@@ -1,12 +1,10 @@
 import { z } from "zod";
-import { EnvironmentModeSchema } from "../common/environment.js";
 import { UuidSchema } from "../common/identifiers.js";
 import { ChatResponseSchema } from "./responses.js";
 
 export const ChatScopeSchema = z.strictObject({
   userId: UuidSchema,
   merchantId: UuidSchema,
-  mode: EnvironmentModeSchema,
   toolToken: z
     .string()
     .min(1)

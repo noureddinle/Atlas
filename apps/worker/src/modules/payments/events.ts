@@ -8,7 +8,6 @@ export async function appendPaymentEvent(
 ): Promise<void> {
   await appendOutboxEvent(trx, {
     merchant_id: payment.merchant_id,
-    mode: payment.mode,
     type: `payment.${payment.status}`,
     data: { payment: toPaymentDto(payment) },
   });

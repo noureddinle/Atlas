@@ -37,10 +37,7 @@ async function auditTaxRate(
     actor: context.actor,
     action,
     target: { kind: "tax_rate", id: rate.id },
-    metadata: {
-      ...context.metadata,
-      mode: rate.mode,
-    },
+    metadata: context.metadata,
   });
 }
 
@@ -51,7 +48,7 @@ export async function createTaxRate(
   const values = normalizeCreateTaxRate(input);
   const merchant = await lockTaxRateMerchant(trx, values);
 
-  if (!merchantMayOperate(merchant, values.mode)) {
+  if (!merchantMayOperate(merchant)) {
     throw new TaxRateError("merchant_not_eligible");
   }
 
@@ -95,7 +92,7 @@ export async function updateTaxRate(
     return current;
   }
 
-  if (!merchantMayOperate(merchant, target.mode) && (detailsChanged || nextActive)) {
+  if (!merchantMayOperate(merchant) && (detailsChanged || nextActive)) {
     throw new TaxRateError("merchant_not_eligible");
   }
 
@@ -106,7 +103,6 @@ export async function updateTaxRate(
       updated_at: sql<Date>`statement_timestamp()`,
     })
     .where("merchant_id", "=", target.merchant_id)
-    .where("mode", "=", target.mode)
     .where("id", "=", target.tax_rate_id)
     .returning(taxRateColumns)
     .executeTakeFirstOrThrow();

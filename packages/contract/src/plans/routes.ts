@@ -21,7 +21,7 @@ import { PlanListResponseSchema, PlanResponseSchema } from "./responses.js";
 export const plansContract = {
   create: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/products/:productId/plans",
+    url: "/v1/merchants/:merchantId/products/:productId/plans",
     config: {
       access: {
         kind: "merchant",
@@ -48,7 +48,7 @@ export const plansContract = {
 
   list: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/products/:productId/plans",
+    url: "/v1/merchants/:merchantId/products/:productId/plans",
     config: {
       access: {
         kind: "merchant",
@@ -74,7 +74,7 @@ export const plansContract = {
 
   get: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/products/:productId/plans/:planId",
+    url: "/v1/merchants/:merchantId/products/:productId/plans/:planId",
     config: {
       access: {
         kind: "merchant",
@@ -99,7 +99,7 @@ export const plansContract = {
 
   update: {
     method: "PATCH",
-    url: "/v1/merchants/:merchantId/:mode/products/:productId/plans/:planId",
+    url: "/v1/merchants/:merchantId/products/:productId/plans/:planId",
     config: {
       access: {
         kind: "merchant",
@@ -126,7 +126,7 @@ export const plansContract = {
 
   changeStatus: {
     method: "PATCH",
-    url: "/v1/merchants/:merchantId/:mode/products/:productId/plans/:planId/status",
+    url: "/v1/merchants/:merchantId/products/:productId/plans/:planId/status",
     config: {
       access: {
         kind: "merchant",

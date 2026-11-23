@@ -7,7 +7,7 @@ metadata, using the chat response fields described below.
 
 ## Text chat: Fastify to Python
 
-After authenticating the user and authorizing the merchant/mode, call
+After authenticating the user and authorizing the merchant, call
 `POST /internal/chat` on the Python service with `X-Internal-Secret` set to
 `AI_SERVICE_SECRET`.
 
@@ -16,7 +16,6 @@ After authenticating the user and authorizing the merchant/mode, call
   "scope": {
     "userId": "11111111-1111-4111-8111-111111111111",
     "merchantId": "22222222-2222-4222-8222-222222222222",
-    "mode": "test",
     "toolToken": "<server-issued-read-only-grant>"
   },
   "message": "What is my available balance?",
@@ -26,7 +25,9 @@ After authenticating the user and authorizing the merchant/mode, call
 ```
 
 Only the authenticated Fastify service supplies `scope`. Ignore corresponding
-fields in browser input. `locale` defaults to `en`; history contains at most
+fields in browser input. Each merchant has a single financial dataset, so the
+scope has no environment field; the contract is strict and rejects unknown
+fields. `locale` defaults to `en`; history contains at most
 eight user/assistant messages of at most 4000 characters. The current message
 also has a 4000-character limit.
 
@@ -37,20 +38,20 @@ The 200 response matches the public chat contract exactly:
 ```
 
 Fastify returns this through the existing
-`POST /v1/merchants/:merchantId/:mode/chat/messages` contract. Internal failures
+`POST /v1/merchants/:merchantId/chat/messages` contract. Internal failures
 use the existing safe error envelope. Denied or expired tool access returns 403;
 inference failure or turn timeout returns 503.
 
 ## Read grants
 
 Mint a dedicated, expiring grant bound to the authenticated user/session,
-merchant, mode and approved read operations. Never forward the user's ordinary
+merchant and approved read operations. Never forward the user's ordinary
 session bearer or a merchant API key with write permissions. The opaque grant
 is a credential: Python stores it in `SecretStr` and does not include it in
 prompts, ordinary responses or logs.
 
 Fastify must verify the grant and recheck session validity, current membership,
-email verification, role, merchant and mode on every tool request. Read access
+email verification, role and merchant on every tool request. Read access
 uses approved projections from existing domain read services and Fastify's
 shared database connection. Python has no direct database access. Authorization
 checks remain owned by Fastify.
@@ -106,7 +107,6 @@ The payout-destination projection grounds proposals:
 ```json
 {
   "merchantId": "22222222-2222-4222-8222-222222222222",
-  "mode": "test",
   "items": [
     {
       "accountId": "44444444-4444-4444-8444-444444444444",
@@ -137,7 +137,6 @@ After the same merchant authorization and grant issuance, call
   "scope": {
     "userId": "11111111-1111-4111-8111-111111111111",
     "merchantId": "22222222-2222-4222-8222-222222222222",
-    "mode": "test",
     "toolToken": "<server-issued-read-only-grant>"
   },
   "locale": "en"
@@ -146,13 +145,14 @@ After the same merchant authorization and grant issuance, call
 
 The 201 response is exactly `{token, expiresAt, websocketUrl}`, matching the
 existing public voice-token contract. Forward that response through
-`POST /v1/merchants/:merchantId/:mode/chat/voice-token`. Configure
+`POST /v1/merchants/:merchantId/chat/voice-token`. Configure
 `VOICE_WEBSOCKET_URL` explicitly; production requires WSS.
 
-The Python-issued `voice+jwt` includes signed user, merchant, mode, locale and
+The Python-issued `voice+jwt` includes signed user, merchant, locale and
 read-grant claims. It uses the existing issuer, audience, HS256 algorithm and
-60-second admission TTL. Tokens without scope fail verification. The token is
-an admission credential, not the session-duration timer; the existing idle and
+60-second admission TTL. Tokens without scope fail verification, as do tokens
+with the earlier `voice+jwt` type or with unknown claims. The token is an
+admission credential, not the session-duration timer; the existing idle and
 maximum-session limits still govern an established socket.
 
 ## Voice events
@@ -181,7 +181,7 @@ for the completed reply and metadata. Errors/cancellation do not commit history.
 
 Background chat requests are orchestrated by Fastify and the TypeScript
 pg-boss worker. The worker invokes `/internal/chat/stream` with a
-fresh user/merchant/mode read grant for each execution attempt. FastAPI performs
+fresh user/merchant read grant for each execution attempt. FastAPI performs
 the same bounded, read-only inference/tool flow as direct chat. Durable state,
 encrypted input/results, retries and result polling belong to the TypeScript side.
 See [the chat guide](../../docs/chat.md).

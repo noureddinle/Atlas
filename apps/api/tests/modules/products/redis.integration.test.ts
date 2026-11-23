@@ -11,7 +11,7 @@ const REDIS_URL = process.env.PRODUCTS_TEST_REDIS_URL;
 describe.skipIf(!REDIS_URL)("product cache through configured Redis clients", () => {
   const testScope = { ...scope, merchant_id: randomUUID() };
   const testTarget = { ...target, ...testScope };
-  const prefix = `software:test:api-data-v1:products:v2:${testScope.merchant_id}:test:`;
+  const prefix = `software:test:api-data-v1:products:v3:${testScope.merchant_id}:`;
   let first: ManagedCache;
   let second: ManagedCache;
   let raw: Redis;

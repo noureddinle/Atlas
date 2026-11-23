@@ -11,7 +11,7 @@ export function refundIdempotencyKey(scope: RefundScope, key: string): string {
     throw new RangeError(
       "Refund idempotency key must contain 1-255 printable non-space ASCII characters",
     );
-  return `refund:${scope.merchant_id}:${scope.mode}:${key}`;
+  return `refund:${scope.merchant_id}:${key}`;
 }
 export function prepareRefundCancellation(input: CancelRefundInput) {
   const requestId =
@@ -46,11 +46,10 @@ export function prepareRefundIntent(input: RequestRefundInput) {
     actor: normalizeLedgerActor(input.actor),
     ...(requestId === undefined ? {} : { request_id: requestId }),
   };
-  const hash = createHash("sha256")
+  const requestHash = createHash("sha256")
     .update(
       JSON.stringify({
-        version: 1,
-        ...scope,
+        merchant_id: scope.merchant_id,
         payment_id: intent.payment_id,
         amount_minor: intent.amount_minor.toString(),
         currency: intent.currency,
@@ -58,5 +57,5 @@ export function prepareRefundIntent(input: RequestRefundInput) {
       }),
     )
     .digest("hex");
-  return { ...intent, request_hash: hash };
+  return { ...intent, request_hash: requestHash };
 }

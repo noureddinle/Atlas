@@ -5,12 +5,13 @@ from uuid import uuid4
 import jwt
 from pydantic import Field, SecretStr, ValidationError
 
-from src.chat.contracts import ChatScope, Contract, Identifier, Locale, Mode
+from src.chat.contracts import ChatScope, Contract, Identifier, Locale
 
 
 VOICE_TOKEN_TTL_SECONDS = 60
 VOICE_TOKEN_ISSUER = "software-api"
 VOICE_TOKEN_AUDIENCE = "software-voice"
+# Bumped when the scope claims changed so tokens issued in the old shape are rejected.
 _TOKEN_TYPE = "voice+jwt"
 _MAX_TOKEN_LENGTH = 4096
 
@@ -25,7 +26,6 @@ class VoiceTokenClaims(Contract):
     aud: Literal["software-voice"] = VOICE_TOKEN_AUDIENCE
     sub: Identifier = Field(repr=False)
     merchant_id: Identifier = Field(alias="merchantId", repr=False)
-    mode: Mode
     tool_token: SecretStr = Field(
         alias="toolToken", min_length=1, max_length=2048, repr=False
     )
@@ -39,7 +39,6 @@ class VoiceTokenClaims(Contract):
         return ChatScope(
             user_id=self.sub,
             merchant_id=self.merchant_id,
-            mode=self.mode,
             tool_token=self.tool_token,
         )
 
@@ -55,7 +54,6 @@ class VoiceTokenService:
         claims = VoiceTokenClaims(
             sub=scope.user_id,
             merchant_id=scope.merchant_id,
-            mode=scope.mode,
             tool_token=scope.tool_token,
             locale=locale,
             iat=now,
@@ -91,7 +89,6 @@ class VoiceTokenService:
                         "aud",
                         "sub",
                         "merchantId",
-                        "mode",
                         "toolToken",
                         "iat",
                         "exp",

@@ -45,9 +45,7 @@ export function createChatWriteService({
       scope: { user_id: user.id },
       key,
       method: route.method,
-      path: route.url
-        .replace(":merchantId", access.scope.merchant_id)
-        .replace(":mode", access.scope.mode),
+      path: route.url.replace(":merchantId", access.scope.merchant_id),
       body: parsed.data,
       responseCode: 202,
       responseSchema: ChatRunResponseSchema,
@@ -63,10 +61,10 @@ export function createChatWriteService({
           ...parsed.data,
           locale: parsed.data.locale ?? LocaleSchema.parse(user.preferred_lang),
         };
+        // The row is inserted with the default encryption version.
         const encrypted = await encryption.encryptRequest(
           {
             merchantId: access.scope.merchant_id,
-            mode: access.scope.mode,
             chatRunId: id,
             userId: user.id,
             sessionId: session.id,
@@ -83,7 +81,6 @@ export function createChatWriteService({
         await enqueueProcessing(trx, {
           version: 1,
           merchantId: run.merchant_id,
-          mode: run.mode,
           chatRunId: run.id,
         });
         return { run: await toRunDto(run) };

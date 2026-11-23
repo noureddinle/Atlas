@@ -1,7 +1,7 @@
 # Provider accounts
 
 `provider_accounts` stores a merchant's account with a payment provider, scoped by
-`merchant_id`, `payment_provider_id` and `mode`. `payment_providers` remains the
+`merchant_id` and `payment_provider_id`. `payment_providers` remains the
 provider catalog. Financial records pin this account through `provider_account_id`.
 
 Create, activation and credential rotation use the caller's transaction. Lock

@@ -21,8 +21,7 @@ export async function lockInvoiceMerchant(
 ): Promise<void> {
   const merchant = await lockMerchantById(trx, scope.merchant_id);
   if (!merchant) throw new InvoiceError("merchant_not_found");
-  if (eligible && !merchantMayOperate(merchant, scope.mode))
-    throw new InvoiceError("merchant_not_eligible");
+  if (eligible && !merchantMayOperate(merchant)) throw new InvoiceError("merchant_not_eligible");
 }
 
 export async function requireInvoiceCustomer(
@@ -34,7 +33,6 @@ export async function requireInvoiceCustomer(
     .selectFrom("customers")
     .select("anonymized_at")
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .where("id", "=", customerId)
     .forShare()
     .executeTakeFirst();
@@ -101,6 +99,6 @@ export function auditInvoice(
     actor: context.actor,
     action,
     target: { kind: "invoice", id: invoice.id },
-    metadata: { ...context.metadata, mode: invoice.mode },
+    metadata: context.metadata,
   });
 }

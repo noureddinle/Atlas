@@ -16,6 +16,8 @@ import {
 import type { DatabaseClient, InvoiceDraftFields, InvoiceTarget } from "@atlas/db";
 import {
   createInvoice,
+  findInvoiceById,
+  InvoiceError,
   replaceInvoiceItems,
   updateInvoiceDraft,
   updateInvoiceMetadata,
@@ -58,9 +60,7 @@ export function createInvoicesWriteService({ db, encryption }: InvoicesWriteServ
         scope: access.scope,
         key,
         method: route.method,
-        path: route.url
-          .replace(":merchantId", access.scope.merchant_id)
-          .replace(":mode", access.scope.mode),
+        path: route.url.replace(":merchantId", access.scope.merchant_id),
         body: input,
         responseCode: 201,
         responseSchema: InvoiceMutationResponseSchema,
@@ -127,7 +127,6 @@ export function createInvoicesWriteService({ db, encryption }: InvoicesWriteServ
         method: route.method,
         path: route.url
           .replace(":merchantId", target.merchant_id)
-          .replace(":mode", target.mode)
           .replace(":invoiceId", target.invoice_id),
         body: input,
         responseCode: 200,
@@ -138,6 +137,11 @@ export function createInvoicesWriteService({ db, encryption }: InvoicesWriteServ
           const fields: InvoiceDraftFields = toInvoiceDraftFields(input);
 
           if (input.billingDetails !== undefined) {
+            // Ciphertext written into an existing row uses that row's stored version.
+            const current = await findInvoiceById(trx, target);
+
+            if (!current) throw new InvoiceError("invoice_not_found");
+
             fields.billing_details_encrypted = await encryption.encryptDetails(
               target,
               input.billingDetails,
@@ -186,7 +190,6 @@ export function createInvoicesWriteService({ db, encryption }: InvoicesWriteServ
         method: route.method,
         path: route.url
           .replace(":merchantId", target.merchant_id)
-          .replace(":mode", target.mode)
           .replace(":invoiceId", target.invoice_id),
         body: input,
         responseCode: 200,
@@ -236,7 +239,6 @@ export function createInvoicesWriteService({ db, encryption }: InvoicesWriteServ
         method: route.method,
         path: route.url
           .replace(":merchantId", target.merchant_id)
-          .replace(":mode", target.mode)
           .replace(":invoiceId", target.invoice_id),
         body: input,
         responseCode: 200,

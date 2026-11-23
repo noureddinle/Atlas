@@ -18,13 +18,11 @@ const VERSION_TTL_MS = 5 * 60_000;
 function normalizeScope(input: PriceScope): PriceScope {
   const parsed = ProductParamsSchema.safeParse({
     merchantId: input.merchant_id,
-    mode: input.mode,
     productId: input.product_id,
   });
   if (!parsed.success) throw new RangeError("Invalid price cache scope");
   return {
     merchant_id: parsed.data.merchantId.toLowerCase(),
-    mode: parsed.data.mode,
     product_id: parsed.data.productId.toLowerCase(),
   };
 }
@@ -32,14 +30,12 @@ function normalizeScope(input: PriceScope): PriceScope {
 function normalizeTarget(input: PriceTarget): PriceTarget {
   const parsed = PriceParamsSchema.safeParse({
     merchantId: input.merchant_id,
-    mode: input.mode,
     productId: input.product_id,
     priceId: input.price_id,
   });
   if (!parsed.success) throw new RangeError("Invalid price cache target");
   return {
     merchant_id: parsed.data.merchantId.toLowerCase(),
-    mode: parsed.data.mode,
     product_id: parsed.data.productId.toLowerCase(),
     price_id: parsed.data.priceId.toLowerCase(),
   };
@@ -66,7 +62,7 @@ function normalizeList(input: ListPricesInput) {
 }
 
 function scopeKey(scope: PriceScope): string {
-  return ["prices", "v1", scope.merchant_id, scope.mode, scope.product_id].join(":");
+  return ["prices", "v2", scope.merchant_id, scope.product_id].join(":");
 }
 
 function parseResponse(value: unknown, target: PriceTarget): PriceResponse | undefined {
@@ -76,8 +72,7 @@ function parseResponse(value: unknown, target: PriceTarget): PriceResponse | und
   if (
     price.id.toLowerCase() !== target.price_id ||
     price.productId.toLowerCase() !== target.product_id ||
-    price.merchantId.toLowerCase() !== target.merchant_id ||
-    price.mode !== target.mode
+    price.merchantId.toLowerCase() !== target.merchant_id
   ) {
     return undefined;
   }
@@ -96,7 +91,6 @@ function parseListResponse(
     items.some(
       (price) =>
         price.merchantId.toLowerCase() !== input.merchant_id ||
-        price.mode !== input.mode ||
         price.productId.toLowerCase() !== input.product_id ||
         (input.active !== undefined && price.active !== input.active) ||
         (input.planId !== undefined && price.planId?.toLowerCase() !== input.planId) ||

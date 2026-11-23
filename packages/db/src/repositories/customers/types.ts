@@ -12,7 +12,6 @@ export type CustomerPrivate = Pick<CustomerRow, (typeof customerPrivateColumns)[
 
 export interface CustomerScope {
   merchant_id: string;
-  mode: CustomerRow["mode"];
 }
 
 export interface CustomerTarget extends CustomerScope {

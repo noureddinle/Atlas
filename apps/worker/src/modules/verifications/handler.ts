@@ -25,7 +25,6 @@ export function createVerificationsHandler({
       context.logger.info(
         {
           merchantId: payload.merchantId,
-          mode: payload.mode,
           verificationId: result.verificationId,
           status: result.status,
         },
@@ -38,7 +37,6 @@ export function createVerificationsHandler({
         context.logger.warn(
           {
             merchantId: payload.merchantId,
-            mode: payload.mode,
             verificationId: payload.verificationId,
             code: failure.code,
             permanent: failure.permanent,

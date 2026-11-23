@@ -70,9 +70,9 @@ export function createCheckoutPaymentsService(options: CheckoutServiceOptions) {
   });
 
   async function dispatchPayment(dispatch: CheckoutPaymentDispatch): Promise<PayCheckoutResponse> {
+    // The redirect is bound to the encryption version stored on the session row.
     const binding = {
       merchant_id: dispatch.session.merchant_id,
-      mode: dispatch.session.mode,
       checkout_session_id: dispatch.session.id,
       payment_id: dispatch.payment.id,
     };
@@ -113,7 +113,9 @@ export function createCheckoutPaymentsService(options: CheckoutServiceOptions) {
     const encrypted = await encryptCheckoutRedirect(response, binding, responseEncryption);
     const stored = await withTransaction(db, (trx) =>
       recordCheckoutPaymentRedirect(trx, {
-        ...binding,
+        merchant_id: binding.merchant_id,
+        checkout_session_id: binding.checkout_session_id,
+        payment_id: binding.payment_id,
         redirect_encrypted: encrypted,
       }),
     );
@@ -141,7 +143,6 @@ export function createCheckoutPaymentsService(options: CheckoutServiceOptions) {
     requireCheckoutPrincipal(context, session);
     const target = {
       merchant_id: session.merchant_id,
-      mode: session.mode,
       checkout_session_id: session.id,
       public_token_hash: tokenHash,
     };
@@ -151,7 +152,7 @@ export function createCheckoutPaymentsService(options: CheckoutServiceOptions) {
     try {
       return await executeExternalIdempotently<PayCheckoutResponse, CheckoutPaymentDispatch>({
         db,
-        scope: { merchant_id: session.merchant_id, mode: session.mode },
+        scope: { merchant_id: session.merchant_id },
         key: scopedKey,
         method: "POST",
         path: `/v1/public/checkout/${session.id}/pay`,
@@ -165,7 +166,6 @@ export function createCheckoutPaymentsService(options: CheckoutServiceOptions) {
             throw new AppError("service_unavailable", "Checkout payment routing is unavailable.");
           const origins = await getAllowedRedirectOrigins(trx, {
             merchantId: current.merchant_id,
-            mode: current.mode,
           });
           assertRedirectOrigins(origins, [current.success_url, current.cancel_url]);
         },

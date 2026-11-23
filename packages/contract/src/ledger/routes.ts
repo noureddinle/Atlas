@@ -1,7 +1,7 @@
 import { AuthorizationHeadersSchema } from "../common/headers.js";
 import type { ContractGroup } from "../common/http.js";
 import { PaginationQuerySchema } from "../common/pagination.js";
-import { MerchantModeParamsSchema } from "../common/params.js";
+import { MerchantParamsSchema } from "../common/params.js";
 import { authenticatedErrorResponses } from "../common/responses.js";
 import { WalletParamsSchema } from "../wallets/requests.js";
 import { LedgerTransactionParamsSchema } from "./requests.js";
@@ -14,7 +14,7 @@ import {
 export const ledgerContract = {
   list: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/ledger/transactions",
+    url: "/v1/merchants/:merchantId/ledger/transactions",
     config: {
       access: {
         kind: "merchant",
@@ -28,14 +28,14 @@ export const ledgerContract = {
       summary: "List",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }],
       headers: AuthorizationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       querystring: PaginationQuerySchema,
       response: { ...authenticatedErrorResponses, 200: LedgerTransactionListResponseSchema },
     },
   },
   get: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/ledger/transactions/:transactionId",
+    url: "/v1/merchants/:merchantId/ledger/transactions/:transactionId",
     config: {
       access: {
         kind: "merchant",
@@ -55,7 +55,7 @@ export const ledgerContract = {
   },
   walletEntries: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/wallets/:walletId/entries",
+    url: "/v1/merchants/:merchantId/wallets/:walletId/entries",
     config: {
       access: {
         kind: "merchant",

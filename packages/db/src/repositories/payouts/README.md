@@ -1,7 +1,7 @@
 # Payout repository
 
 All mutations run inside `withTransaction`; propagate failures. Authentication
-supplies merchant/mode and the business service authorizes the actor, computes
+supplies the merchant and the business service authorizes the actor, computes
 the trusted fee and obtains user confirmation. No chat may call these
 mutations. The repository never contacts a gateway or decrypts a bank account.
 
@@ -23,8 +23,8 @@ provider deactivation or wallet freeze. Processing transfers cannot use it.
 `claimPayoutForProcessing` rechecks wallet/payments/identity eligibility, the pinned
 bank verification, current single-transaction limit and safeguarding readiness.
 It atomically claims requested -> processing, with a database timestamp and audit.
-It returns `claimed` and a stable `provider_idempotency_key` derived from payout
-ID and mode. Concurrent claims return one `claimed: true`; processing retries
+It returns `claimed` and the stable key `software:payout:<id>` as
+`provider_idempotency_key`. Concurrent claims return one `claimed: true`; processing retries
 return `claimed: false` with the original timestamp/key and keep the hold.
 
 Commit this transaction before gateway I/O. Only the successful initial claim
@@ -37,7 +37,7 @@ of physical bank funds and does not replace reconciliation.
 
 `recordPayoutSubmission` stores an authenticated accepted/pending transfer
 reference without changing balances. Its payment provider must match the pinned routing.
-References are immutable and unique per payment provider/mode among managed payouts.
+References are immutable and unique per payment provider among managed payouts.
 Matching late acknowledgments after a terminal result replay harmlessly.
 
 ## Confirmed outcomes
@@ -46,7 +46,7 @@ Only a trusted gateway adapter/worker may supply a normalized authenticated
 payment provider outcome, never a browser request, raw HTTP status or model output.
 The adapter binds payout ID and merchant to the stored dispatch key/reference;
 it must verify destination/recipient and paid amount against the original
-instruction. The repository additionally checks merchant/mode, payment provider,
+instruction. The repository additionally checks merchant, payment provider,
 transfer reference, exact principal and currency. Keep raw provider messages,
 credentials and RIB data outside these commands and audit metadata.
 
@@ -66,7 +66,7 @@ will not subsequently pay before the worker applies a failed result.
 Matching terminal retries do not add journals/audits. Changed references,
 amounts, currency, success timestamps, failure codes or contradictory terminal
 results conflict. Database constraints check exact paid postings, linkage,
-immutable terminal metadata and one transfer reference per payment provider/mode.
+immutable terminal metadata and one transfer reference per payment provider.
 Post-payment returns need a separate reviewed accounting workflow.
 
 ## History and integration

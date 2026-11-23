@@ -15,14 +15,17 @@ interface Waiter {
 }
 
 function targetKey(target: ResourceChangeTarget): string {
-  const envirement =
-    target.resource === "verification_case" ? target.providerEnvironment : target.mode;
-  return JSON.stringify([
-    target.resource,
-    target.merchantId.toLowerCase(),
-    envirement,
-    target.resourceId.toLowerCase(),
-  ]);
+  // Verification evidence stays isolated by provider environment (sandbox/production).
+  return JSON.stringify(
+    target.resource === "verification_case"
+      ? [
+          target.resource,
+          target.merchantId.toLowerCase(),
+          target.providerEnvironment,
+          target.resourceId.toLowerCase(),
+        ]
+      : [target.resource, target.merchantId.toLowerCase(), target.resourceId.toLowerCase()],
+  );
 }
 
 function createSubscription(release: () => void): Subscription {

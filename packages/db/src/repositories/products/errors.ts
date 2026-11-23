@@ -1,6 +1,6 @@
 const messages = {
   merchant_not_found: "Product merchant does not exist",
-  merchant_not_eligible: "Merchant cannot configure products in this mode",
+  merchant_not_eligible: "Merchant cannot configure products",
   product_not_found: "Product does not exist in this context",
 } as const;
 

@@ -21,7 +21,7 @@ export async function lockSubscriptionMerchant(
 ): Promise<void> {
   const merchant = await lockMerchantById(trx, scope.merchant_id);
   if (!merchant) throw new SubscriptionError("merchant_not_found");
-  if (eligible && !merchantMayOperate(merchant, scope.mode))
+  if (eligible && !merchantMayOperate(merchant))
     throw new SubscriptionError("merchant_not_eligible");
 }
 
@@ -49,7 +49,6 @@ export async function requireSubscriptionCustomer(
     .selectFrom("customers")
     .select("anonymized_at")
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .where("id", "=", customerId)
     .forShare()
     .executeTakeFirst();
@@ -66,7 +65,6 @@ export async function lockRecurringPrice(
     .selectFrom("product_prices")
     .select(["id", "product_id", "plan_id", "pricing_type"])
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .where("currency", "=", currency)
     .where("id", "=", priceId)
     .executeTakeFirst();
@@ -75,7 +73,6 @@ export async function lockRecurringPrice(
     .selectFrom("products")
     .select("id")
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .where("id", "=", price.product_id)
     .where("active", "=", true)
     .forShare()
@@ -86,7 +83,6 @@ export async function lockRecurringPrice(
       .selectFrom("plans")
       .select("id")
       .where("merchant_id", "=", scope.merchant_id)
-      .where("mode", "=", scope.mode)
       .where("product_id", "=", price.product_id)
       .where("id", "=", price.plan_id)
       .where("active", "=", true)
@@ -113,7 +109,6 @@ export function saveSubscription(
     .updateTable("subscriptions")
     .set(changes)
     .where("merchant_id", "=", current.merchant_id)
-    .where("mode", "=", current.mode)
     .where("id", "=", current.id)
     .returning(subscriptionColumns)
     .executeTakeFirstOrThrow();
@@ -131,6 +126,6 @@ export function auditSubscription(
     actor: context.actor,
     action,
     target: { kind: "subscription", id: subscription.id },
-    metadata: { ...context.metadata, mode: subscription.mode },
+    metadata: context.metadata,
   });
 }

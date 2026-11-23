@@ -43,9 +43,8 @@ describe("plan cache", () => {
 
   it.each([
     { ...scope, merchant_id: id(4) },
-    { ...scope, mode: "live" as const },
     { ...scope, product_id: id(9) },
-  ])("isolates detail and page entries for $merchant_id/$mode/$product_id", async (other) => {
+  ])("isolates detail and page entries for $merchant_id/$product_id", async (other) => {
     const cache = createPlansCache(testCache());
     await cache.getOrLoad(target, async () => responseFor());
     await cache.getOrLoadList(scope, async () => ({
@@ -67,15 +66,15 @@ describe("plan cache", () => {
     const store = new MemoryCacheStore();
     const first = createPlansCache(testCache(store));
     const second = createPlansCache(testCache(store));
-    const live = { ...target, mode: "live" as const };
-    const liveLoader = vi.fn(async () => responseFor({ mode: "live" }));
+    const otherMerchant = { ...target, merchant_id: id(4) };
+    const otherMerchantLoader = vi.fn(async () => responseFor({ merchant_id: id(4) }));
     const otherProduct = { ...target, product_id: id(9), plan_id: id(21) };
     const otherProductLoader = vi.fn(async () => responseFor({ product_id: id(9), id: id(21) }));
     const detail = vi.fn(async () => responseFor());
     const page = vi.fn(async () => ({ items: [], nextCursor: null }));
 
     await first.getOrLoad(target, detail);
-    await first.getOrLoad(live, liveLoader);
+    await first.getOrLoad(otherMerchant, otherMerchantLoader);
     await first.getOrLoad(otherProduct, otherProductLoader);
     await first.getOrLoadList(scope, page);
     await first.getOrLoadList({ ...scope, active: false }, page);
@@ -83,12 +82,12 @@ describe("plan cache", () => {
     await first.getOrLoad(target, detail);
     await first.getOrLoadList(scope, page);
     await first.getOrLoadList({ ...scope, active: false }, page);
-    await first.getOrLoad(live, liveLoader);
+    await first.getOrLoad(otherMerchant, otherMerchantLoader);
     await first.getOrLoad(otherProduct, otherProductLoader);
 
     expect(detail).toHaveBeenCalledTimes(2);
     expect(page).toHaveBeenCalledTimes(4);
-    expect(liveLoader).toHaveBeenCalledTimes(1);
+    expect(otherMerchantLoader).toHaveBeenCalledTimes(1);
     expect(otherProductLoader).toHaveBeenCalledTimes(1);
   });
 
@@ -134,7 +133,6 @@ describe("plan cache", () => {
     { plan: {} },
     responseFor({ merchant_id: id(4) }),
     responseFor({ product_id: id(9) }),
-    responseFor({ mode: "live" }),
     responseFor({ id: id(3) }),
   ])("reloads a malformed or incorrectly scoped detail entry", async (invalid) => {
     const store = new MemoryCacheStore();
@@ -226,15 +224,7 @@ describe("plan cache", () => {
     const loader = vi.fn(async () => responseFor());
     await cache.getOrLoad(target, loader);
     await store.delete([
-      [
-        "api-data-v1",
-        "plans",
-        "v1",
-        scope.merchant_id,
-        scope.mode,
-        scope.product_id,
-        "version",
-      ].join(":"),
+      ["api-data-v1", "plans", "v2", scope.merchant_id, scope.product_id, "version"].join(":"),
     ]);
     await cache.getOrLoad(target, loader);
     expect(loader).toHaveBeenCalledTimes(2);

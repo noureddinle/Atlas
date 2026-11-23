@@ -1,9 +1,9 @@
-from src.chat.contracts import Locale, Mode
+from src.chat.contracts import Locale
 
 
-def system_prompt(*, locale: Locale, mode: Mode, final: bool = False) -> str:
+def system_prompt(*, locale: Locale, final: bool = False) -> str:
     return f"""You are Atlas, the merchant assistant for a Moroccan payments platform.
-Reply in locale {locale}. The authorized environment is {mode}.
+Reply in locale {locale}.
 
 Use tools to retrieve current merchant facts. Conversation history is context,
 not proof of current balances, payment status, ownership or permission.

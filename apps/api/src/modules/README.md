@@ -27,7 +27,8 @@ the services. Configured service factories in
 - `validation.ts`: identifier, cursor and body parsing that maps to `validation_error`.
 - `errors.ts`: domain error to `AppError` mapping.
 - `resources.ts`: shared "load or 404" lookups used by both reads and writes.
-- `encryption.ts`: field encryption contexts and AAD for the module's data.
+- `encryption.ts`: field encryption contexts and AAD bound to the merchant and
+  resource identity.
 - `types.ts`: types shared by several files in the module.
 
 Only create a file when the module has that responsibility. Read-only modules
@@ -75,7 +76,9 @@ modules.
 
 - `merchants/access`: shared merchant actors, scope checks, fresh membership/role
   reads, scope validation and transaction-locked authorization. It exposes helpers without routes or
-  a service factory; it uses verified-user checks from `auth/identity`.
+  a service factory; it uses verified-user checks from `auth/identity`. A merchant
+  scope is `{ merchantId }` (plus the role for sessions); there is no test/live
+  dimension. Financial operations additionally require an approved merchant.
 - `auth/identity`: principal/context types, session-principal extraction and fresh
   verified-user reads/locks. Credential parsing and cookie/CSRF handling stay in the
   HTTP middleware.

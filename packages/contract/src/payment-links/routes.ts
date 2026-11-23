@@ -6,7 +6,7 @@ import {
 } from "../common/headers.js";
 import type { ContractGroup } from "../common/http.js";
 import { PaginationQuerySchema } from "../common/pagination.js";
-import { MerchantModeParamsSchema } from "../common/params.js";
+import { MerchantParamsSchema } from "../common/params.js";
 import {
   authenticatedErrorResponses,
   conflictErrorResponses,
@@ -29,7 +29,7 @@ import {
 export const paymentLinksContract = {
   create: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/payment-links",
+    url: "/v1/merchants/:merchantId/payment-links",
     config: {
       access: {
         kind: "merchant",
@@ -44,7 +44,7 @@ export const paymentLinksContract = {
       summary: "Create",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthenticatedMutationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       body: CreatePaymentLinkBodySchema,
       response: {
         ...authenticatedErrorResponses,
@@ -55,7 +55,7 @@ export const paymentLinksContract = {
   },
   list: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/payment-links",
+    url: "/v1/merchants/:merchantId/payment-links",
     config: {
       access: {
         kind: "merchant",
@@ -70,14 +70,14 @@ export const paymentLinksContract = {
       summary: "List",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthorizationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       querystring: PaginationQuerySchema,
       response: { ...authenticatedErrorResponses, 200: PaymentLinkListResponseSchema },
     },
   },
   get: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/payment-links/:paymentLinkId",
+    url: "/v1/merchants/:merchantId/payment-links/:paymentLinkId",
     config: {
       access: {
         kind: "merchant",
@@ -101,7 +101,7 @@ export const paymentLinksContract = {
   },
   update: {
     method: "PATCH",
-    url: "/v1/merchants/:merchantId/:mode/payment-links/:paymentLinkId",
+    url: "/v1/merchants/:merchantId/payment-links/:paymentLinkId",
     config: {
       access: {
         kind: "merchant",

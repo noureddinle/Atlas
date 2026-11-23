@@ -20,16 +20,13 @@ function activeKey(db: Kysely<Database>, input: AuthenticateApiKeyInput) {
     .innerJoin("merchants", "merchants.id", "api_keys.merchant_id")
     .select(qualifiedApiKeyColumns)
     .where("api_keys.key_hash", "=", input.key_hash)
-    .where("api_keys.mode", "=", input.mode)
     .where("api_keys.revoked_at", "is", null)
     .where("api_keys.expires_at", ">", sql<Date>`statement_timestamp()`)
     .where(
       sql<boolean>`api_keys.permissions @> ARRAY[${input.required_permission}]::public.api_key_permission[]`,
     )
     .where("merchants.status", "not in", ["suspended", "rejected"])
-    .where((eb) =>
-      eb.or([eb("api_keys.mode", "=", "test"), eb("merchants.status", "=", "approved")]),
-    );
+    .where("merchants.status", "=", "approved");
 }
 
 export function findActiveApiKeyByHash(
@@ -59,7 +56,6 @@ export function findApiKeyById(
     .select(apiKeySelection)
     .where("id", "=", input.api_key_id)
     .where("merchant_id", "=", input.merchant_id)
-    .where("mode", "=", input.mode)
     .executeTakeFirst();
 }
 
@@ -76,7 +72,6 @@ export async function listMerchantApiKeys(
     .selectFrom("api_keys")
     .select(apiKeySelection)
     .where("merchant_id", "=", input.merchant_id)
-    .where("mode", "=", input.mode)
     .orderBy("created_at", "desc")
     .orderBy("id", "desc")
     .limit(limit + 1);
@@ -87,7 +82,6 @@ export async function listMerchantApiKeys(
         SELECT cursor.created_at, cursor.id FROM public.api_keys AS cursor
         WHERE cursor.id = ${input.after_api_key_id}::uuid
           AND cursor.merchant_id = ${input.merchant_id}::uuid
-          AND cursor.mode = ${input.mode}::public.env_mode
       )
     `);
   }

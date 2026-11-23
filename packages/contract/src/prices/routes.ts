@@ -21,7 +21,7 @@ import { PriceListResponseSchema, PriceResponseSchema } from "./responses.js";
 export const pricesContract = {
   create: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/products/:productId/prices",
+    url: "/v1/merchants/:merchantId/products/:productId/prices",
     config: {
       access: {
         kind: "merchant",
@@ -48,7 +48,7 @@ export const pricesContract = {
 
   list: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/products/:productId/prices",
+    url: "/v1/merchants/:merchantId/products/:productId/prices",
     config: {
       access: {
         kind: "merchant",
@@ -74,7 +74,7 @@ export const pricesContract = {
 
   get: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/products/:productId/prices/:priceId",
+    url: "/v1/merchants/:merchantId/products/:productId/prices/:priceId",
     config: {
       access: {
         kind: "merchant",
@@ -99,7 +99,7 @@ export const pricesContract = {
 
   update: {
     method: "PATCH",
-    url: "/v1/merchants/:merchantId/:mode/products/:productId/prices/:priceId",
+    url: "/v1/merchants/:merchantId/products/:productId/prices/:priceId",
     config: {
       access: {
         kind: "merchant",
@@ -126,7 +126,7 @@ export const pricesContract = {
 
   changeStatus: {
     method: "PATCH",
-    url: "/v1/merchants/:merchantId/:mode/products/:productId/prices/:priceId/status",
+    url: "/v1/merchants/:merchantId/products/:productId/prices/:priceId/status",
     config: {
       access: {
         kind: "merchant",

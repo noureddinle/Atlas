@@ -54,7 +54,6 @@ export function createInvoicesDocumentService({ db, encryption }: InvoicesDocume
         method: route.method,
         path: route.url
           .replace(":merchantId", target.merchant_id)
-          .replace(":mode", target.mode)
           .replace(":invoiceId", target.invoice_id),
         body: {},
         responseCode: 200,

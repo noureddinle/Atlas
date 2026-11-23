@@ -170,7 +170,7 @@ class ChatEngine:
         messages: list[ChatCompletionMessageParam] = [
             {
                 "role": "system",
-                "content": system_prompt(locale=locale, mode=scope.mode),
+                "content": system_prompt(locale=locale),
             },
         ]
         messages.extend(
@@ -234,7 +234,7 @@ class ChatEngine:
                 }
                 messages[0] = {
                     "role": "system",
-                    "content": system_prompt(locale=locale, mode=scope.mode, final=True)
+                    "content": system_prompt(locale=locale, final=True)
                     + "\nFinal server-produced metadata:\n"
                     + json.dumps(metadata, ensure_ascii=False),
                 }

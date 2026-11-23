@@ -120,7 +120,6 @@ describe.skipIf(!adminUrl)("browser sessions with PostgreSQL and the full API", 
     await db.transaction().execute((trx) =>
       provisionPaymentProviderReceivableAccount(trx, {
         payment_provider_id: provider.id,
-        mode: "test",
         currency: "MAD",
         actor,
       }),

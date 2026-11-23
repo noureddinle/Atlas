@@ -39,12 +39,9 @@ const WRITE_SHA = createHash("sha1").update(WRITE_LUA).digest("hex");
 
 function key(target: ChatProgressTarget): string {
   return [
-    // Retain the versioned cache namespace so in-flight progress survives the rename.
-    "assistant",
+    "chat",
     "progress",
-    "v1",
     target.merchantId.toLowerCase(),
-    target.mode,
     target.chatRunId.toLowerCase(),
     target.userId.toLowerCase(),
     target.sessionId.toLowerCase(),
@@ -91,7 +88,6 @@ export function createChatProgressStore({
             version: 1,
             resource: "chat_run",
             merchantId: target.merchantId.toLowerCase(),
-            mode: target.mode,
             resourceId: target.chatRunId.toLowerCase(),
           }),
         ),

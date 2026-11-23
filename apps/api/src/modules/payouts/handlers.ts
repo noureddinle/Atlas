@@ -2,7 +2,7 @@ import {
   type AuthenticatedMutationHeaders,
   type EmptyBody,
   IDEMPOTENCY_KEY_HEADER,
-  type MerchantModeParams,
+  type MerchantParams,
   type PaginationQuery,
   type PayoutListResponse,
   type PayoutParams,
@@ -18,7 +18,7 @@ import type { PayoutsService } from "./service.js";
 
 export function createPayoutsHandlers(service: PayoutsService, shutdownSignal?: AbortSignal) {
   async function quote(
-    request: FastifyRequest<{ Params: MerchantModeParams; Querystring: PayoutQuoteQuery }>,
+    request: FastifyRequest<{ Params: MerchantParams; Querystring: PayoutQuoteQuery }>,
     reply: FastifyReply,
   ): Promise<PayoutQuoteResponse> {
     reply.header("Cache-Control", "no-store");
@@ -26,7 +26,7 @@ export function createPayoutsHandlers(service: PayoutsService, shutdownSignal?: 
   }
   async function request(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Body: RequestPayoutBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
@@ -42,7 +42,7 @@ export function createPayoutsHandlers(service: PayoutsService, shutdownSignal?: 
     return response;
   }
   async function list(
-    request: FastifyRequest<{ Params: MerchantModeParams; Querystring: PaginationQuery }>,
+    request: FastifyRequest<{ Params: MerchantParams; Querystring: PaginationQuery }>,
     reply: FastifyReply,
   ): Promise<PayoutListResponse> {
     reply.header("Cache-Control", "no-store");

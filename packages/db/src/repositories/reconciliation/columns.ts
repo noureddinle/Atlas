@@ -3,7 +3,6 @@ import type { Database } from "../../client/types.js";
 export const reconciliationColumns = [
   "id",
   "payment_provider_id",
-  "mode",
   "currency",
   "statement_reference",
   "statement_as_of",

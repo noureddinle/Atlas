@@ -37,7 +37,6 @@ export async function recordReconciliationRun(
     .selectFrom("reconciliation_runs")
     .select(["id", "request_hash"])
     .where("payment_provider_id", "=", intent.payment_provider_id)
-    .where("mode", "=", intent.mode)
     .where("currency", "=", intent.currency)
     .where("run_key", "=", intent.run_key)
     .executeTakeFirst();
@@ -60,7 +59,6 @@ export async function recordReconciliationRun(
     .insertInto("reconciliation_runs")
     .values({
       payment_provider_id: intent.payment_provider_id,
-      mode: intent.mode,
       currency: intent.currency,
       run_date: intent.statement_as_of.toISOString().slice(0, 10),
       run_key: intent.run_key,
@@ -88,7 +86,6 @@ export async function recordReconciliationRun(
     action: "reconciliation.recorded",
     target: { kind: "reconciliation_run", id: run.id },
     metadata: {
-      mode: intent.mode,
       ...(intent.request_id === undefined ? {} : { request_id: intent.request_id }),
     },
   });

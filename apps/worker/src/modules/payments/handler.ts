@@ -26,7 +26,6 @@ export function createPaymentsHandler({
       context.logger.info(
         {
           merchantId: payload.merchantId,
-          mode: payload.mode,
           paymentId: result.paymentId,
           status: result.status,
         },
@@ -39,7 +38,6 @@ export function createPaymentsHandler({
         context.logger.warn(
           {
             merchantId: payload.merchantId,
-            mode: payload.mode,
             paymentId: payload.paymentId,
             code: failure.code,
             permanent: failure.permanent,

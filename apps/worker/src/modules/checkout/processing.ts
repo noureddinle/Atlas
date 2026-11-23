@@ -34,7 +34,6 @@ export function createCheckoutExpiryProcessor({
         const checkoutSession = CheckoutSessionSchema.parse({
           id: session.id,
           merchantId: session.merchant_id,
-          mode: session.mode,
           status: session.status,
           paymentId: session.payment_id,
           paymentLinkId: session.payment_link_id,
@@ -52,14 +51,12 @@ export function createCheckoutExpiryProcessor({
           actor: { kind: "system", name: "scheduler" },
           action: "checkout_session.expired",
           target: { kind: "checkout_session", id: session.id },
-          metadata: { mode: session.mode },
         });
 
         signal?.throwIfAborted();
 
         await appendOutboxEvent(trx, {
           merchant_id: session.merchant_id,
-          mode: session.mode,
           type: "checkout.expired",
           data: { checkoutSession },
         });

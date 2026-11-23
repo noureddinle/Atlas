@@ -8,7 +8,7 @@ and local exercises; implementation details live with their owning modules.
 
 | Guide                                     | Covers                                                             |
 | ----------------------------------------- | ------------------------------------------------------------------ |
-| [Local development](getting-started.md)   | Backend configuration, PostgreSQL, workers, optional inference     |
+| [Local development](getting-started.md)   | Setup, PostgreSQL, merchant approval, workers, optional inference  |
 | [Testing](testing.md)                     | Unit checks, opt-in integration suites, validation boundaries      |
 | [Contributing](../CONTRIBUTING.md)        | Change workflow, package ownership, review expectations            |
 | [Branding and compatibility](branding.md) | Atlas naming, stable historical identifiers, publishing boundaries |

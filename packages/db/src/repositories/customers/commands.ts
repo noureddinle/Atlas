@@ -39,7 +39,6 @@ async function lockCustomer(trx: Transaction<Database>, input: CustomerTarget): 
     .selectFrom("customers")
     .select(customerColumns)
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .where("id", "=", normalizeCustomerUuid(input.customer_id))
     .forUpdate()
     .executeTakeFirst();
@@ -61,7 +60,6 @@ async function auditCustomer(
     action,
     target: { kind: "customer", id: customer.id },
     metadata: {
-      mode: customer.mode,
       ...(input.request_id === undefined
         ? {}
         : { request_id: normalizeCustomerUuid(input.request_id) }),
@@ -81,7 +79,6 @@ async function insertCustomer(
       .values({
         id: normalizeCustomerUuid(input.id),
         merchant_id: scope.merchant_id,
-        mode: scope.mode,
         name_encrypted: input.name_encrypted ?? null,
         email_encrypted: input.email?.ciphertext ?? null,
         email_index: input.email?.blind_index ?? null,
@@ -189,7 +186,6 @@ export async function updateCustomer(
         updated_at: sql<Date>`statement_timestamp()`,
       })
       .where("merchant_id", "=", current.merchant_id)
-      .where("mode", "=", current.mode)
       .where("id", "=", current.id)
       .where("anonymized_at", "is", null)
       .returning(customerColumns)
@@ -238,7 +234,6 @@ export async function anonymizeCustomer(
       updated_at: sql<Date>`statement_timestamp()`,
     })
     .where("merchant_id", "=", current.merchant_id)
-    .where("mode", "=", current.mode)
     .where("id", "=", current.id)
     .where("anonymized_at", "is", null)
     .returning(customerColumns)

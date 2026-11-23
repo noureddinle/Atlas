@@ -8,7 +8,7 @@ chat tools.
 UPPER_SNAKE_CASE rule code, a severity from 1 to 5, rule evidence (JSON object,
 at most 16 KiB; amounts as strings, no PII or secrets) and optional subject
 references: wallet, payment, payout, ledger transaction. Every reference must
-belong to the alert's merchant and be live (test-mode activity is refused).
+belong to the alert's merchant.
 There is at most one open or reviewing alert per merchant, rule and subject: a
 rule firing again returns the existing alert (`created: false`). Raising is
 serialized per merchant and rule with a transaction-scoped advisory lock and

@@ -8,7 +8,6 @@ export type Payout = Pick<PayoutRow, (typeof payoutColumns)[number]>;
 
 export interface PayoutScope {
   merchant_id: string;
-  mode: PayoutRow["mode"];
 }
 
 export interface PayoutTarget extends PayoutScope {

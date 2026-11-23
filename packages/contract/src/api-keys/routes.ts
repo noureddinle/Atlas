@@ -4,7 +4,7 @@ import {
 } from "../common/headers.js";
 import type { ContractGroup } from "../common/http.js";
 import { PaginationQuerySchema } from "../common/pagination.js";
-import { MerchantModeParamsSchema } from "../common/params.js";
+import { MerchantParamsSchema } from "../common/params.js";
 import {
   authenticatedErrorResponses,
   conflictErrorResponses,
@@ -20,7 +20,7 @@ import {
 export const apiKeysContract = {
   create: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/api-keys",
+    url: "/v1/merchants/:merchantId/api-keys",
     config: { access: { kind: "merchant", verifiedEmail: true, roles: ["owner", "admin"] } },
     schema: {
       operationId: "apiKeysCreate",
@@ -28,7 +28,7 @@ export const apiKeysContract = {
       summary: "Create",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }],
       headers: AuthenticatedMutationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       body: CreateApiKeyBodySchema,
       response: {
         ...authenticatedErrorResponses,
@@ -39,7 +39,7 @@ export const apiKeysContract = {
   },
   list: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/api-keys",
+    url: "/v1/merchants/:merchantId/api-keys",
     config: { access: { kind: "merchant", verifiedEmail: true, roles: ["owner", "admin"] } },
     schema: {
       operationId: "apiKeysList",
@@ -47,14 +47,14 @@ export const apiKeysContract = {
       summary: "List",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }],
       headers: AuthorizationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       querystring: PaginationQuerySchema,
       response: { ...authenticatedErrorResponses, 200: ApiKeyListResponseSchema },
     },
   },
   get: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/api-keys/:apiKeyId",
+    url: "/v1/merchants/:merchantId/api-keys/:apiKeyId",
     config: { access: { kind: "merchant", verifiedEmail: true, roles: ["owner", "admin"] } },
     schema: {
       operationId: "apiKeysGet",
@@ -68,7 +68,7 @@ export const apiKeysContract = {
   },
   rename: {
     method: "PATCH",
-    url: "/v1/merchants/:merchantId/:mode/api-keys/:apiKeyId",
+    url: "/v1/merchants/:merchantId/api-keys/:apiKeyId",
     config: { access: { kind: "merchant", verifiedEmail: true, roles: ["owner", "admin"] } },
     schema: {
       operationId: "apiKeysRename",
@@ -87,7 +87,7 @@ export const apiKeysContract = {
   },
   revoke: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/api-keys/:apiKeyId/revoke",
+    url: "/v1/merchants/:merchantId/api-keys/:apiKeyId/revoke",
     config: { access: { kind: "merchant", verifiedEmail: true, roles: ["owner", "admin"] } },
     schema: {
       operationId: "apiKeysRevoke",
@@ -106,7 +106,7 @@ export const apiKeysContract = {
   },
   rotate: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/api-keys/:apiKeyId/rotate",
+    url: "/v1/merchants/:merchantId/api-keys/:apiKeyId/rotate",
     config: { access: { kind: "merchant", verifiedEmail: true, roles: ["owner", "admin"] } },
     schema: {
       operationId: "apiKeysRotate",

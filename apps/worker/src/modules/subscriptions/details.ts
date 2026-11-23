@@ -30,12 +30,11 @@ export function createSubscriptionInvoiceDetailsPreparer({
 
     if (ciphertext === null) return null;
 
-    const merchantId = customer.merchant_id.toLowerCase();
     const customerId = customer.id.toLowerCase();
 
     const plaintext = await encryption.decrypt(ciphertext, {
       context: `customer_${field}`,
-      aad: `customer:v1:${merchantId}:${customer.mode}:${customerId}:${field}_encrypted`,
+      aad: `customer:${customer.merchant_id.toLowerCase()}:${customerId}:${field}_encrypted`,
     });
 
     try {
@@ -51,7 +50,6 @@ export function createSubscriptionInvoiceDetailsPreparer({
 
     const scope = {
       merchant_id: subscription.merchant_id,
-      mode: subscription.mode,
     };
 
     const merchant = await lockMerchantById(trx, scope.merchant_id);

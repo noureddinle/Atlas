@@ -106,5 +106,5 @@ export function assertPayoutResult(
 }
 
 export function payoutProviderIdempotencyKey(payout: Payout): string {
-  return `software:payout:${payout.mode}:${payout.id}`;
+  return `software:payout:${payout.id}`;
 }

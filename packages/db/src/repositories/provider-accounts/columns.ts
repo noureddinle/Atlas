@@ -4,7 +4,6 @@ export const providerAccountColumns = [
   "id",
   "merchant_id",
   "payment_provider_id",
-  "mode",
   "external_merchant_id",
   "active",
   "created_at",

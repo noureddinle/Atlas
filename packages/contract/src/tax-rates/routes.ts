@@ -4,7 +4,7 @@ import {
   authenticatedErrorResponses,
   type ContractGroup,
   conflictErrorResponses,
-  MerchantModeParamsSchema,
+  MerchantParamsSchema,
 } from "../common/index.js";
 import {
   CreateTaxRateBodySchema,
@@ -17,7 +17,7 @@ import { TaxRateListResponseSchema, TaxRateResponseSchema } from "./responses.js
 export const taxRatesContract = {
   create: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/tax-rates",
+    url: "/v1/merchants/:merchantId/tax-rates",
     config: {
       access: {
         kind: "merchant",
@@ -32,7 +32,7 @@ export const taxRatesContract = {
       summary: "Create tax rate",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthenticatedMutationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       body: CreateTaxRateBodySchema,
       response: {
         ...authenticatedErrorResponses,
@@ -44,7 +44,7 @@ export const taxRatesContract = {
 
   list: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/tax-rates",
+    url: "/v1/merchants/:merchantId/tax-rates",
     config: {
       access: {
         kind: "merchant",
@@ -59,7 +59,7 @@ export const taxRatesContract = {
       summary: "List tax rates",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthorizationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       querystring: ListTaxRatesQuerySchema,
       response: {
         ...authenticatedErrorResponses,
@@ -70,7 +70,7 @@ export const taxRatesContract = {
 
   get: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/tax-rates/:taxRateId",
+    url: "/v1/merchants/:merchantId/tax-rates/:taxRateId",
     config: {
       access: {
         kind: "merchant",
@@ -95,7 +95,7 @@ export const taxRatesContract = {
 
   update: {
     method: "PATCH",
-    url: "/v1/merchants/:merchantId/:mode/tax-rates/:taxRateId",
+    url: "/v1/merchants/:merchantId/tax-rates/:taxRateId",
     config: {
       access: {
         kind: "merchant",

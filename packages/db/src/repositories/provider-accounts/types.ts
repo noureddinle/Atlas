@@ -9,7 +9,7 @@ export type ProviderAccount = Pick<AccountRow, (typeof providerAccountColumns)[n
 export type ProviderAccountCredentials = ProviderAccount &
   Pick<AccountRow, "credentials_encrypted">;
 
-export type ProviderAccountScope = Pick<AccountRow, "merchant_id" | "payment_provider_id" | "mode">;
+export type ProviderAccountScope = Pick<AccountRow, "merchant_id" | "payment_provider_id">;
 
 export type CreateProviderAccountInput = ProviderAccountScope &
   Pick<AccountRow, "external_merchant_id"> &
@@ -27,7 +27,6 @@ export interface RotateProviderAccountCredentialsInput extends ProviderAccountSc
 
 export interface ListProviderAccountsInput {
   merchant_id: string;
-  mode: AccountRow["mode"];
   include_inactive?: boolean;
   limit?: number;
   after_account_id?: string;

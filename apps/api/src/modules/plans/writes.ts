@@ -37,7 +37,7 @@ function throwPlanError(error: unknown): never {
         throw new AppError("not_found", "Plan not found.");
 
       case "merchant_not_eligible":
-        throw new AppError("forbidden", "Merchant cannot configure plans in this mode.");
+        throw new AppError("forbidden", "Merchant cannot configure plans.");
 
       case "product_inactive":
         throw new AppError(
@@ -79,7 +79,6 @@ export function createPlansWriteService({ db, cache }: PlansWriteServiceOptions)
         method: route.method,
         path: route.url
           .replace(":merchantId", scope.merchant_id)
-          .replace(":mode", scope.mode)
           .replace(":productId", scope.product_id),
         body: input,
         responseCode: 201,
@@ -135,7 +134,6 @@ export function createPlansWriteService({ db, cache }: PlansWriteServiceOptions)
         method: route.method,
         path: route.url
           .replace(":merchantId", target.merchant_id)
-          .replace(":mode", target.mode)
           .replace(":productId", target.product_id)
           .replace(":planId", target.plan_id),
         body: input,
@@ -192,7 +190,6 @@ export function createPlansWriteService({ db, cache }: PlansWriteServiceOptions)
         method: route.method,
         path: route.url
           .replace(":merchantId", target.merchant_id)
-          .replace(":mode", target.mode)
           .replace(":productId", target.product_id)
           .replace(":planId", target.plan_id),
         body: input,

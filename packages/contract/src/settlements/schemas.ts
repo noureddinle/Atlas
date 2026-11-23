@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { CalendarDateSchema, TimestampSchema } from "../common/dates.js";
-import { EnvironmentModeSchema } from "../common/environment.js";
 import { SequenceIdSchema, UuidSchema } from "../common/identifiers.js";
 import { CurrencySchema, MinorAmountSchema, PositiveMinorAmountSchema } from "../common/money.js";
 
@@ -8,7 +7,6 @@ export const SettlementSchema = z.strictObject({
   id: UuidSchema,
   merchantId: UuidSchema,
   walletId: UuidSchema,
-  mode: EnvironmentModeSchema,
   currency: CurrencySchema,
   periodStart: CalendarDateSchema,
   periodEnd: CalendarDateSchema,

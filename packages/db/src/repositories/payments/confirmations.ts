@@ -83,7 +83,6 @@ export async function confirmPaymentSucceeded(
     })
     .where("id", "=", payment.id)
     .where("merchant_id", "=", command.merchant_id)
-    .where("mode", "=", command.mode)
     .returning(paymentColumns)
     .executeTakeFirstOrThrow();
   await appendPaymentOutcomeEvent(trx, updated, command.source);
@@ -94,7 +93,6 @@ export async function confirmPaymentSucceeded(
     action: "payment.succeeded",
     target: { kind: "payment", id: payment.id },
     metadata: {
-      mode: command.mode,
       ...(command.request_id === undefined ? {} : { request_id: command.request_id }),
     },
   });
@@ -137,7 +135,6 @@ async function confirmNotCaptured(
     })
     .where("id", "=", payment.id)
     .where("merchant_id", "=", command.merchant_id)
-    .where("mode", "=", command.mode)
     .returning(paymentColumns)
     .executeTakeFirstOrThrow();
   await appendPaymentOutcomeEvent(trx, updated, command.source);
@@ -147,7 +144,6 @@ async function confirmNotCaptured(
     action: status === "failed" ? "payment.failed" : "payment.canceled",
     target: { kind: "payment", id: payment.id },
     metadata: {
-      mode: command.mode,
       ...(command.request_id === undefined ? {} : { request_id: command.request_id }),
     },
   });

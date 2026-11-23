@@ -71,7 +71,6 @@ export function createWalletsReadService({ db }: WalletsReadServiceOptions) {
 
     const page = await listMerchantWallets(db, {
       merchant_id: scope.merchant_id,
-      mode: scope.mode,
       limit: Number(parsed.data.limit ?? "50"),
       ...(cursor === undefined ? {} : { after_wallet_id: cursor }),
     });

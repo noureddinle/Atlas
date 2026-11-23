@@ -1,5 +1,3 @@
-export type AccountVerificationMode = "test" | "live";
-
 export type AccountVerificationMethod = "name_check" | "test_transfer";
 
 export type AccountVerificationStatus = "pending" | "verified" | "rejected" | "expired";
@@ -27,7 +25,6 @@ export interface AccountVerificationResult {
 
 export interface AccountVerificationGateway {
   readonly paymentProviderCode: string;
-  readonly mode: AccountVerificationMode;
   readonly supportedMethods: readonly AccountVerificationMethod[];
 
   startAccountVerification(

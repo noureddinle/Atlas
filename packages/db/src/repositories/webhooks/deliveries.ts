@@ -30,9 +30,9 @@ import {
 const now = sql<Date>`statement_timestamp()`;
 
 // Fan-out, called by the outbox publisher in the transaction that marks the
-// event published. One delivery per active endpoint of the SAME merchant and
-// mode that subscribes to the type (or "*") and existed when the event was
-// created. Re-running is harmless: (endpoint_id, event_id) is unique.
+// event published. One delivery per active endpoint of the SAME merchant that
+// subscribes to the type (or "*") and existed when the event was created.
+// Re-running is harmless: (endpoint_id, event_id) is unique.
 export async function enqueueWebhookDeliveries(
   trx: Transaction<Database>,
   eventId: string,
@@ -54,11 +54,7 @@ export async function enqueueWebhookDeliveries(
     .expression((eb) =>
       eb
         .selectFrom("events")
-        .innerJoin("webhook_endpoints", (join) =>
-          join
-            .onRef("webhook_endpoints.merchant_id", "=", "events.merchant_id")
-            .onRef("webhook_endpoints.mode", "=", "events.mode"),
-        )
+        .innerJoin("webhook_endpoints", "webhook_endpoints.merchant_id", "events.merchant_id")
         .select([
           "webhook_endpoints.id as endpoint_id",
           "events.id as event_id",
@@ -140,18 +136,13 @@ export async function claimDueWebhookDeliveries(
 
   const details = await trx
     .selectFrom("webhook_endpoints")
-    .innerJoin("events", (join) =>
-      join
-        .onRef("events.merchant_id", "=", "webhook_endpoints.merchant_id")
-        .onRef("events.mode", "=", "webhook_endpoints.mode"),
-    )
+    .innerJoin("events", "events.merchant_id", "webhook_endpoints.merchant_id")
     .select([
       "webhook_endpoints.id as endpoint_id",
       "webhook_endpoints.url",
       "webhook_endpoints.secret_encrypted",
       "events.id as event_id",
       "events.merchant_id",
-      "events.mode",
       "events.type",
       "events.data",
       "events.created_at",
@@ -164,7 +155,7 @@ export async function claimDueWebhookDeliveries(
   const result: ClaimedWebhookDelivery[] = [];
   for (const row of claimed.sort((a, b) => (a.id < b.id ? -1 : 1))) {
     const detail = byPair.get(`${row.endpoint_id}/${row.event_id}`);
-    // A cross-merchant/mode pair cannot be produced by enqueueWebhookDeliveries;
+    // A cross-merchant pair cannot be produced by enqueueWebhookDeliveries;
     // a legacy row like that is never sent.
     if (!detail || row.claim_token === null) continue;
     result.push({
@@ -177,7 +168,6 @@ export async function claimDueWebhookDeliveries(
       event: {
         id: detail.event_id,
         merchant_id: detail.merchant_id,
-        mode: detail.mode,
         type: detail.type,
         data: detail.data,
         created_at: detail.created_at,
@@ -277,7 +267,6 @@ export async function retryWebhookDelivery(
     .where("webhook_deliveries.id", "=", input.delivery_id)
     .where("webhook_deliveries.status", "in", ["failed", "gave_up"])
     .where("webhook_endpoints.merchant_id", "=", scope.merchant_id)
-    .where("webhook_endpoints.mode", "=", scope.mode)
     .where("webhook_endpoints.active", "=", true)
     .returning(webhookDeliveryColumns.map((column) => `webhook_deliveries.${column}` as const))
     .executeTakeFirst();
@@ -289,7 +278,6 @@ export async function retryWebhookDelivery(
     action: "webhook_delivery.retried",
     target: { kind: "webhook_endpoint", id: delivery.endpoint_id },
     metadata: {
-      mode: scope.mode,
       delivery_id: delivery.id,
       ...(requestId === undefined ? {} : { request_id: requestId }),
     },

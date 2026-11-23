@@ -28,9 +28,8 @@ export async function requestPayout(
     throw new PayoutError("merchant_not_found");
   const previous = await trx
     .selectFrom("payouts")
-    .select(["id", "request_hash"])
+    .select(["id", "idempotency_key", "request_hash"])
     .where("merchant_id", "=", intent.merchant_id)
-    .where("mode", "=", intent.mode)
     .where("idempotency_key", "=", intent.idempotency_key)
     .executeTakeFirst();
   if (previous) {
@@ -81,7 +80,6 @@ export async function requestPayout(
       merchant_id: intent.merchant_id,
       wallet_id: wallet.id,
       account_id: bank.id,
-      mode: intent.mode,
       currency: intent.currency,
       amount_minor: intent.amount_minor,
       fee_minor: intent.fee_minor,
@@ -96,7 +94,6 @@ export async function requestPayout(
     .executeTakeFirstOrThrow();
   const reservation = await postLedgerTransaction(trx, {
     merchant_id: intent.merchant_id,
-    mode: intent.mode,
     type: "payout_requested",
     payout_id: inserted.id,
     idempotency_key: `payout:${inserted.id}:reservation`,
@@ -123,7 +120,6 @@ export async function requestPayout(
     .set({ reservation_transaction_id: reservation.transaction.id })
     .where("id", "=", inserted.id)
     .where("merchant_id", "=", intent.merchant_id)
-    .where("mode", "=", intent.mode)
     .returning(payoutColumns)
     .executeTakeFirstOrThrow();
   await appendAuditLog(trx, {
@@ -132,7 +128,6 @@ export async function requestPayout(
     action: "payout.requested",
     target: { kind: "payout", id: payout.id },
     metadata: {
-      mode: intent.mode,
       verification_id: bank.account_verification_id,
       ...(intent.request_id === undefined ? {} : { request_id: intent.request_id }),
     },

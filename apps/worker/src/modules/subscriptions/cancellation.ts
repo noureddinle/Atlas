@@ -23,7 +23,6 @@ export async function cancelDueSubscriptions(
 
     await cancelSubscription(trx, {
       merchant_id: subscription.merchant_id,
-      mode: subscription.mode,
       subscription_id: subscription.id,
       actor: { kind: "system", name: "scheduler" },
     });

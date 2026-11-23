@@ -11,7 +11,6 @@ export function toPaymentLinkDto(link: PaymentLink, url: string): PaymentLinkDto
   return PaymentLinkSchema.parse({
     id: link.id,
     merchantId: link.merchant_id,
-    mode: link.mode,
     slug: link.slug,
     title: link.title,
     amountMinor: link.amount_minor?.toString() ?? null,

@@ -22,28 +22,28 @@ describe("API keys", () => {
   const hasher = new ApiKeyHasher(randomBytes(32));
 
   it("generates keys in the expected format", () => {
-    const k = hasher.generate("sk", "live");
-    expect(k.key).toMatch(/^sk_live_[0-9A-Za-z]{32}$/);
+    const k = hasher.generate("sk");
+    expect(k.key).toMatch(/^sk_[0-9A-Za-z]{32}$/);
     expect(k.prefix).toBe(k.key.slice(0, 16));
     expect(k.hash).toMatch(/^[0-9a-f]{64}$/);
     expect(k.hash).not.toContain(k.key);
   });
 
   it("verifies the right key and rejects others", () => {
-    const k = hasher.generate("sk", "test");
+    const k = hasher.generate("sk");
     expect(hasher.verify(k.key, k.hash)).toBe(true);
-    expect(hasher.verify(hasher.generate("sk", "test").key, k.hash)).toBe(false);
+    expect(hasher.verify(hasher.generate("sk").key, k.hash)).toBe(false);
     expect(hasher.verify("not-a-key", k.hash)).toBe(false);
   });
 
   it("hashes differ with a different pepper", () => {
-    const k = hasher.generate("pk", "test");
+    const k = hasher.generate("pk");
     expect(new ApiKeyHasher(randomBytes(32)).verify(k.key, k.hash)).toBe(false);
   });
 
   it("parses keys", () => {
-    const k = hasher.generate("pk", "live");
-    expect(parseApiKey(k.key)).toEqual({ type: "pk", mode: "live", prefix: k.prefix });
+    const k = hasher.generate("pk");
+    expect(parseApiKey(k.key)).toEqual({ type: "pk", prefix: k.prefix });
     expect(parseApiKey("sk_prod_abc")).toBeNull();
     expect(parseApiKey("sk_live_" + "a".repeat(31))).toBeNull();
   });
@@ -164,7 +164,7 @@ describe("safeEqual", () => {
 describe("verify functions with missing stored hashes", () => {
   it("return false instead of throwing", () => {
     const hasher = new ApiKeyHasher(randomBytes(32));
-    const k = hasher.generate("sk", "live");
+    const k = hasher.generate("sk");
     expect(hasher.verify(k.key, undefined as unknown as string)).toBe(false);
     const t = createSecretToken();
     expect(verifySecretToken(t.token, undefined as unknown as string)).toBe(false);

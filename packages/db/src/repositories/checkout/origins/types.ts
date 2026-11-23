@@ -9,7 +9,6 @@ export type CheckoutOrigin = Pick<OriginRow, (typeof checkoutOriginColumns)[numb
 
 export interface CheckoutOriginScope {
   merchant_id: string;
-  mode: OriginRow["mode"];
 }
 
 export interface CheckoutOriginTarget extends CheckoutOriginScope {

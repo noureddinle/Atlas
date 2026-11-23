@@ -66,7 +66,7 @@ and `{ account: ... }` consistently, including verification and payout consumers
 See [migration 0037 and compatibility details](accounts-and-checkout.md) before
 deploying the renamed code.
 
-`common/` owns identifiers, dates, strings, modes, pagination, catalogue/billing
+`common/` owns identifiers, dates, strings, pagination, catalogue/billing
 primitives, technical metadata, authorization and idempotency headers, access
 vocabulary, and error envelopes. Shared domain error codes remain in
 `@atlas/shared`. Provider payloads and signature checks
@@ -75,7 +75,7 @@ belong to `gateways`; database rows and credentials never become API DTOs direct
 ## Catalogue and billing
 
 The `products`, `plans`, `prices`, `invoices`, `subscriptions`, and `tax-rates` groups
-declare contracts whose runtime registration belongs to the API. Each uses merchant/mode path
+declare contracts whose runtime registration belongs to the API. Each uses merchant path
 scope, verified sessions with explicit membership roles or scoped merchant API keys,
 and required idempotency headers on mutations. Reads and writes require their
 explicit resource permission; cross-resource lists use the returned resource's
@@ -87,9 +87,9 @@ viewers. Amounts use decimal strings, with individual stored amounts bounded to
 BIGINT and aggregate invoice capture balances retaining arbitrary precision.
 The current public currency remains MAD.
 
-Tax rates are scoped by merchant/mode and expose exact decimal-string percentages.
+Tax rates are scoped by merchant and expose exact decimal-string percentages.
 The existing merchant profile PATCH accepts a complete optional `taxProfile`;
-merchant tax-settings GET/PATCH reads or changes a default independently per mode.
+merchant tax-settings GET/PATCH reads or changes the merchant's default.
 Only owners/admins change these defaults. See the [VAT wire conventions](../packages/contract/README.md#merchant-vat)
 for inheritance, explicit opt-out, legacy manual compatibility, issuer snapshots,
 checkout quote semantics, and remaining runtime integration requirements.
@@ -157,9 +157,26 @@ Before mounting a route, its handler/plugin must authenticate and authorize the
 principal, verify current membership/role, reject disabled or revoked identities,
 and apply email verification/MFA/reauthentication policy. Path merchant ids select
 a resource; they never establish authority. API keys are accepted only on routes
-with `apiKeyPermission`, must match the path merchant/mode, and need that exact
+with `apiKeyPermission`, must match the path merchant, and need that exact
 permission. Write permissions do not imply read permissions. Keys cannot manage
 other keys, invite members, access identity/bank secrets, or call the chat.
+
+Secret keys have the form `sk_<32 base62 characters>` (publishable keys use `pk_`);
+the first the first 16 characters are the stored, displayable prefix and only an HMAC of the
+full key is stored. Keys have no environment segment.
+Creating a key and authenticating with one both require an approved merchant.
+
+## Merchant scope
+
+Each merchant has one financial dataset. Merchant business routes have the form
+`/v1/merchants/:merchantId/<resource>`, for example
+`/v1/merchants/:merchantId/payments`. Requests, responses, jobs and webhook
+snapshots carry no test/live `mode`. Webhook payloads use one `apiVersion: "v1"`
+contract. Financial operations (API keys, provider accounts, payments, checkout,
+payment links and payouts) require an approved merchant.
+
+HTTP idempotency compares the current request hash and path before returning a
+stored response. There is one receipt format and one encryption binding.
 
 ## Wire conventions
 
@@ -180,7 +197,7 @@ other keys, invite members, access identity/bank secrets, or call the chat.
 
 ## Money and partner boundaries
 
-Money mutations require `Idempotency-Key`, scoped by authenticated merchant, mode,
+Money mutations require `Idempotency-Key`, scoped by authenticated merchant,
 method and route, with canonical-body fingerprints and transactional replay/storage.
 Public checkout keys must instead be scoped to that checkout capability; public
 payment-link keys must be scoped to that link and request intent. Never reuse the
@@ -203,7 +220,9 @@ Public checkout projections exclude merchant credentials, customer data and inte
 payment/wallet identifiers. Product image URLs are product display assets. Card
 entry remains on the partner's hosted page, reached by a validated GET or POST
 redirect. Provider form fields must be allowlisted by the gateway. Services must
-validate configured partner destinations and merchant redirect origins. URL syntax
+validate configured partner destinations and merchant redirect origins, which must
+use HTTPS. The synthetic `cmi_test` gateway is available only when the server's
+`NODE_ENV` is not `production`. URL syntax
 schemas do not prevent SSRF: webhook delivery needs DNS/IP validation, redirect
 controls, timeouts and network egress restrictions before it can run.
 
@@ -297,14 +316,14 @@ OpenAPI tooling cannot fully express every cross-field/business invariant. See
 Customer, product, price, plan, invoice, subscription and tax-rate routes accept
 server-side merchant API keys with an explicit resource `:read` or `:write`
 permission. Writes do not grant reads. Existing keys retain their explicit grants.
-Merchant and environment isolation, expiry and revocation checks use the shared
+Merchant isolation, approval, expiry and revocation checks use the shared
 authentication and service authorization helpers. Mutations reauthorize in their
 transaction before execution or an idempotent replay; cached reads reauthorize
 before accessing the cache.
 
 Nested routes use the returned resource's scope: customer and invoice payment
 lists require `payments:read`, and subscription invoice lists require
-`invoices:read`. `GET /v1/merchants/:merchantId/:mode/subscriptions/:subscriptionId/invoices`
+`invoices:read`. `GET /v1/merchants/:merchantId/subscriptions/:subscriptionId/invoices`
 checks the scoped subscription and delegates to the existing invoice list reader.
 Invoice and subscription streams use the corresponding read scope and refresh
 credential authorization on every snapshot read. Session role policies continue

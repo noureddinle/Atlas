@@ -2,17 +2,19 @@
 
 Import from `@atlas/db`. Run mutations in
 `withTransaction` and propagate failures: payment, versioned event, journal and
-audits must commit or roll back together. Authentication supplies merchant/mode;
+audits must commit or roll back together. Authentication supplies the merchant;
 services authorize actors and server-trusted prices. The chat has no access
 to these commands. Gateways alone contact/verify the licensed payment provider.
 
 ## Create and claim
 
 `createPayment` pins immutable amount/currency, wallet, payment provider account and
-optional same-owner/mode/currency payment link. It creates one stable order
+optional same-owner/currency payment link. It creates one stable order
 reference and one initial event/audit without moving money. Same-key financial
 intent replays the existing state, including after later eligibility changes;
 changed intent conflicts. Actor and trace IDs are excluded from the fingerprint.
+Claims return a stable provider retry key derived from the payment UUID,
+`software:payment:<id>`.
 
 Invoice collection pins the server-resolved `invoice_id` and checkout reference
 in the request fingerprint. It requires a matching checkout/customer/wallet and
@@ -79,7 +81,7 @@ are not definitive outcomes. Failed outcomes may have no provider transaction ID
 Matching terminal retries return the recorded result without another credit,
 event or audit; another authenticated source may replay the same facts. Changed
 amount/order/reference/currency, timestamp, failure code or contradictory outcome
-conflicts. Transfer IDs are unique per payment provider/mode among managed payments.
+conflicts. Transfer IDs are unique per payment provider among managed payments.
 
 ## Database invariants and history
 
@@ -92,7 +94,7 @@ Legacy rows/accounts remain readable without fabricated routing or journal links
 New postings cannot use pooled legacy receivable/safeguarding accounts. Migration
 0013 refuses rollback after new outcome or scoped receivable metadata exists.
 
-Queries require merchant/mode; order lookup also requires the payment provider. Cursor
+Queries require the merchant; order lookup also requires the payment provider. Cursor
 pages are bounded/scoped. Projections omit private hashes/keys, raw event JSON,
 customer contact fields, authorization codes and provider messages. DTOs encode
 bigint centimes and IDs as decimal strings.

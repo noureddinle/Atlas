@@ -8,13 +8,10 @@ import { assertPaymentProviderId } from "../payment-providers/validation.js";
 import type { ReconciliationScope, RecordReconciliationInput } from "./types.js";
 export function normalizeReconciliationScope(input: ReconciliationScope): ReconciliationScope {
   assertPaymentProviderId(input.payment_provider_id);
-  if (input.mode !== "test" && input.mode !== "live")
-    throw new RangeError("Unknown reconciliation mode");
   if (typeof input.currency !== "string" || !/^[A-Z]{3}$/.test(input.currency))
     throw new RangeError("Reconciliation currency must contain three uppercase letters");
   return {
     payment_provider_id: input.payment_provider_id,
-    mode: input.mode,
     currency: input.currency,
   };
 }
@@ -46,19 +43,16 @@ export function prepareReconciliation(input: RecordReconciliationInput) {
     actor: normalizeLedgerActor(input.actor),
     ...(requestId === undefined ? {} : { request_id: requestId }),
   };
-  const hash = createHash("sha256")
+  const requestHash = createHash("sha256")
     .update(
       JSON.stringify({
-        version: 1,
-        // Version 1 fingerprints keep their original field names and order.
-        partner_id: scope.payment_provider_id,
-        mode: scope.mode,
+        payment_provider_id: scope.payment_provider_id,
         currency: scope.currency,
         statement_reference: intent.statement_reference,
         statement_as_of: intent.statement_as_of.toISOString(),
-        partner_reported_minor: intent.provider_reported_minor.toString(),
+        provider_reported_minor: intent.provider_reported_minor.toString(),
       }),
     )
     .digest("hex");
-  return { ...intent, request_hash: hash };
+  return { ...intent, request_hash: requestHash };
 }

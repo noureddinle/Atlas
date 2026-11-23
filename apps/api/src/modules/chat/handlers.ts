@@ -62,10 +62,7 @@ export function createChatHandlers(service: ChatService, shutdownSignal?: AbortS
     reply
       .code(202)
       .header("Cache-Control", "no-store")
-      .header(
-        "Location",
-        `/v1/merchants/${response.run.merchantId}/${response.run.mode}/chat/runs/${response.run.id}`,
-      )
+      .header("Location", `/v1/merchants/${response.run.merchantId}/chat/runs/${response.run.id}`)
       .header("Retry-After", "2");
     return response;
   }

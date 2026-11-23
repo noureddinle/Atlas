@@ -46,7 +46,6 @@ async def voice_stream(
 
     websocket.state.user_id = principal.sub
     websocket.state.merchant_id = principal.merchant_id
-    websocket.state.mode = principal.mode
     loop = asyncio.get_running_loop()
     last_activity = loop.time()
     send_failed = asyncio.Event()

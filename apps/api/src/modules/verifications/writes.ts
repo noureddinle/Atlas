@@ -58,7 +58,6 @@ export function createVerificationsWriteService({
       method: route.method,
       path: route.url
         .replace(":merchantId", actor.merchantId)
-        .replace(":mode", actor.mode)
         .replace(":accountId", target.account_id),
       body: parsed.data,
       responseCode: 201,
@@ -79,16 +78,10 @@ export function createVerificationsWriteService({
           throw new AppError("conflict", "A disabled bank account cannot be verified.");
         }
 
-        const routing = await resolveProvider(trx, {
-          merchantId: actor.merchantId,
-          mode: actor.mode,
-        });
+        const routing = await resolveProvider(trx, { merchantId: actor.merchantId });
 
-        if (!routing || routing.mode !== actor.mode) {
-          throw new AppError(
-            "service_unavailable",
-            "Bank verification is unavailable for this mode.",
-          );
+        if (!routing) {
+          throw new AppError("service_unavailable", "Bank verification is unavailable.");
         }
 
         if (!routing.supportedMethods.includes(parsed.data.method)) {
@@ -110,7 +103,6 @@ export function createVerificationsWriteService({
         const scope = {
           ...target,
           payment_provider_id: provider.id,
-          mode: actor.mode,
         };
 
         const latest = await findLatestAccountVerification(trx, scope);
@@ -118,7 +110,7 @@ export function createVerificationsWriteService({
         if (latest?.status === "pending") {
           throw new AppError(
             "conflict",
-            "A bank verification is already pending for this provider and mode.",
+            "A bank verification is already pending for this provider.",
           );
         }
 
@@ -144,7 +136,6 @@ export function createVerificationsWriteService({
           actor: { kind: "user", id: actor.userId },
           action: "account_verification.created",
           target: { kind: "account_verification", id: verification.id },
-          metadata: { mode: actor.mode },
         });
 
         return {

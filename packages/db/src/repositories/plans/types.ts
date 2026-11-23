@@ -11,7 +11,6 @@ export type Plan = Pick<PlanRow, (typeof planColumns)[number]>;
 export interface PlanScope {
   merchant_id: string;
   product_id: string;
-  mode: PlanRow["mode"];
 }
 
 export interface PlanTarget extends PlanScope {

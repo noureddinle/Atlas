@@ -58,7 +58,7 @@ export function createCheckoutLinksService({
 
     const link = await findPublicPaymentLinkBySlug(db, parsedSlug.data);
     if (!link) throw new AppError("not_found", "Payment link not found.");
-    const scope = { merchant_id: link.merchant_id, mode: link.mode };
+    const scope = { merchant_id: link.merchant_id };
     const scopedKey = `payment-link:${sha256(JSON.stringify([link.id, parsedKey.data]))}`;
     let currentLink = link;
 
@@ -75,12 +75,7 @@ export function createCheckoutLinksService({
         responseEncryption,
         authorize: async (trx) => {
           const current = await lockPublicPaymentLinkBySlug(trx, parsedSlug.data);
-          if (
-            !current ||
-            current.id !== link.id ||
-            current.merchant_id !== scope.merchant_id ||
-            current.mode !== scope.mode
-          ) {
+          if (!current || current.id !== link.id || current.merchant_id !== scope.merchant_id) {
             throw new AppError("not_found", "Payment link not found.");
           }
           currentLink = current;
@@ -123,7 +118,6 @@ export function createCheckoutLinksService({
           }
           const origins = await getAllowedRedirectOrigins(trx, {
             merchantId: scope.merchant_id,
-            mode: scope.mode,
           });
           assertRedirectOrigins(origins, [successUrl.data, cancelUrl.data]);
 

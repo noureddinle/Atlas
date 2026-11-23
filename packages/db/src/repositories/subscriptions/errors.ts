@@ -1,6 +1,6 @@
 const messages = {
   merchant_not_found: "Subscription merchant does not exist",
-  merchant_not_eligible: "Merchant cannot create or advance subscriptions in this mode",
+  merchant_not_eligible: "Merchant cannot create or advance subscriptions",
   customer_not_eligible: "Subscription customer is unavailable in this context",
   price_not_eligible:
     "Subscription requires an active recurring price, product and optional plan in this context",

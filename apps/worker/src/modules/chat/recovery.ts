@@ -26,7 +26,6 @@ export function createChatRecoveryHandler({
         {
           version: 1,
           merchantId: run.merchant_id,
-          mode: run.mode,
           chatRunId: run.id,
         },
         { singletonKey: run.id },

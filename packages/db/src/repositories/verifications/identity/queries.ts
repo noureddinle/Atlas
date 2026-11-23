@@ -17,8 +17,7 @@ function scopedVerifications(db: Kysely<Database>, scope: MerchantVerificationSc
     .selectFrom("merchant_verifications")
     .select(verificationColumns)
     .where("merchant_id", "=", scope.merchant_id)
-    .where("payment_provider_id", "=", scope.payment_provider_id)
-    .where("mode", "=", scope.mode);
+    .where("payment_provider_id", "=", scope.payment_provider_id);
 }
 
 export function findMerchantVerificationById(
@@ -28,7 +27,7 @@ export function findMerchantVerificationById(
   return scopedVerifications(db, input).where("id", "=", input.verification_id).executeTakeFirst();
 }
 
-// For authenticated payment provider callbacks. Provider references and payment provider/mode
+// For authenticated payment provider callbacks. Provider references and payment provider
 // routing must come from the gateways integration, never from a model or redirect.
 export function findVerificationByProviderReference(
   db: Kysely<Database>,
@@ -39,7 +38,6 @@ export function findVerificationByProviderReference(
     .selectFrom("merchant_verifications")
     .select(verificationColumns)
     .where("payment_provider_id", "=", input.payment_provider_id)
-    .where("mode", "=", input.mode)
     .where("provider_reference", "=", input.provider_reference)
     .executeTakeFirst();
 }
@@ -88,7 +86,6 @@ export async function listMerchantVerifications(
         WHERE cursor.id = ${input.after_verification_id}::uuid
           AND cursor.merchant_id = ${input.merchant_id}::uuid
           AND cursor.payment_provider_id = ${input.payment_provider_id}
-          AND cursor.mode = ${input.mode}::public.env_mode
       )
     `);
   }

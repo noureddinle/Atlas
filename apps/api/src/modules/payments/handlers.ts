@@ -2,7 +2,7 @@ import {
   type AuthenticatedMutationHeaders,
   type CreatePaymentBody,
   IDEMPOTENCY_KEY_HEADER,
-  type MerchantModeParams,
+  type MerchantParams,
   type PaginationQuery,
   type PaymentEventListResponse,
   type PaymentListResponse,
@@ -17,7 +17,7 @@ import type { PaymentsService } from "./service.js";
 export function createPaymentsHandlers(service: PaymentsService, shutdownSignal?: AbortSignal) {
   async function create(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Body: CreatePaymentBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
@@ -35,7 +35,7 @@ export function createPaymentsHandlers(service: PaymentsService, shutdownSignal?
 
   async function list(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Querystring: PaginationQuery;
     }>,
   ): Promise<PaymentListResponse> {

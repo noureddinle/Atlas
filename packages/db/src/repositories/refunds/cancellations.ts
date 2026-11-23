@@ -17,7 +17,6 @@ export async function cancelRefundRequest(
   if (
     existing.reservation_transaction_id === null ||
     existing.merchant_id === null ||
-    existing.mode === null ||
     existing.wallet_id === null ||
     existing.payment_provider_id === null
   )
@@ -36,7 +35,6 @@ export async function cancelRefundRequest(
     .set({ status: "canceled", completion_transaction_id: release.transaction.id })
     .where("id", "=", existing.id)
     .where("merchant_id", "=", command.merchant_id)
-    .where("mode", "=", command.mode)
     .where("status", "=", "requested")
     .returning(refundColumns)
     .executeTakeFirstOrThrow();
@@ -46,7 +44,6 @@ export async function cancelRefundRequest(
     action: "refund.canceled",
     target: { kind: "refund", id: refund.id },
     metadata: {
-      mode: command.mode,
       reversal_of: existing.reservation_transaction_id,
       ...(command.request_id === undefined ? {} : { request_id: command.request_id }),
     },

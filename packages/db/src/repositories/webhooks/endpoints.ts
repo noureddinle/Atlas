@@ -34,7 +34,7 @@ function prepare(input: WebhookScope & { actor: AuditActor; request_id?: string 
   return {
     scope: normalizeLedgerScope(input),
     actor: normalizeLedgerActor(input.actor),
-    metadata: { mode: input.mode, ...(requestId === undefined ? {} : { request_id: requestId }) },
+    metadata: requestId === undefined ? {} : { request_id: requestId },
   };
 }
 
@@ -45,7 +45,7 @@ function target(input: WebhookEndpointTarget) {
 async function lockEligibleMerchant(trx: Transaction<Database>, scope: WebhookScope) {
   const merchant = await lockMerchantById(trx, scope.merchant_id);
   if (!merchant) throw new WebhookError("merchant_not_found");
-  if (!merchantMayOperate(merchant, scope.mode)) throw new WebhookError("merchant_not_eligible");
+  if (!merchantMayOperate(merchant)) throw new WebhookError("merchant_not_eligible");
   return merchant;
 }
 
@@ -54,7 +54,6 @@ async function assertBelowEndpointLimit(trx: Transaction<Database>, scope: Webho
     .selectFrom("webhook_endpoints")
     .select((eb) => eb.fn.countAll<string>().as("count"))
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .where("active", "=", true)
     .executeTakeFirstOrThrow();
   if (Number(count) >= MAX_ACTIVE_WEBHOOK_ENDPOINTS) throw new WebhookError("endpoint_limit");
@@ -66,7 +65,6 @@ async function existingEndpoint(trx: Transaction<Database>, input: WebhookEndpoi
     .select(webhookEndpointColumns)
     .where("id", "=", input.endpoint_id)
     .where("merchant_id", "=", input.merchant_id)
-    .where("mode", "=", input.mode)
     .executeTakeFirst();
   if (!endpoint) throw new WebhookError("endpoint_not_found");
   return endpoint;
@@ -90,7 +88,6 @@ export async function createWebhookEndpoint(
     .values({
       ...(input.endpoint_id === undefined ? {} : { id: normalizeLedgerUuid(input.endpoint_id) }),
       merchant_id: scope.merchant_id,
-      mode: scope.mode,
       url: input.url,
       event_types: [...input.event_types],
       secret_encrypted: input.secret_encrypted,
@@ -130,7 +127,6 @@ export async function updateWebhookEndpoint(
     })
     .where("id", "=", where.endpoint_id)
     .where("merchant_id", "=", where.merchant_id)
-    .where("mode", "=", where.mode)
     .returning(webhookEndpointColumns)
     .executeTakeFirst();
   if (!endpoint) throw new WebhookError("endpoint_not_found");
@@ -161,7 +157,6 @@ export async function rotateWebhookEndpointSecret(
     .set({ secret_encrypted: input.secret_encrypted })
     .where("id", "=", where.endpoint_id)
     .where("merchant_id", "=", where.merchant_id)
-    .where("mode", "=", where.mode)
     .where("secret_encrypted", "=", input.expected_secret_encrypted)
     .returning(webhookEndpointColumns)
     .executeTakeFirst();
@@ -194,7 +189,6 @@ export async function disableWebhookEndpoint(
     .set({ active: false })
     .where("id", "=", where.endpoint_id)
     .where("merchant_id", "=", where.merchant_id)
-    .where("mode", "=", where.mode)
     .where("active", "=", true)
     .returning(webhookEndpointColumns)
     .executeTakeFirst();
@@ -238,7 +232,6 @@ export async function enableWebhookEndpoint(
     .set({ active: true })
     .where("id", "=", where.endpoint_id)
     .where("merchant_id", "=", where.merchant_id)
-    .where("mode", "=", where.mode)
     .where("active", "=", false)
     .returning(webhookEndpointColumns)
     .executeTakeFirstOrThrow();

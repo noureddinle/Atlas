@@ -5,7 +5,6 @@ import type { ResourceChangeTarget } from "../../src/notifications/types.js";
 const target: ResourceChangeTarget = {
   resource: "payment",
   merchantId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-  mode: "test",
   resourceId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
 };
 let hub: ResourceChangeHub;
@@ -98,7 +97,6 @@ describe("resource change hub", () => {
   });
 
   it.each([
-    { mode: "live" as const },
     { resource: "checkout_session" as const },
     { resourceId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" },
     { merchantId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" },
@@ -226,7 +224,7 @@ describe("resource change hub", () => {
 
   it("wakes all groups on listener reconnection, including changes between waits", async () => {
     const first = hub.subscribe(target);
-    const second = hub.subscribe({ ...target, mode: "live" });
+    const second = hub.subscribe({ ...target, resourceId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee" });
     const waiting = first.wait(options());
     hub.wakeAll();
     await waiting;
@@ -239,7 +237,7 @@ describe("resource change hub", () => {
     const subscriptions = [
       hub.subscribe(target),
       hub.subscribe(target),
-      hub.subscribe({ ...target, mode: "live" }),
+      hub.subscribe({ ...target, resourceId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee" }),
     ];
     const pending = subscriptions.map((subscription) =>
       expect(subscription.wait(options())).rejects.toMatchObject({ code: "shutdown_in_progress" }),

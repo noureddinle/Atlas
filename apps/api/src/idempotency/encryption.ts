@@ -10,7 +10,7 @@ import type {
 const CONTEXT = "idempotency_response";
 
 const EncryptedResponseSchema = z.strictObject({
-  format: z.literal("encrypted-v1"),
+  format: z.literal("encrypted"),
   ciphertext: z.string().min(1).max(MAX_IDEMPOTENT_RESPONSE_BYTES),
 });
 
@@ -18,12 +18,11 @@ function encryptionOptions(binding: IdempotencyResponseBinding) {
   const owner =
     binding.user_id !== undefined
       ? ["user", binding.user_id.toLowerCase()]
-      : ["merchant", binding.merchant_id.toLowerCase(), binding.mode];
+      : ["merchant", binding.merchant_id.toLowerCase()];
 
   const digest = sha256(
     JSON.stringify([
       "idempotency_response",
-      "v1",
       owner,
       binding.idempotency_key,
       binding.request_hash,
@@ -60,7 +59,7 @@ export async function encryptIdempotencyResponse(
     const ciphertext = await encryptor.encrypt(plaintext, encryptionOptions(binding));
 
     return {
-      format: "encrypted-v1",
+      format: "encrypted",
       ciphertext,
     };
   } finally {

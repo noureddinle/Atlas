@@ -26,7 +26,6 @@ export function createCallbackGatewayResolver({
       findProviderAccount(db, {
         merchant_id: payment.merchant_id,
         payment_provider_id: payment.payment_provider_id,
-        mode: payment.mode,
       }),
     ]);
 
@@ -37,10 +36,11 @@ export function createCallbackGatewayResolver({
     switch (provider.code) {
       case "cmi_test":
       case "cmi-test": {
-        if (payment.mode !== "test" || config.NODE_ENV === "production") {
+        // Synthetic gateways are controlled by trusted server configuration only.
+        if (config.NODE_ENV === "production") {
           throw new AppError(
             "service_unavailable",
-            "Synthetic payment gateways require a non-production test payment.",
+            "Synthetic payment gateways are unavailable in production.",
           );
         }
 

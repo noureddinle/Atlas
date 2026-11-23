@@ -2,10 +2,10 @@ import { z } from "zod";
 import { UuidSchema } from "../common/identifiers.js";
 import { CurrencySchema, PositiveMinorAmountSchema } from "../common/money.js";
 import { PaginationQuerySchema } from "../common/pagination.js";
-import { MerchantModeParamsSchema } from "../common/params.js";
+import { MerchantParamsSchema } from "../common/params.js";
 import { RefundReasonSchema } from "./schemas.js";
 
-export const RefundParamsSchema = MerchantModeParamsSchema.extend({ refundId: UuidSchema });
+export const RefundParamsSchema = MerchantParamsSchema.extend({ refundId: UuidSchema });
 export type RefundParams = z.infer<typeof RefundParamsSchema>;
 
 export const RequestRefundBodySchema = z.strictObject({

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { TimestampSchema } from "../common/dates.js";
 import { UuidSchema } from "../common/identifiers.js";
 import { PaginationQuerySchema } from "../common/pagination.js";
-import { MerchantModeParamsSchema } from "../common/params.js";
+import { MerchantParamsSchema } from "../common/params.js";
 import { PaymentStatusSchema } from "../payments/schemas.js";
 import { PayoutStatusSchema } from "../payouts/schemas.js";
 import { RefundStatusSchema } from "../refunds/schemas.js";
@@ -14,7 +14,7 @@ const statusSchemas = {
   payout: PayoutStatusSchema,
 };
 
-export const TransactionParamsSchema = MerchantModeParamsSchema.extend({
+export const TransactionParamsSchema = MerchantParamsSchema.extend({
   kind: TransactionKindSchema,
   resourceId: UuidSchema,
 });
@@ -23,13 +23,7 @@ export type TransactionParams = z.infer<typeof TransactionParamsSchema>;
 export const ListTransactionsQuerySchema = PaginationQuerySchema.extend({
   kind: TransactionKindSchema.optional(),
   walletId: UuidSchema.optional(),
-  status: z
-    .union([
-      PaymentStatusSchema,
-      RefundStatusSchema,
-      PayoutStatusSchema,
-    ])
-    .optional(),
+  status: z.union([PaymentStatusSchema, RefundStatusSchema, PayoutStatusSchema]).optional(),
 
   /** Inclusive creation-time lower bound. */
   createdFrom: TimestampSchema.optional(),
@@ -61,6 +55,4 @@ export const ListTransactionsQuerySchema = PaginationQuerySchema.extend({
     });
   }
 });
-export type ListTransactionsQuery = z.infer<
-  typeof ListTransactionsQuerySchema
->;
+export type ListTransactionsQuery = z.infer<typeof ListTransactionsQuerySchema>;

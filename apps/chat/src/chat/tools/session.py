@@ -164,20 +164,14 @@ class ToolSession:
             ):
                 raise ToolFailure("invalid_response")
         for record in records:
-            if (
-                record.merchantId.lower() != self._scope.merchant_id.lower()
-                or record.mode != self._scope.mode
-            ):
+            if record.merchantId.lower() != self._scope.merchant_id.lower():
                 raise ToolFailure("invalid_response")
         if isinstance(result, PaymentResult):
             self._payments[result.payment.id.lower()] = result.payment
         if isinstance(result, WalletBalance):
             self._balances[result.wallet.id.lower()] = result
         if isinstance(result, PayoutDestinations):
-            if (
-                result.merchantId.lower() != self._scope.merchant_id.lower()
-                or result.mode != self._scope.mode
-            ):
+            if result.merchantId.lower() != self._scope.merchant_id.lower():
                 raise ToolFailure("invalid_response")
             self._destinations = {
                 item.accountId.lower() for item in result.items if item.verified

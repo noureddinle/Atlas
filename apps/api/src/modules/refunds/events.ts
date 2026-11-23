@@ -8,7 +8,6 @@ export async function appendRefundEvent(trx: DatabaseTransaction, refund: Refund
   }
   await appendOutboxEvent(trx, {
     merchant_id: refund.merchantId,
-    mode: refund.mode,
     type: `refund.${refund.status}`,
     data: { refund },
   });

@@ -44,10 +44,9 @@ export async function processPaymentCallback(
     throw new CallbackRejectedError("payment_not_found");
   }
 
-  // Merchant and mode come exclusively from the stored payment.
+  // The merchant comes exclusively from the stored payment.
   const target = {
     merchant_id: routed.merchant_id,
-    mode: routed.mode,
     payment_id: routed.id,
   };
 
@@ -55,7 +54,6 @@ export async function processPaymentCallback(
     callback.status === "succeeded" && routed.invoice_id !== null
       ? {
           merchant_id: routed.merchant_id,
-          mode: routed.mode,
           invoice_id: routed.invoice_id,
         }
       : null;
@@ -149,7 +147,6 @@ export async function processPaymentCallback(
   const checkout = session
     ? await completeCheckoutSession(trx, {
         merchant_id: payment.merchant_id,
-        mode: payment.mode,
         checkout_session_id: session.id,
       })
     : null;

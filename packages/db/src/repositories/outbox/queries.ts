@@ -22,7 +22,6 @@ export async function findOutboxEventById(
     .select(outboxEventColumns)
     .where("id", "=", normalizeLedgerUuid(input.event_id))
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .executeTakeFirst();
 }
 
@@ -37,7 +36,6 @@ export async function listMerchantOutboxEvents(
     .selectFrom("events")
     .select(outboxEventColumns)
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .orderBy("created_at", "desc")
     .orderBy("id", "desc")
     .limit(limit + 1);
@@ -51,7 +49,6 @@ export async function listMerchantOutboxEvents(
         SELECT cursor.created_at, cursor.id FROM public.events AS cursor
         WHERE cursor.id = ${normalizeLedgerUuid(input.after_event_id)}::uuid
           AND cursor.merchant_id = ${scope.merchant_id}::uuid
-          AND cursor.mode = ${scope.mode}::public.env_mode
       )
     `);
   }

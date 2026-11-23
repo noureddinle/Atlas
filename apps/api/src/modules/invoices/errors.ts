@@ -14,7 +14,7 @@ export function throwInvoiceError(error: unknown): never {
         throw new AppError("not_found", "Invoice not found.");
 
       case "merchant_not_eligible":
-        throw new AppError("forbidden", "Merchant cannot create or issue invoices in this mode.");
+        throw new AppError("forbidden", "Merchant cannot create or issue invoices.");
 
       case "invalid_due_date":
       case "invalid_totals":

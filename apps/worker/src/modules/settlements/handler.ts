@@ -25,7 +25,6 @@ export function createSettlementsHandler({
       context.logger.info(
         {
           merchantId: payload.merchantId,
-          mode: payload.mode,
           settlementId: result.settlementId,
           replayed: result.replayed,
         },
@@ -38,7 +37,6 @@ export function createSettlementsHandler({
         context.logger.warn(
           {
             merchantId: payload.merchantId,
-            mode: payload.mode,
             paymentProviderId: payload.paymentProviderId,
             code: failure.code,
             permanent: failure.permanent,

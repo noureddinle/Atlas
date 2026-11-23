@@ -49,7 +49,6 @@ export function createPayoutStreamService({ getSnapshot, changes }: PayoutStream
           subscription = changes.subscribe({
             resource: "payout",
             merchantId: payout.merchantId,
-            mode: payout.mode,
             resourceId: payout.id,
           });
 

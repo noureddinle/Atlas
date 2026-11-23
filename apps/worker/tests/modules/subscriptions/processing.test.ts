@@ -43,7 +43,6 @@ const subscription: Subscription = {
   default_tax_rate_id: null,
   id: id(5),
   merchant_id: id(1),
-  mode: "test",
   customer_id: id(2),
   price_id: id(4),
   currency: "MAD",
@@ -65,7 +64,6 @@ const price: Price = {
   product_id: id(3),
   plan_id: null,
   merchant_id: subscription.merchant_id,
-  mode: subscription.mode,
   currency: subscription.currency,
   unit_amount_minor: 1000n,
   pricing_type: "recurring",
@@ -87,7 +85,6 @@ const renewal: Subscription = {
 
 const target = {
   merchant_id: subscription.merchant_id,
-  mode: subscription.mode,
   subscription_id: subscription.id,
 };
 
@@ -95,7 +92,6 @@ function invoiceFor(current: Subscription, overrides: Partial<Invoice> = {}): In
   return {
     id: id(6),
     merchant_id: current.merchant_id,
-    mode: current.mode,
     customer_id: current.customer_id,
     currency: current.currency,
     number: "INV-000002",

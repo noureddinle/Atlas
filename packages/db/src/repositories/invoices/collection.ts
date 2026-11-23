@@ -16,7 +16,6 @@ export async function hasUnsettledInvoicePayment(
     .select("payments.id")
     .where("payments.invoice_id", "=", input.invoice_id)
     .where("payments.merchant_id", "=", input.merchant_id)
-    .where("payments.mode", "=", input.mode)
     .where((eb) =>
       eb.or([
         eb("payments.status", "in", ["created", "pending"]),

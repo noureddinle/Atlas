@@ -32,7 +32,7 @@ export function throwCheckoutError(error: unknown): never {
         throw new AppError("not_found", "Checkout resource not found.");
 
       case "merchant_not_eligible":
-        throw new AppError("forbidden", "Merchant cannot use checkout in this mode.");
+        throw new AppError("forbidden", "Merchant cannot use checkout.");
 
       case "token_conflict":
         throw new AppError(
@@ -48,7 +48,7 @@ export function throwCheckoutError(error: unknown): never {
         throw new AppError("conflict", "Checkout session is no longer open.");
 
       case "customer_not_eligible":
-        throw new AppError("conflict", "Customer is unavailable in this merchant and mode.");
+        throw new AppError("conflict", "Customer is unavailable for this merchant.");
 
       case "customer_conflict":
         throw new AppError(
@@ -70,7 +70,7 @@ export function throwCheckoutError(error: unknown): never {
         throw new AppError("forbidden", "Merchant verification is required for this wallet.");
 
       case "customer_not_eligible":
-        throw new AppError("conflict", "Customer is unavailable in this merchant and mode.");
+        throw new AppError("conflict", "Customer is unavailable for this merchant.");
 
       case "wallet_not_eligible":
       case "payment_provider_not_eligible":

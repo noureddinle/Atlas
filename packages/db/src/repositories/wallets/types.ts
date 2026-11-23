@@ -6,7 +6,7 @@ export type Wallet = Selectable<Database["wallets"]>;
 
 export type WalletTierLimits = Selectable<Database["wallet_tier_limits"]>;
 
-export type WalletScope = Pick<Wallet, "merchant_id" | "mode" | "currency">;
+export type WalletScope = Pick<Wallet, "merchant_id" | "currency">;
 
 export interface WalletTarget extends WalletScope {
   wallet_id: string;
@@ -15,7 +15,6 @@ export interface WalletTarget extends WalletScope {
 export interface ProvisionWalletInput {
   merchant_id: string;
   payment_provider_id: number;
-  mode: Wallet["mode"];
   currency: "MAD";
 }
 
@@ -35,7 +34,6 @@ export type WalletBalance = Wallet & {
 
 export interface ListMerchantWalletsInput {
   merchant_id: string;
-  mode: Wallet["mode"];
   limit?: number;
   after_wallet_id?: string;
 }

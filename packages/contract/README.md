@@ -46,6 +46,10 @@ Chat HTTP requests, polling responses and routes stay in `chat/`;
 `JobPayloadSchemas` covers every `JobName`; `JobPayload<Name>` derives its payload
 from that registry. Import these contracts through `@atlas/contract`.
 
+Producers and consumers use one current payload schema per job, with `version: 1`
+and merchant-scoped identifiers. Invalid payloads fail parsing and move to the
+dead-letter queue. Old-mode payloads and renamed-field aliases are not accepted.
+
 Subscription processing and checkout expiry use reference-free periodic wake-ups:
 
 | Job name                   | Schema                                | Inferred type                   |
@@ -91,7 +95,7 @@ each line supports one VAT rate. Calculation fields are immutable; updates only
 change labels, descriptions, and active status.
 
 Merchant fiscal fields are validated together through `taxProfile` on the existing
-profile PATCH. Default rates use merchant/mode-scoped tax-settings GET/PATCH routes.
+profile PATCH. Default rates use merchant-scoped tax-settings GET/PATCH routes.
 The contracts declare access policies; handlers must enforce fresh authorization
 and required mutation idempotency.
 
@@ -115,7 +119,7 @@ For invoice, checkout, link, and subscription inputs:
 Resolve defaults into stored document configuration. Subscription configuration
 changes apply to future invoices; previously issued documents stay frozen.
 Archived rates cannot be newly assigned or used to issue a new invoice. Eligibility
-and merchant/mode ownership require transactional service/database checks.
+and merchant ownership require transactional service/database checks.
 
 Calculated checkout requires quoted line items. Its `amountMinor` remains the
 expected payable total; the service must calculate and verify it before charging.
@@ -134,7 +138,7 @@ the encrypted billing details. Historical manual snapshots remain readable.
 Invoice totals subtract already-included VAT; line snapshots validate scope,
 selection, discount allocation, and exact half-up amounts using integer arithmetic.
 
-Tax-rate CRUD, merchant VAT profiles and per-mode tax defaults are implemented in
+Tax-rate CRUD, merchant VAT profiles and merchant tax defaults are implemented in
 the database and API. Invoices support calculated taxation, proportional discount
 allocation, frozen line snapshots and encrypted issuer fiscal snapshots at issue.
 Reads retain historical snapshots after rates are archived or merchant settings
@@ -161,7 +165,7 @@ The existing checkout creation route also accepts `{ invoiceId, walletId,
 successUrl, cancelUrl }`, plus optional locale and expiry. Invoice collection
 rejects client-supplied amounts, currency, customer IDs, lines and tax settings.
 The server resolves an issued open/uncollectible invoice in the authenticated
-merchant/mode and quotes its remaining original capture balance. Zero-balance,
+merchant and quotes its remaining original capture balance. Zero-balance,
 paid, draft and void invoices cannot create a new collection.
 
 Checkout and payment responses expose their optional `invoiceId` for correlation.

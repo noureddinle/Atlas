@@ -3,7 +3,7 @@ import {
   type CreateTaxRateBody,
   IDEMPOTENCY_KEY_HEADER,
   type ListTaxRatesQuery,
-  type MerchantModeParams,
+  type MerchantParams,
   type TaxRateListResponse,
   type TaxRateParams,
   type TaxRateResponse,
@@ -15,7 +15,7 @@ import type { TaxRatesService } from "./service.js";
 export function createTaxRatesHandlers(service: TaxRatesService) {
   async function create(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Body: CreateTaxRateBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
@@ -33,7 +33,7 @@ export function createTaxRatesHandlers(service: TaxRatesService) {
 
   async function list(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Querystring: ListTaxRatesQuery;
     }>,
   ): Promise<TaxRateListResponse> {

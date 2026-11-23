@@ -15,7 +15,6 @@ export function findPaymentProviderReceivableAccount(
     .selectFrom("ledger_accounts")
     .select(ledgerAccountColumns)
     .where("payment_provider_id", "=", scope.payment_provider_id)
-    .where("mode", "=", scope.mode)
     .where("currency", "=", scope.currency)
     .where("type", "=", "payment_provider_receivable")
     .executeTakeFirst();

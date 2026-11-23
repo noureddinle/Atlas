@@ -8,7 +8,7 @@ export function throwWebhookError(error: unknown): never {
       case "endpoint_not_found":
         throw new AppError("not_found", "Webhook endpoint not found.");
       case "merchant_not_eligible":
-        throw new AppError("forbidden", "Merchant cannot configure webhooks in this mode.");
+        throw new AppError("forbidden", "Merchant cannot configure webhooks.");
       case "endpoint_limit":
         throw new AppError("conflict", "Maximum active webhook endpoint count reached.");
       case "endpoint_inactive":

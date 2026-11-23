@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { TimestampSchema } from "../../common/dates.js";
-import { EnvironmentModeSchema } from "../../common/environment.js";
 import { UuidSchema } from "../../common/identifiers.js";
 import { VerificationStatusSchema } from "../schemas.js";
 
@@ -11,7 +10,6 @@ export const AccountVerificationSchema = z.strictObject({
   id: UuidSchema,
   accountId: UuidSchema,
   merchantId: UuidSchema,
-  mode: EnvironmentModeSchema,
   paymentProviderCode: z.string().min(1).max(64),
   method: AccountVerificationMethodSchema,
   status: VerificationStatusSchema,

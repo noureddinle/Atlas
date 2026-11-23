@@ -3,9 +3,9 @@
 Internal platform setup and reconciliation reads. Import from
 `@atlas/db`.
 
-Call `provisionPaymentProviderSafeguardAccount(trx, {payment_provider_id, mode, currency, actor})`
+Call `provisionPaymentProviderSafeguardAccount(trx, {payment_provider_id, currency, actor})`
 in `withTransaction`. It creates one debit-normal, non-overdraft account and a
-zero cache for that exact payment provider/environment/currency. It does not create a
+zero cache for that exact payment provider/currency. It does not create a
 financial journal, acquire funds, contact a gateway or dispatch a transfer.
 Provisioning retries preserve account IDs and balances. New provisioning requires
 an active payment provider; existing accounts remain accessible after deactivation.

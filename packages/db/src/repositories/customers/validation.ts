@@ -118,13 +118,8 @@ export function normalizeCustomerUuid(value: string): string {
 }
 
 export function normalizeCustomerScope(input: CustomerScope): CustomerScope {
-  if (input.mode !== "test" && input.mode !== "live") {
-    throw new RangeError("Customer mode must be test or live");
-  }
-
   return {
     merchant_id: normalizeCustomerUuid(input.merchant_id),
-    mode: input.mode,
   };
 }
 

@@ -24,7 +24,6 @@ export function createPayoutsProcessor({ db, submitPayout, recoverPayout }: Payo
     signal?.throwIfAborted();
     const target = {
       merchant_id: payload.merchantId.toLowerCase(),
-      mode: payload.mode,
       payout_id: payload.payoutId.toLowerCase(),
     };
     const prepared = await withTransaction(db, async (trx) => {
@@ -57,7 +56,6 @@ export function createPayoutsProcessor({ db, submitPayout, recoverPayout }: Payo
     if (
       result.payout_id !== claim.payout.id ||
       result.merchant_id !== claim.payout.merchant_id ||
-      result.mode !== claim.payout.mode ||
       result.payment_provider_id !== claim.payout.payment_provider_id ||
       result.account_id !== claim.payout.account_id ||
       result.amount_minor !== claim.payout.amount_minor ||

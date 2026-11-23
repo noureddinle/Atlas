@@ -58,7 +58,9 @@ NODE
 The example's `atlas.example` hosts are reserved placeholders. API startup can
 validate them, but they do not provide a reachable hosted checkout or callback.
 Configure reachable HTTPS URLs and merchant-approved return origins to exercise
-redirect flows. The internal chat URL is contacted when chat work is requested.
+redirect flows. Checkout return origins must use HTTPS in every environment,
+including local development. The internal chat URL is contacted when chat work is
+requested.
 
 ## Database and API
 
@@ -88,6 +90,40 @@ regenerate them when changing schema rather than editing them manually.
 For source watching, replace `start` with `dev` after the initial dependency build.
 The root `pnpm dev` builds and starts workspace watchers, so it also inherits the
 configuration requirements of each selected application.
+
+## Merchant data and approval
+
+Each merchant has one financial dataset. There is no test/live partition: business
+URLs have no mode segment (for example `/v1/merchants/:merchantId/payments`), and
+requests and responses carry no `mode` field. Use a disposable local database for
+experiments instead of a separate partition.
+
+Financial operations require an approved merchant: API-key creation and
+authentication, provider accounts, payments, checkout sessions, payment links and
+payouts. Suspended and rejected merchants remain refused. Atlas has no public
+approval endpoint, and sandbox KYB/KYC evidence never grants production approval,
+so local exercises need a development merchant that you approve explicitly in your
+selected local database:
+
+```sql
+-- Local development database only; never run this against shared or production data.
+UPDATE merchants
+SET status = 'approved', approved_at = coalesce(approved_at, statement_timestamp())
+WHERE id = '<local merchant id>';
+```
+
+New API keys have the form `sk_<32 base62 characters>`. Synthetic payment gateways
+such as `cmi_test` are resolved only when `NODE_ENV` is not `production`; they never
+move real funds. Hosted verification keeps its separate `VOVE_ENVIRONMENT`
+(`Sandbox` or `Production`) provenance.
+
+### Rebuilding a development database
+
+The project uses a single merchant dataset. Recreate disposable local databases
+when adopting the current schema, then run `pnpm db:migrate`, `pnpm db:codegen`
+and the build command above. Start the API, worker and Python chat service with
+the same contracts. There are no old-mode payload adapters. See the
+[database guide](../packages/db/README.md#single-merchant-dataset).
 
 ## Worker
 

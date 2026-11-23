@@ -11,7 +11,7 @@ and gives the rest of the codebase a small, hard-to-misuse API.
 | `LocalKeyProvider` / `GcpKmsKeyProvider` | Protecting the data keys                                                 | AES-256-GCM / Cloud KMS                 |
 | `BlindIndexer`                           | Looking up encrypted values ("is this RIB already used?")                | HMAC-SHA256 + HKDF                      |
 | `signWebhook` / `verifyWebhook`          | Signing webhooks sent to merchants                                       | HMAC-SHA256 + timestamp                 |
-| `ApiKeyHasher`                           | `sk_live_…` / `pk_test_…` keys, stored hashed                            | HMAC-SHA256 with a pepper               |
+| `ApiKeyHasher`                           | `sk_…` / `pk_…` keys, stored hashed                                      | HMAC-SHA256 with a pepper               |
 | `PasswordHasher`                         | Dashboard user passwords                                                 | Argon2id (OWASP parameters)             |
 | `createSecretToken` / `OtpService`       | Checkout tokens, reset links, payout OTPs                                | SHA-256 / HMAC-SHA256                   |
 | `generateId`, `randomToken`, …           | Public ids (`pay_…`), random tokens                                      | Node CSPRNG                             |
@@ -173,7 +173,7 @@ if (!result.valid) return res.status(400).end();
 import { ApiKeyHasher, parseApiKey } from "@atlas/crypto";
 
 const apiKeys = new ApiKeyHasher(process.env.API_KEY_PEPPER!); // 32 bytes, base64
-const { key, prefix, hash } = apiKeys.generate("sk", "test");
+const { key, prefix, hash } = apiKeys.generate("sk"); // "sk_" + 32 base62 characters
 // show `key` once; store prefix + hash in api_keys
 
 // On each request:
@@ -181,6 +181,12 @@ const parsed = parseApiKey(presented); // cheap format check, no DB hit for garb
 const row = await findByPrefix(parsed.prefix); // index on prefix
 const ok = row && apiKeys.verify(presented, row.key_hash);
 ```
+
+Keys are `sk_<32 base62>` or `pk_<32 base62>`; the stored prefix is the first
+16 characters. Keys have no environment segment.
+
+`webhookSecretEncryptionOptions({ merchantId, endpointId })` binds a webhook secret
+to its merchant and endpoint with `webhook_endpoint:<merchant>:<endpoint>`.
 
 ## Passwords
 

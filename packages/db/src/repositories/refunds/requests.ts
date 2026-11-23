@@ -24,9 +24,8 @@ export async function requestRefund(
     throw new RefundError("merchant_not_found");
   const previous = await trx
     .selectFrom("refunds")
-    .select(["id", "request_hash"])
+    .select(["id", "idempotency_key", "request_hash"])
     .where("merchant_id", "=", intent.merchant_id)
-    .where("mode", "=", intent.mode)
     .where("idempotency_key", "=", intent.idempotency_key)
     .executeTakeFirst();
   if (previous) {
@@ -70,7 +69,6 @@ export async function requestRefund(
     .where("settlement_lines.posting_transaction_id", "is not", null)
     .where("settlements.request_hash", "is not", null)
     .where("settlements.merchant_id", "=", intent.merchant_id)
-    .where("settlements.mode", "=", intent.mode)
     .where("settlements.payment_provider_id", "=", payment.payment_provider_id)
     .where("settlements.currency", "=", intent.currency)
     .where("settlements.wallet_id", "=", payment.wallet_id)
@@ -111,7 +109,6 @@ export async function requestRefund(
     .values({
       payment_id: payment.id,
       merchant_id: intent.merchant_id,
-      mode: intent.mode,
       currency: intent.currency,
       payment_provider_id: payment.payment_provider_id,
       wallet_id: wallet.id,
@@ -150,7 +147,6 @@ export async function requestRefund(
     .set({ reservation_transaction_id: hold.transaction.id })
     .where("id", "=", inserted.id)
     .where("merchant_id", "=", intent.merchant_id)
-    .where("mode", "=", intent.mode)
     .returning(refundColumns)
     .executeTakeFirstOrThrow();
   await appendAuditLog(trx, {
@@ -159,7 +155,6 @@ export async function requestRefund(
     action: "refund.requested",
     target: { kind: "refund", id: refund.id },
     metadata: {
-      mode: intent.mode,
       ...(intent.request_id === undefined ? {} : { request_id: intent.request_id }),
     },
   });

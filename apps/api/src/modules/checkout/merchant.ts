@@ -52,7 +52,7 @@ export function createCheckoutMerchantService({
         scope,
         key,
         method: route.method,
-        path: route.url.replace(":merchantId", scope.merchant_id).replace(":mode", scope.mode),
+        path: route.url.replace(":merchantId", scope.merchant_id),
         body: input,
         responseCode: 201,
         responseSchema: CreateCheckoutSessionResponseSchema,
@@ -63,7 +63,6 @@ export function createCheckoutMerchantService({
 
           const origins = await getAllowedRedirectOrigins(trx, {
             merchantId: scope.merchant_id,
-            mode: scope.mode,
           });
 
           assertRedirectOrigins(origins, [input.successUrl, input.cancelUrl]);
@@ -197,7 +196,6 @@ export function createCheckoutMerchantService({
         method: route.method,
         path: route.url
           .replace(":merchantId", scope.merchant_id)
-          .replace(":mode", scope.mode)
           .replace(":checkoutSessionId", sessionId),
         body: {},
         responseCode: 200,

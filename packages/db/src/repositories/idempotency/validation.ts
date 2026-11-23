@@ -16,20 +16,18 @@ type NormalizedScope =
       ownerId: string;
       user_id: string;
       merchant_id: null;
-      mode: null;
     }
   | {
       ownerColumn: "merchant_id";
       ownerId: string;
       user_id: null;
       merchant_id: string;
-      mode: "test" | "live";
     };
 
 export function normalizeIdempotencyScope(input: IdempotencyScope): NormalizedScope {
   if (input.user_id !== undefined) {
-    if (input.merchant_id !== undefined || input.mode !== undefined) {
-      throw new RangeError("A user scope cannot include a merchant or mode");
+    if (input.merchant_id !== undefined) {
+      throw new RangeError("A user scope cannot include a merchant");
     }
 
     const userId = normalizeLedgerUuid(input.user_id);
@@ -39,12 +37,7 @@ export function normalizeIdempotencyScope(input: IdempotencyScope): NormalizedSc
       ownerId: userId,
       user_id: userId,
       merchant_id: null,
-      mode: null,
     };
-  }
-
-  if (input.mode !== "test" && input.mode !== "live") {
-    throw new RangeError("Merchant idempotency requires test or live mode");
   }
 
   const merchantId = normalizeLedgerUuid(input.merchant_id);
@@ -54,14 +47,13 @@ export function normalizeIdempotencyScope(input: IdempotencyScope): NormalizedSc
     ownerId: merchantId,
     user_id: null,
     merchant_id: merchantId,
-    mode: input.mode,
   };
 }
 
 export function storageKey(scope: NormalizedScope, key: string): string {
   assertPrintableKey(key, "Idempotency key");
 
-  return `http:${scope.mode ?? "user"}:${key}`;
+  return `http:${scope.ownerColumn === "user_id" ? "user" : "merchant"}:${key}`;
 }
 
 export function prepareRequest(input: IdempotentRequest) {

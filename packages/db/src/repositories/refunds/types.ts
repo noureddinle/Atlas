@@ -7,7 +7,6 @@ export type Refund = Pick<Selectable<Database["refunds"]>, (typeof refundColumns
 
 export interface RefundScope {
   merchant_id: string;
-  mode: "test" | "live";
 }
 
 export interface RefundTarget extends RefundScope {

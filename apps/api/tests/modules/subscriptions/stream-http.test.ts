@@ -13,7 +13,7 @@ import { apiErrorHandler, configureValidation } from "../../../src/plugins/index
 import { configureTestSse } from "../../support/sse.js";
 import { context, id, pending } from "./stream-fixtures.js";
 
-const url = `/v1/merchants/${id}/test/subscriptions/${id}/stream`;
+const url = `/v1/merchants/${id}/subscriptions/${id}/stream`;
 const headers = { authorization: "Bearer synthetic-session" };
 const apps: ReturnType<typeof Fastify>[] = [];
 afterEach(async () => {
@@ -160,7 +160,7 @@ describe("registered subscription SSE HTTP boundary", () => {
     const { app } = await setup();
     expect(app.swagger()).toMatchObject({
       paths: {
-        "/v1/merchants/{merchantId}/{mode}/subscriptions/{subscriptionId}/stream": {
+        "/v1/merchants/{merchantId}/subscriptions/{subscriptionId}/stream": {
           get: {
             responses: {
               200: { content: { "text/event-stream": { schema: { type: "string" } } } },

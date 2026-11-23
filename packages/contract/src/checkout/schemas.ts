@@ -1,7 +1,6 @@
 import { MAX_CHECKOUT_ITEM_QUANTITY, MAX_CHECKOUT_LINE_ITEMS } from "@atlas/shared";
 import { z } from "zod";
 import { TimestampSchema } from "../common/dates.js";
-import { EnvironmentModeSchema } from "../common/environment.js";
 import { UuidSchema } from "../common/identifiers.js";
 import { CurrencySchema, MinorAmountSchema, PositiveMinorAmountSchema } from "../common/money.js";
 import { DisplayNameSchema, HttpsUrlSchema, HttpUrlSchema, LocaleSchema } from "../common/text.js";
@@ -45,7 +44,6 @@ export const CheckoutSessionSchema = TaxConfigurationSchema.safeExtend({
   ...checkoutTotals,
   id: UuidSchema,
   merchantId: UuidSchema,
-  mode: EnvironmentModeSchema,
   status: CheckoutStatusSchema,
   paymentId: UuidSchema.nullable(),
   paymentLinkId: UuidSchema.nullable(),
@@ -91,19 +89,21 @@ const encoder = new TextEncoder();
 export const CheckoutOriginValueSchema = HttpUrlSchema.regex(
   ORIGIN_PATTERN,
   "Checkout origin must not contain credentials, paths, queries, fragments or wildcards",
-).refine((value) => {
-  try {
-    const url = new URL(value);
+)
+  .refine((value) => {
+    try {
+      const url = new URL(value);
 
-    return (
-      encoder.encode(value).byteLength <= MAX_ORIGIN_BYTES &&
-      encoder.encode(url.origin).byteLength <= MAX_ORIGIN_BYTES &&
-      !url.hostname.includes("*")
-    );
-  } catch {
-    return false;
-  }
-}, "Checkout origin must contain a valid host within 2048 UTF-8 bytes");
+      return (
+        encoder.encode(value).byteLength <= MAX_ORIGIN_BYTES &&
+        encoder.encode(url.origin).byteLength <= MAX_ORIGIN_BYTES &&
+        !url.hostname.includes("*")
+      );
+    } catch {
+      return false;
+    }
+  }, "Checkout origin must contain a valid host within 2048 UTF-8 bytes")
+  .refine((value) => value.toLowerCase().startsWith("https://"), "Checkout origins must use HTTPS");
 
 export type CheckoutOriginValue = z.infer<typeof CheckoutOriginValueSchema>;
 
@@ -111,7 +111,6 @@ export const CheckoutOriginSchema = z
   .strictObject({
     id: UuidSchema,
     merchantId: UuidSchema,
-    mode: EnvironmentModeSchema,
     origin: CheckoutOriginValueSchema.refine(
       (value) => URL.canParse(value) && new URL(value).origin === value,
       "Checkout origin must be canonical",
@@ -120,8 +119,8 @@ export const CheckoutOriginSchema = z
     createdAt: TimestampSchema,
     updatedAt: TimestampSchema,
   })
-  .refine((value) => value.mode !== "live" || value.origin.startsWith("https://"), {
-    message: "Live checkout origins must use HTTPS",
+  .refine((value) => value.origin.startsWith("https://"), {
+    message: "Checkout origins must use HTTPS",
     path: ["origin"],
   });
 

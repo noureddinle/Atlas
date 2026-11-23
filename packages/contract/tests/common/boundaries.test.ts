@@ -4,7 +4,7 @@ import {
   AuthorizationHeadersSchema,
 } from "../../src/common/headers.js";
 import { PaginationQuerySchema } from "../../src/common/pagination.js";
-import { MerchantModeParamsSchema } from "../../src/common/params.js";
+import { MerchantParamsSchema } from "../../src/common/params.js";
 import { HttpsUrlSchema } from "../../src/common/text.js";
 import { id } from "../support/fixtures.js";
 
@@ -31,10 +31,8 @@ it("accepts transport headers while requiring credentials and mutation idempoten
   expect(AuthorizationHeadersSchema.safeParse({ authorization: "Basic synthetic" }).success).toBe(
     false,
   );
-  expect(MerchantModeParamsSchema.safeParse({ merchantId: id, mode: "test" }).success).toBe(true);
-  expect(MerchantModeParamsSchema.safeParse({ merchantId: id, mode: "production" }).success).toBe(
-    false,
-  );
+  expect(MerchantParamsSchema.safeParse({ merchantId: id }).success).toBe(true);
+  expect(MerchantParamsSchema.safeParse({ merchantId: id, mode: "live" }).success).toBe(false);
 });
 
 it("rejects unsafe URL syntax without throwing on malformed input", () => {

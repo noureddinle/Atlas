@@ -1,5 +1,5 @@
 import type {
-  MerchantModeParams,
+  MerchantParams,
   PaginationQuery,
   SettlementLineListResponse,
   SettlementListResponse,
@@ -11,7 +11,7 @@ import type { SettlementsService } from "./service.js";
 
 export function createSettlementsHandlers(service: SettlementsService) {
   async function list(
-    request: FastifyRequest<{ Params: MerchantModeParams; Querystring: PaginationQuery }>,
+    request: FastifyRequest<{ Params: MerchantParams; Querystring: PaginationQuery }>,
     reply: FastifyReply,
   ): Promise<SettlementListResponse> {
     reply.header("Cache-Control", "no-store");

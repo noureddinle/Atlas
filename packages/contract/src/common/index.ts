@@ -2,7 +2,6 @@ export * from "./access.js";
 export * from "./billing.js";
 export * from "./catalogue.js";
 export * from "./dates.js";
-export * from "./environment.js";
 export * from "./errors.js";
 export * from "./headers.js";
 export * from "./http.js";

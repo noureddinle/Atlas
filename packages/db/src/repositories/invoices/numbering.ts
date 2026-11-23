@@ -17,7 +17,6 @@ export async function allocateInvoiceNumber(
     .selectFrom("invoice_number_counters")
     .select("last_value")
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .forUpdate()
     .executeTakeFirst();
 
@@ -31,7 +30,6 @@ export async function allocateInvoiceNumber(
       ), 0)::text`.as("last_value"),
     )
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .executeTakeFirstOrThrow();
 
   const highestExisting = BigInt(existing.last_value);
@@ -39,7 +37,7 @@ export async function allocateInvoiceNumber(
     counter && counter.last_value > highestExisting ? counter.last_value : highestExisting;
 
   if (lastValue >= MAX_INVOICE_NUMBER) {
-    throw new RangeError("Invoice numbering is exhausted for this merchant and mode");
+    throw new RangeError("Invoice numbering is exhausted for this merchant");
   }
 
   const nextValue = lastValue + 1n;
@@ -48,7 +46,7 @@ export async function allocateInvoiceNumber(
     .insertInto("invoice_number_counters")
     .values({ ...scope, last_value: nextValue })
     .onConflict((conflict) =>
-      conflict.columns(["merchant_id", "mode"]).doUpdateSet({ last_value: nextValue }),
+      conflict.columns(["merchant_id"]).doUpdateSet({ last_value: nextValue }),
     )
     .execute();
 

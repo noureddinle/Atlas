@@ -12,7 +12,6 @@ from pydantic import (
 
 
 Locale = Literal["fr", "ar", "ary", "en"]
-Mode = Literal["test", "live"]
 Identifier = Annotated[
     str,
     StringConstraints(
@@ -37,7 +36,6 @@ class Contract(BaseModel):
 class ChatScope(Contract):
     user_id: Identifier = Field(alias="userId", repr=False)
     merchant_id: Identifier = Field(alias="merchantId", repr=False)
-    mode: Mode
     tool_token: SecretStr = Field(
         alias="toolToken", min_length=1, max_length=2048, repr=False
     )

@@ -14,7 +14,6 @@ export type LedgerEntry = Selectable<Database["ledger_entries"]>;
 
 export interface LedgerScope {
   merchant_id: string;
-  mode: TransactionRow["mode"];
 }
 
 export interface LedgerTransactionTarget extends LedgerScope {

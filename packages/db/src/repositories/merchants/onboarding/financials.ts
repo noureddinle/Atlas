@@ -31,7 +31,6 @@ export async function findMerchantOnboardingFinancialContext(
     wallet && wallet.payment_provider_id !== null
       ? {
           merchant_id: walletScope.merchant_id,
-          mode: walletScope.mode,
           payment_provider_id: wallet.payment_provider_id,
         }
       : undefined;

@@ -6,7 +6,7 @@ or reconnecting does not submit work, retry a provider operation or change money
 
 ## Implemented endpoints
 
-All paths below use `GET`. `scope` means `/v1/merchants/:merchantId/:mode`.
+All paths below use `GET`. `scope` means `/v1/merchants/:merchantId`.
 
 | Path                                                                   | Authorization                                                                            | Events                                                         |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
@@ -72,7 +72,7 @@ payments, checkout sessions and chat runs. Migration
 using the same function. Migration `0043_refund_resource_notifications` adds refund
 status notifications through that function. Payout/refund intent is immutable;
 private metadata and timestamp-only updates stay quiet. These triggers publish
-versioned, ID-only hints on `resource_changes_v1`; rolled-back writes do not produce
+ID-only hints on `resource_changes`; rolled-back writes do not produce
 delivered hints.
 Names, tokens, contact data, amounts and chat text are absent from the payload.
 Migration `0051_chat_runs_naming` renames the durable chat resource and its trigger
@@ -81,9 +81,14 @@ remain unchanged. See [the coordinated chat upgrade](chat.md).
 All eight consumers use the shared notification source. Migration
 `0048_verification_resource_notifications` adds verification-case status and
 hosted-link wakeups. Its payload uses `providerEnvironment` (`sandbox` or
-`production`); existing resource notifications retain payment `mode` (`test` or
-`live`). Strict schemas reject mixed scopes. Verification leases, versions and
+`production`); other resource notifications are scoped by merchant and resource
+only. Strict schemas reject mixed scopes. Verification leases, versions and
 timestamp-only writes do not publish wakeups.
+
+Migration `0054_remove_env_mode` removes the test/live partition. All hints use
+`resource_changes` with `{"version":1,"resource":...,"merchantId":...,"resourceId":...}`;
+verification-case hints also carry `providerEnvironment`. Publishers and listeners
+use this one current schema.
 
 Migration `0049_invoice_resource_notifications` publishes invoice hints for
 public summary changes and inserted capture receipts. Receipt notifications use
@@ -95,7 +100,7 @@ Migration `0050_subscription_resource_notifications` publishes scoped ID-only
 subscription hints when status, billing periods, invoice schedule, cancellation,
 future-invoice tax settings, price/quantity or technical metadata changes.
 Timestamp-only and unchanged writes stay quiet. Subscription notifications reuse
-the existing mode-scoped function and shared listener. Updates do not enqueue
+the existing merchant-scoped function and shared listener. Updates do not enqueue
 renewals, charge a customer or authorize entitlements merely because a stream
 is open.
 
@@ -103,9 +108,8 @@ Each API runtime owns one PostgreSQL listener, one local `ResourceChangeHub`, an
 an optional dedicated Redis subscriber when `REDIS_URL` is configured. Both listeners
 start after application readiness and close with the runtime. The PostgreSQL listener
 needs a persistent session and uses the configured `DATABASE_URL`.
-Subscribers share this connection and subscribe by resource, merchant, environment
-scope and ID. Verification uses its stored provider environment independently of
-payment mode.
+Subscribers share this connection and subscribe by resource, merchant and ID.
+Verification subscriptions add the case's stored provider environment.
 Notifications are ephemeral hints, not a durable event log or authorization proof.
 After reconnecting and registering `LISTEN` or `SUBSCRIBE` again, each listener wakes
 existing subscriptions so they reconcile current state.
@@ -127,7 +131,7 @@ text, user/session IDs or attempt data. The API reloads the current SQL job, che
 ownership and its lease, and reads/decrypts the current attempt's progress as before.
 Duplicate progress sequences and older attempts remain suppressed in SSE.
 
-Apply migrations through 0051 before deploying these consumers, and deploy API and workers with
+Apply migrations through 0054 before deploying these consumers, and deploy API and workers with
 the updated shared progress store to enable progress wakeups. SQL notifications
 do not depend on Redis. Missing Redis leaves job-state notifications and final SQL
 results available; missed progress hints reconcile on reconnect or fallback.
@@ -143,12 +147,12 @@ and `X-Accel-Buffering: no`.
 All endpoints share concurrency admission through `sendSseEvents`. These limits
 count simultaneous requests; existing request-rate limits still apply.
 
-| Setting                                  | Default | Shared scope                                                     |
-| ---------------------------------------- | ------- | ---------------------------------------------------------------- |
-| `API_SSE_MAX_CONNECTIONS_PER_MERCHANT`   | 20      | All merchant streams across API keys, sessions and payment modes |
-| `API_SSE_MAX_CONNECTIONS_PER_CREDENTIAL` | 5       | One API key or session across merchant streams                   |
-| `API_SSE_MAX_CONNECTIONS_PER_CHECKOUT`   | 3       | One public checkout session                                      |
-| `API_SSE_MAX_CONNECTIONS_PER_IP`         | 20      | Public checkout streams from one client IP                       |
+| Setting                                  | Default | Shared scope                                      |
+| ---------------------------------------- | ------- | ------------------------------------------------- |
+| `API_SSE_MAX_CONNECTIONS_PER_MERCHANT`   | 20      | All merchant streams across API keys and sessions |
+| `API_SSE_MAX_CONNECTIONS_PER_CREDENTIAL` | 5       | One API key or session across merchant streams    |
+| `API_SSE_MAX_CONNECTIONS_PER_CHECKOUT`   | 3       | One public checkout session                       |
+| `API_SSE_MAX_CONNECTIONS_PER_IP`         | 20      | Public checkout streams from one client IP        |
 
 Each setting accepts integers from 1 through 1,000. Merchant streams acquire their
 merchant and credential slots atomically. Public checkout acquires checkout and IP

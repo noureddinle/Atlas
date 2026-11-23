@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import {
   ListProductsQuerySchema,
-  MerchantModeParamsSchema,
+  MerchantParamsSchema,
   type ProductListResponse,
   ProductListResponseSchema,
   ProductParamsSchema,
@@ -16,24 +16,19 @@ const TTL_MS = 30_000;
 const VERSION_TTL_MS = 5 * 60_000;
 
 function normalizeScope(input: ProductScope): ProductScope {
-  const parsed = MerchantModeParamsSchema.safeParse({
-    merchantId: input.merchant_id,
-    mode: input.mode,
-  });
+  const parsed = MerchantParamsSchema.safeParse({ merchantId: input.merchant_id });
   if (!parsed.success) throw new RangeError("Invalid product cache scope");
-  return { merchant_id: parsed.data.merchantId.toLowerCase(), mode: parsed.data.mode };
+  return { merchant_id: parsed.data.merchantId.toLowerCase() };
 }
 
 function normalizeTarget(input: ProductTarget): ProductTarget {
   const parsed = ProductParamsSchema.safeParse({
     merchantId: input.merchant_id,
-    mode: input.mode,
     productId: input.product_id,
   });
   if (!parsed.success) throw new RangeError("Invalid product cache target");
   return {
     merchant_id: parsed.data.merchantId.toLowerCase(),
-    mode: parsed.data.mode,
     product_id: parsed.data.productId.toLowerCase(),
   };
 }
@@ -55,7 +50,7 @@ function normalizeList(input: ListProductsInput) {
 }
 
 function scopeKey(scope: ProductScope): string {
-  return ["products", "v2", scope.merchant_id, scope.mode].join(":");
+  return ["products", "v3", scope.merchant_id].join(":");
 }
 
 function parseResponse(value: unknown, target: ProductTarget): ProductResponse | undefined {
@@ -64,8 +59,7 @@ function parseResponse(value: unknown, target: ProductTarget): ProductResponse |
   const { product } = parsed.data;
   if (
     product.id.toLowerCase() !== target.product_id ||
-    product.merchantId.toLowerCase() !== target.merchant_id ||
-    product.mode !== target.mode
+    product.merchantId.toLowerCase() !== target.merchant_id
   ) {
     return undefined;
   }
@@ -84,7 +78,6 @@ function parseListResponse(
     items.some(
       (product) =>
         product.merchantId.toLowerCase() !== input.merchant_id ||
-        product.mode !== input.mode ||
         (input.active !== undefined && product.active !== input.active),
     ) ||
     (nextCursor !== null &&

@@ -6,7 +6,6 @@ import {
   CatalogueNameSchema,
   CurrencySchema,
   EmailSchema,
-  EnvironmentModeSchema,
   MinorAmountSchema,
   PhoneSchema,
   TimestampSchema,
@@ -88,7 +87,6 @@ export const InvoiceSchema = z
   .strictObject({
     id: UuidSchema,
     merchantId: UuidSchema,
-    mode: EnvironmentModeSchema,
     customerId: UuidSchema,
     currency: CurrencySchema,
     number: InvoiceNumberSchema.nullable(),
@@ -204,7 +202,6 @@ export const InvoiceItemTaxSchema = TaxLineSnapshotSchema.safeExtend({
   invoiceItemId: UuidSchema,
   invoiceId: UuidSchema,
   merchantId: UuidSchema,
-  mode: EnvironmentModeSchema,
   currency: CurrencySchema,
   createdAt: TimestampSchema,
 });
@@ -215,7 +212,6 @@ export const InvoiceItemSchema = z
     id: UuidSchema,
     invoiceId: UuidSchema,
     merchantId: UuidSchema,
-    mode: EnvironmentModeSchema,
     currency: CurrencySchema,
     priceId: UuidSchema.nullable(),
     position: BillingQuantitySchema,
@@ -289,7 +285,6 @@ export const InvoiceItemSchema = z
       tax.invoiceItemId !== value.id ||
       tax.invoiceId !== value.invoiceId ||
       tax.merchantId !== value.merchantId ||
-      tax.mode !== value.mode ||
       tax.currency !== value.currency
     ) {
       ctx.addIssue({
@@ -331,7 +326,6 @@ export const InvoicePaymentSchema = z.strictObject({
   invoiceId: UuidSchema,
   paymentId: UuidSchema,
   merchantId: UuidSchema,
-  mode: EnvironmentModeSchema,
   currency: CurrencySchema,
   amountMinor: BillingMinorAmountSchema.refine(
     (value) => value !== "0",

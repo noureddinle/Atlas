@@ -9,12 +9,11 @@ import type { InvoiceTarget } from "@atlas/db";
 function invoiceEncryptionOptions(target: InvoiceTarget) {
   const params = InvoiceParamsSchema.parse({
     merchantId: target.merchant_id,
-    mode: target.mode,
     invoiceId: target.invoice_id,
   });
   return {
     context: "invoice_billing_details",
-    aad: `invoice:v1:${params.merchantId.toLowerCase()}:${params.mode}:${params.invoiceId.toLowerCase()}:billing_details_encrypted`,
+    aad: `invoice:${params.merchantId.toLowerCase()}:${params.invoiceId.toLowerCase()}:billing_details_encrypted`,
   };
 }
 
@@ -44,7 +43,6 @@ export async function encryptInvoiceBillingDetails(
 
   const params = InvoiceParamsSchema.safeParse({
     merchantId: target.merchant_id,
-    mode: target.mode,
     invoiceId: target.invoice_id,
   });
   const snapshot = InvoiceBillingDetailsSchema.safeParse(billingDetails);

@@ -6,12 +6,6 @@ const UUID_PATTERN = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const ORIGIN_PATTERN = /^https?:\/\/[^/?#@*\\\s\u0000-\u001f\u007f]+\/?$/i;
 const MAX_ORIGIN_BYTES = 2048;
 
-function assertMode(mode: CheckoutOriginScope["mode"]): void {
-  if (mode !== "test" && mode !== "live") {
-    throw new RangeError("Checkout origin mode must be test or live");
-  }
-}
-
 export function normalizeCheckoutOriginUuid(value: string): string {
   if (typeof value !== "string" || !UUID_PATTERN.test(value)) {
     throw new RangeError("Checkout origin identifiers must be UUIDs");
@@ -21,24 +15,19 @@ export function normalizeCheckoutOriginUuid(value: string): string {
 }
 
 export function normalizeCheckoutOriginScope(input: CheckoutOriginScope): CheckoutOriginScope {
-  assertMode(input.mode);
-
   return {
     merchant_id: normalizeCheckoutOriginUuid(input.merchant_id),
-    mode: input.mode,
   };
 }
 
-export function normalizeCheckoutOrigin(value: string, mode: CheckoutOriginScope["mode"]): string {
-  assertMode(mode);
-
+export function normalizeCheckoutOrigin(value: string): string {
   if (
     typeof value !== "string" ||
     Buffer.byteLength(value, "utf8") > MAX_ORIGIN_BYTES ||
     !ORIGIN_PATTERN.test(value)
   ) {
     throw new RangeError(
-      "Checkout origin must be an HTTP(S) origin without credentials, paths, queries or wildcards",
+      "Checkout origin must be an HTTPS origin without credentials, paths, queries or wildcards",
     );
   }
 
@@ -47,11 +36,11 @@ export function normalizeCheckoutOrigin(value: string, mode: CheckoutOriginScope
   try {
     url = new URL(value);
   } catch {
-    throw new RangeError("Checkout origin must be a valid HTTP(S) origin");
+    throw new RangeError("Checkout origin must be a valid HTTPS origin");
   }
 
-  if (mode === "live" && url.protocol !== "https:") {
-    throw new RangeError("Live checkout origins must use HTTPS");
+  if (url.protocol !== "https:") {
+    throw new RangeError("Checkout origins must use HTTPS");
   }
 
   if (url.hostname.includes("*") || Buffer.byteLength(url.origin, "utf8") > MAX_ORIGIN_BYTES) {

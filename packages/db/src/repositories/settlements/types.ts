@@ -12,7 +12,6 @@ export type SettlementLine = Pick<
 >;
 export interface SettlementScope {
   merchant_id: string;
-  mode: "test" | "live";
 }
 export interface SettlementTarget extends SettlementScope {
   settlement_id: string;

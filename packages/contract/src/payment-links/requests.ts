@@ -2,12 +2,12 @@ import { z } from "zod";
 import { TimestampSchema } from "../common/dates.js";
 import { UuidSchema } from "../common/identifiers.js";
 import { CurrencySchema, PositiveMinorAmountSchema } from "../common/money.js";
-import { MerchantModeParamsSchema } from "../common/params.js";
+import { MerchantParamsSchema } from "../common/params.js";
 import { LocaleSchema } from "../common/text.js";
 import { TaxCalculationSchema, TaxRateSelectionSchema } from "../tax-rates/schemas.js";
 import { PaymentLinkSlugSchema, PaymentLinkTitleSchema } from "./schemas.js";
 
-export const PaymentLinkParamsSchema = MerchantModeParamsSchema.extend({
+export const PaymentLinkParamsSchema = MerchantParamsSchema.extend({
   paymentLinkId: UuidSchema,
 });
 export type PaymentLinkParams = z.infer<typeof PaymentLinkParamsSchema>;

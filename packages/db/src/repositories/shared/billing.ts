@@ -6,7 +6,6 @@ export const MAX_BILLING_AMOUNT = 9223372036854775807n;
 
 export interface BillingScope {
   merchant_id: string;
-  mode: "test" | "live";
 }
 
 export interface BillingAuditInput {
@@ -22,10 +21,7 @@ export function billingUuid(value: string): string {
 }
 
 export function billingScope(input: BillingScope): BillingScope {
-  if (input.mode !== "test" && input.mode !== "live") {
-    throw new RangeError("Billing mode must be test or live");
-  }
-  return { merchant_id: billingUuid(input.merchant_id), mode: input.mode };
+  return { merchant_id: billingUuid(input.merchant_id) };
 }
 
 export function billingCurrency(value: string): string {

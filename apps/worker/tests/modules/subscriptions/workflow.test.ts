@@ -43,7 +43,6 @@ const subscription: Subscription = {
   default_tax_rate_id: null,
   id: id(3),
   merchant_id: id(1),
-  mode: "test",
   customer_id: id(2),
   price_id: id(4),
   currency: "MAD",
@@ -62,7 +61,6 @@ const subscription: Subscription = {
 
 const scope = {
   merchant_id: subscription.merchant_id,
-  mode: subscription.mode,
 };
 const target = { ...scope, subscription_id: subscription.id };
 const processed = {

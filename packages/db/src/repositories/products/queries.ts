@@ -15,10 +15,7 @@ import {
 } from "./validation.js";
 
 function scopedProducts(db: Kysely<Database>, scope: ProductScope) {
-  return db
-    .selectFrom("products")
-    .where("products.merchant_id", "=", scope.merchant_id)
-    .where("products.mode", "=", scope.mode);
+  return db.selectFrom("products").where("products.merchant_id", "=", scope.merchant_id);
 }
 
 export async function findProductById(

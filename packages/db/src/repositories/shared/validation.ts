@@ -123,13 +123,13 @@ export function assertJsonValue(value: JsonValue, label: string, maxBytes: numbe
   }
 }
 
-// Same admission rule as API keys and paymentProvider accounts: suspended/rejected
-// merchants cannot configure anything; live mode requires an approved merchant.
-export function merchantMayOperate(merchant: Merchant | undefined, mode: "test" | "live"): boolean {
+// Same admission rule as API keys and payment provider accounts: suspended/rejected
+// merchants cannot configure anything, and operating requires an approved merchant.
+export function merchantMayOperate(merchant: Merchant | undefined): boolean {
   return (
     merchant !== undefined &&
     merchant.status !== "suspended" &&
     merchant.status !== "rejected" &&
-    (mode === "test" || merchant.status === "approved")
+    merchant.status === "approved"
   );
 }

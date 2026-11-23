@@ -3,7 +3,7 @@ import {
   type ApiKeyParams,
   type ApiKeyResponse,
   apiKeysContract,
-  type MerchantModeParams,
+  type MerchantParams,
   type PaginationQuery,
   PaginationQuerySchema,
   UuidSchema,
@@ -27,7 +27,7 @@ export interface ApiKeysReadServiceOptions {
 export function createApiKeysReadService({ db }: ApiKeysReadServiceOptions) {
   async function list(
     actorId: string,
-    params: MerchantModeParams,
+    params: MerchantParams,
     query: PaginationQuery,
   ): Promise<ApiKeyListResponse> {
     const scope = parseScope(params);

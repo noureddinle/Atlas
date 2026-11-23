@@ -27,7 +27,6 @@ export async function createAccountVerification(
       merchant_id: input.merchant_id,
       account_id: input.account_id,
       payment_provider_id: input.payment_provider_id,
-      mode: input.mode,
       method: input.method,
       provider_reference: input.provider_reference,
       status: "pending",
@@ -35,7 +34,7 @@ export async function createAccountVerification(
       updated_at: sql<Date>`statement_timestamp()`,
     })
     .onConflict((conflict) =>
-      conflict.columns(["payment_provider_id", "mode", "provider_reference"]).doNothing(),
+      conflict.columns(["payment_provider_id", "provider_reference"]).doNothing(),
     )
     .returning(accountVerificationColumns)
     .executeTakeFirst();
@@ -80,7 +79,6 @@ export async function applyAccountVerificationResult(
     .where("merchant_id", "=", input.merchant_id)
     .where("account_id", "=", input.account_id)
     .where("payment_provider_id", "=", input.payment_provider_id)
-    .where("mode", "=", input.mode)
     .where("provider_reference", "=", input.provider_reference)
     .where("status", "=", input.expected_status)
     .returning(accountVerificationColumns)

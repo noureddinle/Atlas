@@ -9,7 +9,6 @@ import { createChatStreamService } from "../../../src/modules/chat/stream.js";
 const target = {
   resource: "chat_run" as const,
   merchantId: "aaaaaaaa-aaaa-4aaa-8aaa-000000000002",
-  mode: "test" as const,
   resourceId: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
 };
 const jobId = target.resourceId;
@@ -19,7 +18,6 @@ const snapshot = ChatRunResponseSchema.parse({
   run: {
     id: jobId,
     merchantId: target.merchantId,
-    mode: "test",
     status: "queued",
     createdAt: at,
     updatedAt: at,
@@ -269,12 +267,11 @@ describe("notification-backed chat subscriptions", () => {
     },
   );
 
-  it("ignores unrelated merchant, mode, resource and run hints", async () => {
+  it("ignores unrelated merchant, resource and run hints", async () => {
     const test = fixture();
     const iterator = await test.open();
     await iterator.next();
     const next = iterator.next();
-    test.hub.notify({ ...target, mode: "live" });
     test.hub.notify({ ...target, merchantId: "aaaaaaaa-aaaa-4aaa-8aaa-000000000003" });
     test.hub.notify({ ...target, resourceId: "aaaaaaaa-aaaa-4aaa-8aaa-000000000004" });
     test.hub.notify({ ...target, resource: "payment" });

@@ -71,10 +71,8 @@ function business(): BusinessVerificationContext {
 function financial(): FinancialOnboardingContext {
   return {
     merchantStatus: "approved",
-    mode: "live",
     accountVerificationProvider: {
       paymentProviderCode: "bank",
-      mode: "live",
       supportedMethods: ["name_check"],
     },
     financials: {
@@ -242,7 +240,7 @@ describe("onboarding checklist policies", () => {
     });
   });
 
-  it.each(["missing", "wrong_mode", "wrong_provider", "no_methods"])(
+  it.each(["missing", "wrong_provider", "no_methods"])(
     "does not advertise bank verification with %s routing",
     (kind) => {
       const input = financial();
@@ -255,7 +253,6 @@ describe("onboarding checklist policies", () => {
           ? undefined
           : {
               ...routing,
-              mode: kind === "wrong_mode" ? ("test" as const) : routing.mode,
               paymentProviderCode:
                 kind === "wrong_provider" ? "other" : routing.paymentProviderCode,
               supportedMethods: kind === "no_methods" ? [] : routing.supportedMethods,
@@ -286,13 +283,10 @@ describe("onboarding checklist policies", () => {
     ).toMatchObject({ status: "in_progress", actions: [] });
   });
 
-  it("keeps live financial setup blocked until the merchant is approved", () => {
+  it("keeps financial setup blocked until the merchant is approved", () => {
     expect(getPaymentSetupStep({ ...financial(), merchantStatus: "under_review" })).toMatchObject({
       status: "blocked",
     });
-    expect(
-      getPaymentSetupStep({ ...financial(), merchantStatus: "under_review", mode: "test" }),
-    ).toMatchObject({ status: "complete" });
   });
 
   it("requires sufficient provider verification tier and valid limits", () => {

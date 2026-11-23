@@ -1,6 +1,6 @@
 const messages = {
   merchant_not_found: "Payment link merchant does not exist",
-  merchant_not_eligible: "Merchant cannot create payment links in this mode",
+  merchant_not_eligible: "Merchant is not eligible to create payment links",
   slug_taken: "Payment link slug is already in use",
   link_not_found: "Payment link does not exist in this context",
   link_expired: "Payment link has expired and cannot be reactivated",

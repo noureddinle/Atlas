@@ -17,7 +17,6 @@ export function findPaymentProviderSafeguardAccount(
     .selectFrom("ledger_accounts")
     .select(ledgerAccountColumns)
     .where("payment_provider_id", "=", scope.payment_provider_id)
-    .where("mode", "=", scope.mode)
     .where("currency", "=", scope.currency)
     .where("type", "=", "safeguarding_asset")
     .executeTakeFirst();

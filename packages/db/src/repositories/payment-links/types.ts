@@ -13,7 +13,6 @@ export type PublicPaymentLink = Pick<
   PaymentLink,
   | "id"
   | "merchant_id"
-  | "mode"
   | "slug"
   | "title"
   | "amount_minor"
@@ -28,7 +27,6 @@ export type PublicPaymentLink = Pick<
 
 export interface PaymentLinkScope {
   merchant_id: string;
-  mode: LinkRow["mode"];
 }
 
 export interface PaymentLinkTarget extends PaymentLinkScope {

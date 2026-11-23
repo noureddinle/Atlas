@@ -1,4 +1,4 @@
-import { MerchantModeParamsSchema, paymentLinksContract } from "@atlas/contract";
+import { MerchantParamsSchema, paymentLinksContract } from "@atlas/contract";
 import {
   type AuditActor,
   type DatabaseTransaction,
@@ -23,18 +23,16 @@ export function requireAccess(context: AuthContext | null, operation: MerchantOp
     throw new AppError("forbidden", "Merchant access is required.");
   }
 
-  const parsed = MerchantModeParamsSchema.safeParse({
+  const parsed = MerchantParamsSchema.safeParse({
     merchantId: merchant.merchantId,
-    mode: merchant.mode,
   });
 
   if (!parsed.success) {
-    throw new AppError("forbidden", "Merchant and mode access is required.");
+    throw new AppError("forbidden", "Merchant access is required.");
   }
 
   const scope: PaymentLinkScope = {
     merchant_id: parsed.data.merchantId.toLowerCase(),
-    mode: parsed.data.mode,
   };
 
   if (principal.kind === "session") {
@@ -43,7 +41,6 @@ export function requireAccess(context: AuthContext | null, operation: MerchantOp
     }
   } else if (
     principal.apiKey.merchant_id !== scope.merchant_id ||
-    principal.apiKey.mode !== scope.mode ||
     !principal.apiKey.permissions.includes(policy.apiKeyPermission)
   ) {
     throw new AppError("forbidden", "The API key does not permit this operation.");
@@ -72,7 +69,6 @@ export async function authorizeWrite(
 
   const key = await lockActiveApiKeyByHash(trx, {
     key_hash: principal.keyHash,
-    mode: scope.mode,
     required_permission: policy.apiKeyPermission,
   });
 

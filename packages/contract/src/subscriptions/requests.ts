@@ -2,7 +2,7 @@ import { z } from "zod";
 import {
   BillingQuantitySchema,
   CurrencySchema,
-  MerchantModeParamsSchema,
+  MerchantParamsSchema,
   PaginationQuerySchema,
   TimestampSchema,
   UuidSchema,
@@ -11,7 +11,7 @@ import { InvoiceStatusSchema } from "../invoices/index.js";
 import { TaxCalculationSchema, TaxRateSelectionSchema } from "../tax-rates/schemas.js";
 import { SubscriptionMetadataSchema, SubscriptionStatusSchema } from "./schemas.js";
 
-export const SubscriptionParamsSchema = MerchantModeParamsSchema.extend({
+export const SubscriptionParamsSchema = MerchantParamsSchema.extend({
   subscriptionId: UuidSchema,
 });
 export type SubscriptionParams = z.infer<typeof SubscriptionParamsSchema>;

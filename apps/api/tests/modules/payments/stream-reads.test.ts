@@ -30,16 +30,15 @@ const user = { id: userId, disabled_at: null, email_verified_at: at };
 const apiKey = {
   id: apiKeyId,
   merchant_id: merchantId,
-  mode: "test",
   permissions: ["payments:read"],
 };
 const sessionContext = {
   principal: { kind: "session", user: { id: userId }, session: { id: sessionId } },
-  merchant: { merchantId, mode: "test", role: "owner" },
+  merchant: { merchantId, role: "owner" },
 } as AuthContext;
 const apiKeyContext = {
   principal: { kind: "api_key", apiKey, keyHash: "a".repeat(64) },
-  merchant: { merchantId, mode: "test" },
+  merchant: { merchantId },
 } as AuthContext;
 const storedPayment = {
   id: paymentId,
@@ -48,7 +47,6 @@ const storedPayment = {
   customer_id: null,
   payment_link_id: null,
   invoice_id: null,
-  mode: "test",
   status: "pending",
   amount_minor: 9_007_199_254_740_993n,
   amount_refunded_minor: 0n,
@@ -96,7 +94,6 @@ describe("payment stream reads", () => {
         const target = {
           resource: "payment" as const,
           merchantId,
-          mode: "test" as const,
           resourceId: paymentId,
         };
         expect(subscribe).toHaveBeenCalledExactlyOnceWith(target);
@@ -147,7 +144,6 @@ describe("payment stream reads", () => {
       );
       expect(mocks.findPaymentById).toHaveBeenCalledWith(expect.anything(), {
         merchant_id: merchantId,
-        mode: "test",
         payment_id: paymentId,
       });
       controller.abort();
@@ -186,7 +182,6 @@ describe("payment stream reads", () => {
     expect(mocks.findMerchantForUser).toHaveBeenCalledWith(expect.anything(), merchantId, userId);
     expect(mocks.findPaymentById).toHaveBeenCalledWith(expect.anything(), {
       merchant_id: merchantId,
-      mode: "test",
       payment_id: paymentId,
     });
     expect(snapshot.payment).toMatchObject({ id: paymentId, amountMinor: "9007199254740993" });
@@ -210,7 +205,6 @@ describe("payment stream reads", () => {
     await service.getSnapshot(apiKeyContext, paymentId, signal);
     expect(mocks.findActiveApiKeyByHash).toHaveBeenCalledWith(expect.anything(), {
       key_hash: "a".repeat(64),
-      mode: "test",
       required_permission: "payments:read",
     });
     mocks.findActiveApiKeyByHash.mockResolvedValue(undefined);

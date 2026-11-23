@@ -2,7 +2,7 @@ import {
   type AuthenticatedMutationHeaders,
   type CreatePaymentLinkBody,
   IDEMPOTENCY_KEY_HEADER,
-  type MerchantModeParams,
+  type MerchantParams,
   type OpenPaymentLinkBody,
   type OpenPaymentLinkResponse,
   type PaginationQuery,
@@ -20,7 +20,7 @@ import type { PaymentLinksService } from "./service.js";
 export function createPaymentLinksHandlers(service: PaymentLinksService) {
   async function create(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Body: CreatePaymentLinkBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
@@ -38,7 +38,7 @@ export function createPaymentLinksHandlers(service: PaymentLinksService) {
 
   async function list(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Querystring: PaginationQuery;
     }>,
   ): Promise<PaymentLinkListResponse> {

@@ -1,4 +1,4 @@
-import { MerchantModeParamsSchema, settlementsContract } from "@atlas/contract";
+import { MerchantParamsSchema, settlementsContract } from "@atlas/contract";
 import type { DatabaseClient, SettlementScope } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../auth/identity/index.js";
@@ -13,14 +13,12 @@ export async function requireSettlementScope(
   if (context.principal.kind !== "session" || !context.merchant) {
     throw new AppError("forbidden", "A merchant user session is required to view settlements.");
   }
-  const parsed = MerchantModeParamsSchema.safeParse({
+  const parsed = MerchantParamsSchema.safeParse({
     merchantId: context.merchant.merchantId,
-    mode: context.merchant.mode,
   });
-  if (!parsed.success) throw new AppError("forbidden", "Merchant and mode access is required.");
+  if (!parsed.success) throw new AppError("forbidden", "Merchant access is required.");
   const scope: SettlementScope = {
     merchant_id: parsed.data.merchantId.toLowerCase(),
-    mode: parsed.data.mode,
   };
   await requireMerchantAccess(
     db,

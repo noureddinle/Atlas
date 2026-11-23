@@ -4,7 +4,7 @@ Internal platform worker operations from `@atlas/db`.
 Never expose payment provider-wide totals or these commands to a merchant chat.
 
 Fetch and authenticate the payment provider's normalized safeguarding statement through
-`packages/gateways` first. Bind its payment provider, currency, environment, reference and
+`packages/gateways` first. Bind its payment provider, currency, reference and
 exact balance/cutoff before calling `recordReconciliationRun` in a fresh, short
 READ COMMITTED transaction dedicated to reconciliation. No network calls, other
 business mutations or long-running work belong in that transaction. Configure
@@ -41,12 +41,12 @@ Balances are derived from entries, never trusted from caches. Cache checks compa
 current caches to all committed journal history, separately from the historical
 statement-cutoff comparison. Legacy pooled assets and liabilities with unknown
 payment providers are not attributed by guesswork; a nonzero unallocated balance blocks
-an overall `ok` for affected mode/currency runs until separately reconciled.
+an overall `ok` for affected currency runs until separately reconciled.
 Missing configured payment provider accounts are an integrity finding even at zero balance.
 Totals remain bigint minor units; out-of-range/negative protected journal totals
 fail rather than truncating. Projection excludes hashes/run keys/raw report JSON.
 
-Run keys are payment provider/mode/currency scoped. Same key plus identical statement facts
+Run keys are payment provider/currency scoped. Same key plus identical statement facts
 replays the original snapshot and audit once. Changed statement facts conflict.
 A new run key records a new immutable run, including reruns/revisions on the same
 UTC day. Do not overwrite old findings. Historical runs retain unknown currency

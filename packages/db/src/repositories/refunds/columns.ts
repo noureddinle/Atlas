@@ -4,7 +4,6 @@ export const refundColumns = [
   "id",
   "payment_id",
   "merchant_id",
-  "mode",
   "currency",
   "payment_provider_id",
   "wallet_id",

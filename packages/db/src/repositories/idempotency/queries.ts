@@ -41,6 +41,5 @@ export async function findIdempotencyRecord(
   return {
     ...record,
     merchant_id: scope.merchant_id,
-    mode: scope.mode,
   };
 }

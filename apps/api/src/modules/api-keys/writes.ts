@@ -7,7 +7,7 @@ import {
   CreateApiKeyBodySchema,
   type CreateApiKeyResponse,
   CreateApiKeyResponseSchema,
-  type MerchantModeParams,
+  type MerchantParams,
   type RenameApiKeyBody,
   RenameApiKeyBodySchema,
 } from "@atlas/contract";
@@ -50,18 +50,14 @@ function parseCreateBody(body: CreateApiKeyBody): CreateApiKeyBody {
 }
 
 function routePath(template: string, scope: ApiKeyScope | ApiKeyTarget): string {
-  const path = template.replace(":merchantId", scope.merchant_id).replace(":mode", scope.mode);
+  const path = template.replace(":merchantId", scope.merchant_id);
 
   return "api_key_id" in scope ? path.replace(":apiKeyId", scope.api_key_id) : path;
 }
 
-function assertCanIssue(merchant: Merchant, mode: ApiKeyScope["mode"]): void {
-  if (
-    merchant.status === "suspended" ||
-    merchant.status === "rejected" ||
-    (mode === "live" && merchant.status !== "approved")
-  ) {
-    throw new AppError("forbidden", "Merchant cannot issue API keys in this mode.");
+function assertCanIssue(merchant: Merchant): void {
+  if (merchant.status !== "approved") {
+    throw new AppError("forbidden", "Only approved merchants can issue API keys.");
   }
 }
 
@@ -71,11 +67,10 @@ export function createApiKeysWriteService({ db, crypto }: ApiKeysWriteServiceOpt
     scope: ApiKeyScope,
     input: CreateApiKeyBody,
   ): Promise<{ record: ApiKey; secret: string }> {
-    const generated = crypto.apiKeyHasher.generate("sk", scope.mode);
+    const generated = crypto.apiKeyHasher.generate("sk");
 
     const record = await createApiKey(trx, {
       merchant_id: scope.merchant_id,
-      mode: scope.mode,
       key_hash: generated.hash,
       prefix: generated.prefix,
       label: input.label,
@@ -92,7 +87,7 @@ export function createApiKeysWriteService({ db, crypto }: ApiKeysWriteServiceOpt
 
   async function create(
     actorId: string,
-    params: MerchantModeParams,
+    params: MerchantParams,
     body: CreateApiKeyBody,
     key: string,
   ): Promise<CreateApiKeyResponse> {
@@ -118,7 +113,7 @@ export function createApiKeysWriteService({ db, crypto }: ApiKeysWriteServiceOpt
           apiKeysContract.create.config.access.roles,
         );
 
-        assertCanIssue(merchant, scope.mode);
+        assertCanIssue(merchant);
       },
 
       execute: async (trx) => {
@@ -130,7 +125,6 @@ export function createApiKeysWriteService({ db, crypto }: ApiKeysWriteServiceOpt
           action: "api_key.created",
           target: { kind: "api_key", id: issued.record.id },
           metadata: {
-            mode: scope.mode,
             permissions: issued.record.permissions,
             ...(issued.record.expires_at ? { expires_at: issued.record.expires_at } : {}),
           },
@@ -194,7 +188,6 @@ export function createApiKeysWriteService({ db, crypto }: ApiKeysWriteServiceOpt
           actor: { kind: "user", id: actorId },
           action: "api_key.renamed",
           target: { kind: "api_key", id: renamed.id },
-          metadata: { mode: target.mode },
         });
 
         return { apiKey: toApiKeyDto(renamed) };
@@ -246,7 +239,6 @@ export function createApiKeysWriteService({ db, crypto }: ApiKeysWriteServiceOpt
           actor: { kind: "user", id: actorId },
           action: "api_key.revoked",
           target: { kind: "api_key", id: revoked.id },
-          metadata: { mode: target.mode },
         });
 
         return { apiKey: toApiKeyDto(revoked) };
@@ -282,7 +274,7 @@ export function createApiKeysWriteService({ db, crypto }: ApiKeysWriteServiceOpt
           apiKeysContract.rotate.config.access.roles,
         );
 
-        assertCanIssue(merchant, target.mode);
+        assertCanIssue(merchant);
       },
 
       execute: async (trx) => {
@@ -304,7 +296,6 @@ export function createApiKeysWriteService({ db, crypto }: ApiKeysWriteServiceOpt
           action: "api_key.rotated",
           target: { kind: "api_key", id: issued.record.id },
           metadata: {
-            mode: target.mode,
             previous_key_id: before.id,
             permissions: issued.record.permissions,
             ...(issued.record.expires_at ? { expires_at: issued.record.expires_at } : {}),

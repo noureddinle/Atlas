@@ -1,7 +1,7 @@
 import { AuthorizationHeadersSchema } from "../common/headers.js";
 import type { ContractGroup } from "../common/http.js";
 import { PaginationQuerySchema } from "../common/pagination.js";
-import { MerchantModeParamsSchema } from "../common/params.js";
+import { MerchantParamsSchema } from "../common/params.js";
 import { authenticatedErrorResponses } from "../common/responses.js";
 import { SettlementParamsSchema } from "./requests.js";
 import {
@@ -13,7 +13,7 @@ import {
 export const settlementsContract = {
   list: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/settlements",
+    url: "/v1/merchants/:merchantId/settlements",
     config: {
       access: {
         kind: "merchant",
@@ -27,14 +27,14 @@ export const settlementsContract = {
       summary: "List",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }],
       headers: AuthorizationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       querystring: PaginationQuerySchema,
       response: { ...authenticatedErrorResponses, 200: SettlementListResponseSchema },
     },
   },
   get: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/settlements/:settlementId",
+    url: "/v1/merchants/:merchantId/settlements/:settlementId",
     config: {
       access: {
         kind: "merchant",
@@ -54,7 +54,7 @@ export const settlementsContract = {
   },
   lines: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/settlements/:settlementId/lines",
+    url: "/v1/merchants/:merchantId/settlements/:settlementId/lines",
     config: {
       access: {
         kind: "merchant",

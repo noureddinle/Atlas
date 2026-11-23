@@ -3,7 +3,6 @@
 // API keys
 export {
   ApiKeyHasher,
-  type ApiKeyMode,
   type ApiKeyType,
   type GeneratedApiKey,
   type ParsedApiKey,

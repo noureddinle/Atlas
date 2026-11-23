@@ -4,7 +4,7 @@ import {
 } from "../common/headers.js";
 import type { ContractGroup } from "../common/http.js";
 import { PaginationQuerySchema } from "../common/pagination.js";
-import { MerchantModeParamsSchema } from "../common/params.js";
+import { MerchantParamsSchema } from "../common/params.js";
 import {
   AcknowledgedResponseSchema,
   authenticatedErrorResponses,
@@ -31,7 +31,7 @@ import {
 export const webhooksContract = {
   create: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/webhook-endpoints",
+    url: "/v1/merchants/:merchantId/webhook-endpoints",
     config: {
       access: {
         kind: "merchant",
@@ -46,7 +46,7 @@ export const webhooksContract = {
       summary: "Create",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthenticatedMutationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       body: CreateWebhookEndpointBodySchema,
       response: {
         ...authenticatedErrorResponses,
@@ -57,7 +57,7 @@ export const webhooksContract = {
   },
   list: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/webhook-endpoints",
+    url: "/v1/merchants/:merchantId/webhook-endpoints",
     config: {
       access: {
         kind: "merchant",
@@ -72,14 +72,14 @@ export const webhooksContract = {
       summary: "List",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthorizationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       querystring: ListWebhookEndpointsQuerySchema,
       response: { ...authenticatedErrorResponses, 200: WebhookEndpointListResponseSchema },
     },
   },
   get: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/webhook-endpoints/:endpointId",
+    url: "/v1/merchants/:merchantId/webhook-endpoints/:endpointId",
     config: {
       access: {
         kind: "merchant",
@@ -100,7 +100,7 @@ export const webhooksContract = {
   },
   update: {
     method: "PATCH",
-    url: "/v1/merchants/:merchantId/:mode/webhook-endpoints/:endpointId",
+    url: "/v1/merchants/:merchantId/webhook-endpoints/:endpointId",
     config: {
       access: {
         kind: "merchant",
@@ -126,7 +126,7 @@ export const webhooksContract = {
   },
   remove: {
     method: "DELETE",
-    url: "/v1/merchants/:merchantId/:mode/webhook-endpoints/:endpointId",
+    url: "/v1/merchants/:merchantId/webhook-endpoints/:endpointId",
     config: {
       access: {
         kind: "merchant",
@@ -152,7 +152,7 @@ export const webhooksContract = {
   },
   rotateSecret: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/webhook-endpoints/:endpointId/rotate-secret",
+    url: "/v1/merchants/:merchantId/webhook-endpoints/:endpointId/rotate-secret",
     config: {
       access: {
         kind: "merchant",
@@ -178,7 +178,7 @@ export const webhooksContract = {
   },
   deliveries: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/webhook-endpoints/:endpointId/deliveries",
+    url: "/v1/merchants/:merchantId/webhook-endpoints/:endpointId/deliveries",
     config: {
       access: {
         kind: "merchant",
@@ -200,7 +200,7 @@ export const webhooksContract = {
   },
   delivery: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/webhook-endpoints/:endpointId/deliveries/:deliveryId",
+    url: "/v1/merchants/:merchantId/webhook-endpoints/:endpointId/deliveries/:deliveryId",
     config: {
       access: {
         kind: "merchant",
@@ -221,7 +221,7 @@ export const webhooksContract = {
   },
   retry: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/webhook-endpoints/:endpointId/deliveries/:deliveryId/retry",
+    url: "/v1/merchants/:merchantId/webhook-endpoints/:endpointId/deliveries/:deliveryId/retry",
     config: {
       access: {
         kind: "merchant",

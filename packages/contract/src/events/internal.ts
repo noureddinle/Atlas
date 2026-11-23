@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { EnvironmentModeSchema } from "../common/environment.js";
 import { UuidSchema } from "../common/identifiers.js";
 import { VerificationProviderEnvironmentSchema } from "../verifications/schemas.js";
 
@@ -17,10 +16,9 @@ export const ResourceChangeKindSchema = z.enum([
 
 export type ResourceChangeKind = z.infer<typeof ResourceChangeKindSchema>;
 
-const ModeScopedResourceChangeTargetSchema = z.strictObject({
+const MerchantResourceChangeTargetSchema = z.strictObject({
   resource: ResourceChangeKindSchema.exclude(["verification_case"]),
   merchantId: UuidSchema,
-  mode: EnvironmentModeSchema,
   resourceId: UuidSchema,
 });
 
@@ -33,7 +31,7 @@ const VerificationCaseResourceChangeTargetSchema = z.strictObject({
 
 /** Scoped identifiers used to subscribe and reload authorized state. */
 export const ResourceChangeTargetSchema = z.discriminatedUnion("resource", [
-  ModeScopedResourceChangeTargetSchema,
+  MerchantResourceChangeTargetSchema,
   VerificationCaseResourceChangeTargetSchema,
 ]);
 
@@ -44,7 +42,7 @@ const notificationVersion = {
 };
 
 export const ResourceChangeNotificationSchema = z.discriminatedUnion("resource", [
-  ModeScopedResourceChangeTargetSchema.extend(notificationVersion),
+  MerchantResourceChangeTargetSchema.extend(notificationVersion),
   VerificationCaseResourceChangeTargetSchema.extend(notificationVersion),
 ]);
 

@@ -14,7 +14,6 @@ export function findProviderAccountCredentials(
     .select("credentials_encrypted")
     .where("merchant_id", "=", scope.merchant_id)
     .where("payment_provider_id", "=", scope.payment_provider_id)
-    .where("mode", "=", scope.mode)
     .executeTakeFirst();
 }
 

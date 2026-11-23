@@ -7,9 +7,8 @@ payment-provider callbacks. No notification is sent by these API methods.
 
 Supply `db` and the configured field encryptor. New secrets are envelope-encrypted
 with `webhookSecretEncryptionOptions` from `@atlas/crypto`, bound to the stored
-merchant, mode and endpoint UUID. The optional server-generated repository UUID
-allows encryption before insertion. Existing repository callers retain database
-UUID defaults. Credential reads are explicit and scoped, only for trusted rotation
+merchant and endpoint UUID. A server-generated repository UUID allows encryption
+before insertion. Credential reads are explicit and scoped to trusted rotation
 code. Default projections and normal DTOs never contain a secret or ciphertext.
 
 Creation and rotation return the secret in an encrypted idempotent response.
@@ -35,10 +34,11 @@ DELETE performs the same soft removal, preserving history. Endpoint lists defaul
 to active entries; `includeInactive=true` allows managing disabled endpoints.
 
 Delivery IDs/cursors are lossless BIGINT strings and are bound to the endpoint in
-the path as well as merchant/mode. Manual retry only schedules an eligible failed
+the path as well as the merchant. Manual retry only schedules an eligible failed
 or abandoned delivery and invalidates an older claim through the existing repo.
 A worker still has to claim, sign, send and record the HTTP result. Consumers must
-deduplicate by event ID because delivery is at least once.
+deduplicate by event ID because delivery is at least once. Delivered payloads carry
+no test/live `mode` field.
 
 No new SQL migration or application hook registration is included. Install the
 already-locked ipaddr.js dependency and rebuild crypto, contract and db before

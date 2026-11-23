@@ -11,7 +11,6 @@ export interface InvoiceEncryptionOptions {
 function normalizeTarget(input: InvoiceTarget): InvoiceTarget {
   const parsed = InvoiceParamsSchema.safeParse({
     merchantId: input.merchant_id,
-    mode: input.mode,
     invoiceId: input.invoice_id,
   });
 
@@ -21,7 +20,6 @@ function normalizeTarget(input: InvoiceTarget): InvoiceTarget {
 
   return {
     merchant_id: parsed.data.merchantId.toLowerCase(),
-    mode: parsed.data.mode,
     invoice_id: parsed.data.invoiceId.toLowerCase(),
   };
 }
@@ -29,7 +27,7 @@ function normalizeTarget(input: InvoiceTarget): InvoiceTarget {
 function encryptionOptions(target: InvoiceTarget): EncryptOptions {
   return {
     context: "invoice_billing_details",
-    aad: `invoice:v1:${target.merchant_id}:${target.mode}:${target.invoice_id}:billing_details_encrypted`,
+    aad: `invoice:${target.merchant_id}:${target.invoice_id}:billing_details_encrypted`,
   };
 }
 
@@ -62,7 +60,6 @@ export function createInvoiceEncryption({ encryptor }: InvoiceEncryptionOptions)
   async function decryptDetails(invoice: InvoicePrivate): Promise<InvoiceBillingDetails | null> {
     const target = normalizeTarget({
       merchant_id: invoice.merchant_id,
-      mode: invoice.mode,
       invoice_id: invoice.id,
     });
 

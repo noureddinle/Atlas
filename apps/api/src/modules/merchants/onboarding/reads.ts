@@ -73,17 +73,13 @@ export function createMerchantOnboardingReadService({
               })
             : undefined,
           findMerchantOnboardingFinancialContext(trx, { ...scope, currency: "MAD" }),
-          resolveAccountVerificationProvider?.(trx, {
-            merchantId: merchant.id,
-            mode: scope.mode,
-          }),
+          resolveAccountVerificationProvider?.(trx, { merchantId: merchant.id }),
         ]);
 
         const now = new Date();
         const profile = getBusinessProfileStep(merchant);
         const financialContext: FinancialOnboardingContext = {
           merchantStatus: merchant.status,
-          mode: scope.mode,
           financials,
           accountVerificationProvider,
         };
@@ -91,7 +87,6 @@ export function createMerchantOnboardingReadService({
         return MerchantOnboardingResponseSchema.parse({
           onboarding: {
             merchantId: merchant.id,
-            mode: scope.mode,
             merchantStatus: merchant.status,
             kyb: business.assessment,
             steps: [

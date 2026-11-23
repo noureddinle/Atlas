@@ -1,19 +1,12 @@
 import type {
   ListTransactionsQuery,
-  MerchantModeParams,
+  MerchantParams,
   TransactionListResponse,
   TransactionResponse,
 } from "@atlas/contract";
-import {
-  type DatabaseClient,
-  findMerchantTransaction,
-  listMerchantTransactions,
-} from "@atlas/db";
+import { type DatabaseClient, findMerchantTransaction, listMerchantTransactions } from "@atlas/db";
 import { AppError } from "@atlas/shared";
-import {
-  type AuthContext,
-  requireSessionPrincipal,
-} from "../auth/identity/index.js";
+import { type AuthContext, requireSessionPrincipal } from "../auth/identity/index.js";
 import { authorizeTransactionRead } from "./access.js";
 import { toTransactionDto } from "./mappers.js";
 import {
@@ -26,9 +19,7 @@ export interface TransactionsReadServiceOptions {
   db: DatabaseClient;
 }
 
-export function createTransactionsReadService({
-  db,
-}: TransactionsReadServiceOptions) {
+export function createTransactionsReadService({ db }: TransactionsReadServiceOptions) {
   async function list(
     context: AuthContext | null,
     query: ListTransactionsQuery,
@@ -50,10 +41,7 @@ export function createTransactionsReadService({
           });
 
           if (!cursor) {
-            throw new AppError(
-              "validation_error",
-              "Invalid transaction cursor.",
-            );
+            throw new AppError("validation_error", "Invalid transaction cursor.");
           }
         }
 
@@ -102,17 +90,13 @@ export function createTransactionsReadService({
   return { list, get };
 }
 
-export type TransactionsReadService = ReturnType<
-  typeof createTransactionsReadService
->;
+export type TransactionsReadService = ReturnType<typeof createTransactionsReadService>;
 
-export function createTransactionsStreamReadService({
-  db,
-}: TransactionsReadServiceOptions) {
+export function createTransactionsStreamReadService({ db }: TransactionsReadServiceOptions) {
   async function getScope(
     context: AuthContext | null,
     signal: AbortSignal,
-  ): Promise<MerchantModeParams> {
+  ): Promise<MerchantParams> {
     signal.throwIfAborted();
 
     const scope = await authorizeTransactionRead(db, context, "stream");
@@ -121,13 +105,10 @@ export function createTransactionsStreamReadService({
 
     return {
       merchantId: scope.merchant_id,
-      mode: scope.mode,
     };
   }
 
   return { getScope };
 }
 
-export type TransactionsStreamReadService = ReturnType<
-  typeof createTransactionsStreamReadService
->;
+export type TransactionsStreamReadService = ReturnType<typeof createTransactionsStreamReadService>;

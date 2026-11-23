@@ -6,7 +6,6 @@ import {
 } from "@atlas/shared";
 import { z } from "zod";
 import { TimestampSchema } from "../common/dates.js";
-import { EnvironmentModeSchema } from "../common/environment.js";
 import { UuidSchema } from "../common/identifiers.js";
 import { CurrencySchema, PositiveMinorAmountSchema } from "../common/money.js";
 import { DisplayNameSchema, HttpsUrlSchema } from "../common/text.js";
@@ -25,7 +24,6 @@ export type PaymentLinkTitle = z.infer<typeof PaymentLinkTitleSchema>;
 export const PaymentLinkSchema = TaxConfigurationSchema.safeExtend({
   id: UuidSchema,
   merchantId: UuidSchema,
-  mode: EnvironmentModeSchema,
   slug: PaymentLinkSlugSchema,
   title: PaymentLinkTitleSchema,
   amountMinor: PositiveMinorAmountSchema.nullable(),

@@ -12,7 +12,6 @@ export async function deleteInvoiceTaxSnapshots(
     .deleteFrom("invoice_item_taxes")
     .where("invoice_id", "=", invoice.id)
     .where("merchant_id", "=", invoice.merchant_id)
-    .where("mode", "=", invoice.mode)
     .execute();
 }
 
@@ -33,7 +32,6 @@ export async function insertInvoiceTaxSnapshots(
             invoice_item_id: item.id,
             invoice_id: invoice.id,
             merchant_id: invoice.merchant_id,
-            mode: invoice.mode,
             currency: invoice.currency,
           },
         ];
@@ -54,7 +52,6 @@ export async function applyInvoiceTaxPlan(
     .set({ ...fields, ...plan.fields })
     .where("id", "=", current.id)
     .where("merchant_id", "=", current.merchant_id)
-    .where("mode", "=", current.mode)
     .returning(invoicePrivateColumns)
     .executeTakeFirstOrThrow();
   if (plan.items.length !== 0) {
@@ -68,7 +65,6 @@ export async function applyInvoiceTaxPlan(
       })
       .where("invoice_id", "=", current.id)
       .where("merchant_id", "=", current.merchant_id)
-      .where("mode", "=", current.mode)
       .returning(invoiceItemColumns)
       .execute();
     await insertInvoiceTaxSnapshots(trx, invoice, items, plan.items);

@@ -8,7 +8,6 @@ export type ReconciliationRun = Pick<
 > & { run_date: string };
 export interface ReconciliationScope {
   payment_provider_id: number;
-  mode: "test" | "live";
   currency: string;
 }
 export interface RecordReconciliationInput extends ReconciliationScope {

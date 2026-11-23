@@ -4,7 +4,7 @@ import {
   AuthorizationHeadersSchema,
 } from "../common/headers.js";
 import type { ContractGroup } from "../common/http.js";
-import { MerchantModeParamsSchema } from "../common/params.js";
+import { MerchantParamsSchema } from "../common/params.js";
 import { authenticatedErrorResponses, conflictErrorResponses } from "../common/responses.js";
 import { ChatBodySchema, ChatRunParamsSchema, CreateChatRunBodySchema } from "./requests.js";
 import { ChatResponseSchema, ChatRunResponseSchema } from "./responses.js";
@@ -12,7 +12,7 @@ import { ChatResponseSchema, ChatRunResponseSchema } from "./responses.js";
 export const chatContract = {
   createRun: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/chat/runs",
+    url: "/v1/merchants/:merchantId/chat/runs",
     config: {
       access: {
         kind: "merchant",
@@ -26,7 +26,7 @@ export const chatContract = {
       summary: "Queue a chat request",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }],
       headers: AuthenticatedMutationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       body: CreateChatRunBodySchema,
       response: {
         ...authenticatedErrorResponses,
@@ -37,7 +37,7 @@ export const chatContract = {
   },
   getRun: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/chat/runs/:chatRunId",
+    url: "/v1/merchants/:merchantId/chat/runs/:chatRunId",
     config: {
       access: {
         kind: "merchant",
@@ -57,7 +57,7 @@ export const chatContract = {
   },
   streamRun: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/chat/runs/:chatRunId/events",
+    url: "/v1/merchants/:merchantId/chat/runs/:chatRunId/events",
     config: {
       access: {
         kind: "merchant",
@@ -83,7 +83,7 @@ export const chatContract = {
   },
   chat: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/chat/messages",
+    url: "/v1/merchants/:merchantId/chat/messages",
     config: {
       access: {
         kind: "merchant",
@@ -97,7 +97,7 @@ export const chatContract = {
       summary: "Chat",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }],
       headers: AuthorizationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       body: ChatBodySchema,
       response: { ...authenticatedErrorResponses, 200: ChatResponseSchema },
     },

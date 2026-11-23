@@ -113,7 +113,6 @@ export function createSubscriptionsWorkflow({
 
       const target: SubscriptionTarget = {
         merchant_id: original.merchant_id,
-        mode: original.mode,
         subscription_id: original.id,
       };
 

@@ -27,7 +27,6 @@ export function createConfiguredPayoutsService({
         {
           version: 1,
           merchantId: target.merchant_id,
-          mode: target.mode,
           payoutId: target.payout_id,
         },
         { transaction: trx },

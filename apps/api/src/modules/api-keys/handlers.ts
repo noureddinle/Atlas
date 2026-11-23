@@ -7,7 +7,7 @@ import {
   type CreateApiKeyResponse,
   type EmptyBody,
   IDEMPOTENCY_KEY_HEADER,
-  type MerchantModeParams,
+  type MerchantParams,
   type PaginationQuery,
   type RenameApiKeyBody,
 } from "@atlas/contract";
@@ -18,7 +18,7 @@ import type { ApiKeysService } from "./service.js";
 export function createApiKeysHandlers(service: ApiKeysService) {
   async function create(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Body: CreateApiKeyBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
@@ -38,7 +38,7 @@ export function createApiKeysHandlers(service: ApiKeysService) {
 
   async function list(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Querystring: PaginationQuery;
     }>,
   ): Promise<ApiKeyListResponse> {

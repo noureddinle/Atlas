@@ -40,7 +40,7 @@ function throwPriceError(error: unknown): never {
         throw new AppError("not_found", "Price not found.");
 
       case "merchant_not_eligible":
-        throw new AppError("forbidden", "Merchant cannot configure prices in this mode.");
+        throw new AppError("forbidden", "Merchant cannot configure prices.");
 
       case "product_inactive":
         throw new AppError(
@@ -87,7 +87,6 @@ export function createPricesWriteService({ db, cache }: PricesWriteServiceOption
         method: route.method,
         path: route.url
           .replace(":merchantId", scope.merchant_id)
-          .replace(":mode", scope.mode)
           .replace(":productId", scope.product_id),
         body: input,
         responseCode: 201,
@@ -162,7 +161,6 @@ export function createPricesWriteService({ db, cache }: PricesWriteServiceOption
         method: route.method,
         path: route.url
           .replace(":merchantId", target.merchant_id)
-          .replace(":mode", target.mode)
           .replace(":productId", target.product_id)
           .replace(":priceId", target.price_id),
         body: input,
@@ -220,7 +218,6 @@ export function createPricesWriteService({ db, cache }: PricesWriteServiceOption
         method: route.method,
         path: route.url
           .replace(":merchantId", target.merchant_id)
-          .replace(":mode", target.mode)
           .replace(":productId", target.product_id)
           .replace(":priceId", target.price_id),
         body: input,

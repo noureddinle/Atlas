@@ -1,6 +1,6 @@
 const messages = {
   merchant_not_found: "Price merchant does not exist",
-  merchant_not_eligible: "Merchant cannot configure prices in this mode",
+  merchant_not_eligible: "Merchant cannot configure prices",
   product_not_found: "Price product does not exist in this context",
   product_inactive: "Cannot create or activate a price for an inactive product",
   plan_not_found: "Price plan does not exist for this product and context",

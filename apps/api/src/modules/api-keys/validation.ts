@@ -1,22 +1,21 @@
 import {
   type ApiKeyParams,
   ApiKeyParamsSchema,
-  type MerchantModeParams,
-  MerchantModeParamsSchema,
+  type MerchantParams,
+  MerchantParamsSchema,
 } from "@atlas/contract";
 import type { ApiKeyScope, ApiKeyTarget } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 
-export function parseScope(params: MerchantModeParams): ApiKeyScope {
-  const parsed = MerchantModeParamsSchema.safeParse(params);
+export function parseScope(params: MerchantParams): ApiKeyScope {
+  const parsed = MerchantParamsSchema.safeParse(params);
 
   if (!parsed.success) {
-    throw new AppError("validation_error", "Invalid merchant or mode.");
+    throw new AppError("validation_error", "Invalid merchant identifier.");
   }
 
   return {
     merchant_id: parsed.data.merchantId.toLowerCase(),
-    mode: parsed.data.mode,
   };
 }
 
@@ -29,7 +28,6 @@ export function parseTarget(params: ApiKeyParams): ApiKeyTarget {
 
   return {
     merchant_id: parsed.data.merchantId.toLowerCase(),
-    mode: parsed.data.mode,
     api_key_id: parsed.data.apiKeyId.toLowerCase(),
   };
 }

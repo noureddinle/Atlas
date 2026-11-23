@@ -10,6 +10,7 @@ import type {
   ProvisionPaymentProviderReceivableInput,
 } from "./types.js";
 import {
+  isPaymentProviderReceivableCode,
   normalizePaymentProviderReceivableScope,
   paymentProviderReceivableCode,
 } from "./validation.js";
@@ -45,7 +46,7 @@ export async function provisionPaymentProviderReceivableAccount(
           allow_negative: false,
         })
         .onConflict((conflict) =>
-          conflict.columns(["payment_provider_id", "mode", "currency", "type"]).doNothing(),
+          conflict.columns(["payment_provider_id", "currency", "type"]).doNothing(),
         )
         .returning(ledgerAccountColumns)
         .executeTakeFirst();
@@ -53,14 +54,13 @@ export async function provisionPaymentProviderReceivableAccount(
     .selectFrom("ledger_accounts")
     .select(ledgerAccountColumns)
     .where("payment_provider_id", "=", scope.payment_provider_id)
-    .where("mode", "=", scope.mode)
     .where("currency", "=", scope.currency)
     .where("type", "=", "payment_provider_receivable")
     .forUpdate()
     .executeTakeFirst();
   if (
     !account ||
-    account.code !== paymentProviderReceivableCode(scope) ||
+    !isPaymentProviderReceivableCode(scope, account.code) ||
     account.wallet_id !== null ||
     account.normal_balance !== "debit" ||
     account.allow_negative
@@ -87,7 +87,7 @@ export async function provisionPaymentProviderReceivableAccount(
       actor,
       action: "ledger_account.provisioned",
       target: { kind: "ledger_account", id: account.id },
-      metadata: { mode: scope.mode, ...(requestId === undefined ? {} : { request_id: requestId }) },
+      metadata: requestId === undefined ? {} : { request_id: requestId },
     });
   return { account, created: inserted !== undefined };
 }

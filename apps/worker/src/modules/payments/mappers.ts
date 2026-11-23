@@ -10,7 +10,6 @@ export function toPaymentDto(payment: Payment): PaymentDto {
     customerId: payment.customer_id,
     paymentLinkId: payment.payment_link_id,
     invoiceId: payment.invoice_id,
-    mode: payment.mode,
     status: payment.status,
     amountMinor: payment.amount_minor.toString(),
     amountRefundedMinor: payment.amount_refunded_minor.toString(),

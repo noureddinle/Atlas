@@ -7,7 +7,6 @@ const timestamp = "2026-11-01T00:00:00.000Z";
 const invoice = {
   id,
   merchantId: id,
-  mode: "test",
   customerId: id,
   currency: "MAD",
   number: "INV-1",

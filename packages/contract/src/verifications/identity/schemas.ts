@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { TimestampSchema } from "../../common/dates.js";
-import { EnvironmentModeSchema } from "../../common/environment.js";
 import { UuidSchema } from "../../common/identifiers.js";
 
 export const VerificationMethodSchema = z.enum(["mon_eid", "provider_kyc"]);
@@ -12,7 +11,6 @@ export type VerificationLevel = z.infer<typeof VerificationLevelSchema>;
 const verificationFields = {
   id: UuidSchema,
   merchantId: UuidSchema,
-  mode: EnvironmentModeSchema,
   method: VerificationMethodSchema,
   paymentProviderCode: z.string().min(1).max(64),
   createdAt: TimestampSchema,

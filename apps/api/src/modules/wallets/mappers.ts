@@ -12,7 +12,6 @@ export function toWalletDto(wallet: Wallet): WalletDto {
   return WalletSchema.parse({
     id: wallet.id,
     merchantId: wallet.merchant_id,
-    mode: wallet.mode,
     currency: wallet.currency,
     status: wallet.status,
     tier: wallet.tier,

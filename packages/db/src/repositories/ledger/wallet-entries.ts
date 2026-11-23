@@ -43,13 +43,10 @@ function scopedWalletEntries(db: Kysely<Database>, input: WalletTarget) {
     .innerJoin("wallets", "wallets.id", "accounts.wallet_id")
     .where("wallets.id", "=", walletId)
     .where("wallets.merchant_id", "=", scope.merchant_id)
-    .where("wallets.mode", "=", scope.mode)
     .where("wallets.currency", "=", input.currency)
-    .where("accounts.mode", "=", scope.mode)
     .where("accounts.currency", "=", input.currency)
     .where("accounts.type", "in", ["merchant_pending", "merchant_available", "merchant_reserved"])
     .where("transactions.merchant_id", "=", scope.merchant_id)
-    .where("transactions.mode", "=", scope.mode)
     .where("entries.currency", "=", input.currency);
 }
 

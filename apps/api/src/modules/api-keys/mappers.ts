@@ -5,7 +5,6 @@ export function toApiKeyDto(key: ApiKey): ApiKeyDto {
   return ApiKeySchema.parse({
     id: key.id,
     merchantId: key.merchant_id,
-    mode: key.mode,
     prefix: key.prefix,
     label: key.label,
     permissions: [...key.permissions],

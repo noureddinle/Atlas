@@ -33,7 +33,6 @@ function request(
   id: string,
   merchantId = "merchant-one",
   ip = "203.0.113.1",
-  mode = "test",
 ) {
   const principal =
     kind === "session"
@@ -43,7 +42,7 @@ function request(
         : { kind, checkoutSessionId: id };
   return {
     ip,
-    auth: { principal, ...(kind === "checkout_token" ? {} : { merchant: { merchantId, mode } }) },
+    auth: { principal, ...(kind === "checkout_token" ? {} : { merchant: { merchantId } }) },
   } as unknown as FastifyRequest;
 }
 function reply() {
@@ -74,10 +73,10 @@ describe("SSE admission policy", () => {
     await second.release();
   });
 
-  it("shares merchant capacity across credentials and modes while isolating other merchants", async () => {
+  it("shares merchant capacity across credentials while isolating other merchants", async () => {
     const gate = admission();
-    await gate.acquire(request("api_key", "one", "first", undefined, "test"), reply().response);
-    await gate.acquire(request("api_key", "two", "first", undefined, "live"), reply().response);
+    await gate.acquire(request("api_key", "one", "first"), reply().response);
+    await gate.acquire(request("api_key", "two", "first"), reply().response);
     await expect(
       gate.acquire(request("api_key", "three", "first"), reply().response),
     ).rejects.toHaveProperty("code", "rate_limited");

@@ -21,7 +21,6 @@ export async function appendOutboxEvent(
     .insertInto("events")
     .values({
       merchant_id: scope.merchant_id,
-      mode: scope.mode,
       type: input.type,
       data: input.data,
       created_at: sql<Date>`statement_timestamp()`,

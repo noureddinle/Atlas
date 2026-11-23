@@ -23,7 +23,6 @@ export function createSubscriptionsHandler({
 
       const fields = {
         merchantId: failure.target.merchant_id,
-        mode: failure.target.mode,
         subscriptionId: failure.target.subscription_id,
         errorCode: failure.errorCode,
       };

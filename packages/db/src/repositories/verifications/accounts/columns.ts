@@ -6,7 +6,6 @@ export const accountVerificationColumns = [
   "merchant_id",
   "payment_provider_id",
   "provider_account_id",
-  "mode",
   "method",
   "provider_reference",
   "status",

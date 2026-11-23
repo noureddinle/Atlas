@@ -77,7 +77,7 @@ describe.skipIf(!DATABASE_URL)(
     const secrets = [createSecretToken("session"), createSecretToken("session")];
     const signingKey = "c".repeat(64);
     const grants = createChatGrants(Buffer.from(signingKey, "hex"));
-    const path = `/v1/merchants/${merchantId}/test/chat/runs`;
+    const path = `/v1/merchants/${merchantId}/chat/runs`;
     const headers = (index = 0) => ({
       authorization: `Bearer ${secrets[index]?.token}`,
       "idempotency-key": "chat-request",
@@ -155,7 +155,6 @@ describe.skipIf(!DATABASE_URL)(
             userId: userIds[0],
             sessionId: sessionIds[0],
             merchantId,
-            mode: "test",
             channel: "chat",
           });
           expect(body.locale).toBe("ary");
@@ -278,7 +277,6 @@ describe.skipIf(!DATABASE_URL)(
     const payloadFor = (chatRunId: string): ProcessChatRunPayload => ({
       version: 1,
       merchantId,
-      mode: "test",
       chatRunId,
     });
     const process = (id: string) => worker.process(payloadFor(id), new AbortController().signal);
@@ -288,21 +286,22 @@ describe.skipIf(!DATABASE_URL)(
       return origin;
     }
 
-    const runBinding = (id: string) => ({
+    const runScope = (id: string) => ({
       merchantId,
-      mode: "test" as const,
       chatRunId: id,
       userId: userIds[0] as string,
       sessionId: sessionIds[0] as string,
     });
+    // Runs created by the API use encryption version 2.
+    const runBinding = runScope;
     const progressTarget = (id: string, attempt = 1): ChatProgressTarget => ({
-      ...runBinding(id),
+      ...runScope(id),
       attempt,
     });
 
-    // Persisted v1 Redis namespace is intentionally stable across the feature rename.
+    // Version 2 of the Redis namespace has no former test/live partition segment.
     function progressKey(target: ChatProgressTarget) {
-      return `software:test:assistant:progress:v1:${target.merchantId}:${target.mode}:${target.chatRunId}:${target.userId}:${target.sessionId}:${target.attempt}`;
+      return `software:test:assistant:progress:v2:${target.merchantId}:${target.chatRunId}:${target.userId}:${target.sessionId}:${target.attempt}`;
     }
 
     function progressEvent(target: ChatProgressTarget, sequence: number, text: string) {
@@ -410,20 +409,13 @@ describe.skipIf(!DATABASE_URL)(
       }
     });
 
-    it("isolates results and idempotency keys between users and modes", async () => {
+    it("isolates results and idempotency keys between users", async () => {
       const id = await submit();
       expect((await app.inject({ url: `${path}/${id}`, headers: headers(1) })).statusCode).toBe(
         404,
       );
-      expect(
-        (await app.inject({ url: `${path.replace("/test/", "/live/")}/${id}`, headers: headers() }))
-          .statusCode,
-      ).toBe(404);
       expect(await submit(1)).not.toBe(id);
-      for (const [streamPath, streamHeaders] of [
-        [`${path}/${id}/events`, headers(1)],
-        [`${path.replace("/test/", "/live/")}/${id}/events`, headers()],
-      ] as const) {
+      for (const [streamPath, streamHeaders] of [[`${path}/${id}/events`, headers(1)]] as const) {
         const stream = await app.inject({ url: streamPath, headers: streamHeaders });
         expect(stream.statusCode).toBe(404);
         expect(stream.headers["content-type"]).toContain("application/json");
@@ -549,7 +541,7 @@ describe.skipIf(!DATABASE_URL)(
 
     it("claims once across connections and fences an expired owner", async () => {
       const id = await submit();
-      const target = { merchant_id: merchantId, mode: "test" as const, chat_run_id: id };
+      const target = { merchant_id: merchantId, chat_run_id: id };
       const claims = await Promise.all([claimChatRun(db, target), claimChatRun(db, target)]);
       const first = claims.find(Boolean);
       expect(claims.filter(Boolean)).toHaveLength(1);
@@ -621,7 +613,7 @@ describe.skipIf(!DATABASE_URL)(
 
     it("fails an exhausted lease abandoned by a crashed worker", async () => {
       const id = await submit();
-      const target = { merchant_id: merchantId, mode: "test" as const, chat_run_id: id };
+      const target = { merchant_id: merchantId, chat_run_id: id };
       for (let attempt = 0; attempt < 3; attempt++) {
         expect(await claimChatRun(db, target)).toBeDefined();
         await db
@@ -717,7 +709,7 @@ describe.skipIf(!DATABASE_URL)(
       it("rejects stale sequences and reads only the current PostgreSQL attempt", async () => {
         if (!redis || !progress.store) throw new Error("Missing test Redis");
         const id = await submit();
-        const target = { merchant_id: merchantId, mode: "test" as const, chat_run_id: id };
+        const target = { merchant_id: merchantId, chat_run_id: id };
         await claimChatRun(db, target);
         const first = progressTarget(id);
         await expect(
@@ -809,7 +801,6 @@ describe.skipIf(!DATABASE_URL)(
             .execute();
           const replacement = await claimChatRun(db, {
             merchant_id: merchantId,
-            mode: "test",
             chat_run_id: id,
           });
           expect(replacement?.attempts).toBe(2);
@@ -844,7 +835,6 @@ describe.skipIf(!DATABASE_URL)(
         const id = await submit();
         const run = await claimChatRun(db, {
           merchant_id: merchantId,
-          mode: "test",
           chat_run_id: id,
         });
         if (!run?.lease_token) throw new Error("Missing lease");
@@ -867,7 +857,6 @@ describe.skipIf(!DATABASE_URL)(
           );
           await completeChatRun(db, {
             merchant_id: merchantId,
-            mode: "test",
             chat_run_id: id,
             lease_token: run.lease_token,
             result_encrypted: encrypted,

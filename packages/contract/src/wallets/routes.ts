@@ -1,7 +1,7 @@
 import { AuthorizationHeadersSchema } from "../common/headers.js";
 import type { ContractGroup } from "../common/http.js";
 import { PaginationQuerySchema } from "../common/pagination.js";
-import { MerchantModeParamsSchema } from "../common/params.js";
+import { MerchantParamsSchema } from "../common/params.js";
 import { authenticatedErrorResponses } from "../common/responses.js";
 import { WalletParamsSchema } from "./requests.js";
 import {
@@ -14,7 +14,7 @@ import {
 export const walletsContract = {
   list: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/wallets",
+    url: "/v1/merchants/:merchantId/wallets",
     config: {
       access: {
         kind: "merchant",
@@ -29,14 +29,14 @@ export const walletsContract = {
       summary: "List",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthorizationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       querystring: PaginationQuerySchema,
       response: { ...authenticatedErrorResponses, 200: WalletListResponseSchema },
     },
   },
   get: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/wallets/:walletId",
+    url: "/v1/merchants/:merchantId/wallets/:walletId",
     config: {
       access: {
         kind: "merchant",
@@ -57,7 +57,7 @@ export const walletsContract = {
   },
   balance: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/wallets/:walletId/balance",
+    url: "/v1/merchants/:merchantId/wallets/:walletId/balance",
     config: {
       access: {
         kind: "merchant",
@@ -78,7 +78,7 @@ export const walletsContract = {
   },
   limits: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/wallets/:walletId/limits",
+    url: "/v1/merchants/:merchantId/wallets/:walletId/limits",
     config: {
       access: {
         kind: "merchant",

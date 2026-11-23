@@ -26,7 +26,7 @@ export interface VerificationCaseTarget extends VerificationCaseScope {
 export interface CreateVerificationCaseInput extends VerificationCaseTarget {
   kind: VerificationCaseKind;
   provider_code: string;
-  /** Server-configured provider provenance, independent of payment mode. */
+  /** Server-configured provider provenance (sandbox or production). */
   provider_environment: VerificationProviderEnvironment;
   subject_user_id?: string;
 }

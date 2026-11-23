@@ -5,7 +5,7 @@ export type AccountVerification = Selectable<Database["account_verifications"]>;
 
 export type AccountVerificationScope = Pick<
   AccountVerification,
-  "account_id" | "merchant_id" | "payment_provider_id" | "mode"
+  "account_id" | "merchant_id" | "payment_provider_id"
 >;
 
 export interface AccountVerificationTarget extends AccountVerificationScope {
@@ -14,7 +14,7 @@ export interface AccountVerificationTarget extends AccountVerificationScope {
 
 export type AccountVerificationProviderReference = Pick<
   AccountVerification,
-  "payment_provider_id" | "mode"
+  "payment_provider_id"
 > & {
   provider_reference: string;
 };
@@ -29,6 +29,7 @@ export type AccountVerificationDispatchResult =
   | {
       kind: "claimed" | "recovery_required";
       verification: AccountVerification;
+      /** Stable provider retry key derived from the verification UUID. */
       provider_idempotency_key: string;
     }
   | {

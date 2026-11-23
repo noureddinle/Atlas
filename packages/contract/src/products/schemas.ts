@@ -3,7 +3,6 @@ import {
   CatalogueDescriptionSchema,
   CatalogueMetadataSchema,
   CatalogueNameSchema,
-  EnvironmentModeSchema,
   HttpUrlSchema,
   TimestampSchema,
   UuidSchema,
@@ -26,7 +25,6 @@ export const ProductImageUrlSchema = HttpUrlSchema.refine((value) => {
 export const ProductSchema = z.strictObject({
   id: UuidSchema,
   merchantId: UuidSchema,
-  mode: EnvironmentModeSchema,
   name: ProductNameSchema,
   description: ProductDescriptionSchema.nullable(),
   imageUrl: ProductImageUrlSchema.nullable(),

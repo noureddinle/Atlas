@@ -7,14 +7,13 @@ import {
 import type { Settlement, SettlementLine } from "@atlas/db";
 
 export function toSettlementDto(settlement: Settlement): SettlementDto {
-  if (settlement.mode === null || settlement.wallet_id === null || settlement.settled_at === null) {
+  if (settlement.wallet_id === null || settlement.settled_at === null) {
     throw new Error("Confirmed settlement metadata is missing");
   }
   return SettlementSchema.parse({
     id: settlement.id,
     merchantId: settlement.merchant_id,
     walletId: settlement.wallet_id,
-    mode: settlement.mode,
     currency: settlement.currency,
     periodStart: settlement.period_start.toISOString().slice(0, 10),
     periodEnd: settlement.period_end.toISOString().slice(0, 10),

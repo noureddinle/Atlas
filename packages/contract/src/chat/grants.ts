@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { EnvironmentModeSchema } from "../common/environment.js";
 import { UuidSchema } from "../common/identifiers.js";
 import { ChatReadToolSchema } from "./tools.js";
 
@@ -7,7 +6,6 @@ export const ChatGrantScopeSchema = z.strictObject({
   userId: UuidSchema,
   sessionId: UuidSchema,
   merchantId: UuidSchema,
-  mode: EnvironmentModeSchema,
 });
 export type ChatGrantScope = z.infer<typeof ChatGrantScopeSchema>;
 

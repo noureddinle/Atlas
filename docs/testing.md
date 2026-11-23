@@ -37,6 +37,12 @@ read checks live under `apps/api/tests/modules/merchants/access/`. HTTP middlewa
 coverage stays under `apps/api/tests/middleware/`. Run both after changing access
 checks; the former exercises the helpers independently of the request pipeline.
 
+Each merchant has one financial dataset, so fixtures use mode-less URLs and DTOs.
+API keys, provider accounts, payments, checkout, payment links and payouts are
+refused for merchants that are not approved; there is no test-mode bypass, so
+financial fixtures create approved merchants explicitly. Synthetic `cmi_test`
+gateways resolve only when `NODE_ENV` is not `production` (CI uses `test`).
+
 ## Continuous integration
 
 [The CI workflow](../.github/workflows/ci.yml) has three jobs:
@@ -98,6 +104,8 @@ repository/workflow suites document their own opt-in settings in the test files.
 
 Migration acceptance covers empty-schema installation, the data-preserving
 `chat_runs` rename, up/down/reapply behavior, constraints, and commit-bound hints.
+Migration `0054_remove_env_mode` targets a rebuilt development database; its down
+step requires rebuilding the previous schema.
 Worker/API acceptance uses synthetic provider outcomes: money calculations and
 SQL transitions are real within the fixture, while external transfers are not.
 

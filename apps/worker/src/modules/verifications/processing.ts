@@ -30,7 +30,6 @@ export function createVerificationsProcessor({
     signal?.throwIfAborted();
     const target = {
       merchant_id: payload.merchantId.toLowerCase(),
-      mode: payload.mode,
       account_id: payload.accountId.toLowerCase(),
       payment_provider_id: payload.paymentProviderId,
       verification_id: payload.verificationId.toLowerCase(),
@@ -58,7 +57,7 @@ export function createVerificationsProcessor({
           ? {
               kind: "recovery_required",
               verification: claimed.verification,
-              provider_idempotency_key: `software:bank-verification:${claimed.verification.mode}:${claimed.verification.id}`,
+              provider_idempotency_key: `software:account-verification:${claimed.verification.id}`,
             }
           : claimed;
       return { kind: "dispatch" as const, dispatch };
@@ -79,7 +78,6 @@ export function createVerificationsProcessor({
     if (
       result.verification_id !== verification.id ||
       result.merchant_id !== verification.merchant_id ||
-      result.mode !== verification.mode ||
       result.account_id !== verification.account_id ||
       result.payment_provider_id !== verification.payment_provider_id ||
       typeof result.provider_reference !== "string" ||
@@ -110,7 +108,6 @@ export function createVerificationsProcessor({
             actor: { kind: "system", name: "scheduler" },
             action: "account_verification.result_applied",
             target: { kind: "account_verification", id: recorded.id },
-            metadata: { mode: recorded.mode },
           });
         }
         recorded = applied;

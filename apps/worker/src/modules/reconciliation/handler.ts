@@ -17,7 +17,6 @@ export function createReconciliationHandler({
       context.signal.throwIfAborted();
       const fields = {
         paymentProviderId: payload.paymentProviderId,
-        mode: payload.mode,
         currency: payload.currency,
         runId: result.runId,
         status: result.status,
@@ -32,7 +31,6 @@ export function createReconciliationHandler({
         context.logger.warn(
           {
             paymentProviderId: payload.paymentProviderId,
-            mode: payload.mode,
             currency: payload.currency,
             code: failure.code,
             permanent: failure.permanent,

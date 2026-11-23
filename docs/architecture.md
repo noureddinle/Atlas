@@ -50,6 +50,22 @@ Those outcomes come from persisted transitions backed by authenticated provider
 input and the owning workflow. External providers perform real payment execution;
 synthetic adapters and tests do not demonstrate real fund movement.
 
+## Merchant dataset and eligibility
+
+Each merchant owns one financial dataset. Business URLs, DTOs, repository scopes,
+queue payloads, caches, notifications and chat grants carry no test/live dimension;
+merchant routes have the form `/v1/merchants/:merchantId/<resource>`. Every
+financial operation (API-key issuance and authentication, provider accounts,
+payments, checkout, payment links and payouts) requires an approved merchant that
+is not suspended or rejected. There is no approval bypass for experimentation.
+Checkout return origins must use HTTPS. The synthetic `cmi_test` gateway is
+resolved only when trusted server configuration has a `NODE_ENV` other than
+`production`.
+
+Migration `0054_remove_env_mode` establishes this schema for a rebuilt development
+database. API and workers use one set of contracts and encryption bindings, with
+no old-mode adapters. See the [database guide](../packages/db/README.md#single-merchant-dataset).
+
 ## Transactions and external I/O
 
 A command authorizes current access, claims its idempotency key, and commits
@@ -59,8 +75,10 @@ must authorize again before returning a stored private response.
 A worker claims durable state, commits the claim, then performs provider I/O.
 Completion writes check ownership/lease and normalize the outcome. Provider
 idempotency keys and recovery logic handle retries; a retry must not blindly repeat
-an uncertain financial instruction. An outbox separates committed business events
-from delivery attempts.
+an uncertain financial instruction. Payments, refunds, payouts and account
+verifications derive stable provider retry keys from immutable resource UUIDs.
+An outbox separates
+committed business events from delivery attempts.
 
 Transport queues are shared. Feature tables hold business resources: for example,
 `payments`, `verification_cases`, and `chat_runs`. A generic delivery queue does not
@@ -79,7 +97,7 @@ responsible for composition and resource lifecycles.
 
 ## Cache and live observation
 
-Cache keys and invalidation follow merchant/mode/resource scope. Authorization is
+Cache keys and invalidation follow merchant/resource scope. Authorization is
 not derived from cached UI state. Redis is optional for selected local workflows;
 SQL remains authoritative for durable outcomes.
 
@@ -108,7 +126,8 @@ These streams return current state and do not promise durable event replay.
   private provider payloads must not appear in logs, public DTOs or queue payloads.
 - Card entry and identity-document collection stay with hosted providers.
 - Hosted KYB/KYC stores normalized case state and encrypted hosted-link details.
-  Provider environment is evidence provenance, separate from payment test/live mode.
+  Provider environment (`sandbox` or `production`) is evidence provenance; sandbox
+  evidence never establishes a merchant's production approval.
 - Verification decisions use normalized provider evidence and versioned policies,
   rather than treating merchant assertions as verification proof.
 - Chat uses bounded read-only grants. It can propose actions, but normal

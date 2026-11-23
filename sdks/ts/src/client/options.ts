@@ -8,9 +8,6 @@ export interface AtlasClientOptions {
   /** Merchant whose resources this client accesses. */
   readonly merchantId: string;
 
-  /** Environment used for every resource request. */
-  readonly mode: "test" | "live";
-
   /** Default request timeout in milliseconds. */
   readonly timeoutMs?: number;
 

@@ -21,8 +21,7 @@ export async function claimAccountVerificationDispatch(
     return { kind: "already_recorded", verification };
   }
 
-  // Keep the provider operation identity across the source/schema rename.
-  const providerKey = `software:bank-verification:${verification.mode}:${verification.id}`;
+  const providerKey = `software:account-verification:${verification.id}`;
 
   if (verification.dispatch_started_at !== null) {
     return {
@@ -51,7 +50,6 @@ export async function claimAccountVerificationDispatch(
     .where("merchant_id", "=", input.merchant_id)
     .where("account_id", "=", input.account_id)
     .where("payment_provider_id", "=", input.payment_provider_id)
-    .where("mode", "=", input.mode)
     .where("provider_account_id", "=", providerAccount.id)
     .where("provider_reference", "is", null)
     .where("dispatch_started_at", "is", null)

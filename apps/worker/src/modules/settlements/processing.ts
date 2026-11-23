@@ -14,7 +14,6 @@ export function createSettlementsProcessor({ db, fetchSettlement }: SettlementsS
     if (
       !report ||
       report.merchant_id !== payload.merchantId.toLowerCase() ||
-      report.mode !== payload.mode ||
       report.payment_provider_id !== payload.paymentProviderId ||
       report.provider_reference !== payload.providerReference
     )

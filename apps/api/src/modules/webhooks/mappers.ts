@@ -10,7 +10,6 @@ export function toWebhookEndpointDto(endpoint: WebhookEndpoint): WebhookEndpoint
   return WebhookEndpointSchema.parse({
     id: endpoint.id,
     merchantId: endpoint.merchant_id,
-    mode: endpoint.mode,
     url: endpoint.url,
     eventTypes: endpoint.event_types,
     active: endpoint.active,

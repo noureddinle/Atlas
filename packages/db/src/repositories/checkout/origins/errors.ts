@@ -1,6 +1,6 @@
 const messages = {
   merchant_not_found: "Checkout origin merchant does not exist",
-  merchant_not_eligible: "Merchant cannot activate checkout origins in this mode",
+  merchant_not_eligible: "Merchant is not eligible to activate checkout origins",
   origin_not_found: "Checkout origin does not exist in this context",
   origin_conflict: "Checkout origin already exists in this context",
 } as const;

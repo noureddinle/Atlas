@@ -39,7 +39,7 @@ class ReadTool:
 
 READ_TOOLS: dict[str, ReadTool] = {
     "list_wallets": ReadTool(
-        "List wallets for the authorized merchant and mode.",
+        "List wallets for the authorized merchant.",
         PageArguments,
         Page[Wallet],
     ),

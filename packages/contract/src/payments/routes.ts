@@ -5,7 +5,7 @@ import {
 } from "../common/headers.js";
 import type { ContractGroup } from "../common/http.js";
 import { PaginationQuerySchema } from "../common/pagination.js";
-import { MerchantModeParamsSchema } from "../common/params.js";
+import { MerchantParamsSchema } from "../common/params.js";
 import { authenticatedErrorResponses, conflictErrorResponses } from "../common/responses.js";
 import { CreatePaymentBodySchema, PaymentParamsSchema } from "./requests.js";
 import {
@@ -17,7 +17,7 @@ import {
 export const paymentsContract = {
   create: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/payments",
+    url: "/v1/merchants/:merchantId/payments",
     config: {
       access: {
         kind: "merchant",
@@ -32,7 +32,7 @@ export const paymentsContract = {
       summary: "Create",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthenticatedMutationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       body: CreatePaymentBodySchema,
       response: {
         ...authenticatedErrorResponses,
@@ -43,7 +43,7 @@ export const paymentsContract = {
   },
   list: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/payments",
+    url: "/v1/merchants/:merchantId/payments",
     config: {
       access: {
         kind: "merchant",
@@ -58,14 +58,14 @@ export const paymentsContract = {
       summary: "List",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthorizationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       querystring: PaginationQuerySchema,
       response: { ...authenticatedErrorResponses, 200: PaymentListResponseSchema },
     },
   },
   get: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/payments/:paymentId",
+    url: "/v1/merchants/:merchantId/payments/:paymentId",
     config: {
       access: {
         kind: "merchant",
@@ -86,7 +86,7 @@ export const paymentsContract = {
   },
   events: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/payments/:paymentId/events",
+    url: "/v1/merchants/:merchantId/payments/:paymentId/events",
     config: {
       access: {
         kind: "merchant",
@@ -108,7 +108,7 @@ export const paymentsContract = {
   },
   stream: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/payments/:paymentId/stream",
+    url: "/v1/merchants/:merchantId/payments/:paymentId/stream",
     config: {
       access: {
         kind: "merchant",

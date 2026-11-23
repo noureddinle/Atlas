@@ -1,7 +1,7 @@
 # Prices
 
 This repository manages `product_prices` through the public `prices` domain.
-Every read and write requires merchant, mode, and product scope. Amounts use
+Every read and write requires merchant and product scope. Amounts use
 `bigint`; the API validates MAD and converts decimal strings at its boundary.
 
 - `columns.ts` and `types.ts`: explicit row projections and command/query inputs.

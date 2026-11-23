@@ -17,7 +17,6 @@ function scopedTransactions(db: Kysely<Database>, input: LedgerScope) {
     .selectFrom("ledger_transactions")
     .select(ledgerTransactionColumns)
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .$narrowType<{ merchant_id: string }>();
 }
 
@@ -30,7 +29,7 @@ export function findLedgerTransactionById(
     .executeTakeFirst();
 }
 
-export function findLedgerTransactionByIdempotencyKey(
+export async function findLedgerTransactionByIdempotencyKey(
   db: Kysely<Database>,
   input: LedgerScope & { idempotency_key: string },
 ): Promise<LedgerTransaction | undefined> {
@@ -50,7 +49,6 @@ export function listLedgerEntriesForTransaction(
     .innerJoin("ledger_transactions", "ledger_transactions.id", "ledger_entries.transaction_id")
     .select(qualifiedLedgerEntryColumns)
     .where("ledger_transactions.merchant_id", "=", scope.merchant_id)
-    .where("ledger_transactions.mode", "=", scope.mode)
     .where("ledger_entries.transaction_id", "=", normalizeLedgerUuid(input.transaction_id))
     .orderBy("ledger_entries.id", "asc")
     .execute();
@@ -74,7 +72,6 @@ export async function listMerchantLedgerTransactions(
       SELECT cursor.posted_at, cursor.id FROM public.ledger_transactions AS cursor
       WHERE cursor.id = ${normalizeLedgerUuid(input.after_transaction_id)}::uuid
         AND cursor.merchant_id = ${scope.merchant_id}::uuid
-        AND cursor.mode = ${scope.mode}::public.env_mode
     )
   `);
   const rows = await query.execute();

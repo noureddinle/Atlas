@@ -54,7 +54,6 @@ describe.skipIf(!process.env.DATABASE_URL)("subscription claim PostgreSQL concur
             .insertInto("subscriptions")
             .values({
               merchant_id: merchantId,
-              mode: "test",
               customer_id: randomUUID(),
               price_id: randomUUID(),
               currency: "MAD",
@@ -121,8 +120,8 @@ describe.skipIf(!process.env.DATABASE_URL)("subscription claim PostgreSQL concur
       const firstClaim = await claim(first);
       const secondClaim = await claim(second);
 
-      expect(firstClaim.scope).toEqual({ merchant_id: merchantIds[0], mode: "test" });
-      expect(secondClaim.scope).toEqual({ merchant_id: merchantIds[1], mode: "test" });
+      expect(firstClaim.scope).toEqual({ merchant_id: merchantIds[0] });
+      expect(secondClaim.scope).toEqual({ merchant_id: merchantIds[1] });
       expect(secondClaim.subscription.id).not.toBe(firstClaim.subscription.id);
     });
   });
@@ -153,7 +152,6 @@ describe.skipIf(!process.env.DATABASE_URL)("subscription claim PostgreSQL concur
         .updateTable("subscriptions")
         .set({ next_invoice_at: end })
         .where("merchant_id", "=", original.scope.merchant_id)
-        .where("mode", "=", original.scope.mode)
         .where("id", "=", original.subscription.id)
         .execute();
       await first.commit().execute();

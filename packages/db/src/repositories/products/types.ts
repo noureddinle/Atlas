@@ -10,7 +10,6 @@ export type Product = Pick<ProductRow, (typeof productColumns)[number]>;
 
 export interface ProductScope {
   merchant_id: string;
-  mode: ProductRow["mode"];
 }
 
 export interface ProductTarget extends ProductScope {

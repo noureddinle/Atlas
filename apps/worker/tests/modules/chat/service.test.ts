@@ -23,14 +23,12 @@ const id = "aaaaaaaa-aaaa-4aaa-8aaa-000000000001";
 const payload = {
   version: 1 as const,
   merchantId: id,
-  mode: "test" as const,
   chatRunId: id,
 };
 
 const run = {
   id,
   merchant_id: id,
-  mode: "test",
   user_id: id,
   session_id: id,
   request_encrypted: "synthetic-cipher",
@@ -106,7 +104,6 @@ describe("chat worker streaming and fencing", () => {
       {
         userId: id,
         merchantId: id,
-        mode: "test",
         toolToken: "fresh-synthetic-grant",
       },
       { message: "Private request" },

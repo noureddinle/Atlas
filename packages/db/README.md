@@ -13,7 +13,7 @@ import {
 
 ## Payment provider naming
 
-The external institution is a **payment provider**. A merchant's connection to it is a **provider account**, scoped by merchant, payment provider and mode. Current identifiers include:
+The external institution is a **payment provider**. A merchant's connection to it is a **provider account**, scoped by merchant and payment provider. Current identifiers include:
 
 | Concept                          | Identifier                       |
 | -------------------------------- | -------------------------------- |
@@ -49,33 +49,45 @@ Hosted KYB/KYC workflow setup, endpoints and current provider acceptance gaps ar
 documented in [docs/kyb-decisions.md](../../docs/kyb-decisions.md).
 
 Hosted KYB/KYC cases and KYB decision history record `provider_environment`
-(`sandbox` or `production`). This is server-configured evidence provenance,
-independent of the payment API's `test`/`live` mode. Merchant KYB is one business
+(`sandbox` or `production`). This is server-configured evidence provenance;
+merchant financial data has no test/live partition. Merchant KYB is one business
 approval; sandbox evidence must never establish production approval.
 
 Migration `0046_verification_provider_environment` converts the earlier case and
 decision `mode` columns: `test` becomes `sandbox`, and `live` becomes `production`.
-It preserves case IDs, encrypted links, decision history and existing policy
-snapshots and hashes. Historical snapshots retain their original `mode` key;
-new policies use `providerEnvironment`, and the current contract rejects payment
-mode fields. The database policy constraint understands both snapshot formats.
+Current policies use `providerEnvironment`; both the contract and database reject
+payment-mode fields in policy snapshots.
 
 The worker requires an explicit `KYB_POLICY_JSON` policy for production business
 evaluation and validates its environment against the evidence. KYC does not load
 a KYB policy. Payment-provider verifications, wallets and payment
-resources retain their existing payment-mode isolation.
+resources belong to the merchant's single financial dataset and require an
+approved merchant.
 
-## Persisted compatibility
+## Single merchant dataset
 
-Some encoded identifiers deliberately keep their historical bytes:
+Each merchant has one financial dataset. Migration `0054_remove_env_mode`
+removes the development test/live partition, its columns and enum, and rebuilds
+merchant, wallet, provider and currency constraints without that dimension.
+Wallets are unique per `(merchant_id, currency)`. Checkout origins require HTTPS.
 
-- Ledger account codes and journal records remain unchanged.
-- Version 1 reconciliation/settlement fingerprints retain their original serialized field names and order.
-- Worker actor identities retain the values used in existing journal fingerprints. The worker also drains the historical callback queue name.
-- `paymentProviderCredentialsContext` retains the authenticated context of previously encrypted credentials.
-- Historical outcome source tags and audit records remain readable. New operations use the current source names.
+This project is in development. Rebuild development databases when adopting this
+schema; there are no old-data conversions or compatibility readers. After rebuilding,
+run `pnpm db:migrate`, `pnpm db:codegen` and `pnpm build`.
 
-The historical `0022` rollback restores its old schema and trigger functions and
-refuses once new immutable callback/report source tags have been recorded. The
-`0040` account rename is forward-only, following the recent naming migrations.
-Historical audit rows are preserved and exposed using the current names on read.
+Merchant URLs use `/v1/merchants/:merchantId/<resource>`. API keys use
+`sk_<32 base62 characters>`. Financial operations require an approved merchant,
+including during local development.
+
+Worker jobs and webhook events each have one supported payload shape. Notifications
+use `resource_changes` and contain identifiers only; verification cases add
+`providerEnvironment`. API and workers must use the same contracts.
+
+Field encryption binds ciphertext to the merchant and resource UUID. Provider retry
+keys are derived from immutable resource UUIDs. HTTP and business idempotency use
+one request fingerprint and one key namespace, so matching retries replay the
+existing result and changed requests conflict.
+
+Platform ledger accounts are resolved by `(type, currency)`. Payment-provider
+safeguard and receivable accounts are resolved by `(payment_provider_id, currency,
+type)` and use `partner:<payment_provider_id>:<safeguard|receivable>:<currency>` codes.

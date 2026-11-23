@@ -72,7 +72,6 @@ export function createSubscriptionsProcessor(
 
     await changeSubscriptionStatus(trx, {
       merchant_id: subscription.merchant_id,
-      mode: subscription.mode,
       subscription_id: subscription.id,
       status: nextStatus,
       next_invoice_at: nextCheck,
@@ -145,7 +144,6 @@ export function createSubscriptionsProcessor(
     if (issued.invoice.status === "paid") {
       const activated = await activateSubscriptionFromInvoice(trx, {
         merchant_id: subscription.merchant_id,
-        mode: subscription.mode,
         invoice_id: issued.invoice.id,
         actor,
       });
@@ -169,7 +167,6 @@ export function createSubscriptionsProcessor(
       if (subscription.current_period_end.getTime() <= asOf.getTime()) {
         const price = await findMerchantPriceById(trx, {
           merchant_id: subscription.merchant_id,
-          mode: subscription.mode,
           price_id: subscription.price_id,
         });
 

@@ -9,7 +9,6 @@ function scopedPrices(db: Kysely<Database>, scope: PriceScope) {
   return db
     .selectFrom("product_prices")
     .where("product_prices.merchant_id", "=", scope.merchant_id)
-    .where("product_prices.mode", "=", scope.mode)
     .where("product_prices.product_id", "=", scope.product_id);
 }
 
@@ -52,7 +51,7 @@ export async function listPrices(db: Kysely<Database>, input: ListPricesInput): 
 
 export async function findMerchantPriceById(
   db: Kysely<Database>,
-  input: Pick<PriceTarget, "merchant_id" | "mode" | "price_id">,
+  input: Pick<PriceTarget, "merchant_id" | "price_id">,
 ): Promise<Price | undefined> {
   const scope = billingScope(input);
 
@@ -60,7 +59,6 @@ export async function findMerchantPriceById(
     .selectFrom("product_prices")
     .select(priceColumns)
     .where("product_prices.merchant_id", "=", scope.merchant_id)
-    .where("product_prices.mode", "=", scope.mode)
     .where("product_prices.id", "=", billingUuid(input.price_id))
     .executeTakeFirst();
 }

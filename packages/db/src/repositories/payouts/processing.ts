@@ -83,7 +83,6 @@ export async function claimPayoutForProcessing(
     .set({ status: "processing" })
     .where("id", "=", payout.id)
     .where("merchant_id", "=", command.merchant_id)
-    .where("mode", "=", command.mode)
     .where("status", "=", "requested")
     .returning(payoutColumns)
     .executeTakeFirstOrThrow();
@@ -93,7 +92,6 @@ export async function claimPayoutForProcessing(
     action: "payout.processing",
     target: { kind: "payout", id: payout.id },
     metadata: {
-      mode: command.mode,
       ...(command.request_id === undefined ? {} : { request_id: command.request_id }),
     },
   });
@@ -126,7 +124,6 @@ export async function recordPayoutSubmission(
     .set({ provider_transfer_reference: command.provider_transfer_reference })
     .where("id", "=", payout.id)
     .where("merchant_id", "=", command.merchant_id)
-    .where("mode", "=", command.mode)
     .returning(payoutColumns)
     .executeTakeFirstOrThrow();
   await appendAuditLog(trx, {
@@ -135,7 +132,6 @@ export async function recordPayoutSubmission(
     action: "payout.submitted",
     target: { kind: "payout", id: payout.id },
     metadata: {
-      mode: command.mode,
       ...(command.request_id === undefined ? {} : { request_id: command.request_id }),
     },
   });

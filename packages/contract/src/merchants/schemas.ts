@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { MemberRoleSchema } from "../common/access.js";
 import { TimestampSchema } from "../common/dates.js";
-import { EnvironmentModeSchema } from "../common/environment.js";
 import { UuidSchema } from "../common/identifiers.js";
 import { DisplayNameSchema, HttpsUrlSchema } from "../common/text.js";
 
@@ -103,7 +102,6 @@ export type MerchantMembership = z.infer<typeof MerchantMembershipSchema>;
 
 export const MerchantTaxSettingsSchema = z.strictObject({
   merchantId: UuidSchema,
-  mode: EnvironmentModeSchema,
   defaultTaxRateId: UuidSchema.nullable(),
 });
 export type MerchantTaxSettings = z.infer<typeof MerchantTaxSettingsSchema>;

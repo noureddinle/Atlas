@@ -90,7 +90,6 @@ export async function findCheckoutSessionById(
     .select([...checkoutSessionColumns, ...checkoutContactColumns])
     .where("id", "=", normalizeLedgerUuid(input.checkout_session_id))
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .executeTakeFirst();
   if (!session) return undefined;
   return { ...session, line_items: await lineItems(db, session.id) };
@@ -106,7 +105,6 @@ export async function findCheckoutSessionByPaymentId(
     .select(checkoutSessionColumns)
     .where("payment_id", "=", normalizeLedgerUuid(input.payment_id))
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .executeTakeFirst();
 }
 
@@ -121,9 +119,7 @@ export function findCheckoutSessionByTokenHash(
     .select(checkoutSessionColumns.map((column) => `checkout_sessions.${column}` as const))
     .where("checkout_sessions.public_token", "=", publicTokenHash)
     .where("merchants.status", "not in", ["suspended", "rejected"])
-    .where((eb) =>
-      eb.or([eb("checkout_sessions.mode", "=", "test"), eb("merchants.status", "=", "approved")]),
-    )
+    .where("merchants.status", "=", "approved")
     .executeTakeFirst();
 }
 
@@ -138,7 +134,6 @@ export async function findPublicCheckoutSessionByTokenHash(
     .select([
       "checkout_sessions.id",
       "checkout_sessions.merchant_id",
-      "checkout_sessions.mode",
       "checkout_sessions.status",
       "checkout_sessions.amount_minor",
       "checkout_sessions.subtotal_minor",
@@ -163,9 +158,7 @@ export async function findPublicCheckoutSessionByTokenHash(
     ])
     .where("checkout_sessions.public_token", "=", publicTokenHash)
     .where("merchants.status", "not in", ["suspended", "rejected"])
-    .where((eb) =>
-      eb.or([eb("checkout_sessions.mode", "=", "test"), eb("merchants.status", "=", "approved")]),
-    )
+    .where("merchants.status", "=", "approved")
     .executeTakeFirst();
   if (!session) return undefined;
   const { payable, ...view } = session;
@@ -193,7 +186,6 @@ export async function listMerchantCheckoutSessions(
     .selectFrom("checkout_sessions")
     .select(checkoutSessionColumns)
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .orderBy("created_at", "desc")
     .orderBy("id", "desc")
     .limit(limit + 1);
@@ -209,7 +201,6 @@ export async function listMerchantCheckoutSessions(
         SELECT cursor.created_at, cursor.id FROM public.checkout_sessions AS cursor
         WHERE cursor.id = ${normalizeLedgerUuid(input.after_checkout_session_id)}::uuid
           AND cursor.merchant_id = ${scope.merchant_id}::uuid
-          AND cursor.mode = ${scope.mode}::public.env_mode
       )
     `);
   }

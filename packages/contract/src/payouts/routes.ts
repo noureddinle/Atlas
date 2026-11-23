@@ -5,7 +5,7 @@ import {
 } from "../common/headers.js";
 import type { ContractGroup } from "../common/http.js";
 import { PaginationQuerySchema } from "../common/pagination.js";
-import { MerchantModeParamsSchema } from "../common/params.js";
+import { MerchantParamsSchema } from "../common/params.js";
 import {
   authenticatedErrorResponses,
   conflictErrorResponses,
@@ -21,7 +21,7 @@ import {
 export const payoutsContract = {
   quote: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/payouts/quote",
+    url: "/v1/merchants/:merchantId/payouts/quote",
     config: {
       access: {
         kind: "merchant",
@@ -36,7 +36,7 @@ export const payoutsContract = {
       summary: "Quote payout fee and total",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthorizationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       querystring: PayoutQuoteQuerySchema,
       response: {
         ...authenticatedErrorResponses,
@@ -47,7 +47,7 @@ export const payoutsContract = {
   },
   request: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/payouts",
+    url: "/v1/merchants/:merchantId/payouts",
     config: {
       access: {
         kind: "merchant",
@@ -62,7 +62,7 @@ export const payoutsContract = {
       summary: "Request",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthenticatedMutationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       body: RequestPayoutBodySchema,
       response: {
         ...authenticatedErrorResponses,
@@ -73,7 +73,7 @@ export const payoutsContract = {
   },
   list: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/payouts",
+    url: "/v1/merchants/:merchantId/payouts",
     config: {
       access: {
         kind: "merchant",
@@ -88,14 +88,14 @@ export const payoutsContract = {
       summary: "List",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthorizationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       querystring: PaginationQuerySchema,
       response: { ...authenticatedErrorResponses, 200: PayoutListResponseSchema },
     },
   },
   get: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/payouts/:payoutId",
+    url: "/v1/merchants/:merchantId/payouts/:payoutId",
     config: {
       access: {
         kind: "merchant",
@@ -116,7 +116,7 @@ export const payoutsContract = {
   },
   cancel: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/payouts/:payoutId/cancel",
+    url: "/v1/merchants/:merchantId/payouts/:payoutId/cancel",
     config: {
       access: {
         kind: "merchant",
@@ -142,7 +142,7 @@ export const payoutsContract = {
   },
   stream: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/payouts/:payoutId/stream",
+    url: "/v1/merchants/:merchantId/payouts/:payoutId/stream",
     config: {
       access: {
         kind: "merchant",

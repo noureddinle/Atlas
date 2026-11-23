@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { UuidSchema } from "../../common/identifiers.js";
-import { MerchantModeParamsSchema } from "../../common/params.js";
+import { MerchantParamsSchema } from "../../common/params.js";
 import { AccountVerificationMethodSchema } from "./schemas.js";
 
-export const AccountVerificationCollectionParamsSchema = MerchantModeParamsSchema.extend({
+export const AccountVerificationCollectionParamsSchema = MerchantParamsSchema.extend({
   accountId: UuidSchema,
 });
 export type AccountVerificationCollectionParams = z.infer<

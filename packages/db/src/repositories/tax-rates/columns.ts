@@ -3,7 +3,6 @@ import type { Database } from "../../client/types.js";
 export const taxRateColumns = [
   "id",
   "merchant_id",
-  "mode",
   "display_name",
   "description",
   "percentage",

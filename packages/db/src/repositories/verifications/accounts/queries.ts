@@ -18,8 +18,7 @@ function scopedAccountVerifications(db: Kysely<Database>, scope: AccountVerifica
     .select(accountVerificationColumns)
     .where("account_id", "=", scope.account_id)
     .where("merchant_id", "=", scope.merchant_id)
-    .where("payment_provider_id", "=", scope.payment_provider_id)
-    .where("mode", "=", scope.mode);
+    .where("payment_provider_id", "=", scope.payment_provider_id);
 }
 
 export function findAccountVerificationById(
@@ -42,7 +41,6 @@ export function findAccountVerificationByProviderReference(
     .selectFrom("account_verifications")
     .select(accountVerificationColumns)
     .where("payment_provider_id", "=", input.payment_provider_id)
-    .where("mode", "=", input.mode)
     .where("provider_reference", "=", input.provider_reference)
     .executeTakeFirst();
 }
@@ -88,7 +86,6 @@ export async function listAccountVerifications(
           AND cursor.account_id = ${input.account_id}::uuid
           AND cursor.merchant_id = ${input.merchant_id}::uuid
           AND cursor.payment_provider_id = ${input.payment_provider_id}
-          AND cursor.mode = ${input.mode}::public.env_mode
       )
     `);
   }

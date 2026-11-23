@@ -60,13 +60,9 @@ export function assertCreateApiKeyInput(input: CreateApiKeyInput): void {
   assertApiKeyHash(input.key_hash);
   assertApiKeyLabel(input.label);
   assertApiKeyPermissions(input.permissions);
-  if (
-    !/^sk_(?:test|live)_[A-Za-z0-9]{8}$/.test(input.prefix) ||
-    !input.prefix.startsWith(`sk_${input.mode}_`)
-  ) {
-    throw new RangeError(
-      "API key display prefix must match its mode and contain eight suffix characters",
-    );
+  // New keys only: the current format is "sk_" plus 32 base62 characters.
+  if (!/^sk_[A-Za-z0-9]{13}$/.test(input.prefix)) {
+    throw new RangeError("API key display prefix must contain the first 16 key characters");
   }
   if (!Number.isSafeInteger(input.ttl_seconds) || input.ttl_seconds <= 0) {
     throw new RangeError("API key duration must be a positive safe integer in seconds");

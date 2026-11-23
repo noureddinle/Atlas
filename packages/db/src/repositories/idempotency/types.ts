@@ -6,14 +6,12 @@ type KeyRow = Selectable<Database["idempotency_keys"]>;
 
 export interface MerchantIdempotencyScope {
   merchant_id: string;
-  mode: "test" | "live";
   user_id?: never;
 }
 
 export interface UserIdempotencyScope {
   user_id: string;
   merchant_id?: never;
-  mode?: never;
 }
 
 export type IdempotencyScope = MerchantIdempotencyScope | UserIdempotencyScope;

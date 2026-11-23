@@ -9,13 +9,12 @@ export const id = "aaaaaaaa-aaaa-4aaa-8aaa-000000000001";
 export const at = "2026-11-16T00:00:00.000Z";
 export const context = {
   principal: { kind: "session", user: { id }, session: { id } },
-  merchant: { merchantId: id, mode: "test", role: "owner" },
+  merchant: { merchantId: id, role: "owner" },
 } as AuthContext;
 export const openInvoice = InvoiceStreamSnapshotSchema.parse({
   invoice: {
     id,
     merchantId: id,
-    mode: "test",
     customerId: id,
     currency: "MAD",
     number: "INV-1",
@@ -75,6 +74,5 @@ export function snapshotForStatus(status: InvoiceStatus): InvoiceStreamSnapshot 
 export const target = {
   resource: "invoice" as const,
   merchantId: id,
-  mode: "test" as const,
   resourceId: id,
 };

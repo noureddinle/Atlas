@@ -50,7 +50,6 @@ export function createSubscriptionStreamService({
           watcher = changes.subscribe({
             resource: "subscription",
             merchantId: subscription.merchantId,
-            mode: subscription.mode,
             resourceId: subscription.id,
           });
 

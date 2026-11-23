@@ -3,7 +3,6 @@ import type { Database } from "../../client/types.js";
 export const walletColumns = [
   "id",
   "merchant_id",
-  "mode",
   "currency",
   "tier",
   "status",

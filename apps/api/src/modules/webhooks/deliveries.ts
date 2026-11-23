@@ -73,7 +73,6 @@ export function createWebhookDeliveriesService({ db }: Pick<WebhooksServiceOptio
         method: route.method,
         path: route.url
           .replace(":merchantId", scope.merchant_id)
-          .replace(":mode", scope.mode)
           .replace(":endpointId", target.endpoint_id)
           .replace(":deliveryId", id.toString()),
         body: {},

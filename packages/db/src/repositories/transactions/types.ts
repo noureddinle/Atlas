@@ -7,7 +7,6 @@ type PayoutRow = Selectable<Database["payouts"]>;
 
 export interface TransactionScope {
   merchant_id: string;
-  mode: PaymentRow["mode"];
 }
 
 interface TransactionBase extends TransactionScope {
@@ -47,10 +46,7 @@ export interface TransactionTarget extends TransactionScope {
   resource_id: string;
 }
 
-export type TransactionCursor = Pick<
-  TransactionTarget,
-  "kind" | "resource_id"
->;
+export type TransactionCursor = Pick<TransactionTarget, "kind" | "resource_id">;
 
 export interface ListMerchantTransactionsInput extends TransactionScope {
   kind?: MerchantTransaction["kind"];

@@ -37,7 +37,7 @@ const redirected = PublicCheckoutSessionResponseSchema.parse({
   checkoutSession: { ...completed.checkoutSession, status: "redirected", completedAt: null },
 });
 const context: AuthContext = {
-  principal: { kind: "checkout_token", checkoutSessionId: id, mode: "test" },
+  principal: { kind: "checkout_token", checkoutSessionId: id },
 };
 const url = `/v1/public/checkout/${token}/stream`;
 const apps: ReturnType<typeof Fastify>[] = [];
@@ -55,7 +55,6 @@ async function setup() {
         target: {
           resource: "checkout_session" as const,
           merchantId: "aaaaaaaa-aaaa-4aaa-8aaa-000000000002",
-          mode: "test" as const,
           resourceId: id,
         },
       };

@@ -46,7 +46,7 @@ async function auditPlan(
     actor: context.actor,
     action,
     target: { kind: "plan", id: plan.id },
-    metadata: { ...context.metadata, mode: plan.mode },
+    metadata: context.metadata,
   });
 }
 
@@ -61,7 +61,7 @@ async function lockMerchant(
     throw new PlanError("merchant_not_found");
   }
 
-  if (requireEligible && !merchantMayOperate(merchant, scope.mode)) {
+  if (requireEligible && !merchantMayOperate(merchant)) {
     throw new PlanError("merchant_not_eligible");
   }
 }
@@ -75,7 +75,6 @@ async function lockParentProduct(
     .selectFrom("products")
     .select(["id", "active"])
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .where("id", "=", scope.product_id)
     .forUpdate()
     .executeTakeFirst();
@@ -94,7 +93,6 @@ async function lockPlan(trx: Transaction<Database>, input: PlanTarget): Promise<
     .selectFrom("plans")
     .select(planColumns)
     .where("merchant_id", "=", input.merchant_id)
-    .where("mode", "=", input.mode)
     .where("product_id", "=", input.product_id)
     .where("id", "=", input.plan_id)
     .forUpdate()
@@ -163,7 +161,6 @@ export async function updatePlan(
       updated_at: sql<Date>`statement_timestamp()`,
     })
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .where("product_id", "=", scope.product_id)
     .where("id", "=", planId)
     .returning(planColumns)
@@ -206,7 +203,6 @@ export async function changePlanStatus(
       updated_at: sql<Date>`statement_timestamp()`,
     })
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .where("product_id", "=", scope.product_id)
     .where("id", "=", planId)
     .returning(planColumns)

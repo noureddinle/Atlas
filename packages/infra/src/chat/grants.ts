@@ -14,7 +14,7 @@ const GRANT_TTL_SECONDS = {
   voice: 1_200,
 } as const satisfies Record<ChatGrantChannel, number>;
 
-const TOKEN_PREFIX = "chat-read-v1";
+const TOKEN_PREFIX = "chat-read";
 const MAX_TOKEN_LENGTH = 2_048;
 
 function invalidGrant(): AppError {

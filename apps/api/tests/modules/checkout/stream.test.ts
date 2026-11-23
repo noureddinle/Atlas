@@ -12,13 +12,11 @@ const context: AuthContext = {
   principal: {
     kind: "checkout_token",
     checkoutSessionId: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
-    mode: "test",
   },
 };
 const target = {
   resource: "checkout_session" as const,
   merchantId: "aaaaaaaa-aaaa-4aaa-8aaa-000000000002",
-  mode: "test" as const,
   resourceId: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
 };
 

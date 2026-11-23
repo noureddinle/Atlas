@@ -50,7 +50,6 @@ const created = PaymentResponseSchema.parse({
     merchantId: id,
     walletId: id,
     paymentLinkId: null,
-    mode: "test",
     status: "created",
     amountMinor: "9007199254740993",
     amountRefundedMinor: "0",
@@ -321,7 +320,6 @@ describe("payment subscriptions", () => {
 const target = {
   resource: "payment" as const,
   merchantId: id,
-  mode: "test" as const,
   resourceId: id,
 };
 
@@ -484,14 +482,13 @@ describe("notification-backed payment subscriptions", () => {
     expect(fixture.getSnapshot).toHaveBeenCalledTimes(1);
   });
 
-  it("ignores hints for another merchant, mode, resource or payment", async () => {
+  it("ignores hints for another merchant, resource or payment", async () => {
     const fixture = notified();
     const iterator = await fixture.open();
     await iterator.next();
     const next = iterator.next();
     for (const other of [
       { merchantId: "bbbbbbbb-bbbb-4bbb-8bbb-000000000002" },
-      { mode: "live" as const },
       { resource: "checkout_session" as const },
       { resourceId: "bbbbbbbb-bbbb-4bbb-8bbb-000000000002" },
     ])

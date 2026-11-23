@@ -12,7 +12,6 @@ const requested = RefundResponseSchema.parse({
     id,
     merchantId: id,
     paymentId: id,
-    mode: "test",
     status: "requested",
     amountMinor: "9007199254740993",
     currency: "MAD",
@@ -30,7 +29,6 @@ const succeeded = RefundResponseSchema.parse({
 const target = {
   resource: "refund" as const,
   merchantId: id,
-  mode: "test" as const,
   resourceId: id,
 };
 const cleanups: Array<() => Promise<void>> = [];
@@ -172,14 +170,13 @@ describe("refund subscriptions", () => {
     expect((await next).value).toEqual({ type: "refund.snapshot", data: succeeded });
   });
 
-  it("ignores other merchants, modes, resources and refunds", async () => {
+  it("ignores other merchants, resources and refunds", async () => {
     const f = await open();
     await f.iterator.next();
     const next = f.iterator.next();
     for (const other of [
       { merchantId: "bbbbbbbb-bbbb-4bbb-8bbb-000000000002" },
       { resourceId: "bbbbbbbb-bbbb-4bbb-8bbb-000000000002" },
-      { mode: "live" as const },
       { resource: "payment" as const },
     ])
       f.hub.notify({ ...target, ...other });

@@ -11,10 +11,7 @@ import type {
 import { normalizeTaxRateListInput, normalizeTaxRateTarget } from "./validation.js";
 
 function scopedTaxRates(db: Kysely<Database>, scope: TaxRateScope) {
-  return db
-    .selectFrom("tax_rates")
-    .where("tax_rates.merchant_id", "=", scope.merchant_id)
-    .where("tax_rates.mode", "=", scope.mode);
+  return db.selectFrom("tax_rates").where("tax_rates.merchant_id", "=", scope.merchant_id);
 }
 
 function taxRateByIdQuery(db: Kysely<Database>, input: TaxRateTarget) {

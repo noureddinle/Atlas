@@ -39,10 +39,7 @@ export function createConfiguredCheckoutService({
     ...(resolvePaymentLinkReturnUrls === undefined ? {} : { resolvePaymentLinkReturnUrls }),
 
     getAllowedRedirectOrigins: (trx, scope) =>
-      listActiveCheckoutOrigins(trx, {
-        merchant_id: scope.merchantId,
-        mode: scope.mode,
-      }),
+      listActiveCheckoutOrigins(trx, { merchant_id: scope.merchantId }),
 
     ...(resolveProvider === undefined
       ? {}

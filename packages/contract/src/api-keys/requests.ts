@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { ApiKeyPermissionSchema } from "../common/access.js";
 import { UuidSchema } from "../common/identifiers.js";
-import { MerchantModeParamsSchema } from "../common/params.js";
+import { MerchantParamsSchema } from "../common/params.js";
 
-export const ApiKeyParamsSchema = MerchantModeParamsSchema.extend({ apiKeyId: UuidSchema });
+export const ApiKeyParamsSchema = MerchantParamsSchema.extend({ apiKeyId: UuidSchema });
 export type ApiKeyParams = z.infer<typeof ApiKeyParamsSchema>;
 
 export const CreateApiKeyBodySchema = z.strictObject({

@@ -63,7 +63,7 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
       "checkout_sse",
     );
     const { db } = postgres;
-    const scope = { merchant_id: randomUUID(), mode: "live" as const };
+    const scope = { merchant_id: randomUUID() };
     const actor = { kind: "system", name: "api" } as const;
     const privateEmail = "private-checkout@example.invalid";
     let app: Awaited<ReturnType<typeof buildApp>> | undefined;
@@ -129,7 +129,6 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
         walletId = provisioned.wallet.id;
         await provisionPaymentProviderReceivableAccount(trx, {
           payment_provider_id: providerId,
-          mode: scope.mode,
           currency: "MAD",
           actor,
         });
@@ -273,7 +272,6 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
         expect(resourceChanges?.source.subscribe).toHaveBeenCalledWith({
           resource: "checkout_session",
           merchantId: scope.merchant_id,
-          mode: scope.mode,
           resourceId: checkoutId,
         });
         const payment = await db.transaction().execute(async (trx) => {

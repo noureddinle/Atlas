@@ -16,10 +16,7 @@ import type {
 import { assertSubscriptionStatus } from "./validation.js";
 
 function scopedSubscriptions(db: Kysely<Database>, scope: SubscriptionScope) {
-  return db
-    .selectFrom("subscriptions")
-    .where("subscriptions.merchant_id", "=", scope.merchant_id)
-    .where("subscriptions.mode", "=", scope.mode);
+  return db.selectFrom("subscriptions").where("subscriptions.merchant_id", "=", scope.merchant_id);
 }
 
 export async function findSubscriptionById(
@@ -156,7 +153,7 @@ export async function lockNextDueSubscriptionScope(
   if (!merchant) return undefined;
 
   return due
-    .select(["merchant_id", "mode"])
+    .select(["merchant_id"])
     .where("merchant_id", "=", merchant.id)
     .orderBy(
       sql<Date>`least(

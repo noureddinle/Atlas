@@ -4,7 +4,6 @@ export const ledgerTransactionColumns = [
   "id",
   "merchant_id",
   "type",
-  "mode",
   "payment_id",
   "payout_id",
   "refund_id",

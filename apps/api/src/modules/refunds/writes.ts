@@ -47,7 +47,7 @@ export function createRefundsWriteService({
         scope,
         key,
         method: route.method,
-        path: route.url.replace(":merchantId", scope.merchant_id).replace(":mode", scope.mode),
+        path: route.url.replace(":merchantId", scope.merchant_id),
         body: input,
         responseCode: 201,
         responseSchema: RefundResponseSchema,
@@ -91,10 +91,7 @@ export function createRefundsWriteService({
         scope,
         key,
         method: route.method,
-        path: route.url
-          .replace(":merchantId", scope.merchant_id)
-          .replace(":mode", scope.mode)
-          .replace(":refundId", id),
+        path: route.url.replace(":merchantId", scope.merchant_id).replace(":refundId", id),
         body: {},
         responseCode: 200,
         responseSchema: RefundResponseSchema,

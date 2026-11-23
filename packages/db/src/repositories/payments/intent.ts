@@ -12,7 +12,7 @@ export function paymentIdempotencyKey(scope: PaymentScope, key: string): string 
     throw new RangeError(
       "Payment idempotency key must contain 1-255 printable non-space ASCII characters",
     );
-  return `payment:${scope.merchant_id}:${scope.mode}:${key}`;
+  return `payment:${scope.merchant_id}:${key}`;
 }
 export function preparePaymentClaim(input: ClaimPaymentInput) {
   const requestId =
@@ -62,9 +62,7 @@ export function preparePaymentIntent(input: CreatePaymentInput) {
   const requestHash = createHash("sha256")
     .update(
       JSON.stringify({
-        version: 1,
         merchant_id: intent.merchant_id,
-        mode: intent.mode,
         wallet_id: intent.wallet_id,
         amount_minor: intent.amount_minor.toString(),
         currency: intent.currency,

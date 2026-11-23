@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { TimestampSchema } from "../common/dates.js";
-import { EnvironmentModeSchema } from "../common/environment.js";
 import { UuidSchema } from "../common/identifiers.js";
 import { CurrencySchema, MinorAmountSchema, PositiveMinorAmountSchema } from "../common/money.js";
 
@@ -12,7 +11,6 @@ export const PayoutSchema = z.strictObject({
   merchantId: UuidSchema,
   walletId: UuidSchema,
   accountId: UuidSchema,
-  mode: EnvironmentModeSchema,
   status: PayoutStatusSchema,
   amountMinor: PositiveMinorAmountSchema,
   feeMinor: MinorAmountSchema,

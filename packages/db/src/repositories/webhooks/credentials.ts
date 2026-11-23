@@ -15,6 +15,5 @@ export function findWebhookEndpointCredentials(
     .select([...webhookEndpointColumns, "secret_encrypted"])
     .where("id", "=", normalizeLedgerUuid(input.endpoint_id))
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .executeTakeFirst();
 }

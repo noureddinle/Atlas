@@ -238,9 +238,7 @@ export function createMerchantsWriteService({ db }: MerchantsWriteServiceOptions
         scope: access.scope,
         key,
         method: route.method,
-        path: route.url
-          .replace(":merchantId", access.scope.merchant_id)
-          .replace(":mode", access.scope.mode),
+        path: route.url.replace(":merchantId", access.scope.merchant_id),
         body: input,
         responseCode: 200,
         responseSchema: MerchantTaxSettingsResponseSchema,
@@ -260,9 +258,6 @@ export function createMerchantsWriteService({ db }: MerchantsWriteServiceOptions
             target: {
               kind: "merchant",
               id: settings.merchant_id,
-            },
-            metadata: {
-              mode: settings.mode,
             },
           });
 

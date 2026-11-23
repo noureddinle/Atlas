@@ -3,7 +3,6 @@ import type { Database } from "../../client/types.js";
 export const paymentLinkColumns = [
   "id",
   "merchant_id",
-  "mode",
   "slug",
   "title",
   "amount_minor",

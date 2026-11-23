@@ -1,30 +1,22 @@
 import { createHash, randomUUID } from "node:crypto";
+import type { TaxRateListResponse, TaxRateResponse } from "@atlas/contract";
 import {
   ListTaxRatesQuerySchema,
-  MerchantModeParamsSchema,
+  MerchantParamsSchema,
   TaxRateListResponseSchema,
   TaxRateParamsSchema,
   TaxRateResponseSchema,
   UuidSchema,
 } from "@atlas/contract";
-import type {
-  TaxRateListResponse,
-  TaxRateResponse,
-} from "@atlas/contract";
-import type {
-  ListTaxRatesInput,
-  TaxRateScope,
-  TaxRateTarget,
-} from "@atlas/db";
+import type { ListTaxRatesInput, TaxRateScope, TaxRateTarget } from "@atlas/db";
 import type { Cache } from "@atlas/infra";
 
 const TTL_MS = 30_000;
 const VERSION_TTL_MS = 5 * 60_000;
 
 function normalizeScope(input: TaxRateScope): TaxRateScope {
-  const parsed = MerchantModeParamsSchema.safeParse({
+  const parsed = MerchantParamsSchema.safeParse({
     merchantId: input.merchant_id,
-    mode: input.mode,
   });
 
   if (!parsed.success) {
@@ -33,14 +25,12 @@ function normalizeScope(input: TaxRateScope): TaxRateScope {
 
   return {
     merchant_id: parsed.data.merchantId.toLowerCase(),
-    mode: parsed.data.mode,
   };
 }
 
 function normalizeTarget(input: TaxRateTarget): TaxRateTarget {
   const parsed = TaxRateParamsSchema.safeParse({
     merchantId: input.merchant_id,
-    mode: input.mode,
     taxRateId: input.tax_rate_id,
   });
 
@@ -50,7 +40,6 @@ function normalizeTarget(input: TaxRateTarget): TaxRateTarget {
 
   return {
     merchant_id: parsed.data.merchantId.toLowerCase(),
-    mode: parsed.data.mode,
     tax_rate_id: parsed.data.taxRateId.toLowerCase(),
   };
 }
@@ -59,12 +48,8 @@ function normalizeList(input: ListTaxRatesInput) {
   const scope = normalizeScope(input);
   const parsed = ListTaxRatesQuerySchema.safeParse({
     limit: String(input.limit ?? 50),
-    ...(input.active === undefined
-      ? {}
-      : { active: String(input.active) }),
-    ...(input.after_tax_rate_id === undefined
-      ? {}
-      : { cursor: input.after_tax_rate_id }),
+    ...(input.active === undefined ? {} : { active: String(input.active) }),
+    ...(input.after_tax_rate_id === undefined ? {} : { cursor: input.after_tax_rate_id }),
   });
 
   if (!parsed.success) {
@@ -74,22 +59,16 @@ function normalizeList(input: ListTaxRatesInput) {
   return {
     ...scope,
     limit: Number(parsed.data.limit),
-    active:
-      parsed.data.active === undefined
-        ? undefined
-        : parsed.data.active === "true",
+    active: parsed.data.active === undefined ? undefined : parsed.data.active === "true",
     cursor: parsed.data.cursor?.toLowerCase(),
   };
 }
 
 function scopeKey(scope: TaxRateScope): string {
-  return ["tax-rates", "v1", scope.merchant_id, scope.mode].join(":");
+  return ["tax-rates", "v2", scope.merchant_id].join(":");
 }
 
-function parseResponse(
-  value: unknown,
-  target: TaxRateTarget,
-): TaxRateResponse | undefined {
+function parseResponse(value: unknown, target: TaxRateTarget): TaxRateResponse | undefined {
   const parsed = TaxRateResponseSchema.safeParse(value);
 
   if (!parsed.success) return undefined;
@@ -98,8 +77,7 @@ function parseResponse(
 
   if (
     taxRate.id.toLowerCase() !== target.tax_rate_id ||
-    taxRate.merchantId.toLowerCase() !== target.merchant_id ||
-    taxRate.mode !== target.mode
+    taxRate.merchantId.toLowerCase() !== target.merchant_id
   ) {
     return undefined;
   }
@@ -122,12 +100,10 @@ function parseListResponse(
     items.some(
       (rate) =>
         rate.merchantId.toLowerCase() !== input.merchant_id ||
-        rate.mode !== input.mode ||
         (input.active !== undefined && rate.active !== input.active),
     ) ||
     (nextCursor !== null &&
-      (items.length !== input.limit ||
-        items.at(-1)?.id.toLowerCase() !== nextCursor.toLowerCase()))
+      (items.length !== input.limit || items.at(-1)?.id.toLowerCase() !== nextCursor.toLowerCase()))
   ) {
     return undefined;
   }
@@ -138,11 +114,9 @@ function parseListResponse(
 export function createTaxRatesCache(cache: Cache) {
   async function versionFor(scope: TaxRateScope): Promise<string> {
     const key = `${scopeKey(scope)}:version`;
-    const value = await cache.getOrLoad<unknown>(
-      key,
-      async () => randomUUID(),
-      { ttlMs: VERSION_TTL_MS },
-    );
+    const value = await cache.getOrLoad<unknown>(key, async () => randomUUID(), {
+      ttlMs: VERSION_TTL_MS,
+    });
 
     const parsed = UuidSchema.safeParse(value);
 
@@ -162,9 +136,7 @@ export function createTaxRatesCache(cache: Cache) {
       const response = parse(await loader());
 
       if (response === undefined) {
-        throw new Error(
-          "Tax rate loader returned an invalid response or scope",
-        );
+        throw new Error("Tax rate loader returned an invalid response or scope");
       }
 
       return response;
@@ -189,18 +161,9 @@ export function createTaxRatesCache(cache: Cache) {
   ): Promise<TaxRateResponse> {
     const target = normalizeTarget(input);
     const version = await versionFor(target);
-    const key = [
-      scopeKey(target),
-      version,
-      "get",
-      target.tax_rate_id,
-    ].join(":");
+    const key = [scopeKey(target), version, "get", target.tax_rate_id].join(":");
 
-    return loadCached(
-      key,
-      (value) => parseResponse(value, target),
-      loader,
-    );
+    return loadCached(key, (value) => parseResponse(value, target), loader);
   }
 
   async function getOrLoadList(
@@ -210,32 +173,18 @@ export function createTaxRatesCache(cache: Cache) {
     const target = normalizeList(input);
     const version = await versionFor(target);
     const filters = createHash("sha256")
-      .update(
-        JSON.stringify([
-          target.limit,
-          target.active ?? null,
-          target.cursor ?? null,
-        ]),
-      )
+      .update(JSON.stringify([target.limit, target.active ?? null, target.cursor ?? null]))
       .digest("hex");
 
     const key = [scopeKey(target), version, "list", filters].join(":");
 
-    return loadCached(
-      key,
-      (value) => parseListResponse(value, target),
-      loader,
-    );
+    return loadCached(key, (value) => parseListResponse(value, target), loader);
   }
 
   async function invalidate(input: TaxRateScope): Promise<void> {
     const scope = normalizeScope(input);
 
-    await cache.set(
-      `${scopeKey(scope)}:version`,
-      randomUUID(),
-      VERSION_TTL_MS,
-    );
+    await cache.set(`${scopeKey(scope)}:version`, randomUUID(), VERSION_TTL_MS);
   }
 
   return { getOrLoad, getOrLoadList, invalidate };

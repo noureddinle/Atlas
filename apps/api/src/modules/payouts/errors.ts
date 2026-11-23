@@ -24,10 +24,7 @@ export function throwPayoutError(error: unknown): never {
       case "wallet_not_eligible":
         throw new AppError("conflict", "The wallet cannot request a payout.");
       case "account_not_eligible":
-        throw new AppError(
-          "conflict",
-          "The bank account is not eligible for this provider and mode.",
-        );
+        throw new AppError("conflict", "The bank account is not eligible for this provider.");
       case "payment_provider_not_eligible":
         throw new AppError("conflict", "The wallet's payment provider account is unavailable.");
       case "single_transaction_limit":

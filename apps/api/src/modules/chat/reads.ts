@@ -36,7 +36,6 @@ export function createChatReadService({ db, encryption, progress }: ChatReadServ
 
     const params = ChatRunParamsSchema.safeParse({
       merchantId: access.scope.merchant_id,
-      mode: access.scope.mode,
       chatRunId,
     });
 
@@ -86,7 +85,6 @@ export function createChatReadService({ db, encryption, progress }: ChatReadServ
 
     const lease = {
       merchant_id: run.merchant_id,
-      mode: run.mode,
       chat_run_id: run.id,
       lease_token: run.lease_token,
     };
@@ -101,7 +99,6 @@ export function createChatReadService({ db, encryption, progress }: ChatReadServ
     try {
       cached = await progress.read({
         merchantId: run.merchant_id,
-        mode: run.mode,
         chatRunId: run.id,
         userId: run.user_id,
         sessionId: run.session_id,

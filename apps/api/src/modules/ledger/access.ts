@@ -1,4 +1,4 @@
-import { MerchantModeParamsSchema } from "@atlas/contract";
+import { MerchantParamsSchema } from "@atlas/contract";
 import type { LedgerScope } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../auth/identity/index.js";
@@ -12,18 +12,16 @@ export function requireScope(context: AuthContext | null): LedgerScope {
     throw new AppError("forbidden", "Merchant access is required.");
   }
 
-  const parsed = MerchantModeParamsSchema.safeParse({
+  const parsed = MerchantParamsSchema.safeParse({
     merchantId: context.merchant.merchantId,
-    mode: context.merchant.mode,
   });
 
   if (!parsed.success) {
-    throw new AppError("forbidden", "Merchant and mode access is required.");
+    throw new AppError("forbidden", "Merchant access is required.");
   }
 
   return {
     merchant_id: parsed.data.merchantId.toLowerCase(),
-    mode: parsed.data.mode,
   };
 }
 

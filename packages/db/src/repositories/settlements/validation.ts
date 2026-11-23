@@ -106,11 +106,8 @@ export function prepareConfirmedSettlement(input: RecordConfirmedSettlementInput
   const requestHash = createHash("sha256")
     .update(
       JSON.stringify({
-        version: 1,
-        // Version 1 fingerprints keep their original field names and order.
         merchant_id: scope.merchant_id,
-        mode: scope.mode,
-        acquirer_id: scope.payment_provider_id,
+        payment_provider_id: scope.payment_provider_id,
         provider_reference: scope.provider_reference,
         period_start: start,
         period_end: end,

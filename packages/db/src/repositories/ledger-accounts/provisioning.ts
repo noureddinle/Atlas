@@ -2,7 +2,7 @@ import type { Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
 import { ledgerAccountColumns } from "./columns.js";
 import { LedgerAccountConfigurationError } from "./errors.js";
-import type { LedgerAccount, WalletAccountType, WalletLedgerAccounts } from "./types.js";
+import type { WalletAccountType, WalletLedgerAccounts } from "./types.js";
 
 const definitions = [
   { key: "available", type: "merchant_available" },
@@ -14,7 +14,7 @@ const definitions = [
 // and supplies the wallet row read from PostgreSQL, never a request-body object.
 export async function ensureWalletLedgerAccounts(
   trx: Transaction<Database>,
-  wallet: { id: string; mode: LedgerAccount["mode"]; currency: string },
+  wallet: { id: string; currency: string },
 ): Promise<WalletLedgerAccounts> {
   await trx
     .insertInto("ledger_accounts")
@@ -24,7 +24,6 @@ export async function ensureWalletLedgerAccounts(
         type: definition.type,
         normal_balance: "credit" as const,
         wallet_id: wallet.id,
-        mode: wallet.mode,
         currency: wallet.currency,
         allow_negative: false,
       })),
@@ -45,7 +44,6 @@ export async function ensureWalletLedgerAccounts(
     const account = rows.find((row) => row.type === definition.type);
     if (
       !account ||
-      account.mode !== wallet.mode ||
       account.currency !== wallet.currency ||
       account.normal_balance !== "credit" ||
       account.allow_negative ||

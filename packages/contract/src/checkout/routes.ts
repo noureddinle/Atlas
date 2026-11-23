@@ -7,7 +7,7 @@ import {
 } from "../common/headers.js";
 import type { ContractGroup } from "../common/http.js";
 import { PaginationQuerySchema } from "../common/pagination.js";
-import { MerchantModeParamsSchema } from "../common/params.js";
+import { MerchantParamsSchema } from "../common/params.js";
 import {
   authenticatedErrorResponses,
   conflictErrorResponses,
@@ -38,7 +38,7 @@ import {
 export const checkoutContract = {
   create: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/checkout-sessions",
+    url: "/v1/merchants/:merchantId/checkout-sessions",
     config: {
       access: {
         kind: "merchant",
@@ -53,7 +53,7 @@ export const checkoutContract = {
       summary: "Create standalone or invoice-backed checkout",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthenticatedMutationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       body: CreateCheckoutSessionBodySchema,
       response: {
         ...authenticatedErrorResponses,
@@ -64,7 +64,7 @@ export const checkoutContract = {
   },
   list: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/checkout-sessions",
+    url: "/v1/merchants/:merchantId/checkout-sessions",
     config: {
       access: {
         kind: "merchant",
@@ -79,14 +79,14 @@ export const checkoutContract = {
       summary: "List",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthorizationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       querystring: PaginationQuerySchema,
       response: { ...authenticatedErrorResponses, 200: CheckoutSessionListResponseSchema },
     },
   },
   get: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/checkout-sessions/:checkoutSessionId",
+    url: "/v1/merchants/:merchantId/checkout-sessions/:checkoutSessionId",
     config: {
       access: {
         kind: "merchant",
@@ -107,7 +107,7 @@ export const checkoutContract = {
   },
   expire: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/checkout-sessions/:checkoutSessionId/expire",
+    url: "/v1/merchants/:merchantId/checkout-sessions/:checkoutSessionId/expire",
     config: {
       access: {
         kind: "merchant",
@@ -192,7 +192,7 @@ export const checkoutContract = {
   },
   createOrigin: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/checkout-origins",
+    url: "/v1/merchants/:merchantId/checkout-origins",
     config: {
       access: {
         kind: "merchant",
@@ -206,7 +206,7 @@ export const checkoutContract = {
       summary: "Approve a checkout return origin",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }],
       headers: AuthenticatedMutationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       body: CreateCheckoutOriginBodySchema,
       response: {
         ...authenticatedErrorResponses,
@@ -217,7 +217,7 @@ export const checkoutContract = {
   },
   listOrigins: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/checkout-origins",
+    url: "/v1/merchants/:merchantId/checkout-origins",
     config: {
       access: {
         kind: "merchant",
@@ -231,7 +231,7 @@ export const checkoutContract = {
       summary: "List checkout return origins",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }],
       headers: AuthorizationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       querystring: ListCheckoutOriginsQuerySchema,
       response: {
         ...authenticatedErrorResponses,
@@ -241,7 +241,7 @@ export const checkoutContract = {
   },
   getOrigin: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/checkout-origins/:checkoutOriginId",
+    url: "/v1/merchants/:merchantId/checkout-origins/:checkoutOriginId",
     config: {
       access: {
         kind: "merchant",
@@ -264,7 +264,7 @@ export const checkoutContract = {
   },
   updateOrigin: {
     method: "PATCH",
-    url: "/v1/merchants/:merchantId/:mode/checkout-origins/:checkoutOriginId",
+    url: "/v1/merchants/:merchantId/checkout-origins/:checkoutOriginId",
     config: {
       access: {
         kind: "merchant",

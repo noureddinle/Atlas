@@ -32,22 +32,20 @@ const user = { id: userId, disabled_at: null, email_verified_at: at };
 const apiKey = {
   id: apiKeyId,
   merchant_id: merchantId,
-  mode: "test",
   permissions: ["refunds:read"],
 };
 const sessionContext = {
   principal: { kind: "session", user: { id: userId }, session: { id: sessionId } },
-  merchant: { merchantId, mode: "test", role: "owner" },
+  merchant: { merchantId, role: "owner" },
 } as AuthContext;
 const apiKeyContext = {
   principal: { kind: "api_key", apiKey, keyHash: "a".repeat(64) },
-  merchant: { merchantId, mode: "test" },
+  merchant: { merchantId },
 } as AuthContext;
 const storedRefund = {
   id: refundId,
   merchant_id: merchantId,
   payment_id: walletId,
-  mode: "test",
   status: "requested",
   amount_minor: 9_007_199_254_740_993n,
   currency: "MAD",
@@ -74,7 +72,6 @@ describe("refund stream reads", () => {
     mocks.findRefundById.mockResolvedValue({
       ...storedRefund,
       merchant_id: null,
-      mode: null,
       currency: null,
     });
     const snapshot = await service.getSnapshot(
@@ -84,13 +81,11 @@ describe("refund stream reads", () => {
     );
     expect(snapshot.refund).toMatchObject({
       merchantId,
-      mode: "test",
       currency: "MAD",
       amountMinor: "9007199254740993",
     });
     expect(mocks.findPaymentById).toHaveBeenCalledWith(expect.anything(), {
       merchant_id: merchantId,
-      mode: "test",
       payment_id: walletId,
     });
     expect(snapshot.refund).not.toHaveProperty("provider_refund_reference");
@@ -100,7 +95,6 @@ describe("refund stream reads", () => {
     mocks.findRefundById.mockResolvedValue({
       ...storedRefund,
       merchant_id: null,
-      mode: null,
       currency: null,
     });
     mocks.findPaymentById.mockResolvedValue(undefined);
@@ -135,7 +129,6 @@ describe("refund stream reads", () => {
         const target = {
           resource: "refund" as const,
           merchantId,
-          mode: "test" as const,
           resourceId: refundId,
         };
         expect(subscribe).toHaveBeenCalledExactlyOnceWith(target);
@@ -189,7 +182,6 @@ describe("refund stream reads", () => {
       );
       expect(mocks.findRefundById).toHaveBeenCalledWith(expect.anything(), {
         merchant_id: merchantId,
-        mode: "test",
         refund_id: refundId,
       });
       controller.abort();
@@ -232,7 +224,6 @@ describe("refund stream reads", () => {
     expect(mocks.findMerchantForUser).toHaveBeenCalledWith(expect.anything(), merchantId, userId);
     expect(mocks.findRefundById).toHaveBeenCalledWith(expect.anything(), {
       merchant_id: merchantId,
-      mode: "test",
       refund_id: refundId,
     });
     expect(snapshot.refund).toMatchObject({ id: refundId, amountMinor: "9007199254740993" });
@@ -256,7 +247,6 @@ describe("refund stream reads", () => {
     await service.getSnapshot(apiKeyContext, refundId, signal);
     expect(mocks.findActiveApiKeyByHash).toHaveBeenCalledWith(expect.anything(), {
       key_hash: "a".repeat(64),
-      mode: "test",
       required_permission: "refunds:read",
     });
     mocks.findActiveApiKeyByHash.mockResolvedValue(undefined);

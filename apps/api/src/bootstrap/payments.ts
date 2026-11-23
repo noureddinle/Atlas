@@ -17,7 +17,6 @@ export function createConfiguredPaymentsService({ db, queue, changes }: Payments
         {
           version: 1,
           merchantId: target.merchant_id,
-          mode: target.mode,
           paymentId: target.payment_id,
         },
         { transaction: trx },

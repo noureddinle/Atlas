@@ -22,7 +22,6 @@ export type CreateAccountInput = Pick<
 export interface BankPayoutScope {
   merchant_id: string;
   payment_provider_id: number;
-  mode: Selectable<Database["account_verifications"]>["mode"];
 }
 
 export type BankPayoutTarget = BankPayoutScope & AccountTarget;

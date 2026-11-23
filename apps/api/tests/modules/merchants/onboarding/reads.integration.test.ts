@@ -31,13 +31,10 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
   );
   const { db } = postgres;
   const provider = createMockVerificationProvider().provider;
-  const resolveRouting = vi.fn(
-    async (_trx: unknown, scope: { merchantId: string; mode: "test" | "live" }) => ({
-      paymentProviderCode: "onboarding_bank",
-      mode: scope.mode,
-      supportedMethods: ["name_check" as const],
-    }),
-  );
+  const resolveRouting = vi.fn(async (_trx: unknown, _scope: { merchantId: string }) => ({
+    paymentProviderCode: "onboarding_bank",
+    supportedMethods: ["name_check" as const],
+  }));
   const service = createMerchantsService({
     db,
     verificationProvider: provider,
@@ -102,7 +99,7 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
       .execute();
     context = {
       principal: { kind: "session", ...identity },
-      merchant: { merchantId, mode: "test", role: "owner" },
+      merchant: { merchantId, role: "owner" },
     };
   });
 
@@ -133,9 +130,14 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
   }
 
   async function setupFinancials() {
+    // Financial steps require an approved merchant.
+    await db
+      .updateTable("merchants")
+      .set({ status: "approved", approved_at: new Date() })
+      .where("id", "=", merchantId)
+      .execute();
     const scope = {
       merchant_id: merchantId,
-      mode: "test" as const,
       payment_provider_id: paymentProviderId,
     };
     await db
@@ -176,7 +178,7 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
     return { scope, wallet: wallet.wallet, account };
   }
 
-  it("returns exactly five typed steps and scopes routing to the authorized merchant and mode", async () => {
+  it("returns exactly five typed steps and scopes routing to the authorized merchant", async () => {
     const response = await service.getOnboarding(context);
     expect(MerchantOnboardingResponseSchema.parse(response)).toEqual(response);
     expect(response.onboarding.steps.map((entry) => entry.key)).toEqual([
@@ -191,10 +193,7 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
       status: "not_started",
       actions: [{ type: "start_verification", kind: "kyc" }],
     });
-    expect(resolveRouting).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
-      merchantId,
-      mode: "test",
-    });
+    expect(resolveRouting).toHaveBeenCalledExactlyOnceWith(expect.anything(), { merchantId });
   });
 
   it("uses a read-only repeatable-read transaction for routing and the snapshot", async () => {
@@ -311,16 +310,16 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
     expect(resolveRouting).not.toHaveBeenCalled();
   });
 
-  it("rejects absent identities, checkout principals and missing payment mode", async () => {
+  it("rejects absent identities, checkout principals and missing merchant scope", async () => {
     await expect(service.getOnboarding(null)).rejects.toMatchObject({ code: "unauthorized" });
     await expect(
       service.getOnboarding({
-        principal: { kind: "checkout_token", checkoutSessionId: randomUUID(), mode: "test" },
+        principal: { kind: "checkout_token", checkoutSessionId: randomUUID() },
       }),
     ).rejects.toMatchObject({ code: "unauthorized" });
-    await expect(
-      service.getOnboarding({ ...context, merchant: { merchantId } }),
-    ).rejects.toMatchObject({ code: "forbidden" });
+    await expect(service.getOnboarding({ principal: context.principal })).rejects.toMatchObject({
+      code: "forbidden",
+    });
     expect(resolveRouting).not.toHaveBeenCalled();
   });
 
@@ -365,10 +364,7 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
         }),
       })
       .execute();
-    const response = await service.getOnboarding({
-      ...context,
-      merchant: { merchantId, mode: "live" },
-    });
+    const response = await service.getOnboarding(context);
     expect(response.onboarding.kyb).toMatchObject({
       verificationId: verification.id,
       status: "approved",
@@ -425,7 +421,7 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
     });
   });
 
-  it("does not accept test-mode bank verification as live payout readiness", async () => {
+  it("does not report payout readiness until the merchant is approved", async () => {
     const fixture = await setupFinancials();
     await db
       .insertInto("account_verifications")
@@ -437,16 +433,18 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
         status: "verified",
       })
       .execute();
-    const test = await service.getOnboarding(context);
-    expect(step(test, "payout_account").status).toBe("complete");
-    expect(step(test, "payment_setup").status).toBe("complete");
-    const live = await service.getOnboarding({
-      ...context,
-      merchant: { merchantId, mode: "live" },
-    });
-    expect(step(live, "payout_account").status).toBe("blocked");
-    expect(step(live, "payment_setup").status).toBe("blocked");
-    expect(JSON.stringify(test)).not.toMatch(
+    const approved = await service.getOnboarding(context);
+    expect(step(approved, "payout_account").status).toBe("complete");
+    expect(step(approved, "payment_setup").status).toBe("complete");
+    await db
+      .updateTable("merchants")
+      .set({ status: "under_review", approved_at: null })
+      .where("id", "=", merchantId)
+      .execute();
+    const pending = await service.getOnboarding(context);
+    expect(step(pending, "payout_account").status).toBe("blocked");
+    expect(step(pending, "payment_setup").status).toBe("blocked");
+    expect(JSON.stringify(approved)).not.toMatch(
       /private-provider-credentials|private-rib-ciphertext|provider_reference|rib_last4|wallet_limits/,
     );
   });
@@ -532,7 +530,7 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
     });
     await app.register(merchantsRoutes, { service });
     try {
-      const url = `/v1/merchants/${merchantId}/test/onboarding`;
+      const url = `/v1/merchants/${merchantId}/onboarding`;
       const response = await app.inject({
         url,
         headers: { authorization: "Bearer synthetic-session" },
@@ -546,14 +544,14 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
       authenticate.mockClear();
       const keyResponse = await app.inject({
         url,
-        headers: { authorization: "Bearer sk_test_synthetic" },
+        headers: { authorization: "Bearer sk_synthetic" },
       });
       expect(keyResponse.statusCode).toBe(401);
       expect(authenticate).not.toHaveBeenCalled();
       expect(
         (
           await app.inject({
-            url: `/v1/merchants/${merchantId}/invalid/onboarding`,
+            url: "/v1/merchants/not-a-uuid/onboarding",
             headers: { authorization: "Bearer synthetic-session" },
           })
         ).statusCode,

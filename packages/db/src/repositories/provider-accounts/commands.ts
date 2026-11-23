@@ -28,14 +28,11 @@ export async function createProviderAccount(
     .values({
       merchant_id: input.merchant_id,
       payment_provider_id: input.payment_provider_id,
-      mode: input.mode,
       external_merchant_id: input.external_merchant_id,
       credentials_encrypted: input.credentials_encrypted ?? null,
       active: false,
     })
-    .onConflict((conflict) =>
-      conflict.columns(["merchant_id", "payment_provider_id", "mode"]).doNothing(),
-    )
+    .onConflict((conflict) => conflict.columns(["merchant_id", "payment_provider_id"]).doNothing())
     .returning(providerAccountColumns)
     .executeTakeFirst();
 }
@@ -53,7 +50,7 @@ export async function changeProviderAccountStatus(
     (!context.paymentProvider.active ||
       context.merchant.status === "suspended" ||
       context.merchant.status === "rejected" ||
-      (input.mode === "live" && context.merchant.status !== "approved"))
+      context.merchant.status !== "approved")
   )
     return undefined;
   return trx
@@ -61,7 +58,6 @@ export async function changeProviderAccountStatus(
     .set({ active: input.active })
     .where("merchant_id", "=", input.merchant_id)
     .where("payment_provider_id", "=", input.payment_provider_id)
-    .where("mode", "=", input.mode)
     .where("active", "=", input.expected_active)
     .returning(providerAccountColumns)
     .executeTakeFirst();
@@ -81,8 +77,7 @@ export async function rotateProviderAccountCredentials(
     .updateTable("provider_accounts")
     .set({ credentials_encrypted: input.credentials_encrypted })
     .where("merchant_id", "=", input.merchant_id)
-    .where("payment_provider_id", "=", input.payment_provider_id)
-    .where("mode", "=", input.mode);
+    .where("payment_provider_id", "=", input.payment_provider_id);
   query =
     input.expected_credentials_encrypted === null
       ? query.where("credentials_encrypted", "is", null)

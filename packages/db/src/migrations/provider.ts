@@ -53,6 +53,8 @@ import * as chatRunsNaming from "./0051_chat_runs_naming.js";
 import * as sdkApiKeyPermissions from "./0052_sdk_api_key_permissions.js";
 import * as transactionFeedNotifications from "./0053_transaction_feed_notifications.js";
 
+import * as removeEnvMode from "./0054_remove_env_mode.js";
+
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
     return {
@@ -109,6 +111,7 @@ export const migrationProvider: MigrationProvider = {
       "0051_chat_runs_naming": chatRunsNaming,
       "0052_sdk_api_key_permissions": sdkApiKeyPermissions,
       "0053_transaction_feed_notifications": transactionFeedNotifications,
+      "0054_remove_env_mode": removeEnvMode,
     };
   },
 };

@@ -1,14 +1,10 @@
 import {
-  type MerchantModeParams,
+  type MerchantParams,
   TransactionsChangedEventSchema,
   TransactionsStreamErrorEventSchema,
   type TransactionsStreamEvent,
 } from "@atlas/contract";
-import {
-  type ResourceChangeSource,
-  type ResourceChangeSubscription,
-  sleep,
-} from "@atlas/infra";
+import { type ResourceChangeSource, type ResourceChangeSubscription, sleep } from "@atlas/infra";
 import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../auth/identity/index.js";
 
@@ -17,10 +13,7 @@ const POLL_INTERVAL_MS = 2_000;
 const NOTIFICATION_FALLBACK_MS = 15_000;
 
 export interface TransactionsStreamServiceOptions {
-  getScope(
-    context: AuthContext | null,
-    signal: AbortSignal,
-  ): Promise<MerchantModeParams>;
+  getScope(context: AuthContext | null, signal: AbortSignal): Promise<MerchantParams>;
   changes?: ResourceChangeSource;
 }
 
@@ -56,7 +49,6 @@ export function createTransactionsStreamService({
           subscription = changes.subscribe({
             resource: "transaction_feed",
             merchantId: initial.merchantId,
-            mode: initial.mode,
             resourceId: initial.merchantId,
           });
 
@@ -66,9 +58,7 @@ export function createTransactionsStreamService({
         }
 
         while (!signal.aborted) {
-          const delay =
-            MIN_REFRESH_INTERVAL_MS -
-            (performance.now() - lastEmissionAt);
+          const delay = MIN_REFRESH_INTERVAL_MS - (performance.now() - lastEmissionAt);
 
           if (delay > 0) {
             await sleep(Math.ceil(delay), signal);
@@ -85,10 +75,7 @@ export function createTransactionsStreamService({
             data: scope,
           });
 
-          if (
-            event.data.merchantId !== initial.merchantId ||
-            event.data.mode !== initial.mode
-          ) {
+          if (event.data.merchantId !== initial.merchantId) {
             throw new AppError("forbidden", "Stream scope changed.");
           }
 
@@ -118,9 +105,7 @@ export function createTransactionsStreamService({
         yield TransactionsStreamErrorEventSchema.parse({
           type: "transactions.stream.error",
           data: {
-            code: accessDenied
-              ? "access_denied"
-              : "stream_unavailable",
+            code: accessDenied ? "access_denied" : "stream_unavailable",
           },
         });
       } finally {
@@ -135,6 +120,4 @@ export function createTransactionsStreamService({
   return { stream };
 }
 
-export type TransactionsStreamService = ReturnType<
-  typeof createTransactionsStreamService
->;
+export type TransactionsStreamService = ReturnType<typeof createTransactionsStreamService>;

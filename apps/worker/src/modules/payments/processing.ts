@@ -26,7 +26,6 @@ export function createPaymentsProcessor({
 
     const target = {
       merchant_id: payload.merchantId,
-      mode: payload.mode,
       payment_id: payload.paymentId,
     };
 

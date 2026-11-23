@@ -19,8 +19,7 @@ function scopedRefunds(db: Kysely<Database>, input: RefundScope) {
     .selectFrom("refunds")
     .innerJoin("payments", "payments.id", "refunds.payment_id")
     .select(qualifiedRefundColumns)
-    .where("payments.merchant_id", "=", scope.merchant_id)
-    .where("payments.mode", "=", scope.mode);
+    .where("payments.merchant_id", "=", scope.merchant_id);
 }
 // Legacy rows remain readable through their stored owning payment. Nullable
 // reservation metadata is never inferred or adopted by the command workflow.
@@ -72,7 +71,7 @@ export async function listMerchantRefunds(
   if (input.after_refund_id !== undefined)
     query = query.where(sql<boolean>`(refunds.created_at, refunds.id) < (
     SELECT cursor.created_at, cursor.id FROM public.refunds cursor JOIN public.payments owner ON owner.id = cursor.payment_id
-      WHERE cursor.id = ${normalizeLedgerUuid(input.after_refund_id)}::uuid AND owner.merchant_id = ${scope.merchant_id}::uuid AND owner.mode = ${scope.mode}::public.env_mode
+      WHERE cursor.id = ${normalizeLedgerUuid(input.after_refund_id)}::uuid AND owner.merchant_id = ${scope.merchant_id}::uuid
       ${input.payment_id === undefined ? sql`` : sql`AND cursor.payment_id = ${normalizeLedgerUuid(input.payment_id)}::uuid`})`);
   const rows = await query.execute();
   const items = rows.slice(0, limit);

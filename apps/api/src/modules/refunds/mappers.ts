@@ -7,7 +7,6 @@ export function toRefundDto(refund: Refund, owner: RefundScope & { currency: str
     id: refund.id,
     merchantId: owner.merchant_id,
     paymentId: refund.payment_id,
-    mode: owner.mode,
     status: refund.status,
     amountMinor: refund.amount_minor.toString(),
     currency: owner.currency,
@@ -22,10 +21,7 @@ export function createRefundDtoMapper(db: DatabaseClient) {
     scope: RefundScope,
     client: DatabaseClient = db,
   ): Promise<RefundDto> {
-    if (
-      (refund.merchant_id !== null && refund.merchant_id !== scope.merchant_id) ||
-      (refund.mode !== null && refund.mode !== scope.mode)
-    ) {
+    if (refund.merchant_id !== null && refund.merchant_id !== scope.merchant_id) {
       throw new AppError("not_found", "Refund not found.");
     }
     // Historical rows may omit currency. Read it from the scoped owning payment.

@@ -4,7 +4,7 @@ import {
 } from "../../common/headers.js";
 import type { ContractGroup } from "../../common/http.js";
 import { PaginationQuerySchema } from "../../common/pagination.js";
-import { MerchantModeParamsSchema } from "../../common/params.js";
+import { MerchantParamsSchema } from "../../common/params.js";
 import {
   authenticatedErrorResponses,
   conflictErrorResponses,
@@ -20,7 +20,7 @@ import {
 export const verificationsContract = {
   start: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/:mode/verifications",
+    url: "/v1/merchants/:merchantId/verifications",
     config: { access: { kind: "merchant", verifiedEmail: true, roles: ["owner", "admin"] } },
     schema: {
       operationId: "verificationsStart",
@@ -28,7 +28,7 @@ export const verificationsContract = {
       summary: "Start",
       security: [{ sessionBearer: [] }],
       headers: AuthenticatedMutationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       body: StartVerificationBodySchema,
       response: {
         ...authenticatedErrorResponses,
@@ -40,7 +40,7 @@ export const verificationsContract = {
   },
   list: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/verifications",
+    url: "/v1/merchants/:merchantId/verifications",
     config: { access: { kind: "merchant", verifiedEmail: true, roles: ["owner", "admin"] } },
     schema: {
       operationId: "verificationsList",
@@ -48,14 +48,14 @@ export const verificationsContract = {
       summary: "List",
       security: [{ sessionBearer: [] }],
       headers: AuthorizationHeadersSchema,
-      params: MerchantModeParamsSchema,
+      params: MerchantParamsSchema,
       querystring: PaginationQuerySchema,
       response: { ...authenticatedErrorResponses, 200: VerificationListResponseSchema },
     },
   },
   get: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/:mode/verifications/:verificationId",
+    url: "/v1/merchants/:merchantId/verifications/:verificationId",
     config: { access: { kind: "merchant", verifiedEmail: true, roles: ["owner", "admin"] } },
     schema: {
       operationId: "verificationsGet",

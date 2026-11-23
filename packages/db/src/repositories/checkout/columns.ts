@@ -4,7 +4,6 @@ export const checkoutSessionColumns = [
   "id",
   "merchant_id",
   "wallet_id",
-  "mode",
   "status",
   "payment_link_id",
   "payment_id",
@@ -27,6 +26,7 @@ export const checkoutSessionColumns = [
   "expires_at",
   "completed_at",
   "created_at",
+  // Callers encrypt/decrypt this row's payment redirect with this version.
 ] as const satisfies readonly (keyof Database["checkout_sessions"])[];
 
 export const checkoutContactColumns = [
@@ -39,7 +39,6 @@ export const checkoutLineItemColumns = [
   "id",
   "checkout_session_id",
   "merchant_id",
-  "mode",
   "currency",
   "name",
   "quantity",
@@ -55,7 +54,6 @@ export const checkoutLineItemTaxColumns = [
   "checkout_line_item_id",
   "checkout_session_id",
   "merchant_id",
-  "mode",
   "currency",
   "tax_rate_id",
   "display_name",

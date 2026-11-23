@@ -3,7 +3,6 @@ import type { Database } from "../../client/types.js";
 export const customerColumns = [
   "id",
   "merchant_id",
-  "mode",
   "external_reference",
   "metadata",
   "created_at",

@@ -14,14 +14,9 @@ export function normalizePlanUuid(value: string): string {
 }
 
 export function normalizePlanScope(input: PlanScope): PlanScope {
-  if (input.mode !== "test" && input.mode !== "live") {
-    throw new RangeError("Plan mode must be test or live");
-  }
-
   return {
     merchant_id: normalizePlanUuid(input.merchant_id),
     product_id: normalizePlanUuid(input.product_id),
-    mode: input.mode,
   };
 }
 

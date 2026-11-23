@@ -6,7 +6,6 @@ export type StoredChatRun = Selectable<Database["chat_runs"]>;
 
 export interface ChatRunTarget {
   merchant_id: string;
-  mode: "test" | "live";
   chat_run_id: string;
 }
 

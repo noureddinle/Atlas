@@ -46,7 +46,6 @@ const at = new Date("2026-11-01T00:00:00Z");
 const key: ApiKey = {
   id,
   merchant_id: id,
-  mode: "test",
   prefix: "sk_test_fixture1",
   label: "Read fixture",
   permissions: [],
@@ -70,12 +69,12 @@ function context(permission: ApiKeyPermission): AuthContext {
       apiKey: { ...key, permissions: [permission] },
       keyHash: "a".repeat(64),
     },
-    merchant: { merchantId: id, mode: "test" },
+    merchant: { merchantId: id },
   };
 }
 const session = {
   principal: { kind: "session", user: { id }, session: { id } },
-  merchant: { merchantId: id, mode: "test", role: "owner" },
+  merchant: { merchantId: id, role: "owner" },
 } as AuthContext;
 const cases = [
   {
@@ -155,23 +154,17 @@ describe.each(cases)(
       expect(record).not.toHaveBeenCalled();
     });
 
-    it.each(["merchant", "mode"] as const)(
-      "rejects a mismatched %s before reading",
-      async (mismatch) => {
-        active = { ...key, permissions: [permission] };
-        const actor = context(permission);
-        actor.merchant =
-          mismatch === "merchant"
-            ? { merchantId: other, mode: "test" }
-            : { merchantId: id, mode: "live" };
-        await expect(read(actor, id, new AbortController().signal)).rejects.toHaveProperty(
-          "code",
-          "forbidden",
-        );
-        expect(record).not.toHaveBeenCalled();
-        expect(mocks.findActiveApiKeyByHash).not.toHaveBeenCalled();
-      },
-    );
+    it.each(["merchant"] as const)("rejects a mismatched %s before reading", async () => {
+      active = { ...key, permissions: [permission] };
+      const actor = context(permission);
+      actor.merchant = { merchantId: other };
+      await expect(read(actor, id, new AbortController().signal)).rejects.toHaveProperty(
+        "code",
+        "forbidden",
+      );
+      expect(record).not.toHaveBeenCalled();
+      expect(mocks.findActiveApiKeyByHash).not.toHaveBeenCalled();
+    });
 
     it("retains active-session and membership checks", async () => {
       expect(await read(session, id, new AbortController().signal)).toEqual(snapshot);

@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { TimestampSchema } from "../common/dates.js";
-import { EnvironmentModeSchema } from "../common/environment.js";
 import { SequenceIdSchema, UuidSchema } from "../common/identifiers.js";
 import { CurrencySchema, PositiveMinorAmountSchema } from "../common/money.js";
 
@@ -21,7 +20,6 @@ export type LedgerTransactionType = z.infer<typeof LedgerTransactionTypeSchema>;
 export const LedgerTransactionSchema = z.strictObject({
   id: UuidSchema,
   merchantId: UuidSchema,
-  mode: EnvironmentModeSchema,
   type: LedgerTransactionTypeSchema,
   paymentId: UuidSchema.nullable(),
   refundId: UuidSchema.nullable(),

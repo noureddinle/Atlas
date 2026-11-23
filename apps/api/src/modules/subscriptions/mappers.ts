@@ -6,7 +6,6 @@ export function toSubscriptionDto(subscription: Subscription): SubscriptionDto {
   return SubscriptionSchema.parse({
     id: subscription.id,
     merchantId: subscription.merchant_id,
-    mode: subscription.mode,
     customerId: subscription.customer_id,
     priceId: subscription.price_id,
     currency: subscription.currency,

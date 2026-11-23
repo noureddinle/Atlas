@@ -3,7 +3,6 @@ import {
   type CreateMerchantBody,
   IDEMPOTENCY_KEY_HEADER,
   type MerchantListResponse,
-  type MerchantModeParams,
   type MerchantOnboardingResponse,
   type MerchantParams,
   type MerchantResponse,
@@ -56,7 +55,7 @@ export function createMerchantsHandlers(service: MerchantsService) {
   }
 
   async function getOnboarding(
-    request: FastifyRequest<{ Params: MerchantModeParams }>,
+    request: FastifyRequest<{ Params: MerchantParams }>,
   ): Promise<MerchantOnboardingResponse> {
     return service.getOnboarding(request.auth);
   }
@@ -97,7 +96,7 @@ export function createMerchantsHandlers(service: MerchantsService) {
 
   async function getTaxSettings(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
     }>,
   ): Promise<MerchantTaxSettingsResponse> {
     return service.getTaxSettings(request.auth);
@@ -105,7 +104,7 @@ export function createMerchantsHandlers(service: MerchantsService) {
 
   async function updateTaxSettings(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Body: UpdateMerchantTaxSettingsBody;
       Headers: AuthenticatedMutationHeaders;
     }>,

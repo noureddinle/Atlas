@@ -110,7 +110,7 @@ export function createPayoutsWriteService({
         scope,
         key,
         method: route.method,
-        path: route.url.replace(":merchantId", scope.merchant_id).replace(":mode", scope.mode),
+        path: route.url.replace(":merchantId", scope.merchant_id),
         body: input,
         responseCode: 201,
         responseSchema: PayoutResponseSchema,
@@ -166,10 +166,7 @@ export function createPayoutsWriteService({
         scope,
         key,
         method: route.method,
-        path: route.url
-          .replace(":merchantId", scope.merchant_id)
-          .replace(":mode", scope.mode)
-          .replace(":payoutId", id),
+        path: route.url.replace(":merchantId", scope.merchant_id).replace(":payoutId", id),
         body: {},
         responseCode: 200,
         responseSchema: PayoutResponseSchema,

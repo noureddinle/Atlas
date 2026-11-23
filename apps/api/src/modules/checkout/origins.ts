@@ -117,10 +117,10 @@ function throwCheckoutOriginError(error: unknown): never {
         throw new AppError("not_found", "Checkout origin not found.");
 
       case "merchant_not_eligible":
-        throw new AppError("forbidden", "Merchant cannot activate checkout origins in this mode.");
+        throw new AppError("forbidden", "Merchant cannot activate checkout origins.");
 
       case "origin_conflict":
-        throw new AppError("conflict", "Checkout origin already exists in this merchant and mode.");
+        throw new AppError("conflict", "Checkout origin already exists for this merchant.");
     }
   }
 
@@ -142,8 +142,8 @@ export function createCheckoutOriginsWriteService({ db }: CheckoutOriginsWriteSe
 
     const url = new URL(parsed.data.origin);
 
-    if (access.scope.mode === "live" && url.protocol !== "https:") {
-      throw new AppError("validation_error", "Live checkout origins must use HTTPS.");
+    if (url.protocol !== "https:") {
+      throw new AppError("validation_error", "Checkout origins must use HTTPS.");
     }
 
     const input = { origin: url.origin };
@@ -155,9 +155,7 @@ export function createCheckoutOriginsWriteService({ db }: CheckoutOriginsWriteSe
         scope: access.scope,
         key,
         method: route.method,
-        path: route.url
-          .replace(":merchantId", access.scope.merchant_id)
-          .replace(":mode", access.scope.mode),
+        path: route.url.replace(":merchantId", access.scope.merchant_id),
         body: input,
         responseCode: 201,
         responseSchema: CheckoutOriginResponseSchema,
@@ -207,7 +205,6 @@ export function createCheckoutOriginsWriteService({ db }: CheckoutOriginsWriteSe
         method: route.method,
         path: route.url
           .replace(":merchantId", target.merchant_id)
-          .replace(":mode", target.mode)
           .replace(":checkoutOriginId", target.checkout_origin_id),
         body: input,
         responseCode: 200,

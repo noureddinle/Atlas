@@ -23,7 +23,6 @@ export async function sendWebhookDelivery(
       delivery.secret_encrypted.toString("utf8"),
       webhookSecretEncryptionOptions({
         merchantId: delivery.event.merchant_id,
-        mode: delivery.event.mode,
         endpointId: delivery.endpoint_id,
       }),
     );

@@ -16,7 +16,7 @@ export class HttpTransport {
 
   constructor(config: AtlasClientConfig) {
     this.#config = config;
-    this.#prefix = `/v1/merchants/${encodeURIComponent(config.merchantId)}/${config.mode}/`;
+    this.#prefix = `/v1/merchants/${encodeURIComponent(config.merchantId)}/`;
   }
 
   async request<T>(input: HttpRequest, options: AtlasRequestOptions = {}): Promise<T> {
@@ -118,7 +118,7 @@ export class HttpTransport {
 
     const url = new URL(`${this.#prefix}${path}`, this.#config.baseUrl);
     if (url.origin !== this.#config.baseUrl || !url.pathname.startsWith(this.#prefix)) {
-      throw new TypeError("Request path must remain within the configured merchant and mode.");
+      throw new TypeError("Request path must remain within the configured merchant.");
     }
 
     for (const [key, value] of Object.entries(query ?? {})) {

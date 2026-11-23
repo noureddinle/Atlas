@@ -5,7 +5,6 @@ export function serializeWebhookEvent(event: ClaimedWebhookDelivery["event"]): B
   const payload = MerchantEventSchema.parse({
     id: event.id,
     merchantId: event.merchant_id,
-    mode: event.mode,
     type: event.type,
     data: event.data,
     createdAt: event.created_at.toISOString(),

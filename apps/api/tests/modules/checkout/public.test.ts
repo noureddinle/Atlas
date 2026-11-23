@@ -18,12 +18,11 @@ const otherId = "aaaaaaaa-aaaa-4aaa-8aaa-000000000002";
 const merchantId = "aaaaaaaa-aaaa-4aaa-8aaa-000000000003";
 const token = `checkout_${"x".repeat(43)}`;
 const context: AuthContext = {
-  principal: { kind: "checkout_token", checkoutSessionId: id, mode: "test" },
+  principal: { kind: "checkout_token", checkoutSessionId: id },
 };
 const session: PublicCheckoutSession & CheckoutScope = {
   id,
   merchant_id: merchantId,
-  mode: "test",
   status: "redirected",
   amount_minor: 9_007_199_254_740_993n,
   subtotal_minor: 9_007_199_254_740_993n,
@@ -75,7 +74,6 @@ describe("cancellable public checkout reads", () => {
     });
     for (const field of [
       "id",
-      "mode",
       "merchantId",
       "paymentId",
       "customerEmail",
@@ -105,14 +103,14 @@ describe("cancellable public checkout reads", () => {
     expect(mocks.view).toHaveBeenCalledTimes(2);
   });
 
-  it.each([
-    { kind: "checkout_token" as const, checkoutSessionId: otherId, mode: "test" as const },
-    { kind: "checkout_token" as const, checkoutSessionId: id, mode: "live" as const },
-  ])("denies a snapshot bound to another checkout or mode", async (principal) => {
-    await expect(
-      service.publicGet({ principal }, token, new AbortController().signal),
-    ).rejects.toHaveProperty("code", "unauthorized");
-  });
+  it.each([{ kind: "checkout_token" as const, checkoutSessionId: otherId }])(
+    "denies a snapshot bound to another checkout",
+    async (principal) => {
+      await expect(
+        service.publicGet({ principal }, token, new AbortController().signal),
+      ).rejects.toHaveProperty("code", "unauthorized");
+    },
+  );
 
   it("requires checkout authentication before querying", async () => {
     await expect(
@@ -167,7 +165,6 @@ describe("authorized checkout stream snapshot", () => {
     expect(result.target).toEqual({
       resource: "checkout_session",
       merchantId,
-      mode: "test",
       resourceId: id,
     });
     expect(mocks.view).toHaveBeenCalledExactlyOnceWith(db, sha256(token));
@@ -194,14 +191,14 @@ describe("authorized checkout stream snapshot", () => {
     expect(mocks.view).toHaveBeenCalledTimes(2);
   });
 
-  it.each([
-    { kind: "checkout_token" as const, checkoutSessionId: otherId, mode: "test" as const },
-    { kind: "checkout_token" as const, checkoutSessionId: id, mode: "live" as const },
-  ])("rejects a stream snapshot outside the authenticated checkout scope", async (principal) => {
-    await expect(
-      streamReader.getSnapshot({ principal }, token, new AbortController().signal),
-    ).rejects.toHaveProperty("code", "unauthorized");
-  });
+  it.each([{ kind: "checkout_token" as const, checkoutSessionId: otherId }])(
+    "rejects a stream snapshot outside the authenticated checkout scope",
+    async (principal) => {
+      await expect(
+        streamReader.getSnapshot({ principal }, token, new AbortController().signal),
+      ).rejects.toHaveProperty("code", "unauthorized");
+    },
+  );
 
   it("requires authentication before querying", async () => {
     await expect(

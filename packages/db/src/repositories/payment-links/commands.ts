@@ -33,7 +33,7 @@ function audited(input: PaymentLinkScope & { actor: AuditActor; request_id?: str
     input.request_id === undefined ? undefined : normalizeLedgerUuid(input.request_id);
   return {
     actor: normalizeLedgerActor(input.actor),
-    metadata: { mode: input.mode, ...(requestId === undefined ? {} : { request_id: requestId }) },
+    metadata: requestId === undefined ? {} : { request_id: requestId },
   };
 }
 
@@ -60,7 +60,7 @@ async function audit(
 }
 
 // Amount, currency and slug are immutable once created: payments reference the
-// link by (id, merchant, mode, currency) and customers may already hold the URL.
+// link by (id, merchant, currency) and customers may already hold the URL.
 // Payment creation re-checks that the link is active, unexpired and the amount matches.
 export async function createPaymentLink(
   trx: Transaction<Database>,
@@ -71,8 +71,7 @@ export async function createPaymentLink(
   const info = audited(input);
   const merchant = await lockMerchantById(trx, scope.merchant_id);
   if (!merchant) throw new PaymentLinkError("merchant_not_found");
-  if (!merchantMayOperate(merchant, scope.mode))
-    throw new PaymentLinkError("merchant_not_eligible");
+  if (!merchantMayOperate(merchant)) throw new PaymentLinkError("merchant_not_eligible");
 
   const expiresAt = input.expires_at ?? null;
   const taxes = await resolveTaxConfiguration(trx, scope, input);
@@ -91,7 +90,6 @@ export async function createPaymentLink(
     .insertInto("payment_links")
     .values({
       merchant_id: scope.merchant_id,
-      mode: scope.mode,
       slug: input.slug,
       title: input.title.trim(),
       amount_minor: input.amount_minor,
@@ -123,7 +121,6 @@ export async function renamePaymentLink(
     .set({ title: input.title.trim() })
     .where("id", "=", where.payment_link_id)
     .where("merchant_id", "=", where.merchant_id)
-    .where("mode", "=", where.mode)
     .returning(paymentLinkColumns)
     .executeTakeFirst();
   if (!link) throw new PaymentLinkError("link_not_found");
@@ -137,7 +134,6 @@ async function existingLink(trx: Transaction<Database>, where: ReturnType<typeof
     .select(paymentLinkColumns)
     .where("id", "=", where.payment_link_id)
     .where("merchant_id", "=", where.merchant_id)
-    .where("mode", "=", where.mode)
     .forUpdate()
     .executeTakeFirst();
   if (!link) throw new PaymentLinkError("link_not_found");
@@ -153,8 +149,7 @@ export async function updatePaymentLinkTaxSettings(
   const info = audited(input);
   const merchant = await lockMerchantById(trx, where.merchant_id);
   if (!merchant) throw new PaymentLinkError("merchant_not_found");
-  if (!merchantMayOperate(merchant, where.mode))
-    throw new PaymentLinkError("merchant_not_eligible");
+  if (!merchantMayOperate(merchant)) throw new PaymentLinkError("merchant_not_eligible");
   const current = await existingLink(trx, where);
   const taxes = await resolveTaxConfiguration(trx, where, input, current);
   if (
@@ -202,8 +197,7 @@ export async function reactivatePaymentLink(
   const info = audited(input);
   const merchant = await lockMerchantById(trx, where.merchant_id);
   if (!merchant) throw new PaymentLinkError("merchant_not_found");
-  if (!merchantMayOperate(merchant, where.mode))
-    throw new PaymentLinkError("merchant_not_eligible");
+  if (!merchantMayOperate(merchant)) throw new PaymentLinkError("merchant_not_eligible");
   const current = await existingLink(trx, where);
   if (current.active) return current;
   const link = await trx
@@ -241,7 +235,7 @@ export async function changePaymentLinkExpiry(
     throw new PaymentLinkError("merchant_not_found");
   }
 
-  if (!merchantMayOperate(merchant, where.mode)) {
+  if (!merchantMayOperate(merchant)) {
     throw new PaymentLinkError("merchant_not_eligible");
   }
 
@@ -269,7 +263,6 @@ export async function changePaymentLinkExpiry(
     .set({ expires_at: expiresAt })
     .where("id", "=", where.payment_link_id)
     .where("merchant_id", "=", where.merchant_id)
-    .where("mode", "=", where.mode)
     .returning(paymentLinkColumns)
     .executeTakeFirstOrThrow();
 

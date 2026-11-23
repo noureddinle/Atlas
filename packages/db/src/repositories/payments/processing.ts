@@ -8,11 +8,7 @@ import { PaymentError } from "./errors.js";
 import { appendPaymentRequestEvent } from "./history.js";
 import { preparePaymentClaim } from "./intent.js";
 import { lockPaymentById } from "./queries.js";
-import type { ClaimPaymentInput, Payment, PaymentClaimResult } from "./types.js";
-
-function dispatchKey(payment: Payment): string {
-  return `software:payment:${payment.mode}:${payment.id}`;
-}
+import type { ClaimPaymentInput, PaymentClaimResult } from "./types.js";
 
 // Commit before calling the gateway. Replayed pending claims are recovery work,
 // not permission to submit another charge blindly after an unknown outcome.
@@ -26,7 +22,11 @@ export async function claimPaymentForProcessing(
   if (existing.wallet_id === null || existing.provider_account_id === null)
     throw new PaymentError("legacy_metadata_missing");
   if (existing.status === "pending" && existing.pending_at !== null)
-    return { payment: existing, claimed: false, provider_idempotency_key: dispatchKey(existing) };
+    return {
+      payment: existing,
+      claimed: false,
+      provider_idempotency_key: `software:payment:${existing.id}`,
+    };
   if (existing.status !== "created") throw new PaymentError("not_processable");
   if (existing.invoice_id !== null)
     await lockInvoiceForCollection(trx, {
@@ -56,7 +56,6 @@ export async function claimPaymentForProcessing(
     .set({ status: "pending" })
     .where("id", "=", existing.id)
     .where("merchant_id", "=", command.merchant_id)
-    .where("mode", "=", command.mode)
     .where("status", "=", "created")
     .returning(paymentColumns)
     .executeTakeFirstOrThrow()
@@ -85,10 +84,7 @@ export async function claimPaymentForProcessing(
     actor: command.actor,
     action: "payment.pending",
     target: { kind: "payment", id: payment.id },
-    metadata: {
-      mode: command.mode,
-      ...(command.request_id === undefined ? {} : { request_id: command.request_id }),
-    },
+    metadata: command.request_id === undefined ? {} : { request_id: command.request_id },
   });
-  return { payment, claimed: true, provider_idempotency_key: dispatchKey(payment) };
+  return { payment, claimed: true, provider_idempotency_key: `software:payment:${payment.id}` };
 }

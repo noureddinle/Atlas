@@ -27,8 +27,7 @@ export function normalizeLedgerUuid(value: string): string {
 }
 
 export function normalizeLedgerScope(input: LedgerScope): LedgerScope {
-  if (input.mode !== "test" && input.mode !== "live") throw new RangeError("Unknown ledger mode");
-  return { merchant_id: normalizeLedgerUuid(input.merchant_id), mode: input.mode };
+  return { merchant_id: normalizeLedgerUuid(input.merchant_id) };
 }
 
 export function ledgerIdempotencyKey(scope: LedgerScope, key: string): string {
@@ -37,7 +36,7 @@ export function ledgerIdempotencyKey(scope: LedgerScope, key: string): string {
       "Ledger idempotency key must contain 1-255 printable non-space ASCII characters",
     );
   }
-  return `ledger:${scope.merchant_id}:${scope.mode}:${key}`;
+  return `ledger:${scope.merchant_id}:${key}`;
 }
 
 export function normalizeLedgerActor(input: AuditActor): AuditActor {

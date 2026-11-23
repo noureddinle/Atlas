@@ -17,9 +17,8 @@ const now = sql<Date>`statement_timestamp()`;
 const optionalUuid = (value: string | null | undefined) =>
   value == null ? null : normalizeLedgerUuid(value);
 
-// Every subject must belong to the alert's merchant and be live: test-mode
-// activity is never an AML signal and must not mix with live evidence.
-async function assertOwnedLive(
+// Every subject must belong to the alert's merchant.
+async function assertOwned(
   trx: Transaction<Database>,
   table: "wallets" | "payments" | "payouts" | "ledger_transactions",
   id: string | null,
@@ -28,12 +27,11 @@ async function assertOwnedLive(
   if (id === null) return;
   const row = await trx
     .selectFrom(table)
-    .select("mode")
+    .select("id")
     .where("id", "=", id)
     .where("merchant_id", "=", merchantId)
     .executeTakeFirst();
   if (!row) throw new MonitoringAlertError("reference_mismatch");
-  if (row.mode !== "live") throw new MonitoringAlertError("test_mode_subject");
 }
 
 // Rules engine / workers. One open-or-reviewing alert per merchant, rule and
@@ -65,10 +63,10 @@ export async function raiseMonitoringAlert(
     .where("id", "=", merchantId)
     .executeTakeFirst();
   if (!merchant) throw new MonitoringAlertError("merchant_not_found");
-  await assertOwnedLive(trx, "wallets", subject.wallet_id, merchantId);
-  await assertOwnedLive(trx, "payments", subject.payment_id, merchantId);
-  await assertOwnedLive(trx, "payouts", subject.payout_id, merchantId);
-  await assertOwnedLive(trx, "ledger_transactions", subject.ledger_transaction_id, merchantId);
+  await assertOwned(trx, "wallets", subject.wallet_id, merchantId);
+  await assertOwned(trx, "payments", subject.payment_id, merchantId);
+  await assertOwned(trx, "payouts", subject.payout_id, merchantId);
+  await assertOwned(trx, "ledger_transactions", subject.ledger_transaction_id, merchantId);
 
   await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`monitoring_alert:${merchantId}:${input.rule_code}`}, 0))`.execute(
     trx,

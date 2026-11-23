@@ -141,13 +141,12 @@ describe("subscription observations", () => {
     });
   });
 
-  it("coalesces duplicate hints and isolates merchant, mode, resource and ID", async () => {
+  it("coalesces duplicate hints and isolates merchant, resource and ID", async () => {
     const f = await open();
     await f.iterator.next();
     const next = f.iterator.next();
     f.hub.notify({ ...target, merchantId: "bbbbbbbb-bbbb-4bbb-8bbb-000000000002" });
     f.hub.notify({ ...target, resourceId: "bbbbbbbb-bbbb-4bbb-8bbb-000000000002" });
-    f.hub.notify({ ...target, mode: "live" });
     f.hub.notify({ ...target, resource: "payment" });
     await vi.advanceTimersByTimeAsync(100);
     expect(f.getSnapshot).toHaveBeenCalledTimes(2);

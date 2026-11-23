@@ -28,9 +28,8 @@ export async function createPayment(
 
   const previous = await trx
     .selectFrom("payments")
-    .select(["id", "request_hash", "customer_id"])
+    .select(["id", "idempotency_key", "request_hash", "customer_id"])
     .where("merchant_id", "=", intent.merchant_id)
-    .where("mode", "=", intent.mode)
     .where("idempotency_key", "=", intent.idempotency_key)
     .executeTakeFirst();
 
@@ -69,7 +68,6 @@ export async function createPayment(
       .select("id")
       .where("id", "=", intent.checkout_session_id)
       .where("merchant_id", "=", intent.merchant_id)
-      .where("mode", "=", intent.mode)
       .where("invoice_id", "=", intent.invoice_id)
       .where("wallet_id", "=", intent.wallet_id)
       .where("customer_id", "=", intent.customer_id)
@@ -93,7 +91,6 @@ export async function createPayment(
     .values({
       id: paymentId,
       merchant_id: intent.merchant_id,
-      mode: intent.mode,
       payment_provider_id: context.providerAccount.payment_provider_id,
       provider_account_id: context.providerAccount.id,
       wallet_id: context.wallet.id,
@@ -104,7 +101,7 @@ export async function createPayment(
       currency: intent.currency,
       idempotency_key: intent.idempotency_key,
       request_hash: intent.request_hash,
-      order_ref: `pay_${intent.mode}_${paymentId.replaceAll("-", "")}`,
+      order_ref: `pay_${paymentId.replaceAll("-", "")}`,
       status: "created",
     })
     .returning(paymentColumns)
@@ -117,10 +114,7 @@ export async function createPayment(
     actor: intent.actor,
     action: "payment.created",
     target: { kind: "payment", id: payment.id },
-    metadata: {
-      mode: intent.mode,
-      ...(intent.request_id === undefined ? {} : { request_id: intent.request_id }),
-    },
+    metadata: intent.request_id === undefined ? {} : { request_id: intent.request_id },
   });
 
   return { payment, replayed: false };

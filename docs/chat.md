@@ -27,7 +27,7 @@ results. Business persistence and enqueue remain atomic.
 
 ## Public surface
 
-All merchant paths begin with `/v1/merchants/:merchantId/:mode`:
+All merchant paths begin with `/v1/merchants/:merchantId`:
 
 | Method | Path                           | Behavior                                                      |
 | ------ | ------------------------------ | ------------------------------------------------------------- |
@@ -69,27 +69,19 @@ symbols are removed. Update callers and services together.
 For local model execution, use `docker compose -f compose.chat.yaml up -d --build`
 after supplying the existing service/model configuration.
 
-### Compatibility identifiers
+### Merchant scope and storage
 
-A few historical strings intentionally remain outside the active feature naming:
+Chat paths, read grants, tool sessions, prompts, voice tokens, queue payloads and
+progress are scoped by merchant. Read grants use the `chat-read` prefix with
+`{ userId, sessionId, merchantId }` claims. Voice tokens use `voice+jwt` and carry
+no payment-mode claim.
 
-- Applied migrations retain their original filenames and identifiers.
-- Persisted v1 encryption keeps its `assistant_job` context and `assistant-job`
-  authenticated-data prefix. Changing either would make existing encrypted requests,
-  answers and progress unreadable. Application bindings use `chatRunId`.
-- The existing versioned Redis progress namespace remains readable. Stored old
-  progress envelopes are normalized only when decrypted; new writes and public
-  contracts use chat-run envelopes exclusively.
-- Physical queue identifiers `process-assistant-job` and `recover-assistant-jobs`
-  remain stable so pending deliveries, dead letters and schedules are preserved.
-  Their exported names are `processChatRunJob` and `recoverChatRunsJob`; new payloads use
-  `chatRunId`. Old ID-only payloads are normalized only by the queue consumer.
-- Terraform moves the workload address from `assistant` to `chat` while retaining
-  the immutable existing service-account ID. This avoids replacing a protected
-  cloud identity. Review the real Terraform plan before any infrastructure apply.
-- The model message role remains `"assistant"`, as required by the conversation
-  protocol. It is unrelated to the application/module name.
+Chat requests and results use one authenticated encryption binding containing the
+merchant, chat run, user and session IDs. Provisional progress uses the same
+identity plus attempt and sequence, under the `chat:progress` Redis namespace.
+SQL owns final results and execution state. Workers accept only the current
+`{ version: 1, merchantId, chatRunId }` payload.
 
-Migration, queued-payload, encrypted-history, progress, HTTP, stream, worker and
-consumer regressions cover these boundaries. Local synthetic acceptance does not
-claim real model/provider availability or deployment.
+Rebuild development databases with the current migrations, then run the API,
+worker and Python chat service against the same contracts. See the
+[database guide](../packages/db/README.md#single-merchant-dataset).

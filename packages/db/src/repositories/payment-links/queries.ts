@@ -23,13 +23,12 @@ export async function findPaymentLinkById(
     .select(paymentLinkColumns)
     .where("id", "=", normalizeLedgerUuid(input.payment_link_id))
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .executeTakeFirst();
 }
 
 // Public payment page (pay.example.ma/l/<slug>). Returns nothing unless the
-// link is active, unexpired and its merchant may currently accept payments in
-// the link's mode. Treat "not found" and "unavailable" the same in the UI.
+// link is active, unexpired and its merchant is approved to accept payments.
+// Treat "not found" and "unavailable" the same in the UI.
 function publicPaymentLinkQuery(db: Kysely<Database>, slug: string) {
   assertPaymentLinkSlug(slug);
   return db
@@ -38,7 +37,6 @@ function publicPaymentLinkQuery(db: Kysely<Database>, slug: string) {
     .select([
       "payment_links.id",
       "payment_links.merchant_id",
-      "payment_links.mode",
       "payment_links.slug",
       "payment_links.title",
       "payment_links.amount_minor",
@@ -58,9 +56,7 @@ function publicPaymentLinkQuery(db: Kysely<Database>, slug: string) {
       ]),
     )
     .where("merchants.status", "not in", ["suspended", "rejected"])
-    .where((eb) =>
-      eb.or([eb("payment_links.mode", "=", "test"), eb("merchants.status", "=", "approved")]),
-    );
+    .where("merchants.status", "=", "approved");
 }
 
 export async function findPublicPaymentLinkBySlug(
@@ -90,7 +86,6 @@ export async function listMerchantPaymentLinks(
     .selectFrom("payment_links")
     .select(paymentLinkColumns)
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .orderBy("created_at", "desc")
     .orderBy("id", "desc")
     .limit(limit + 1);
@@ -101,7 +96,6 @@ export async function listMerchantPaymentLinks(
         SELECT cursor.created_at, cursor.id FROM public.payment_links AS cursor
         WHERE cursor.id = ${normalizeLedgerUuid(input.after_payment_link_id)}::uuid
           AND cursor.merchant_id = ${scope.merchant_id}::uuid
-          AND cursor.mode = ${scope.mode}::public.env_mode
       )
     `);
   }

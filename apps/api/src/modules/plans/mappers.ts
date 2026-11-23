@@ -7,7 +7,6 @@ export function toPlanDto(plan: Plan): PlanDto {
     id: plan.id,
     productId: plan.product_id,
     merchantId: plan.merchant_id,
-    mode: plan.mode,
     name: plan.name,
     description: plan.description,
     active: plan.active,

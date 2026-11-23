@@ -40,49 +40,49 @@ describe("product cache", () => {
     expect(loader).toHaveBeenCalledTimes(5);
   });
 
-  it.each([
-    { merchant_id: id(4), mode: "test" as const },
-    { merchant_id: scope.merchant_id, mode: "live" as const },
-  ])("isolates detail and page entries for $merchant_id/$mode", async (other) => {
-    const cache = createProductsCache(testCache());
-    await cache.getOrLoad(target, async () => responseFor());
-    await cache.getOrLoadList(scope, async () => ({
-      items: [responseFor().product],
-      nextCursor: null,
-    }));
-    const detail = vi.fn(async () => responseFor(other));
-    const expectedPage = { items: [responseFor(other).product], nextCursor: null };
-    const page = vi.fn(async () => expectedPage);
-    await expect(cache.getOrLoad({ ...target, ...other }, detail)).resolves.toEqual(
-      responseFor(other),
-    );
-    await expect(cache.getOrLoadList(other, page)).resolves.toEqual(expectedPage);
-    expect(detail).toHaveBeenCalledTimes(1);
-    expect(page).toHaveBeenCalledTimes(1);
-  });
+  it.each([{ merchant_id: id(4) }])(
+    "isolates detail and page entries for $merchant_id",
+    async (other) => {
+      const cache = createProductsCache(testCache());
+      await cache.getOrLoad(target, async () => responseFor());
+      await cache.getOrLoadList(scope, async () => ({
+        items: [responseFor().product],
+        nextCursor: null,
+      }));
+      const detail = vi.fn(async () => responseFor(other));
+      const expectedPage = { items: [responseFor(other).product], nextCursor: null };
+      const page = vi.fn(async () => expectedPage);
+      await expect(cache.getOrLoad({ ...target, ...other }, detail)).resolves.toEqual(
+        responseFor(other),
+      );
+      await expect(cache.getOrLoadList(other, page)).resolves.toEqual(expectedPage);
+      expect(detail).toHaveBeenCalledTimes(1);
+      expect(page).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("invalidates every page and detail across cache instances only for the written scope", async () => {
     const store = new MemoryCacheStore();
     const first = createProductsCache(testCache(store));
     const second = createProductsCache(testCache(store));
-    const live = { ...target, mode: "live" as const };
-    const liveLoader = vi.fn(async () => responseFor({ mode: "live" }));
+    const otherMerchant = { ...target, merchant_id: id(4) };
+    const otherMerchantLoader = vi.fn(async () => responseFor({ merchant_id: id(4) }));
     const detail = vi.fn(async () => responseFor());
     const page = vi.fn(async () => ({ items: [], nextCursor: null }));
 
     await first.getOrLoad(target, detail);
-    await first.getOrLoad(live, liveLoader);
+    await first.getOrLoad(otherMerchant, otherMerchantLoader);
     await first.getOrLoadList(scope, page);
     await first.getOrLoadList({ ...scope, active: false }, page);
     await second.invalidate(scope);
     await first.getOrLoad(target, detail);
     await first.getOrLoadList(scope, page);
     await first.getOrLoadList({ ...scope, active: false }, page);
-    await first.getOrLoad(live, liveLoader);
+    await first.getOrLoad(otherMerchant, otherMerchantLoader);
 
     expect(detail).toHaveBeenCalledTimes(2);
     expect(page).toHaveBeenCalledTimes(4);
-    expect(liveLoader).toHaveBeenCalledTimes(1);
+    expect(otherMerchantLoader).toHaveBeenCalledTimes(1);
   });
 
   it.each(["detail", "list"] as const)(
@@ -123,28 +123,26 @@ describe("product cache", () => {
     },
   );
 
-  it.each([
-    { product: {} },
-    responseFor({ merchant_id: id(4) }),
-    responseFor({ mode: "live" }),
-    responseFor({ id: id(3) }),
-  ])("reloads a malformed or incorrectly scoped detail entry", async (invalid) => {
-    const store = new MemoryCacheStore();
-    const actualGet = store.get.bind(store);
-    let corrupt = true;
-    vi.spyOn(store, "get").mockImplementation(async (key) => {
-      if (corrupt && key.includes(":get:")) {
-        corrupt = false;
-        return JSON.stringify({ v: invalid });
-      }
-      return actualGet(key);
-    });
-    const cache = createProductsCache(testCache(store));
-    const loader = vi.fn(async () => responseFor());
-    await expect(cache.getOrLoad(target, loader)).resolves.toEqual(responseFor());
-    await cache.getOrLoad(target, loader);
-    expect(loader).toHaveBeenCalledTimes(1);
-  });
+  it.each([{ product: {} }, responseFor({ merchant_id: id(4) }), responseFor({ id: id(3) })])(
+    "reloads a malformed or incorrectly scoped detail entry",
+    async (invalid) => {
+      const store = new MemoryCacheStore();
+      const actualGet = store.get.bind(store);
+      let corrupt = true;
+      vi.spyOn(store, "get").mockImplementation(async (key) => {
+        if (corrupt && key.includes(":get:")) {
+          corrupt = false;
+          return JSON.stringify({ v: invalid });
+        }
+        return actualGet(key);
+      });
+      const cache = createProductsCache(testCache(store));
+      const loader = vi.fn(async () => responseFor());
+      await expect(cache.getOrLoad(target, loader)).resolves.toEqual(responseFor());
+      await cache.getOrLoad(target, loader);
+      expect(loader).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it.each([
     { items: [responseFor({ merchant_id: id(4) }).product], nextCursor: null },
@@ -218,7 +216,7 @@ describe("product cache", () => {
     const cache = createProductsCache(testCache(store));
     const loader = vi.fn(async () => responseFor());
     await cache.getOrLoad(target, loader);
-    await store.delete([`api-data-v1:products:v2:${scope.merchant_id}:test:version`]);
+    await store.delete([`api-data-v1:products:v3:${scope.merchant_id}:version`]);
     await cache.getOrLoad(target, loader);
     expect(loader).toHaveBeenCalledTimes(2);
   });

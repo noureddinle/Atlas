@@ -19,7 +19,7 @@ export async function readReconciliationSnapshot(
       FROM public.ledger_accounts a
       LEFT JOIN public.wallets w ON w.id = a.wallet_id
       LEFT JOIN public.account_balances b ON b.account_id = a.id
-      WHERE a.mode = ${scope.mode}::public.env_mode AND a.currency = ${scope.currency}
+      WHERE a.currency = ${scope.currency}
     ), history AS (
       SELECT e.account_id,
         SUM(CASE WHEN e.direction::text = a.normal_balance::text THEN e.amount_minor ELSE -e.amount_minor END) AS current_minor,
@@ -39,11 +39,10 @@ export async function readReconciliationSnapshot(
         OR (type IN ('safeguarding_asset', 'payment_provider_receivable') AND payment_provider_id = ${scope.payment_provider_id})
     ), wallet_configuration AS (
       SELECT w.id FROM public.wallets w LEFT JOIN public.ledger_accounts a ON a.wallet_id = w.id
-      WHERE w.payment_provider_id = ${scope.payment_provider_id} AND w.mode = ${scope.mode}::public.env_mode AND w.currency = ${scope.currency}
+      WHERE w.payment_provider_id = ${scope.payment_provider_id} AND w.currency = ${scope.currency}
       GROUP BY w.id HAVING COUNT(a.id) <> 3 OR COUNT(a.id) FILTER(
         WHERE a.type IN ('merchant_pending', 'merchant_available', 'merchant_reserved')
-          AND a.normal_balance = 'credit' AND NOT a.allow_negative AND a.payment_provider_id IS NULL
-          AND a.mode = ${scope.mode}::public.env_mode AND a.currency = ${scope.currency}) <> 3
+          AND a.normal_balance = 'credit' AND NOT a.allow_negative AND a.payment_provider_id IS NULL AND a.currency = ${scope.currency}) <> 3
     )
     SELECT clock_timestamp() AS snapshot_at,
       COALESCE(SUM(cutoff_minor) FILTER(WHERE wallet_id IS NOT NULL), 0)::text AS liabilities_minor,

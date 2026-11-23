@@ -107,7 +107,6 @@ export async function confirmRefundSucceeded(
     })
     .where("id", "=", refund.id)
     .where("merchant_id", "=", command.merchant_id)
-    .where("mode", "=", command.mode)
     .where("status", "in", ["processing", "pending"])
     .returning(refundColumns)
     .executeTakeFirstOrThrow();
@@ -120,7 +119,6 @@ export async function confirmRefundSucceeded(
     })
     .where("id", "=", payment.id)
     .where("merchant_id", "=", command.merchant_id)
-    .where("mode", "=", command.mode)
     .returning(["version", "status"])
     .executeTakeFirstOrThrow();
 
@@ -142,7 +140,6 @@ export async function confirmRefundSucceeded(
     action: "refund.succeeded",
     target: { kind: "refund", id: refund.id },
     metadata: {
-      mode: command.mode,
       ...(command.request_id === undefined ? {} : { request_id: command.request_id }),
     },
   });
@@ -199,7 +196,6 @@ export async function confirmRefundFailed(
     })
     .where("id", "=", refund.id)
     .where("merchant_id", "=", command.merchant_id)
-    .where("mode", "=", command.mode)
     .where("status", "in", ["processing", "pending"])
     .returning(refundColumns)
     .executeTakeFirstOrThrow();
@@ -210,7 +206,6 @@ export async function confirmRefundFailed(
     action: "refund.failed",
     target: { kind: "refund", id: refund.id },
     metadata: {
-      mode: command.mode,
       reversal_of: refund.reservation_transaction_id,
       ...(command.request_id === undefined ? {} : { request_id: command.request_id }),
     },

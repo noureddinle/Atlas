@@ -18,7 +18,8 @@ synthetic data to make these ideas concrete and reproducible.
 - **Billing:** products, prices, plans, invoices, subscriptions, tax rates, frozen
   invoice-line tax details, and integer minor-unit calculations.
 - **Access control:** opaque browser sessions, secure cookie/CSRF handling, merchant
-  memberships, permission-scoped API keys, and test/live isolation.
+  memberships, permission-scoped API keys, merchant isolation over one financial
+  dataset per merchant, and approval-gated financial operations.
 - **Durable processing:** transactional enqueue, pg-boss workers, processing claims,
   fenced completion writes, retries, recovery schedules, and an outbox.
 - **Live state:** SSE snapshots for chat runs, payments, checkout, payouts, refunds,
@@ -86,7 +87,9 @@ pnpm --filter @atlas/api... --filter @atlas/worker... build
 ```
 
 Follow [the local development guide](docs/getting-started.md) to configure secrets,
-start PostgreSQL, apply migrations, and run the API/worker. The API listens on
+start PostgreSQL, apply migrations, and run the API/worker. Financial operations
+require an approved merchant, so local exercises also approve a development
+merchant explicitly. The API listens on
 `http://localhost:3000`. The optional Python service listens on port 8000.
 Client applications live outside this repository and integrate through HTTP,
 OpenAPI contracts, browser sessions and SSE.

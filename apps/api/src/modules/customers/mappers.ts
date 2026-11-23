@@ -10,7 +10,6 @@ export function toCustomerDto(customer: Customer): CustomerDto {
   return CustomerSchema.parse({
     id: customer.id,
     merchantId: customer.merchant_id,
-    mode: customer.mode,
     externalReference: customer.external_reference,
     metadata: customer.metadata,
     createdAt: customer.created_at.toISOString(),

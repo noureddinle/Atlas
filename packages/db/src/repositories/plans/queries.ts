@@ -8,7 +8,6 @@ function scopedPlans(db: Kysely<Database>, scope: PlanScope) {
   return db
     .selectFrom("plans")
     .where("plans.merchant_id", "=", scope.merchant_id)
-    .where("plans.mode", "=", scope.mode)
     .where("plans.product_id", "=", scope.product_id);
 }
 

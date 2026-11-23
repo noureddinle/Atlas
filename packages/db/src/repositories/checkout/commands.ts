@@ -47,7 +47,6 @@ async function lockSession(trx: Transaction<Database>, where: ReturnType<typeof 
     .select(sql<boolean>`checkout_sessions.expires_at <= statement_timestamp()`.as("is_expired"))
     .where("id", "=", where.checkout_session_id)
     .where("merchant_id", "=", where.merchant_id)
-    .where("mode", "=", where.mode)
     .forUpdate()
     .executeTakeFirst();
 }
@@ -60,7 +59,6 @@ function paymentStatus(trx: Transaction<Database>, paymentId: string) {
       "merchant_id",
       "wallet_id",
       "customer_id",
-      "mode",
       "amount_minor",
       "currency",
       "payment_link_id",
@@ -79,8 +77,7 @@ export async function createCheckoutSession(
   const scope = normalizeLedgerScope(request);
   const merchant = await lockMerchantById(trx, scope.merchant_id);
   if (!merchant) throw new CheckoutSessionError("merchant_not_found");
-  if (!merchantMayOperate(merchant, scope.mode))
-    throw new CheckoutSessionError("merchant_not_eligible");
+  if (!merchantMayOperate(merchant)) throw new CheckoutSessionError("merchant_not_eligible");
 
   const input = await resolveCheckoutCreation(trx, request);
   const walletId = normalizeLedgerUuid(input.wallet_id);
@@ -99,7 +96,6 @@ export async function createCheckoutSession(
       .select("id")
       .where("id", "=", customerId)
       .where("merchant_id", "=", scope.merchant_id)
-      .where("mode", "=", scope.mode)
       .where("anonymized_at", "is", null)
       .forShare()
       .executeTakeFirst();
@@ -126,7 +122,6 @@ export async function createCheckoutSession(
       .select(["id", "amount_minor", "tax_calculation", "default_tax_rate_id"])
       .where("id", "=", paymentLinkId)
       .where("merchant_id", "=", scope.merchant_id)
-      .where("mode", "=", scope.mode)
       .where("currency", "=", input.currency)
       .where("active", "=", true)
       .where((eb) => eb.or([eb("expires_at", "is", null), eb("expires_at", ">", now)]))
@@ -167,7 +162,6 @@ export async function createCheckoutSession(
     .values({
       merchant_id: scope.merchant_id,
       wallet_id: wallet.id,
-      mode: scope.mode,
       status: "open",
       payment_link_id: paymentLinkId,
       invoice_id: input.invoice_id,
@@ -197,7 +191,6 @@ export async function createCheckoutSession(
       .values({
         checkout_session_id: session.id,
         merchant_id: scope.merchant_id,
-        mode: scope.mode,
         currency: input.currency,
         name: item.name,
         quantity: item.quantity,
@@ -226,7 +219,7 @@ export async function createCheckoutSession(
     actor,
     action: "checkout_session.created",
     target: { kind: "checkout_session", id: session.id },
-    metadata: { mode: scope.mode, ...(requestId === undefined ? {} : { request_id: requestId }) },
+    metadata: requestId === undefined ? {} : { request_id: requestId },
   });
   const detail = await findCheckoutSessionById(trx, { ...scope, checkout_session_id: session.id });
   if (!detail) throw new CheckoutSessionError("session_not_found");
@@ -278,7 +271,6 @@ export async function attachCheckoutPayment(
     !payment ||
     payment.merchant_id !== session.merchant_id ||
     payment.wallet_id !== session.wallet_id ||
-    payment.mode !== session.mode ||
     payment.amount_minor !== session.amount_minor ||
     payment.currency !== session.currency ||
     payment.payment_link_id !== session.payment_link_id ||
@@ -378,7 +370,7 @@ export async function cancelCheckoutSession(
     actor,
     action: "checkout_session.canceled",
     target: { kind: "checkout_session", id: updated.id },
-    metadata: { mode: where.mode, ...(requestId === undefined ? {} : { request_id: requestId }) },
+    metadata: requestId === undefined ? {} : { request_id: requestId },
   });
   return { session: updated, changed: true };
 }
@@ -441,10 +433,7 @@ export async function expireCheckoutSession(
       kind: "checkout_session",
       id: updated.id,
     },
-    metadata: {
-      mode: where.mode,
-      ...(requestId === undefined ? {} : { request_id: requestId }),
-    },
+    metadata: requestId === undefined ? {} : { request_id: requestId },
   });
 
   return { session: updated, changed: true };

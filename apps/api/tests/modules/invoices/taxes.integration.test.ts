@@ -98,7 +98,7 @@ describe.skipIf(!process.env.DATABASE_URL)("invoice VAT service PostgreSQL integ
         .execute();
       await trx
         .insertInto("customers")
-        .values({ id: customerId, merchant_id: merchantId, mode: "test" })
+        .values({ id: customerId, merchant_id: merchantId })
         .execute();
       const user = await findUserById(trx, userId);
       if (!user) throw new Error("Missing test owner");
@@ -117,11 +117,10 @@ describe.skipIf(!process.env.DATABASE_URL)("invoice VAT service PostgreSQL integ
             revoked_at: null,
           },
         },
-        merchant: { merchantId, mode: "test", role: "owner" },
+        merchant: { merchantId, role: "owner" },
       };
       const rate = await createTaxRate(trx, {
         merchant_id: merchantId,
-        mode: "test",
         actor: { kind: "user", id: userId },
         display_name: "TVA",
         percentage: "20",
@@ -144,18 +143,6 @@ describe.skipIf(!process.env.DATABASE_URL)("invoice VAT service PostgreSQL integ
     await fixture(async ({ trx, invoices, merchants, context, customerId, rateId }) => {
       expect((await merchants.getTaxSettings(context)).taxSettings.defaultTaxRateId).toBeNull();
       await merchants.updateTaxSettings(context, { defaultTaxRateId: rateId }, randomUUID());
-      expect(
-        (
-          await merchants.getTaxSettings({
-            ...context,
-            merchant: {
-              ...context.merchant,
-              merchantId: context.merchant?.merchantId ?? "",
-              mode: "live",
-            },
-          })
-        ).taxSettings.defaultTaxRateId,
-      ).toBeNull();
       const created = await invoices.create(
         context,
         {
@@ -252,7 +239,6 @@ describe.skipIf(!process.env.DATABASE_URL)("invoice VAT service PostgreSQL integ
       );
       const target = {
         merchant_id: created.invoice.merchantId,
-        mode: created.invoice.mode,
         invoice_id: created.invoice.id,
       };
       const before = await findInvoicePrivateById(trx, target);
@@ -306,7 +292,7 @@ describe.skipIf(!process.env.DATABASE_URL)("invoice VAT service PostgreSQL integ
         .updateTable("idempotency_keys")
         .set({ response_body: { invoice: historical } })
         .where("merchant_id", "=", created.invoice.merchantId)
-        .where("key", "=", `http:${created.invoice.mode}:${key}`)
+        .where("key", "=", `http:merchant:${key}`)
         .execute();
       expect(await invoices.create(context, body, key)).toEqual(created);
       expect(
@@ -320,7 +306,7 @@ describe.skipIf(!process.env.DATABASE_URL)("invoice VAT service PostgreSQL integ
         .selectFrom("idempotency_keys")
         .select("response_body")
         .where("merchant_id", "=", created.invoice.merchantId)
-        .where("key", "=", `http:${created.invoice.mode}:${key}`)
+        .where("key", "=", `http:merchant:${key}`)
         .executeTakeFirstOrThrow();
       expect(stored.response_body).toEqual({ invoice: historical });
     });

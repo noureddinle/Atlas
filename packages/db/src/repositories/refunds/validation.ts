@@ -16,7 +16,6 @@ import type {
   RefundFailureCode,
   RefundProcessingInput,
   RefundReasonCode,
-  RefundScope,
 } from "./types.js";
 
 const refundReasonCodes = [
@@ -34,7 +33,6 @@ export const refundFailureCodes = [
 
 type ManagedRefund = Refund & {
   merchant_id: string;
-  mode: RefundScope["mode"];
   currency: string;
   payment_provider_id: number;
   wallet_id: string;
@@ -137,7 +135,6 @@ export function prepareRefundFailed(input: ConfirmRefundFailedInput) {
 export function assertManagedRefund(refund: Refund): asserts refund is ManagedRefund {
   if (
     refund.merchant_id === null ||
-    refund.mode === null ||
     refund.currency === null ||
     refund.payment_provider_id === null ||
     refund.wallet_id === null ||
@@ -162,7 +159,6 @@ export function assertRefundPayment(
     !payment ||
     payment.id !== refund.payment_id ||
     payment.merchant_id !== refund.merchant_id ||
-    payment.mode !== refund.mode ||
     payment.currency !== refund.currency ||
     payment.payment_provider_id !== refund.payment_provider_id ||
     payment.wallet_id !== refund.wallet_id ||
@@ -187,7 +183,6 @@ export function assertRefundResult(
   if (
     input.refund_id !== refund.id ||
     input.merchant_id !== refund.merchant_id ||
-    input.mode !== refund.mode ||
     input.payment_id !== refund.payment_id ||
     input.payment_provider_id !== refund.payment_provider_id ||
     input.provider_transaction_reference !== payment.provider_transaction_reference ||
@@ -200,5 +195,5 @@ export function assertRefundResult(
 }
 
 export function refundProviderIdempotencyKey(refund: ManagedRefund): string {
-  return `software:refund:${refund.mode}:${refund.id}`;
+  return `software:refund:${refund.id}`;
 }

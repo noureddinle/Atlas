@@ -61,7 +61,6 @@ export interface AuditMetadata {
   previous_key_id?: string;
   verification_id?: string;
   reversal_of?: string;
-  mode?: Selectable<Database["api_keys"]>["mode"];
   permissions?: readonly ApiKeyPermission[];
   from_role?: Selectable<Database["merchant_members"]>["role"];
   to_role?: Selectable<Database["merchant_members"]>["role"];

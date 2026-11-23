@@ -8,7 +8,7 @@ import { z } from "zod";
 import { UuidSchema } from "../common/identifiers.js";
 import { CurrencySchema, MinorAmountSchema, PositiveMinorAmountSchema } from "../common/money.js";
 import { PaginationQuerySchema } from "../common/pagination.js";
-import { MerchantModeParamsSchema } from "../common/params.js";
+import { MerchantParamsSchema } from "../common/params.js";
 import {
   DisplayNameSchema,
   EmailSchema,
@@ -20,7 +20,7 @@ import {
 import { TaxCalculationSchema, TaxRateSelectionSchema } from "../tax-rates/schemas.js";
 import { CheckoutOriginValueSchema, CheckoutTokenSchema } from "./schemas.js";
 
-export const CheckoutSessionParamsSchema = MerchantModeParamsSchema.extend({
+export const CheckoutSessionParamsSchema = MerchantParamsSchema.extend({
   checkoutSessionId: UuidSchema,
 });
 export type CheckoutSessionParams = z.infer<typeof CheckoutSessionParamsSchema>;
@@ -104,7 +104,7 @@ export const PayCheckoutBodySchema = z.strictObject({
 });
 export type PayCheckoutBody = z.infer<typeof PayCheckoutBodySchema>;
 
-export const CheckoutOriginParamsSchema = MerchantModeParamsSchema.extend({
+export const CheckoutOriginParamsSchema = MerchantParamsSchema.extend({
   checkoutOriginId: UuidSchema,
 });
 export type CheckoutOriginParams = z.infer<typeof CheckoutOriginParamsSchema>;

@@ -42,8 +42,8 @@ PAYMENT_LINK_CANCEL_URL=https://checkout.example.com/payment-canceled
 Alternatively, supply `paymentLinks.resolveReturnUrls` through the integration
 hook below. Missing return URLs leave public link reads/management available and
 make checkout opening return 503. Return URL origins must be enabled for the
-merchant/mode through the checkout-origins API. No redirect origins are
-automatically granted.
+merchant through the checkout-origins API and must use HTTPS. No redirect origins
+are automatically granted.
 
 These feature settings are loaded by `getCheckoutConfig` and
 `getPaymentLinksConfig`, keeping unrelated worker and database CLI configuration
@@ -58,7 +58,7 @@ independent. `buildApp` also accepts validated `checkoutConfig` and
 | Port                             | Responsibility                                                                                               |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `payouts.quoteFee`               | Quote the accepted fee in bigint centimes using the supplied transaction and scoped payout input.            |
-| `verifications.resolveProvider`  | Resolve the configured provider's code, mode and supported verification methods.                             |
+| `verifications.resolveProvider`  | Resolve the configured provider's code and supported verification methods for the merchant.                  |
 | `checkout.resolveProvider`       | Resolve the real gateway and approved hosted-page origins from routing pinned on the stored payment.         |
 | `paymentLinks.resolveReturnUrls` | Resolve approved return URLs from the stored link and merchant context, overriding the paired configuration. |
 
@@ -67,13 +67,18 @@ and requests return 503; reads and cancellation remain available. Missing
 verification/provider resolution returns unavailable errors. Checkout payment
 preparation is rejected before mutation when its provider resolver is absent.
 Keep provider configuration lookups local when a database transaction is supplied.
+Payment callbacks resolve the synthetic `cmi_test` gateway only when the trusted
+server configuration's `NODE_ENV` is not `production`; stored payment data never
+enables it. Merchants must be approved for payments, checkout, payment links,
+payouts, provider accounts and API keys.
 
 ## Jobs and events
 
 The shared API producer registers auth email, chat processing, payment callback,
 payment, payout, refund, account verification and outbox publication jobs. Feature bootstrap factories
 pass the business transaction to `queue.send`; enqueue failure rolls the mutation
-back. Job payloads carry scoped stored identifiers.
+back. Job payloads carry scoped stored identifiers. Producers emit only the
+current payload versions, which contain no test/live mode.
 
 Payout and refund request/cancellation snapshots are appended transactionally.
 Replays do not append events or enqueue duplicate processing. The worker's

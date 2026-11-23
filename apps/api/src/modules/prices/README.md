@@ -4,8 +4,9 @@ The API passes its existing runtime cache to `createPricesService`. One price
 cache adapter is shared between reads and writes. Callers can omit `cache` to
 read directly from PostgreSQL.
 
-Detail and paginated list entries are scoped by merchant, test/live mode and
-parent product. List keys also include page size, active status, cursor, plan
+Detail and paginated list entries are scoped by merchant and parent product. The
+key version was bumped when the test/live partition was removed, so earlier
+entries are never read and simply expire. List keys also include page size, active status, cursor, plan
 and pricing type. Cached DTOs are checked against their response schema, scope,
 filters and pagination. Amounts remain decimal strings, preserving bigint
 precision for both one-time and recurring prices.
@@ -18,7 +19,7 @@ changes and authorized idempotent replays rotate the product's price-cache
 version after commit. This invalidates every detail and page variant without
 scanning Redis. Earlier in-flight loads can only fill their old version. Version
 entries expire after five minutes and are recreated before loading data. Other
-products, merchants and modes retain their entries.
+products and merchants retain their entries.
 
 Redis errors become cache misses or skipped writes. If invalidation fails, an
 existing entry can remain until its TTL expires. This cache serves catalogue

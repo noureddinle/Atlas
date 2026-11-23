@@ -9,7 +9,6 @@ export const paymentColumns = [
   "payment_link_id",
   "invoice_id",
   "customer_id",
-  "mode",
   "status",
   "amount_minor",
   "amount_refunded_minor",

@@ -44,7 +44,7 @@ async function auditProduct(
     actor: context.actor,
     action,
     target: { kind: "product", id: product.id },
-    metadata: { ...context.metadata, mode: product.mode },
+    metadata: context.metadata,
   });
 }
 
@@ -59,7 +59,7 @@ async function lockMerchant(
     throw new ProductError("merchant_not_found");
   }
 
-  if (requireEligible && !merchantMayOperate(merchant, scope.mode)) {
+  if (requireEligible && !merchantMayOperate(merchant)) {
     throw new ProductError("merchant_not_eligible");
   }
 }
@@ -69,7 +69,6 @@ async function lockProduct(trx: Transaction<Database>, input: ProductTarget): Pr
     .selectFrom("products")
     .select(productColumns)
     .where("merchant_id", "=", input.merchant_id)
-    .where("mode", "=", input.mode)
     .where("id", "=", input.product_id)
     .forUpdate()
     .executeTakeFirst();
@@ -136,7 +135,6 @@ export async function updateProduct(
       updated_at: sql<Date>`statement_timestamp()`,
     })
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .where("id", "=", productId)
     .returning(productColumns)
     .executeTakeFirstOrThrow();
@@ -177,7 +175,6 @@ export async function changeProductStatus(
       updated_at: sql<Date>`statement_timestamp()`,
     })
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .where("id", "=", productId)
     .returning(productColumns)
     .executeTakeFirstOrThrow();

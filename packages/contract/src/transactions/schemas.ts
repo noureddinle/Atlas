@@ -1,27 +1,17 @@
 import { z } from "zod";
 import { TimestampSchema } from "../common/dates.js";
-import { EnvironmentModeSchema } from "../common/environment.js";
 import { UuidSchema } from "../common/identifiers.js";
-import {
-  CurrencySchema,
-  MinorAmountSchema,
-  PositiveMinorAmountSchema,
-} from "../common/money.js";
+import { CurrencySchema, MinorAmountSchema, PositiveMinorAmountSchema } from "../common/money.js";
 import { PaymentStatusSchema } from "../payments/schemas.js";
 import { PayoutStatusSchema } from "../payouts/schemas.js";
 import { RefundStatusSchema } from "../refunds/schemas.js";
 
-export const TransactionKindSchema = z.enum([
-  "payment",
-  "refund",
-  "payout",
-]);
+export const TransactionKindSchema = z.enum(["payment", "refund", "payout"]);
 export type TransactionKind = z.infer<typeof TransactionKindSchema>;
 
 const TransactionBaseSchema = z.strictObject({
   resourceId: UuidSchema,
   merchantId: UuidSchema,
-  mode: EnvironmentModeSchema,
   walletId: UuidSchema,
   amountMinor: PositiveMinorAmountSchema,
   currency: CurrencySchema,

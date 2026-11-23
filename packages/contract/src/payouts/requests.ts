@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { UuidSchema } from "../common/identifiers.js";
 import { CurrencySchema, MinorAmountSchema, PositiveMinorAmountSchema } from "../common/money.js";
-import { MerchantModeParamsSchema } from "../common/params.js";
+import { MerchantParamsSchema } from "../common/params.js";
 
-export const PayoutParamsSchema = MerchantModeParamsSchema.extend({ payoutId: UuidSchema });
+export const PayoutParamsSchema = MerchantParamsSchema.extend({ payoutId: UuidSchema });
 export type PayoutParams = z.infer<typeof PayoutParamsSchema>;
 
 export const PayoutQuoteQuerySchema = z.strictObject({

@@ -30,23 +30,21 @@ const user = { id: userId, disabled_at: null, email_verified_at: at };
 const apiKey = {
   id: apiKeyId,
   merchant_id: merchantId,
-  mode: "test",
   permissions: ["payouts:read"],
 };
 const sessionContext = {
   principal: { kind: "session", user: { id: userId }, session: { id: sessionId } },
-  merchant: { merchantId, mode: "test", role: "owner" },
+  merchant: { merchantId, role: "owner" },
 } as AuthContext;
 const apiKeyContext = {
   principal: { kind: "api_key", apiKey, keyHash: "a".repeat(64) },
-  merchant: { merchantId, mode: "test" },
+  merchant: { merchantId },
 } as AuthContext;
 const storedPayout = {
   id: payoutId,
   merchant_id: merchantId,
   wallet_id: walletId,
   account_id: walletId,
-  mode: "test",
   status: "requested",
   amount_minor: 9_007_199_254_740_993n,
   fee_minor: 0n,
@@ -97,7 +95,6 @@ describe("payout stream reads", () => {
         const target = {
           resource: "payout" as const,
           merchantId,
-          mode: "test" as const,
           resourceId: payoutId,
         };
         expect(subscribe).toHaveBeenCalledExactlyOnceWith(target);
@@ -152,7 +149,6 @@ describe("payout stream reads", () => {
       );
       expect(mocks.findPayoutById).toHaveBeenCalledWith(expect.anything(), {
         merchant_id: merchantId,
-        mode: "test",
         payout_id: payoutId,
       });
       controller.abort();
@@ -196,7 +192,6 @@ describe("payout stream reads", () => {
     expect(mocks.findMerchantForUser).toHaveBeenCalledWith(expect.anything(), merchantId, userId);
     expect(mocks.findPayoutById).toHaveBeenCalledWith(expect.anything(), {
       merchant_id: merchantId,
-      mode: "test",
       payout_id: payoutId,
     });
     expect(snapshot.payout).toMatchObject({ id: payoutId, amountMinor: "9007199254740993" });
@@ -220,7 +215,6 @@ describe("payout stream reads", () => {
     await service.getSnapshot(apiKeyContext, payoutId, signal);
     expect(mocks.findActiveApiKeyByHash).toHaveBeenCalledWith(expect.anything(), {
       key_hash: "a".repeat(64),
-      mode: "test",
       required_permission: "payouts:read",
     });
     mocks.findActiveApiKeyByHash.mockResolvedValue(undefined);

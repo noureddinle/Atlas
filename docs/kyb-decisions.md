@@ -15,11 +15,14 @@ with a merchant. A KYC case stores an immutable `subject_user_id`; another owner
 or admin cannot read that person's link. KYC success never approves the business
 or upgrades a wallet. Personal verification is modeled around an authenticated platform user.
 
-Verification records use `provider_environment`, not payment `mode`. The server
-chooses the provider and environment. Sandbox decisions are visible as sandbox
-results and never update the merchant's production approval. Existing payment
-provider verifications and wallet/bank/limit guards continue to govern payment
-and payout eligibility. This sandbox integration grants no production capability.
+Verification records use `provider_environment` (`sandbox` or `production`). It
+is evidence provenance only: merchant financial data has no test/live partition.
+The server chooses the provider and environment. Sandbox decisions are visible as
+sandbox results and never update the merchant's production approval. Every
+financial operation (API keys, provider accounts, payments, checkout, payment
+links and payouts) requires an approved merchant, and existing payment provider
+verifications and wallet/bank/limit guards continue to govern payment and payout
+eligibility. This sandbox integration grants no production capability.
 
 ## Configuration
 
@@ -68,7 +71,8 @@ policy JSON fails worker composition without echoing its contents to logs.
 ## API and lifecycle
 
 All merchant routes require a verified owner/admin session and normal cookie
-CSRF protections. They omit payment mode from the URL.
+CSRF protections. Like every merchant route, their paths contain no environment
+segment; the provider environment comes from server configuration.
 
 | Method | Route                                                                    | Behavior                                                                                                |
 | ------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |

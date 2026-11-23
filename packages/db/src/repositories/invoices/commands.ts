@@ -117,7 +117,6 @@ export async function updateInvoiceDraft(
         .set(fields)
         .where("id", "=", current.id)
         .where("merchant_id", "=", current.merchant_id)
-        .where("mode", "=", current.mode)
         .returning(invoiceColumns)
         .executeTakeFirstOrThrow();
     }
@@ -147,7 +146,6 @@ export async function updateInvoiceMetadata(
     .set({ metadata: input.metadata })
     .where("id", "=", current.id)
     .where("merchant_id", "=", current.merchant_id)
-    .where("mode", "=", current.mode)
     .returning(invoiceColumns)
     .executeTakeFirstOrThrow();
   await auditInvoice(trx, invoice, "invoice.metadata_updated", input);

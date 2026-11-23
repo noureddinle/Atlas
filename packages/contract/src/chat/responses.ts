@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EnvironmentModeSchema, TimestampSchema, UuidSchema } from "../common/index.js";
+import { TimestampSchema, UuidSchema } from "../common/index.js";
 import { ChatActionCardSchema, ChatCitationSchema, ChatRunFailureCodeSchema } from "./schemas.js";
 
 export const ChatResponseSchema = z.strictObject({
@@ -12,7 +12,6 @@ export type ChatResponse = z.infer<typeof ChatResponseSchema>;
 const ChatRunBaseSchema = z.strictObject({
   id: UuidSchema,
   merchantId: UuidSchema,
-  mode: EnvironmentModeSchema,
   createdAt: TimestampSchema,
   updatedAt: TimestampSchema,
 });

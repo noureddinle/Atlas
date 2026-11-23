@@ -26,7 +26,6 @@ export async function createAccountVerificationRequest(
       account_id: input.account_id,
       payment_provider_id: input.payment_provider_id,
       provider_account_id: providerAccount.id,
-      mode: input.mode,
       method: input.method,
       provider_reference: null,
       dispatch_started_at: null,

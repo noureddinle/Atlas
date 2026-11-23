@@ -14,7 +14,6 @@ export async function insertChatRun(trx: DatabaseTransaction, input: CreateChatR
     .values({
       id: input.chat_run_id,
       merchant_id: input.merchant_id,
-      mode: input.mode,
       user_id: input.user_id,
       session_id: input.session_id,
       request_encrypted: input.request_encrypted,
@@ -36,7 +35,6 @@ export async function claimChatRun(db: DatabaseClient, input: ChatRunTarget) {
     })
     .where("id", "=", input.chat_run_id)
     .where("merchant_id", "=", input.merchant_id)
-    .where("mode", "=", input.mode)
     .where("attempts", "<", 3)
     .where((eb) =>
       eb.or([
@@ -56,7 +54,6 @@ function heldRun(db: DatabaseClient, input: ChatRunLease) {
     .updateTable("chat_runs")
     .where("id", "=", input.chat_run_id)
     .where("merchant_id", "=", input.merchant_id)
-    .where("mode", "=", input.mode)
     .where("status", "=", "running")
     .where("lease_token", "=", input.lease_token)
     .where("lease_expires_at", ">", sql<Date>`statement_timestamp()`);

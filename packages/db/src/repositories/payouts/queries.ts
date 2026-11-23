@@ -17,8 +17,7 @@ function scopedPayouts(db: Kysely<Database>, input: PayoutScope) {
   return db
     .selectFrom("payouts")
     .select(payoutColumns)
-    .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode);
+    .where("merchant_id", "=", scope.merchant_id);
 }
 
 export function findPayoutById(
@@ -69,7 +68,7 @@ export async function listMerchantPayouts(
     (payouts.requested_at, payouts.id) < (
       SELECT cursor.requested_at, cursor.id FROM public.payouts AS cursor
       WHERE cursor.id = ${normalizeLedgerUuid(input.after_payout_id)}::uuid
-        AND cursor.merchant_id = ${scope.merchant_id}::uuid AND cursor.mode = ${scope.mode}::public.env_mode
+        AND cursor.merchant_id = ${scope.merchant_id}::uuid
     )
   `);
   const rows = await query.execute();

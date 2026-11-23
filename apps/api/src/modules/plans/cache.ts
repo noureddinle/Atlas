@@ -18,13 +18,11 @@ const VERSION_TTL_MS = 5 * 60_000;
 function normalizeScope(input: PlanScope): PlanScope {
   const parsed = ProductParamsSchema.safeParse({
     merchantId: input.merchant_id,
-    mode: input.mode,
     productId: input.product_id,
   });
   if (!parsed.success) throw new RangeError("Invalid plan cache scope");
   return {
     merchant_id: parsed.data.merchantId.toLowerCase(),
-    mode: parsed.data.mode,
     product_id: parsed.data.productId.toLowerCase(),
   };
 }
@@ -32,14 +30,12 @@ function normalizeScope(input: PlanScope): PlanScope {
 function normalizeTarget(input: PlanTarget): PlanTarget {
   const parsed = PlanParamsSchema.safeParse({
     merchantId: input.merchant_id,
-    mode: input.mode,
     productId: input.product_id,
     planId: input.plan_id,
   });
   if (!parsed.success) throw new RangeError("Invalid plan cache target");
   return {
     merchant_id: parsed.data.merchantId.toLowerCase(),
-    mode: parsed.data.mode,
     product_id: parsed.data.productId.toLowerCase(),
     plan_id: parsed.data.planId.toLowerCase(),
   };
@@ -62,7 +58,7 @@ function normalizeList(input: ListPlansInput) {
 }
 
 function scopeKey(scope: PlanScope): string {
-  return ["plans", "v1", scope.merchant_id, scope.mode, scope.product_id].join(":");
+  return ["plans", "v2", scope.merchant_id, scope.product_id].join(":");
 }
 
 function parseResponse(value: unknown, target: PlanTarget): PlanResponse | undefined {
@@ -72,8 +68,7 @@ function parseResponse(value: unknown, target: PlanTarget): PlanResponse | undef
   if (
     plan.id.toLowerCase() !== target.plan_id ||
     plan.productId.toLowerCase() !== target.product_id ||
-    plan.merchantId.toLowerCase() !== target.merchant_id ||
-    plan.mode !== target.mode
+    plan.merchantId.toLowerCase() !== target.merchant_id
   ) {
     return undefined;
   }
@@ -92,7 +87,6 @@ function parseListResponse(
     items.some(
       (plan) =>
         plan.merchantId.toLowerCase() !== input.merchant_id ||
-        plan.mode !== input.mode ||
         plan.productId.toLowerCase() !== input.product_id ||
         (input.active !== undefined && plan.active !== input.active),
     ) ||

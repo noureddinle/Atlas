@@ -67,7 +67,6 @@ export function createAuthentication({
 
       const apiKey = await findActiveApiKeyByHash(db, {
         key_hash: keyHash,
-        mode: parsed.mode,
         required_permission: policy.apiKeyPermission,
       });
 

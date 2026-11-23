@@ -20,7 +20,7 @@ type FixtureEvent = typeof snapshot | typeof failure;
 function auth(id = "session-one"): AuthContext {
   return {
     principal: { kind: "session", session: { id } },
-    merchant: { merchantId: "merchant-one", mode: "test" },
+    merchant: { merchantId: "merchant-one" },
   } as AuthContext;
 }
 

@@ -7,7 +7,6 @@ export function toPayoutDto(payout: Payout): PayoutDto {
     merchantId: payout.merchant_id,
     walletId: payout.wallet_id,
     accountId: payout.account_id,
-    mode: payout.mode,
     status: payout.status,
     amountMinor: payout.amount_minor.toString(),
     feeMinor: payout.fee_minor.toString(),

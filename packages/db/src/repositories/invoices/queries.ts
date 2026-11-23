@@ -25,10 +25,7 @@ import type {
 import { assertInvoiceStatus } from "./validation.js";
 
 function scopedInvoices(db: Kysely<Database>, scope: InvoiceScope) {
-  return db
-    .selectFrom("invoices")
-    .where("invoices.merchant_id", "=", scope.merchant_id)
-    .where("invoices.mode", "=", scope.mode);
+  return db.selectFrom("invoices").where("invoices.merchant_id", "=", scope.merchant_id);
 }
 
 export async function findInvoiceById(
@@ -126,8 +123,7 @@ export async function listInvoiceItems(
     .leftJoin("invoice_item_taxes as tax", (join) =>
       join
         .onRef("tax.invoice_item_id", "=", "invoice_items.id")
-        .onRef("tax.merchant_id", "=", "invoice_items.merchant_id")
-        .onRef("tax.mode", "=", "invoice_items.mode"),
+        .onRef("tax.merchant_id", "=", "invoice_items.merchant_id"),
     )
     .select(invoiceItemColumns.map((column) => `invoice_items.${column}` as const))
     .select([
@@ -141,7 +137,6 @@ export async function listInvoiceItems(
       "tax.created_at as snapshot_created_at",
     ])
     .where("invoice_items.merchant_id", "=", scope.merchant_id)
-    .where("invoice_items.mode", "=", scope.mode)
     .where("invoice_items.invoice_id", "=", billingUuid(input.invoice_id))
     .orderBy("invoice_items.position", "asc")
     .execute();
@@ -174,7 +169,6 @@ export async function listInvoiceItems(
           invoice_item_id: item.id,
           invoice_id: item.invoice_id,
           merchant_id: item.merchant_id,
-          mode: item.mode,
           currency: item.currency,
           tax_rate_id: snapshot_rate_id,
           display_name: snapshot_name,
@@ -199,7 +193,6 @@ export async function listInvoicePayments(
   const base = db
     .selectFrom("invoice_payments")
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .where("invoice_id", "=", billingUuid(input.invoice_id));
   let query = base
     .select(invoicePaymentColumns)
@@ -232,7 +225,6 @@ export async function getInvoiceBalance(
       FROM public.invoice_payments AS receipt
       WHERE receipt.invoice_id = invoices.id
         AND receipt.merchant_id = invoices.merchant_id
-        AND receipt.mode = invoices.mode
     )`.as("captured"),
     )
     .where("invoices.id", "=", billingUuid(input.invoice_id))

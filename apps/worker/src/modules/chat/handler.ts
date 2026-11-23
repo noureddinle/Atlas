@@ -9,7 +9,6 @@ export function createChatHandler(service: ChatService): JobHandler<ProcessChatR
       {
         chatRunId: payload.chatRunId,
         merchantId: payload.merchantId,
-        mode: payload.mode,
         status,
       },
       "Chat run processed",

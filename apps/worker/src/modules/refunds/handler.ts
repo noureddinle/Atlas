@@ -30,7 +30,6 @@ export function createRefundsHandler({
       context.logger.info(
         {
           merchantId: payload.merchantId,
-          mode: payload.mode,
           refundId: result.refundId,
           status: result.status,
         },
@@ -43,7 +42,6 @@ export function createRefundsHandler({
         context.logger.warn(
           {
             merchantId: payload.merchantId,
-            mode: payload.mode,
             refundId: payload.refundId,
             code: failure.code,
             permanent: failure.permanent,

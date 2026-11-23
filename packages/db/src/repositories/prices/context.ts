@@ -17,7 +17,7 @@ export async function lockPriceMerchant(
 ): Promise<void> {
   const merchant = await lockMerchantById(trx, scope.merchant_id);
   if (!merchant) throw new PriceError("merchant_not_found");
-  if (requireEligible && !merchantMayOperate(merchant, scope.mode))
+  if (requireEligible && !merchantMayOperate(merchant))
     throw new PriceError("merchant_not_eligible");
 }
 
@@ -30,7 +30,6 @@ export async function lockPriceProduct(
     .selectFrom("products")
     .select("active")
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .where("id", "=", scope.product_id)
     .forUpdate()
     .executeTakeFirst();
@@ -49,7 +48,6 @@ export async function lockPricePlan(
     .selectFrom("plans")
     .select("active")
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .where("product_id", "=", scope.product_id)
     .where("id", "=", planId)
     .forShare()
@@ -75,7 +73,6 @@ export async function lockPriceContext(
     .selectFrom("product_prices")
     .select(priceColumns)
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .where("product_id", "=", scope.product_id)
     .where("id", "=", priceId)
     .forUpdate()
@@ -96,6 +93,6 @@ export async function auditPrice(
     actor: context.actor,
     action,
     target: { kind: "price", id: price.id },
-    metadata: { ...context.metadata, mode: price.mode },
+    metadata: context.metadata,
   });
 }

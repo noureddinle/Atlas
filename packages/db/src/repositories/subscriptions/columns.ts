@@ -3,7 +3,6 @@ import type { Database } from "../../client/types.js";
 export const subscriptionColumns = [
   "id",
   "merchant_id",
-  "mode",
   "customer_id",
   "price_id",
   "currency",

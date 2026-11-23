@@ -5,7 +5,7 @@ import {
 } from "@atlas/contract";
 import type { FieldEncryptor } from "@atlas/crypto";
 import { AppError } from "@atlas/shared";
-import { z } from "zod";
+import type { z } from "zod";
 
 const ProgressBindingSchema = ChatGrantScopeSchema.extend(
   ChatRunProgressEventSchema.shape.data.pick({
@@ -17,32 +17,12 @@ const ProgressBindingSchema = ChatGrantScopeSchema.extend(
 
 export type ChatProgressBinding = z.infer<typeof ProgressBindingSchema>;
 
-// Only persisted progress can use the pre-rename envelope. New writes and public
-// contracts remain strict chat-run envelopes.
-const StoredProgressSchema = z.union([
-  ChatRunProgressEventSchema,
-  ChatRunProgressEventSchema.extend({
-    type: z.literal("assistant.job.progress"),
-    data: ChatRunProgressEventSchema.shape.data.omit({ chatRunId: true }).extend({
-      assistantJobId: ChatRunProgressEventSchema.shape.data.shape.chatRunId,
-    }),
-  }).transform(
-    ({ data: { assistantJobId, ...data } }): ChatRunProgressEvent => ({
-      type: "chat.run.progress",
-      data: { ...data, chatRunId: assistantJobId },
-    }),
-  ),
-]);
-
 function options(binding: ChatProgressBinding) {
   return {
-    // Persisted v1 crypto domain: renaming these bytes would orphan existing ciphertext.
-    context: "assistant_job",
+    context: "chat_run",
     aad: [
-      "assistant-job",
-      "v1",
+      "chat-run",
       binding.merchantId.toLowerCase(),
-      binding.mode,
       binding.chatRunId.toLowerCase(),
       binding.userId.toLowerCase(),
       binding.sessionId.toLowerCase(),
@@ -98,10 +78,7 @@ export function createChatProgressEncryption(
 
       plaintext = await encryptor.decrypt(ciphertext, options(binding));
 
-      return parseProgress(
-        binding,
-        StoredProgressSchema.parse(JSON.parse(plaintext.toString("utf8"))),
-      );
+      return parseProgress(binding, JSON.parse(plaintext.toString("utf8")));
     } catch {
       throw new AppError("service_unavailable", "Chat data protection is unavailable.");
     } finally {

@@ -16,9 +16,8 @@ describe.skipIf(!REDIS_URL)("plan cache through configured Redis clients", () =>
     "test",
     "api-data-v1",
     "plans",
-    "v1",
+    "v2",
     testScope.merchant_id,
-    testScope.mode,
     testScope.product_id,
     "",
   ].join(":");

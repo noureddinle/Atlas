@@ -3,7 +3,6 @@ import {
   CatalogueDescriptionSchema,
   CatalogueMetadataSchema,
   CatalogueNameSchema,
-  EnvironmentModeSchema,
   TimestampSchema,
   UuidSchema,
 } from "../common/index.js";
@@ -15,7 +14,6 @@ export const PlanSchema = z.strictObject({
   id: UuidSchema,
   productId: UuidSchema,
   merchantId: UuidSchema,
-  mode: EnvironmentModeSchema,
   name: PlanNameSchema,
   description: PlanDescriptionSchema.nullable(),
   active: z.boolean(),

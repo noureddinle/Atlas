@@ -39,7 +39,6 @@ function readScope(
 
   return {
     merchant_id: actor.merchantId,
-    mode: actor.mode,
     account_id: parseIdentifier(accountId, "Invalid bank account identifier."),
   };
 }

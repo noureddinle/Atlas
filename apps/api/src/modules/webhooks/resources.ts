@@ -23,7 +23,6 @@ export async function loadWebhookDelivery(
 ): Promise<WebhookDelivery> {
   const delivery = await findWebhookDeliveryById(db, {
     merchant_id: target.merchant_id,
-    mode: target.mode,
     delivery_id: deliveryId,
   });
   if (!delivery || delivery.endpoint_id !== target.endpoint_id)

@@ -5,6 +5,7 @@ import type {
   ChatClient,
   ChatGrants,
   ChatProgressStore,
+  ChatRunBinding,
   ChatRunEncryption,
   Logger,
 } from "@atlas/infra";
@@ -37,7 +38,6 @@ export function createChatProcessor({
 
     const target = {
       merchant_id: payload.merchantId,
-      mode: payload.mode,
       chat_run_id: payload.chatRunId,
     };
     const run = await claimChatRun(db, target);
@@ -48,12 +48,14 @@ export function createChatProcessor({
     }
 
     const lease = { ...target, lease_token: run.lease_token };
-    const binding = {
-      merchantId: run.merchant_id,
-      mode: run.mode,
-      chatRunId: run.id,
+    const scope = {
       userId: run.user_id,
       sessionId: run.session_id,
+      merchantId: run.merchant_id,
+    };
+    const binding: ChatRunBinding = {
+      ...scope,
+      chatRunId: run.id,
     };
 
     let publisher: ChatProgressPublisher | undefined;
@@ -65,7 +67,7 @@ export function createChatProcessor({
       if (progress) {
         publisher = createChatProgressPublisher({
           store: progress,
-          target: { ...binding, attempt: run.attempts },
+          target: { ...scope, chatRunId: run.id, attempt: run.attempts },
           signal,
           logger,
           async beforeWrite() {
@@ -85,15 +87,7 @@ export function createChatProcessor({
       const input = await encryption.decryptRequest(binding, run.request_encrypted);
       signal.throwIfAborted();
 
-      const toolToken = grants.issue(
-        {
-          userId: run.user_id,
-          sessionId: run.session_id,
-          merchantId: run.merchant_id,
-          mode: run.mode,
-        },
-        "chat",
-      );
+      const toolToken = grants.issue(scope, "chat");
 
       let result: ChatResponse | undefined;
 
@@ -101,7 +95,6 @@ export function createChatProcessor({
         {
           userId: run.user_id,
           merchantId: run.merchant_id,
-          mode: run.mode,
           toolToken,
         },
         input,

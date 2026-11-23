@@ -28,7 +28,8 @@ export function createOpenApiOptions(cookieName = "__Host-software-session"): Sw
           merchantApiKey: {
             type: "http",
             scheme: "bearer",
-            description: "Merchant API key scoped to permissions and environment.",
+            description:
+              "Merchant secret API key (`sk_` followed by 32 base62 characters) scoped to one merchant and its permissions.",
           },
         },
       },

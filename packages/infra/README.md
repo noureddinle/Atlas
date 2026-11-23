@@ -156,7 +156,9 @@ ownership of business processing. Chat provisional progress uses separate
 encrypted Redis storage while SQL retains the job and final result. Accepted progress
 writes publish ID-only Redis hints in the same Lua script, and SQL updates notify
 through migrations 0041 (payments, checkout sessions and chat runs) and
-0042 (payouts) and 0043 (refunds). Listeners share a local hub; consumers reread authorized
+0042 (payouts) and 0043 (refunds). Since migration 0054 every hint uses the
+`resource_changes` channel, scoped by resource, merchant and ID with no test/live
+mode; verification cases add their provider environment. Listeners share a local hub; consumers reread authorized
 state after hints, reconnection and a 15-second fallback. Redis channels include
 the configured key prefix and database number. See the
 [SSE guide](../../docs/sse.md) for the implemented endpoints and lifecycle.

@@ -15,14 +15,13 @@ it("preserves Fastify inference and strict validation for a merchant payment rou
     ...paymentsContract.create,
     handler: async (request, reply) => {
       expectTypeOf(request.body.amountMinor).toEqualTypeOf<string>();
-      expectTypeOf(request.params.mode).toEqualTypeOf<"test" | "live">();
+      expectTypeOf(request.params).toEqualTypeOf<{ merchantId: string }>();
       return reply.code(201).send({
         payment: PaymentSchema.parse({
           id,
           merchantId: request.params.merchantId,
           walletId: request.body.walletId,
           paymentLinkId: null,
-          mode: request.params.mode,
           status: "created",
           amountMinor: request.body.amountMinor,
           amountRefundedMinor: "0",
@@ -40,7 +39,7 @@ it("preserves Fastify inference and strict validation for a merchant payment rou
   try {
     const request = {
       method: "POST" as const,
-      url: `/v1/merchants/${id}/test/payments`,
+      url: `/v1/merchants/${id}/payments`,
       headers: { authorization: "Bearer synthetic-session", "idempotency-key": "synthetic-key" },
       payload: { walletId: id, amountMinor: "9007199254740993", currency: "MAD" },
     };

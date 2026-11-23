@@ -12,7 +12,6 @@ export function createTransactionProjection(
       'payment'::text AS kind,
       p.id AS resource_id,
       p.merchant_id,
-      p.mode,
       p.wallet_id,
       'incoming'::text AS direction,
       p.status::text AS status,
@@ -26,10 +25,8 @@ export function createTransactionProjection(
     INNER JOIN public.wallets AS w
       ON w.id = p.wallet_id
       AND w.merchant_id = p.merchant_id
-      AND w.mode = p.mode
       AND w.currency = p.currency
     WHERE p.merchant_id = ${scope.merchant_id}::uuid
-      AND p.mode = ${scope.mode}::public.env_mode
       AND w.currency = 'MAD'
 
     UNION ALL
@@ -38,7 +35,6 @@ export function createTransactionProjection(
       'refund'::text,
       r.id,
       p.merchant_id,
-      p.mode,
       p.wallet_id,
       'outgoing'::text,
       r.status::text,
@@ -54,13 +50,10 @@ export function createTransactionProjection(
     INNER JOIN public.wallets AS w
       ON w.id = p.wallet_id
       AND w.merchant_id = p.merchant_id
-      AND w.mode = p.mode
       AND w.currency = p.currency
     WHERE p.merchant_id = ${scope.merchant_id}::uuid
-      AND p.mode = ${scope.mode}::public.env_mode
       AND w.currency = 'MAD'
       AND (r.merchant_id IS NULL OR r.merchant_id = p.merchant_id)
-      AND (r.mode IS NULL OR r.mode = p.mode)
       AND (r.wallet_id IS NULL OR r.wallet_id = p.wallet_id)
       AND (r.currency IS NULL OR r.currency = p.currency)
 
@@ -70,7 +63,6 @@ export function createTransactionProjection(
       'payout'::text,
       p.id,
       p.merchant_id,
-      p.mode,
       p.wallet_id,
       'outgoing'::text,
       p.status::text,
@@ -84,10 +76,8 @@ export function createTransactionProjection(
     INNER JOIN public.wallets AS w
       ON w.id = p.wallet_id
       AND w.merchant_id = p.merchant_id
-      AND w.mode = p.mode
       AND w.currency = p.currency
     WHERE p.merchant_id = ${scope.merchant_id}::uuid
-      AND p.mode = ${scope.mode}::public.env_mode
       AND w.currency = 'MAD'
   `;
 }

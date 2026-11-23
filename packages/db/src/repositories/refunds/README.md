@@ -10,7 +10,7 @@ remain read-only. Provider adapters authenticate and normalize their results.
 
 `requestRefund` supports managed, fully settled captured MAD payments, including
 payments already partially refunded. Amounts are BIGINT centimes. Routing comes
-from the original payment and remains pinned to its merchant, mode, wallet,
+from the original payment and remains pinned to its merchant, wallet,
 provider and merchant provider account. The caller supplies a technical reason:
 `requested_by_customer`, `duplicate` or `fraudulent`.
 
@@ -25,12 +25,12 @@ Sufficient available funds are required. Original settlement fees remain
 unchanged, so refunding the full gross payment can require additional available
 funds from other payments. There is no automatic fee rebate.
 
-Idempotency keys are merchant/mode scoped. Fingerprints retain their existing
-format and cover payment, amount, currency and normalized reason. Matching
-retries return the current stored refund without another reservation or audit,
-including after the payment becomes fully refunded. A changed request under the
-same key conflicts. Never reuse a canceled request's key for a new refund.
-Authorization precedes idempotent replay in the API.
+Idempotency keys are merchant scoped. Fingerprints cover payment, amount, currency
+and normalized reason. Matching retries return
+the current stored refund without another reservation or audit, including after the
+payment becomes fully refunded. A changed request under the same key conflicts.
+Never reuse a canceled request's key for a new refund. Authorization precedes
+idempotent replay in the API.
 
 `cancelRefundRequest` cancels an unsent `requested` refund by exactly reversing
 its original hold. Cancellation remains possible after wallet/provider
@@ -40,7 +40,7 @@ deactivation. A queued job observes the terminal cancellation before dispatch.
 
 `claimRefundForProcessing` changes `requested` to `processing`, records an audit,
 and returns `claimed: true`, the original provider payment reference, normalized
-reason and stable `software:refund:<mode>:<id>` key. Commit this transaction before
+reason and the stable provider retry key `software:refund:<id>`. Commit this transaction before
 provider I/O. Wallet, provider account and safeguarding readiness are checked for
 the first submission.
 

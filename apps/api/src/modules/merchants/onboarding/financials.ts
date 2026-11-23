@@ -1,18 +1,12 @@
-import type {
-  EnvironmentMode,
-  MerchantOnboardingStep,
-  MerchantStatus,
-  VerificationLevel,
-} from "@atlas/contract";
+import type { MerchantOnboardingStep, MerchantStatus, VerificationLevel } from "@atlas/contract";
 import type { MerchantOnboardingFinancialContext } from "@atlas/db";
 import type { AccountVerificationGateway } from "@atlas/gateways";
 
 export interface FinancialOnboardingContext {
   readonly merchantStatus: MerchantStatus;
-  readonly mode: EnvironmentMode;
   readonly financials: MerchantOnboardingFinancialContext;
   readonly accountVerificationProvider:
-    | Pick<AccountVerificationGateway, "paymentProviderCode" | "mode" | "supportedMethods">
+    | Pick<AccountVerificationGateway, "paymentProviderCode" | "supportedMethods">
     | undefined;
 }
 
@@ -32,7 +26,6 @@ function financialStep(
 
 export function getPayoutAccountStep({
   merchantStatus,
-  mode,
   financials,
   accountVerificationProvider: routing,
 }: FinancialOnboardingContext): MerchantOnboardingStep {
@@ -44,7 +37,7 @@ export function getPayoutAccountStep({
   if (!account) {
     return financialStep("payout_account", "action_required", [{ type: "add_account" }]);
   }
-  if (mode === "live" && merchantStatus !== "approved") {
+  if (merchantStatus !== "approved") {
     return financialStep("payout_account", "blocked");
   }
   if (account.eligible_for_payout) return financialStep("payout_account", "complete");
@@ -56,7 +49,6 @@ export function getPayoutAccountStep({
     !provider?.active ||
     !providerAccountEligible ||
     !routing ||
-    routing.mode !== mode ||
     routing.paymentProviderCode !== provider.code ||
     routing.supportedMethods.length === 0 ||
     account.verification?.status === "verified"
@@ -71,13 +63,12 @@ export function getPayoutAccountStep({
 
 export function getPaymentSetupStep({
   merchantStatus,
-  mode,
   financials,
 }: FinancialOnboardingContext): MerchantOnboardingStep {
   if (merchantStatus === "suspended" || merchantStatus === "rejected") {
     return financialStep("payment_setup", "blocked", [{ type: "contact_support" }]);
   }
-  if (mode === "live" && merchantStatus !== "approved") {
+  if (merchantStatus !== "approved") {
     return financialStep("payment_setup", "blocked");
   }
 

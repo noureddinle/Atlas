@@ -39,7 +39,6 @@ export async function prepareInvoiceItems(
           .selectFrom("product_prices")
           .select(["id", "unit_amount_minor"])
           .where("merchant_id", "=", scope.merchant_id)
-          .where("mode", "=", scope.mode)
           .where("currency", "=", scope.currency)
           .where("id", "in", ids)
           .execute();
@@ -86,7 +85,6 @@ export async function insertInvoiceItems(
         ...item,
         invoice_id: invoice.id,
         merchant_id: invoice.merchant_id,
-        mode: invoice.mode,
         currency: invoice.currency,
       })),
     )
@@ -111,14 +109,12 @@ export async function replaceInvoiceItems(
     .deleteFrom("invoice_items")
     .where("invoice_id", "=", current.id)
     .where("merchant_id", "=", current.merchant_id)
-    .where("mode", "=", current.mode)
     .execute();
   const invoice = await trx
     .updateTable("invoices")
     .set(plan.fields)
     .where("id", "=", current.id)
     .where("merchant_id", "=", current.merchant_id)
-    .where("mode", "=", current.mode)
     .returning(invoicePrivateColumns)
     .executeTakeFirstOrThrow();
   await insertInvoiceItems(trx, invoice, plan.items);

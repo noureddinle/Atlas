@@ -1,4 +1,4 @@
-import type { MerchantModeParams } from "@atlas/contract";
+import type { MerchantParams } from "@atlas/contract";
 import type { AccountVerificationTarget, DatabaseClient, DatabaseTransaction } from "@atlas/db";
 import type { AccountVerificationGateway } from "@atlas/gateways";
 
@@ -7,10 +7,9 @@ export interface VerificationsServiceOptions {
 
   resolveProvider(
     trx: DatabaseTransaction,
-    scope: MerchantModeParams,
+    scope: MerchantParams,
   ): Promise<
-    | Pick<AccountVerificationGateway, "paymentProviderCode" | "mode" | "supportedMethods">
-    | undefined
+    Pick<AccountVerificationGateway, "paymentProviderCode" | "supportedMethods"> | undefined
   >;
 
   enqueueDispatch(trx: DatabaseTransaction, target: AccountVerificationTarget): Promise<void>;

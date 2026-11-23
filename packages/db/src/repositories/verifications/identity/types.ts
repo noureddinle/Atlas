@@ -12,12 +12,12 @@ export type VerificationLevel = NonNullable<VerificationRow["level"]>;
 
 export type MerchantVerificationScope = Pick<
   VerificationRow,
-  "merchant_id" | "payment_provider_id" | "mode"
+  "merchant_id" | "payment_provider_id"
 >;
 
 export type VerificationProviderReference = Pick<
   VerificationRow,
-  "payment_provider_id" | "mode" | "provider_reference"
+  "payment_provider_id" | "provider_reference"
 >;
 
 export interface MerchantVerificationTarget extends MerchantVerificationScope {

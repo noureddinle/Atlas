@@ -5,7 +5,6 @@ export const PaymentStatusSchema = z.enum(paymentStatuses);
 export type PaymentStatus = z.infer<typeof PaymentStatusSchema>;
 
 import { TimestampSchema } from "../common/dates.js";
-import { EnvironmentModeSchema } from "../common/environment.js";
 import { SequenceIdSchema, UuidSchema } from "../common/identifiers.js";
 import { CurrencySchema, MinorAmountSchema, PositiveMinorAmountSchema } from "../common/money.js";
 
@@ -16,7 +15,6 @@ export const PaymentSchema = z.strictObject({
   customerId: UuidSchema.nullable().optional(),
   paymentLinkId: UuidSchema.nullable(),
   invoiceId: UuidSchema.nullable().optional(),
-  mode: EnvironmentModeSchema,
   status: PaymentStatusSchema,
   amountMinor: PositiveMinorAmountSchema,
   amountRefundedMinor: MinorAmountSchema,

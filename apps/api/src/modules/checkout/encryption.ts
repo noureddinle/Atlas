@@ -10,9 +10,7 @@ function options(binding: Binding) {
     context: "checkout_redirect",
     aad: JSON.stringify([
       "checkout_redirect",
-      "v1",
       binding.merchant_id,
-      binding.mode,
       binding.checkout_session_id,
       binding.payment_id,
     ]),

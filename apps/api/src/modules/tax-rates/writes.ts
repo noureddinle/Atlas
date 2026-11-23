@@ -11,20 +11,17 @@ import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../auth/identity/index.js";
 import { authorizeMerchantWrite, requireMerchantActor } from "../merchants/access/index.js";
+import type { TaxRatesCache } from "./cache.js";
 import { throwTaxRateError } from "./errors.js";
 import { toTaxRateDto } from "./mappers.js";
 import { parseTaxRateId } from "./validation.js";
-import type { TaxRatesCache } from "./cache.js";
 
 export interface TaxRatesWriteServiceOptions {
   db: DatabaseClient;
   cache?: TaxRatesCache;
 }
 
-export function createTaxRatesWriteService({
-  db,
-  cache,
-}: TaxRatesWriteServiceOptions) {
+export function createTaxRatesWriteService({ db, cache }: TaxRatesWriteServiceOptions) {
   async function create(
     context: AuthContext | null,
     body: CreateTaxRateBody,
@@ -46,9 +43,7 @@ export function createTaxRatesWriteService({
         scope: access.scope,
         key,
         method: route.method,
-        path: route.url
-          .replace(":merchantId", access.scope.merchant_id)
-          .replace(":mode", access.scope.mode),
+        path: route.url.replace(":merchantId", access.scope.merchant_id),
         body: input,
         responseCode: 201,
         responseSchema: TaxRateResponseSchema,
@@ -104,7 +99,6 @@ export function createTaxRatesWriteService({
         method: route.method,
         path: route.url
           .replace(":merchantId", target.merchant_id)
-          .replace(":mode", target.mode)
           .replace(":taxRateId", target.tax_rate_id),
         body: input,
         responseCode: 200,

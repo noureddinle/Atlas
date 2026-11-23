@@ -3,7 +3,6 @@ import type { Database } from "../../../client/types.js";
 export const checkoutOriginColumns = [
   "id",
   "merchant_id",
-  "mode",
   "origin",
   "active",
   "created_at",

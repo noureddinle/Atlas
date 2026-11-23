@@ -9,7 +9,7 @@ import {
   IDEMPOTENCY_KEY_HEADER,
   type ListCustomerPaymentsQuery,
   type ListCustomersQuery,
-  type MerchantModeParams,
+  type MerchantParams,
   type PaymentListResponse,
   type UpdateCustomerBody,
 } from "@atlas/contract";
@@ -19,7 +19,7 @@ import type { CustomersService } from "./service.js";
 export function createCustomersHandlers(service: CustomersService) {
   async function create(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Body: CreateCustomerBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
@@ -37,7 +37,7 @@ export function createCustomersHandlers(service: CustomersService) {
 
   async function list(
     request: FastifyRequest<{
-      Params: MerchantModeParams;
+      Params: MerchantParams;
       Querystring: ListCustomersQuery;
     }>,
   ): Promise<CustomerListResponse> {

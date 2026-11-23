@@ -3,7 +3,6 @@ export const settlementColumns = [
   "id",
   "merchant_id",
   "payment_provider_id",
-  "mode",
   "wallet_id",
   "provider_account_id",
   "provider_reference",

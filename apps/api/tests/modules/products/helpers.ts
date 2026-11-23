@@ -5,7 +5,7 @@ import { toProductDto } from "../../../src/modules/products/mappers.js";
 export const id = (value: number) =>
   `aaaaaaaa-aaaa-4aaa-8aaa-${value.toString().padStart(12, "0")}`;
 export const at = new Date("2026-11-01T10:00:00.000Z");
-export const scope = { merchant_id: id(1), mode: "test" as const };
+export const scope = { merchant_id: id(1) };
 export const target = { ...scope, product_id: id(2) };
 export const product: Product = {
   id: target.product_id,

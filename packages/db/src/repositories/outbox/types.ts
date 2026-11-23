@@ -10,7 +10,6 @@ export type OutboxEvent = Pick<EventRow, (typeof outboxEventColumns)[number]>;
 
 export interface OutboxScope {
   merchant_id: string;
-  mode: EventRow["mode"];
 }
 
 export interface OutboxEventTarget extends OutboxScope {

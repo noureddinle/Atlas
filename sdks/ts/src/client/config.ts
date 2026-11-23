@@ -41,9 +41,6 @@ export function resolveClientOptions(options: AtlasClientOptions): AtlasClientCo
   if (typeof options.merchantId !== "string" || !MERCHANT_ID_PATTERN.test(options.merchantId)) {
     throw new TypeError("merchantId must be a UUID.");
   }
-  if (options.mode !== "test" && options.mode !== "live") {
-    throw new TypeError('mode must be "test" or "live".');
-  }
 
   const fetchImpl = options.fetch ?? globalThis.fetch;
   if (typeof fetchImpl !== "function") {
@@ -54,7 +51,6 @@ export function resolveClientOptions(options: AtlasClientOptions): AtlasClientCo
     baseUrl: resolveBaseUrl(options.baseUrl),
     apiKey: options.apiKey,
     merchantId: options.merchantId.toLowerCase(),
-    mode: options.mode,
     timeoutMs: resolveTimeoutMs(options.timeoutMs),
     fetch: fetchImpl.bind(globalThis),
   });

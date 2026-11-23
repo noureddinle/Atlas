@@ -48,7 +48,6 @@ export async function cancelPayoutRequest(
     .set({ status: "canceled", completion_transaction_id: released.transaction.id })
     .where("id", "=", existing.id)
     .where("merchant_id", "=", scope.merchant_id)
-    .where("mode", "=", scope.mode)
     .where("status", "=", "requested")
     .returning(payoutColumns)
     .executeTakeFirstOrThrow();
@@ -58,7 +57,6 @@ export async function cancelPayoutRequest(
     action: "payout.canceled",
     target: { kind: "payout", id: payout.id },
     metadata: {
-      mode: scope.mode,
       reversal_of: existing.reservation_transaction_id,
       ...(requestId === undefined ? {} : { request_id: requestId }),
     },

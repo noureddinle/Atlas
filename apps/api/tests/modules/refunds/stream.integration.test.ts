@@ -57,11 +57,7 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
     const merchantIds = [randomUUID(), randomUUID()] as const;
     const userIds = [randomUUID(), randomUUID()] as const;
     const actor = { kind: "system", name: "api" } as const;
-    const scopes = [
-      { merchant_id: merchantIds[0], mode: "test" as const },
-      { merchant_id: merchantIds[0], mode: "live" as const },
-      { merchant_id: merchantIds[1], mode: "test" as const },
-    ];
+    const scopes = [{ merchant_id: merchantIds[0] }, { merchant_id: merchantIds[1] }];
     const wallets: string[] = [];
     const notifications: ResourceChangeTarget[] = [];
     const listener = new PostgresResourceChangeListener({
@@ -82,8 +78,8 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
     let ownerToken: string;
     let outsiderToken: string;
     let apiKey: { id: string; token: string };
-    const path = (merchantId = merchantIds[0], mode = "test", refundId = refund.id) =>
-      `/v1/merchants/${merchantId}/${mode}/refunds/${refundId}/stream`;
+    const path = (merchantId = merchantIds[0], refundId = refund.id) =>
+      `/v1/merchants/${merchantId}/refunds/${refundId}/stream`;
     const headers = (token = ownerToken) => ({ authorization: `Bearer ${token}` });
 
     beforeAll(async () => {
@@ -162,13 +158,11 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
           wallets.push(provisioned.wallet.id);
           await provisionPaymentProviderSafeguardAccount(trx, {
             payment_provider_id: providerId,
-            mode: scope.mode,
             currency: "MAD",
             actor,
           });
           await provisionPaymentProviderReceivableAccount(trx, {
             payment_provider_id: providerId,
-            mode: scope.mode,
             currency: "MAD",
             actor,
           });
@@ -225,11 +219,10 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
           ownerToken = secret.token;
         } else outsiderToken = secret.token;
       }
-      const generated = hasher.generate("sk", "test");
+      const generated = hasher.generate("sk");
       const stored = await db.transaction().execute((trx) =>
         createApiKey(trx, {
           merchant_id: merchantIds[0],
-          mode: "test",
           key_hash: generated.hash,
           prefix: generated.prefix,
           label: "SSE fixture",
@@ -336,9 +329,8 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
     }
 
     function target() {
-      if (refund.merchant_id === null || refund.mode === null)
-        throw new Error("Missing fixture refund scope");
-      return { merchant_id: refund.merchant_id, mode: refund.mode, refund_id: refund.id, actor };
+      if (refund.merchant_id === null) throw new Error("Missing fixture refund scope");
+      return { merchant_id: refund.merchant_id, refund_id: refund.id, actor };
     }
 
     function outcome() {
@@ -411,7 +403,6 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
         expect(notifications[0]).toEqual({
           resource: "refund",
           merchantId: merchantIds[0],
-          mode: "test",
           resourceId: refund.id,
         });
         await db.transaction().execute((trx) => recordRefundSubmission(trx, outcome()));
@@ -567,12 +558,10 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
       }
     });
 
-    it("isolates merchant, mode and membership through the real middleware", async () => {
+    it("isolates merchant and membership through the real middleware", async () => {
       for (const [url, token, status] of [
         [path(merchantIds[1]), ownerToken, 404],
-        [path(merchantIds[0], "live"), ownerToken, 404],
         [path(), outsiderToken, 404],
-        [path(merchantIds[0], "live"), apiKey.token, 401],
       ] as const) {
         const response = await app?.inject({ url, headers: headers(token) });
         expect(response?.statusCode).toBe(status);

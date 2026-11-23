@@ -49,7 +49,6 @@ export async function claimRefundForProcessing(
     .select("reason")
     .where("id", "=", refund.id)
     .where("merchant_id", "=", command.merchant_id)
-    .where("mode", "=", command.mode)
     .where("payment_id", "=", refund.payment_id)
     .where("request_hash", "is not", null)
     .executeTakeFirst();
@@ -97,7 +96,6 @@ export async function claimRefundForProcessing(
     .set({ status: "processing" })
     .where("id", "=", refund.id)
     .where("merchant_id", "=", command.merchant_id)
-    .where("mode", "=", command.mode)
     .where("status", "=", "requested")
     .returning(refundColumns)
     .executeTakeFirstOrThrow();
@@ -108,7 +106,6 @@ export async function claimRefundForProcessing(
     action: "refund.processing",
     target: { kind: "refund", id: refund.id },
     metadata: {
-      mode: command.mode,
       ...(command.request_id === undefined ? {} : { request_id: command.request_id }),
     },
   });
@@ -157,7 +154,6 @@ export async function recordRefundSubmission(
     })
     .where("id", "=", refund.id)
     .where("merchant_id", "=", command.merchant_id)
-    .where("mode", "=", command.mode)
     .where("status", "=", "processing")
     .returning(refundColumns)
     .executeTakeFirstOrThrow();
@@ -168,7 +164,6 @@ export async function recordRefundSubmission(
     action: "refund.submitted",
     target: { kind: "refund", id: refund.id },
     metadata: {
-      mode: command.mode,
       ...(command.request_id === undefined ? {} : { request_id: command.request_id }),
     },
   });

@@ -39,7 +39,6 @@ const run = {
   merchant_id: merchantId,
   user_id: userId,
   session_id: originalSessionId,
-  mode: "test",
   status: "running",
   attempts: 2,
   lease_token: "private-processing-lease",
@@ -53,7 +52,7 @@ const run = {
 } as StoredChatRun;
 const context = {
   principal: { kind: "session", user: { id: userId }, session: { id: sessionId } },
-  merchant: { merchantId, mode: "test", role: "owner" },
+  merchant: { merchantId, role: "owner" },
 } as AuthContext;
 const progress: ChatRunProgressEvent = {
   type: "chat.run.progress",
@@ -126,7 +125,6 @@ describe("chat progress service composition", () => {
     try {
       expect(mocks.readProgress).toHaveBeenCalledWith({
         merchantId,
-        mode: "test",
         chatRunId: jobId,
         userId,
         sessionId: originalSessionId,

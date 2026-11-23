@@ -6,7 +6,6 @@ export function toTaxRateDto(rate: TaxRate): TaxRateDto {
   return TaxRateSchema.parse({
     id: rate.id,
     merchantId: rate.merchant_id,
-    mode: rate.mode,
     displayName: rate.display_name,
     description: rate.description,
     percentage: rate.percentage.replace(/(\.\d{2})0+$/, "$1"),
