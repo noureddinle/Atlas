@@ -4,6 +4,7 @@ import { TimestampSchema } from "../common/dates.js";
 import { UuidSchema } from "../common/identifiers.js";
 import { CurrencySchema, MinorAmountSchema, PositiveMinorAmountSchema } from "../common/money.js";
 import { DisplayNameSchema, HttpsUrlSchema, HttpUrlSchema, LocaleSchema } from "../common/text.js";
+import { BillingIntervalCountSchema, BillingIntervalSchema } from "../prices/schemas.js";
 import { TaxConfigurationSchema, TaxLineSnapshotSchema } from "../tax-rates/schemas.js";
 
 export const CheckoutStatusSchema = z.enum([
@@ -22,7 +23,6 @@ export const CheckoutTokenSchema = z
   .regex(/^[A-Za-z0-9_-]+$/);
 export type CheckoutToken = z.infer<typeof CheckoutTokenSchema>;
 
-// Optional for replaying responses saved before quote totals were exposed.
 const checkoutTotals = {
   subtotalMinor: MinorAmountSchema.optional(),
   discountMinor: MinorAmountSchema.optional(),
@@ -39,6 +39,12 @@ export const CheckoutLineItemSchema = z.strictObject({
   tax: TaxLineSnapshotSchema.nullable().optional(),
 });
 export type CheckoutLineItem = z.infer<typeof CheckoutLineItemSchema>;
+
+export const CheckoutRecurringBillingSchema = z.strictObject({
+  billingInterval: BillingIntervalSchema,
+  intervalCount: BillingIntervalCountSchema,
+});
+export type CheckoutRecurringBilling = z.infer<typeof CheckoutRecurringBillingSchema>;
 
 export const CheckoutSessionSchema = TaxConfigurationSchema.safeExtend({
   ...checkoutTotals,
@@ -65,6 +71,7 @@ export const PublicCheckoutSessionSchema = z.strictObject({
   amountMinor: PositiveMinorAmountSchema,
   currency: CurrencySchema,
   locale: LocaleSchema,
+  recurring: CheckoutRecurringBillingSchema.nullable(),
   lineItems: z.array(CheckoutLineItemSchema).max(MAX_CHECKOUT_LINE_ITEMS),
   expiresAt: TimestampSchema,
   completedAt: TimestampSchema.nullable(),

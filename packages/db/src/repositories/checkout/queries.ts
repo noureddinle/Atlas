@@ -1,3 +1,4 @@
+import { BillingIntervalCountSchema, BillingIntervalSchema } from "@atlas/contract";
 import { type Kysely, sql } from "kysely";
 import type { Database } from "../../client/types.js";
 import { normalizeLedgerScope, normalizeLedgerUuid } from "../ledger/validation.js";
@@ -9,6 +10,7 @@ import {
 } from "./columns.js";
 import type {
   CheckoutLineItemWithTax,
+  CheckoutRecurringBilling,
   CheckoutScope,
   CheckoutSession,
   CheckoutSessionDetail,
@@ -131,6 +133,19 @@ export async function findPublicCheckoutSessionByTokenHash(
   const session = await db
     .selectFrom("checkout_sessions")
     .innerJoin("merchants", "merchants.id", "checkout_sessions.merchant_id")
+    .leftJoin("invoices as invoice", (join) =>
+      join
+        .onRef("invoice.id", "=", "checkout_sessions.invoice_id")
+        .onRef("invoice.merchant_id", "=", "checkout_sessions.merchant_id")
+        .onRef("invoice.currency", "=", "checkout_sessions.currency"),
+    )
+    // The issued invoice pins its price independently of later subscription changes.
+    .leftJoin("product_prices as price", (join) =>
+      join
+        .onRef("price.id", "=", "invoice.subscription_price_id")
+        .onRef("price.merchant_id", "=", "checkout_sessions.merchant_id")
+        .onRef("price.currency", "=", "checkout_sessions.currency"),
+    )
     .select([
       "checkout_sessions.id",
       "checkout_sessions.merchant_id",
@@ -153,6 +168,10 @@ export async function findPublicCheckoutSessionByTokenHash(
       "checkout_sessions.customer_name",
       "merchants.display_name as merchant_display_name",
       "merchants.logo_url as merchant_logo_url",
+      sql<boolean>`invoice.subscription_id IS NOT NULL`.as("has_subscription"),
+      "price.pricing_type as recurring_pricing_type",
+      "price.billing_interval as recurring_interval",
+      "price.interval_count as recurring_interval_count",
       sql<boolean>`(checkout_sessions.status IN ('open', 'redirected')
         AND checkout_sessions.expires_at > statement_timestamp())`.as("payable"),
     ])
@@ -161,10 +180,27 @@ export async function findPublicCheckoutSessionByTokenHash(
     .where("merchants.status", "=", "approved")
     .executeTakeFirst();
   if (!session) return undefined;
-  const { payable, ...view } = session;
+  const {
+    payable,
+    has_subscription,
+    recurring_pricing_type,
+    recurring_interval,
+    recurring_interval_count,
+    ...view
+  } = session;
+  let recurring: CheckoutRecurringBilling | null = null;
+  if (has_subscription) {
+    const interval = BillingIntervalSchema.safeParse(recurring_interval);
+    const count = BillingIntervalCountSchema.safeParse(recurring_interval_count);
+    if (recurring_pricing_type !== "recurring" || !interval.success || !count.success) {
+      throw new Error("Incomplete checkout recurring billing terms");
+    }
+    recurring = { billing_interval: interval.data, interval_count: count.data };
+  }
   const items = await lineItems(db, session.id);
   return {
     ...view,
+    recurring,
     ...(payable ? {} : { customer_email: null, customer_phone: null, customer_name: null }),
     line_items: items.map(({ name, quantity, unit_amount_minor, image_url, tax }) => ({
       name,

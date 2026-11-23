@@ -35,6 +35,7 @@ const initial = PublicCheckoutSessionResponseSchema.parse({
     amountMinor: "1000",
     currency: "MAD",
     locale: "fr",
+    recurring: null,
     lineItems: [{ name: "Item", quantity: 1, unitAmountMinor: "1000", imageUrl: null, tax: null }],
     expiresAt: "2099-01-01T00:00:00.000Z",
     completedAt: null,

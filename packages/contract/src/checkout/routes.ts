@@ -50,7 +50,7 @@ export const checkoutContract = {
     schema: {
       operationId: "checkoutCreate",
       tags: ["checkout"],
-      summary: "Create standalone or invoice-backed checkout",
+      summary: "Create amount-, price- or invoice-backed checkout",
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthenticatedMutationHeadersSchema,
       params: MerchantParamsSchema,

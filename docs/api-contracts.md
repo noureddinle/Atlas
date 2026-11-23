@@ -99,6 +99,41 @@ and count; one-time prices may reference a plan for lifetime offers. Amount,
 currency, plan binding, and billing terms are immutable after creation. Updates
 replace technical metadata, and separate status operations archive/reactivate.
 
+`POST /v1/merchants/:merchantId/checkout-sessions` accepts a saved-price purchase:
+
+```json
+{
+  "walletId": "00000000-0000-4000-8000-000000000001",
+  "customerId": "00000000-0000-4000-8000-000000000002",
+  "priceId": "00000000-0000-4000-8000-000000000003",
+  "quantity": 1,
+  "successUrl": "https://shop.example/success",
+  "cancelUrl": "https://shop.example/cancel"
+}
+```
+
+The referenced customer, wallet and price must belong to the merchant. The API
+resolves the active product, optional plan and price, then derives amount,
+currency and billing terms. Quantity defaults to one. The price request rejects
+amount, currency, invoice and line-item overrides; optional `taxCalculation` and
+`defaultTaxRateId` follow the existing tax selection rules. Monthly and yearly
+offers use separate prices with `billingInterval: "month"` or `"year"` and
+`intervalCount: 1`.
+
+A one-time price creates a quoted checkout with its final total after tax. A
+recurring price creates a pending subscription, issues its first invoice and
+creates an invoice-backed checkout in the same authorized, idempotent transaction.
+Failure rolls back all records, numbering and audits. Matching retries replay the
+original checkout response. Payment confirmation activates the subscription;
+renewals follow the existing invoice-and-payment workflow.
+
+Public checkout GET and `checkout.snapshot` SSE responses include a required
+`recurring` field: `null` for one-time payments, or
+`{"billingInterval":"month","intervalCount":1}` for a monthly subscription.
+These terms come from the immutable price pinned to the invoice, including after
+the price is archived or the subscription selects another price. A missing or
+invalid recurring price fails the read rather than advertising a one-time payment.
+
 Invoice drafts support manual lines and referenced prices. Referenced-price
 lines accept a price ID, description, and quantity; the API resolves their
 amounts. Whole-line replacement supports up to 200 items. Issuing freezes the

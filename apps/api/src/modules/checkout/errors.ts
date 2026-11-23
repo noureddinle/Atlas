@@ -4,11 +4,37 @@ import {
   InvoiceError,
   PaymentError,
   PaymentIdempotencyConflictError,
+  SubscriptionError,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import { throwTaxRateError } from "../tax-rates/index.js";
 
 export function throwCheckoutError(error: unknown): never {
+  if (error instanceof SubscriptionError) {
+    switch (error.code) {
+      case "merchant_not_found":
+        throw new AppError("not_found", "Merchant not found.");
+
+      case "subscription_not_found":
+        throw new AppError("not_found", "Subscription not found.");
+
+      case "merchant_not_eligible":
+        throw new AppError("forbidden", "Merchant cannot create subscriptions.");
+
+      case "customer_not_eligible":
+        throw new AppError("conflict", "Customer is unavailable for this checkout.");
+
+      case "price_not_eligible":
+        throw new AppError("conflict", "Selected recurring price is unavailable.");
+
+      case "invalid_transition":
+      case "period_conflict":
+      case "cancellation_scheduled":
+      case "canceled":
+        throw new AppError("conflict", error.message);
+    }
+  }
+
   if (error instanceof InvoiceError) {
     if (error.code === "invoice_not_found" || error.code === "merchant_not_found")
       throw new AppError("not_found", "Invoice not found.");

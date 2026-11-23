@@ -25,8 +25,10 @@ and their expected `X-Session-Id`; safe GET streams do not need a CSRF proof. Se
 [browser sessions](browser-sessions.md). Checkout uses the token in its path; never
 copy merchant credentials into a checkout URL.
 The checkout stream projects only `PublicCheckoutSessionResponseSchema`: quote,
-display and status fields, without customer contact data, internal checkout/payment/
-wallet identifiers, provider instructions or return URLs. Request logs use the
+display, status and recurring billing fields. `recurring` is null for one-time
+payments or contains the invoice's pinned billing interval and count. It excludes
+customer contact data, internal checkout/payment/wallet identifiers, provider
+instructions and return URLs. Request logs use the
 checkout route template, and responses include `Referrer-Policy: no-referrer`.
 
 `GET {scope}/payments/:paymentId/events` remains paginated JSON payment history.

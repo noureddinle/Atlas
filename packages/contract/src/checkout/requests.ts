@@ -41,6 +41,22 @@ const checkoutCreateFields = {
     .optional(),
 };
 
+export const CreatePriceCheckoutSessionBodySchema = z
+  .strictObject({
+    ...checkoutCreateFields,
+    priceId: UuidSchema,
+    customerId: UuidSchema,
+    quantity: z.number().int().min(1).max(MAX_CHECKOUT_ITEM_QUANTITY).optional(),
+    taxCalculation: TaxCalculationSchema.optional(),
+    defaultTaxRateId: TaxRateSelectionSchema.optional(),
+  })
+  .refine((value) => value.taxCalculation !== "manual" || value.defaultTaxRateId === undefined, {
+    message: "Tax rate selections require rate-based calculation",
+    path: ["taxCalculation"],
+  });
+
+export type CreatePriceCheckoutSessionBody = z.infer<typeof CreatePriceCheckoutSessionBodySchema>;
+
 const CreatePricedCheckoutSessionBodySchema = z
   .strictObject({
     ...checkoutCreateFields,
@@ -91,10 +107,13 @@ export const CreateInvoiceCheckoutSessionBodySchema = z.strictObject({
 export type CreateInvoiceCheckoutSessionBody = z.infer<
   typeof CreateInvoiceCheckoutSessionBodySchema
 >;
+
 export const CreateCheckoutSessionBodySchema = z.union([
   CreateInvoiceCheckoutSessionBodySchema,
+  CreatePriceCheckoutSessionBodySchema,
   CreatePricedCheckoutSessionBodySchema,
 ]);
+
 export type CreateCheckoutSessionBody = z.infer<typeof CreateCheckoutSessionBodySchema>;
 
 export const PayCheckoutBodySchema = z.strictObject({

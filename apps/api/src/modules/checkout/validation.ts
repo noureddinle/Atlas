@@ -1,6 +1,7 @@
 import {
   type CreateCheckoutSessionBody,
   CreateCheckoutSessionBodySchema,
+  type CreatePriceCheckoutSessionBody,
   HttpUrlSchema,
   UuidSchema,
 } from "@atlas/contract";
@@ -16,6 +17,23 @@ function parseMinor(value: string): bigint {
   return BigInt(value);
 }
 
+function normalizePriceCheckoutBody(
+  input: CreatePriceCheckoutSessionBody,
+): CreatePriceCheckoutSessionBody {
+  return {
+    ...input,
+    walletId: input.walletId.toLowerCase(),
+    priceId: input.priceId.toLowerCase(),
+    customerId: input.customerId.toLowerCase(),
+    quantity: input.quantity ?? 1,
+    successUrl: new URL(input.successUrl).href,
+    cancelUrl: new URL(input.cancelUrl).href,
+    ...(input.defaultTaxRateId === undefined
+      ? {}
+      : { defaultTaxRateId: input.defaultTaxRateId?.toLowerCase() ?? null }),
+  };
+}
+
 export function parseCreateBody(body: CreateCheckoutSessionBody): CreateCheckoutSessionBody {
   const parsed = CreateCheckoutSessionBodySchema.safeParse(body);
 
@@ -24,6 +42,9 @@ export function parseCreateBody(body: CreateCheckoutSessionBody): CreateCheckout
   }
 
   const input = parsed.data;
+  if ("priceId" in input) {
+    return normalizePriceCheckoutBody(input);
+  }
   if ("invoiceId" in input)
     return {
       ...input,

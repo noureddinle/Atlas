@@ -79,6 +79,13 @@ export function toPublicCheckoutSessionDto(
     amountMinor: session.amount_minor.toString(),
     currency: session.currency,
     locale: session.locale,
+    recurring:
+      session.recurring === null
+        ? null
+        : {
+            billingInterval: session.recurring.billing_interval,
+            intervalCount: session.recurring.interval_count,
+          },
     lineItems: session.line_items.map(toCheckoutLineItemDto),
     expiresAt: session.expires_at.toISOString(),
     completedAt: session.completed_at?.toISOString() ?? null,

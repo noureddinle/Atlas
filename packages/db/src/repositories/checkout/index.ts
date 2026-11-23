@@ -49,6 +49,7 @@ export type {
   CheckoutLineTax,
   CheckoutLocale,
   CheckoutPaymentDispatch,
+  CheckoutRecurringBilling,
   CheckoutScope,
   CheckoutSession,
   CheckoutSessionDetail,

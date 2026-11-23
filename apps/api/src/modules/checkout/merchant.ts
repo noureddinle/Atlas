@@ -10,7 +10,6 @@ import {
   PaginationQuerySchema,
 } from "@atlas/contract";
 import {
-  createCheckoutSession,
   expireCheckoutSession,
   findCheckoutSessionById,
   listMerchantCheckoutSessions,
@@ -18,8 +17,8 @@ import {
 import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../auth/identity/index.js";
-import { toTaxConfigurationInput } from "../tax-rates/index.js";
 import { authorizeRead, authorizeWrite, requireActor } from "./access.js";
+import { createCheckoutCreationService } from "./creation.js";
 import { throwCheckoutError } from "./errors.js";
 import { toCheckoutSessionDto } from "./mappers.js";
 import type { CheckoutServiceOptions } from "./service.js";
@@ -28,21 +27,23 @@ import { assertRedirectOrigins, parseCreateBody, parseUuid } from "./validation.
 
 export function createCheckoutMerchantService({
   db,
+  crypto,
   responseEncryption,
   publicCheckoutBaseUrl,
   getAllowedRedirectOrigins,
 }: Pick<
   CheckoutServiceOptions,
-  "db" | "responseEncryption" | "publicCheckoutBaseUrl" | "getAllowedRedirectOrigins"
+  "db" | "crypto" | "responseEncryption" | "publicCheckoutBaseUrl" | "getAllowedRedirectOrigins"
 >) {
   const checkoutUrl = createCheckoutUrlBuilder(publicCheckoutBaseUrl);
+  const creation = createCheckoutCreationService({ crypto });
   async function create(
     context: AuthContext | null,
     body: CreateCheckoutSessionBody,
     key: string,
   ): Promise<CreateCheckoutSessionResponse> {
     const access = requireActor(context);
-    const { scope, actor } = access;
+    const { scope } = access;
     const input = parseCreateBody(body);
     const route = checkoutContract.create;
 
@@ -70,42 +71,7 @@ export function createCheckoutMerchantService({
 
         execute: async (trx) => {
           const secret = createCheckoutToken();
-          const common = {
-            ...scope,
-            actor,
-            wallet_id: input.walletId,
-            public_token_hash: secret.hash,
-            success_url: input.successUrl,
-            cancel_url: input.cancelUrl,
-            ...(input.locale === undefined ? {} : { locale: input.locale }),
-            ...(input.expiresInSeconds === undefined
-              ? {}
-              : { expires_in_seconds: input.expiresInSeconds }),
-          };
-
-          const session =
-            "invoiceId" in input
-              ? await createCheckoutSession(trx, { ...common, invoice_id: input.invoiceId })
-              : await createCheckoutSession(trx, {
-                  ...common,
-                  amount_minor: BigInt(input.amountMinor),
-                  currency: input.currency,
-                  ...toTaxConfigurationInput(input),
-
-                  ...(input.customerId === undefined ? {} : { customer_id: input.customerId }),
-
-                  ...(input.lineItems === undefined
-                    ? {}
-                    : {
-                        line_items: input.lineItems.map((item) => ({
-                          name: item.name,
-                          quantity: item.quantity,
-                          unit_amount_minor: BigInt(item.unitAmountMinor),
-                          ...(item.imageUrl === undefined ? {} : { image_url: item.imageUrl }),
-                          ...(item.taxRateId === undefined ? {} : { tax_rate_id: item.taxRateId }),
-                        })),
-                      }),
-                });
+          const session = await creation.create(trx, access, input, secret.hash);
 
           return {
             checkoutSession: toCheckoutSessionDto(session),

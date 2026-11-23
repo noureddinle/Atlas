@@ -28,6 +28,7 @@ const snapshot = PublicCheckoutSessionResponseSchema.parse({
     amountMinor: "9007199254740993",
     currency: "MAD",
     locale: "fr",
+    recurring: null,
     lineItems: [],
     expiresAt: "2000-01-01T00:00:00.000Z",
     completedAt: null,

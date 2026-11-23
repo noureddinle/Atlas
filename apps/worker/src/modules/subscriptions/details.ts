@@ -76,7 +76,7 @@ export function createSubscriptionInvoiceDetailsPreparer({
       price_id: subscription.price_id,
     });
 
-    if (!price || price.pricing_type !== "recurring" || price.currency !== subscription.currency) {
+    if (price?.pricing_type !== "recurring" || price.currency !== subscription.currency) {
       throw new InvoiceError("price_not_eligible");
     }
 
@@ -116,7 +116,8 @@ export function createSubscriptionInvoiceDetailsPreparer({
     const billingDetails = InvoiceBillingDetailsSchema.safeParse({
       issuer: {
         name: merchant.legal_name,
-        taxId: merchant.ice,
+        ice: merchant.ice,
+        taxId: merchant.identifiant_fiscal,
         registrationNumber: merchant.rc_number ?? merchant.ae_number,
       },
       recipient: { name, email, phone },

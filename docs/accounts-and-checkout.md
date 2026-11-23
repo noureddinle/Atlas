@@ -17,6 +17,16 @@ developer permissions. Sessions and origins retain their distinct database table
 Checkout origins must use HTTPS, and creating checkout sessions requires an
 approved merchant.
 
+Session creation is coordinated in `creation.ts`. Saved-price purchases resolve
+catalogue terms in `prices.ts`; recurring purchases use `subscriptions.ts` and
+`invoices.ts` to issue the first invoice before creating its checkout. The merchant
+handler owns authorization, approved return origins and the idempotent transaction.
+The same creator handles amount- and invoice-backed requests.
+
+The public projection reads recurring terms from the invoice's pinned price.
+Public GET and SSE use the same mapper and return `recurring: null` or a
+`{ billingInterval, intervalCount }` object.
+
 ## Accounts rename
 
 `accounts` means merchant bank payout destinations. Ledger, safeguarding,

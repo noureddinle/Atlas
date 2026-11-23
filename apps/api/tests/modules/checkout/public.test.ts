@@ -34,6 +34,7 @@ const session: PublicCheckoutSession & CheckoutScope = {
   locale: "fr",
   merchant_display_name: "Synthetic Shop",
   merchant_logo_url: null,
+  recurring: null,
   line_items: [
     {
       name: "Item",

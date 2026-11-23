@@ -186,6 +186,7 @@ beforeEach(() => {
   mocks.view.mockResolvedValue({
     ...session,
     merchant_display_name: "Synthetic shop",
+    recurring: null,
     line_items: [],
     customer_email: "synthetic@example.invalid",
   });

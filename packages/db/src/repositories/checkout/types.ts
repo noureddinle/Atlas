@@ -2,6 +2,7 @@ import type { Selectable } from "kysely";
 import type { Database } from "../../client/types.js";
 import type { AuditActor } from "../audit-logs/types.js";
 import type { PaymentClaimResult } from "../payments/types.js";
+import type { BillingInterval } from "../prices/types.js";
 import type { TaxConfigurationInput } from "../tax-rates/configuration.js";
 import type {
   checkoutContactColumns,
@@ -35,6 +36,11 @@ export type CheckoutSessionDetail = CheckoutSession &
     line_items: CheckoutLineItemWithTax[];
   };
 
+export interface CheckoutRecurringBilling {
+  billing_interval: BillingInterval;
+  interval_count: number;
+}
+
 /** What the hosted checkout page may show. No merchant metadata or internal IDs. */
 export interface PublicCheckoutSession {
   subtotal_minor: bigint;
@@ -57,6 +63,7 @@ export interface PublicCheckoutSession {
   customer_name: string | null;
   merchant_display_name: string;
   merchant_logo_url: string | null;
+  recurring: CheckoutRecurringBilling | null;
   line_items: (Pick<CheckoutLineItem, "name" | "quantity" | "unit_amount_minor" | "image_url"> & {
     tax: CheckoutLineTax | null;
   })[];

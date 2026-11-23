@@ -13,6 +13,7 @@ const checkoutSession = {
   issuerVatStatus: "exempt",
   currency: "MAD",
   locale: "fr",
+  recurring: null,
   lineItems: [
     {
       name: "Synthetic item",
