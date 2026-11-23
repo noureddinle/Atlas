@@ -6,7 +6,10 @@ import { EncryptedEmailJobSchema } from "./email/payload.js";
 import { JOB_NAMES, type JobName } from "./names.js";
 import { PublishOutboxPayloadSchema } from "./outbox/payload.js";
 import { ProcessPaymentPayloadSchema } from "./payments/payload.js";
-import { ProcessPayoutPayloadSchema } from "./payouts/payload.js";
+import {
+  ProcessPayoutPayloadSchema,
+  RecoverPayoutsPayloadSchema,
+} from "./payouts/payload.js";
 import { ReconcileProviderPayloadSchema } from "./reconciliation/payload.js";
 import { ProcessRefundPayloadSchema } from "./refunds/payload.js";
 import { ImportSettlementPayloadSchema } from "./settlements/payload.js";
@@ -27,6 +30,7 @@ export const JobPayloadSchemas = {
   [JOB_NAMES.expireCheckoutSessions]: ExpireCheckoutSessionsPayloadSchema,
   [JOB_NAMES.processPayment]: ProcessPaymentPayloadSchema,
   [JOB_NAMES.processPayout]: ProcessPayoutPayloadSchema,
+  [JOB_NAMES.recoverPayouts]: RecoverPayoutsPayloadSchema,
   [JOB_NAMES.processRefund]: ProcessRefundPayloadSchema,
   [JOB_NAMES.processAccountVerification]: ProcessAccountVerificationPayloadSchema,
   [JOB_NAMES.processVerificationCase]: ProcessVerificationCasePayloadSchema,

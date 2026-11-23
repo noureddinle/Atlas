@@ -1,8 +1,8 @@
 import { z } from "zod";
+import { TimestampSchema } from "../../common/dates.js";
 import { EnvironmentModeSchema } from "../../common/environment.js";
 import { UuidSchema } from "../../common/identifiers.js";
 
-/** Scoped references only; financial facts come from stored rows or authenticated reports. */
 export const ProcessPayoutPayloadSchema = z.strictObject({
   version: z.literal(1),
   merchantId: UuidSchema,
@@ -11,3 +11,15 @@ export const ProcessPayoutPayloadSchema = z.strictObject({
 });
 
 export type ProcessPayoutPayload = z.infer<typeof ProcessPayoutPayloadSchema>;
+
+export const RecoverPayoutsPayloadSchema = z.strictObject({
+  version: z.literal(1),
+  cursor: z
+    .strictObject({
+      staleBefore: TimestampSchema,
+      afterPayoutId: UuidSchema,
+    })
+    .optional(),
+});
+
+export type RecoverPayoutsPayload = z.infer<typeof RecoverPayoutsPayloadSchema>;
