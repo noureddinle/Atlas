@@ -90,12 +90,32 @@ export function toPgBossTransactionOptions(
 }
 
 export function toPgBossSendOptions(options: SendJobOptions): SendOptions {
+  if (options.singletonNextSlot === true) {
+    assertArgument(
+      options.singletonSeconds !== undefined,
+      "singletonNextSlot requires singletonSeconds",
+    );
+    assertPositiveInteger(options.singletonSeconds, "singletonSeconds");
+  }
+
   const send: SendOptions = toPgBossTransactionOptions(options.transaction);
-  if (options.singletonKey !== undefined) send.singletonKey = options.singletonKey;
-  if (options.singletonSeconds !== undefined) send.singletonSeconds = options.singletonSeconds;
+
+  if (options.singletonKey !== undefined) {
+    send.singletonKey = options.singletonKey;
+  }
+
+  if (options.singletonSeconds !== undefined) {
+    send.singletonSeconds = options.singletonSeconds;
+  }
+
+  if (options.singletonNextSlot !== undefined) {
+    send.singletonNextSlot = options.singletonNextSlot;
+  }
+
   if (options.startAfter !== undefined) send.startAfter = options.startAfter;
   if (options.priority !== undefined) send.priority = options.priority;
   if (options.id !== undefined) send.id = options.id;
+
   return send;
 }
 
