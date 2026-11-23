@@ -7,3 +7,5 @@ export type {
   PayoutsServiceOptions,
 } from "./service.js";
 export { createPayoutsService } from "./service.js";
+export type { PayoutRecoveryHandlerOptions } from "./recovery.js";
+export { createPayoutRecoveryHandler } from "./recovery.js";

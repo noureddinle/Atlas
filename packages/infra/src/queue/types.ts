@@ -1,7 +1,6 @@
 import type { ConstructorOptions, KyselyTransactionLike } from "pg-boss";
 import type { Logger } from "../shared/logger.js";
 
-/** pg-boss queue policies. `singleton`/`stately` dedupe by `singletonKey`; see the pg-boss docs. */
 export type QueuePolicy =
   | "standard"
   | "short"
@@ -10,11 +9,6 @@ export type QueuePolicy =
   | "exclusive"
   | "key_strict_fifo";
 
-/**
- * Retry and retention settings for one queue. Applied when the queue is
- * provisioned at start, and re-applied (except `policy` and `partition`, which
- * pg-boss fixes at creation) when they change between deploys.
- */
 export interface QueueSettings {
   /** @default "standard" */
   readonly policy?: QueuePolicy;
@@ -89,16 +83,10 @@ export interface JobQueueOptions {
 }
 
 export interface SendJobOptions {
-  /**
-   * Insert the job inside this Kysely transaction: it exists only if the
-   * transaction commits. Use it when the job must follow a business write
-   * (refund created → job to submit it) without a separate outbox row.
-   */
   transaction?: KyselyTransactionLike;
-  /** With `singleton`/`stately` policies, or `singletonSeconds`, a duplicate key is not inserted. */
   singletonKey?: string;
   singletonSeconds?: number;
-  /** A Date, an ISO string, or a delay in seconds. */
+  singletonNextSlot?: boolean;
   startAfter?: Date | string | number;
   priority?: number;
   id?: string;
