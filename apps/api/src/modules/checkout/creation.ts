@@ -13,7 +13,9 @@ import { resolveCheckoutPrice } from "./prices.js";
 import type { CheckoutServiceOptions } from "./service.js";
 import { createCheckoutSubscription } from "./subscriptions.js";
 
-export function createCheckoutCreationService(options: Pick<CheckoutServiceOptions, "crypto">) {
+export function createCheckoutCreationService(
+  options: Pick<CheckoutServiceOptions, "crypto" | "enqueuePublication">,
+) {
   const issueInvoice = createCheckoutInvoiceIssuer(options);
 
   async function create(

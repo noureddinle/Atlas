@@ -263,7 +263,27 @@ controls, timeouts and network egress restrictions before it can run.
 
 Webhook payloads use typed resource projections, not raw outbox/callback JSON.
 Receivers must verify signatures against the original bytes and deduplicate event
-ids. Ordinary API-key/webhook reads exclude secrets. Responses containing tokens,
+ids. Billing webhooks include `invoice.issued`, `invoice.paid`,
+`subscription.activated`, `subscription.past_due` and `subscription.canceled`.
+Their payloads contain the existing invoice or subscription DTO, excluding
+decrypted billing details and customer contact fields.
+
+Invoice issuance through the invoice API, checkout and renewal worker records
+events in the same transaction as issuance. A zero-total invoice emits both issued
+and paid events. Captured-payment callbacks compare the locked invoice and
+subscription states before and after recording the receipt; partial payments,
+overpayments of an already-paid invoice and matching retries do not repeat the
+paid or activation event. Recovery that actually changes a subscription still
+emits its transition. Scheduling end-of-period cancellation emits no canceled
+event until the cancellation takes effect.
+
+API mutations enqueue publication in their transaction. Subscription and callback
+workers wake the existing outbox publisher after processing, including on an idle
+retry after a committed batch. Delivery uses the existing signing and retry flow.
+Receivers should fetch the current subscription before changing access when
+events arrive out of order.
+
+Ordinary API-key/webhook reads exclude secrets. Responses containing tokens,
 key secrets, MFA setup URIs, recovery codes or signing secrets require `Cache-Control:
 no-store` and must never be logged. Checkout capability URLs also require log and
 referrer redaction before their routes are exposed.

@@ -12,15 +12,21 @@ import {
   findCustomerPrivateById,
   type Invoice,
   lockMerchantById,
+  lockSubscriptionById,
   type Subscription,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import { createCustomerEncryption } from "../customers/index.js";
 import { createInvoiceEncryption } from "../invoices/encryption.js";
+import { appendInvoiceEvent, toInvoiceDto } from "../invoices/index.js";
 import type { MerchantActor } from "../merchants/access/index.js";
+import { appendSubscriptionStatusEvent, toSubscriptionDto } from "../subscriptions/index.js";
 import type { CheckoutServiceOptions } from "./service.js";
 
-export function createCheckoutInvoiceIssuer({ crypto }: Pick<CheckoutServiceOptions, "crypto">) {
+export function createCheckoutInvoiceIssuer({
+  crypto,
+  enqueuePublication,
+}: Pick<CheckoutServiceOptions, "crypto" | "enqueuePublication">) {
   const customerEncryption = createCustomerEncryption({
     encryptor: crypto.fieldEncryptor,
     indexer: crypto.blindIndexer,
@@ -112,10 +118,23 @@ export function createCheckoutInvoiceIssuer({ crypto }: Pick<CheckoutServiceOpti
       billing_details_encrypted: ciphertext,
     });
 
-    return finalizeInvoice(trx, {
+    const invoice = await finalizeInvoice(trx, {
       ...target,
       actor: access.actor,
       ...(issuerTaxProfile === undefined ? {} : { issuer_tax_profile: issuerTaxProfile }),
     });
+    const dto = toInvoiceDto(invoice);
+    await appendInvoiceEvent(trx, dto, "invoice.issued");
+    if (invoice.status === "paid") {
+      await appendInvoiceEvent(trx, dto, "invoice.paid");
+      const updated = await lockSubscriptionById(trx, {
+        ...access.scope,
+        subscription_id: subscription.id,
+      });
+      if (!updated) throw new AppError("conflict", "Subscription is unavailable for checkout.");
+      await appendSubscriptionStatusEvent(trx, toSubscriptionDto(updated), subscription.status);
+    }
+    await enqueuePublication(trx);
+    return invoice;
   };
 }

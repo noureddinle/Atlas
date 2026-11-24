@@ -128,7 +128,11 @@ describe.skipIf(!process.env.DATABASE_URL)("invoice VAT service PostgreSQL integ
       });
       await work({
         trx,
-        invoices: createInvoicesService({ db: serviceDb, crypto }),
+        invoices: createInvoicesService({
+          db: serviceDb,
+          crypto,
+          enqueuePublication: async () => {},
+        }),
         merchants: createMerchantsService({ db: serviceDb }),
         context,
         customerId,

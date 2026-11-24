@@ -1,5 +1,9 @@
 import { PasswordHasher } from "@atlas/crypto";
-import { processPaymentCallbacksJob, processVerificationCaseJob } from "@atlas/infra";
+import {
+  processPaymentCallbacksJob,
+  processVerificationCaseJob,
+  publishOutboxJob,
+} from "@atlas/infra";
 import { AppError } from "@atlas/shared";
 import {
   type ApiIntegrationOptions,
@@ -47,6 +51,7 @@ export async function createAppAccessServices(
     checkoutConfig,
     paymentLinksConfig,
     resourceChanges,
+    jobs,
   }: AppRuntime,
   integrations: ApiIntegrationOptions,
 ) {
@@ -67,6 +72,12 @@ export async function createAppAccessServices(
     resolvePaymentLinkReturnUrls:
       integrations.paymentLinks?.resolveReturnUrls ??
       createConfiguredPaymentLinkReturnUrls(paymentLinksConfig),
+    async enqueuePublication(trx) {
+      const id = await jobs.send(publishOutboxJob, { version: 1 }, { transaction: trx });
+      if (id === null) {
+        throw new AppError("service_unavailable", "Checkout event publication is unavailable.");
+      }
+    },
   });
 
   return { authService, checkoutService };
@@ -132,11 +143,25 @@ export function createAppServices(
     db,
     crypto,
     changes: resourceChanges.source,
+
+    async enqueuePublication(trx) {
+      const id = await jobs.send(publishOutboxJob, { version: 1 }, { transaction: trx });
+
+      if (id === null) {
+        throw new AppError("service_unavailable", "Invoice event publication is unavailable.");
+      }
+    },
   });
   const subscriptionsService = createSubscriptionsService({
     db,
     changes: resourceChanges.source,
     listInvoices: invoicesService.list,
+    async enqueuePublication(trx) {
+      const id = await jobs.send(publishOutboxJob, { version: 1 }, { transaction: trx });
+      if (id === null) {
+        throw new AppError("service_unavailable", "Subscription event publication is unavailable.");
+      }
+    },
   });
   const walletsService = createWalletsService({ db });
   const ledgerService = createLedgerService({ db });

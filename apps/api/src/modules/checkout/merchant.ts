@@ -28,15 +28,21 @@ import { assertRedirectOrigins, parseCreateBody, parseUuid } from "./validation.
 export function createCheckoutMerchantService({
   db,
   crypto,
+  enqueuePublication,
   responseEncryption,
   publicCheckoutBaseUrl,
   getAllowedRedirectOrigins,
 }: Pick<
   CheckoutServiceOptions,
-  "db" | "crypto" | "responseEncryption" | "publicCheckoutBaseUrl" | "getAllowedRedirectOrigins"
+  | "db"
+  | "crypto"
+  | "enqueuePublication"
+  | "responseEncryption"
+  | "publicCheckoutBaseUrl"
+  | "getAllowedRedirectOrigins"
 >) {
   const checkoutUrl = createCheckoutUrlBuilder(publicCheckoutBaseUrl);
-  const creation = createCheckoutCreationService({ crypto });
+  const creation = createCheckoutCreationService({ crypto, enqueuePublication });
   async function create(
     context: AuthContext | null,
     body: CreateCheckoutSessionBody,

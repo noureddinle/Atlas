@@ -30,7 +30,16 @@ export const checkoutEventTypes = [
   "checkout.canceled",
 ] as const;
 
+export const invoiceEventTypes = ["invoice.issued", "invoice.paid"] as const;
+
+export const subscriptionEventTypes = [
+  "subscription.activated",
+  "subscription.past_due",
+  "subscription.canceled",
+] as const;
+
 export const paymentLinkEventTypes = ["payment_link.created", "payment_link.deactivated"] as const;
+
 export const settlementEventTypes = ["settlement.confirmed"] as const;
 
 export const merchantEventTypes = [
@@ -38,6 +47,8 @@ export const merchantEventTypes = [
   ...refundEventTypes,
   ...payoutEventTypes,
   ...checkoutEventTypes,
+  ...invoiceEventTypes,
+  ...subscriptionEventTypes,
   ...paymentLinkEventTypes,
   ...settlementEventTypes,
 ] as const;

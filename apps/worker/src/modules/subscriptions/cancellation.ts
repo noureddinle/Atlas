@@ -4,6 +4,7 @@ import {
   type LockDueSubscriptionsInput,
   lockSubscriptionsDueForCancellation,
 } from "@atlas/db";
+import { appendSubscriptionStatusEvent } from "./events.js";
 
 export async function cancelDueSubscriptions(
   trx: DatabaseTransaction,
@@ -21,11 +22,12 @@ export async function cancelDueSubscriptions(
   for (const subscription of subscriptions) {
     signal?.throwIfAborted();
 
-    await cancelSubscription(trx, {
+    const canceled = await cancelSubscription(trx, {
       merchant_id: subscription.merchant_id,
       subscription_id: subscription.id,
       actor: { kind: "system", name: "scheduler" },
     });
+    await appendSubscriptionStatusEvent(trx, canceled, subscription.status);
   }
 
   signal?.throwIfAborted();

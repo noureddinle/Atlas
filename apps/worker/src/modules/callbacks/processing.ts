@@ -10,10 +10,12 @@ import {
   type InvoicePaymentResult,
   lockInvoiceContext,
   lockPaymentById,
+  lockSubscriptionById,
   type PaymentCommandResult,
   type PaymentProviderCallbackPayload,
   type ProviderPaymentOutcomeInput,
   recordInvoicePayment,
+  type Subscription,
 } from "@atlas/db";
 import { CallbackRejectedError } from "./errors.js";
 
@@ -58,9 +60,14 @@ export async function processPaymentCallback(
         }
       : null;
 
-  if (invoiceTarget !== null) {
-    await lockInvoiceContext(trx, invoiceTarget);
-  }
+  const invoiceBefore =
+    invoiceTarget === null ? null : await lockInvoiceContext(trx, invoiceTarget);
+  const subscriptionBefore = invoiceBefore?.subscription_id
+    ? await lockSubscriptionById(trx, {
+        merchant_id: invoiceBefore.merchant_id,
+        subscription_id: invoiceBefore.subscription_id,
+      })
+    : undefined;
 
   const payment = await lockPaymentById(trx, target);
 
@@ -87,6 +94,8 @@ export async function processPaymentCallback(
       paymentChanged: false,
       checkout: null,
       invoicePayment: null,
+      invoicePaidChanged: false,
+      subscriptionChange: null,
     };
   }
 
@@ -103,6 +112,10 @@ export async function processPaymentCallback(
 
   let outcome: PaymentCommandResult;
   let invoicePayment: InvoicePaymentResult | null = null;
+  let subscriptionChange: {
+    previousStatus: Subscription["status"];
+    subscription: Subscription;
+  } | null = null;
 
   switch (callback.status) {
     case "succeeded":
@@ -123,6 +136,16 @@ export async function processPaymentCallback(
           payment_id: outcome.payment.id,
           actor: input.actor,
         });
+        if (subscriptionBefore) {
+          const subscription = await lockSubscriptionById(trx, {
+            merchant_id: subscriptionBefore.merchant_id,
+            subscription_id: subscriptionBefore.id,
+          });
+          if (!subscription) throw new Error("Invoice subscription is missing.");
+          if (subscription.status !== subscriptionBefore.status) {
+            subscriptionChange = { previousStatus: subscriptionBefore.status, subscription };
+          }
+        }
       }
       break;
 
@@ -156,5 +179,10 @@ export async function processPaymentCallback(
     paymentChanged: !outcome.replayed,
     checkout,
     invoicePayment,
+    invoicePaidChanged:
+      invoiceBefore !== null &&
+      invoiceBefore.status !== "paid" &&
+      invoicePayment?.invoice.status === "paid",
+    subscriptionChange,
   };
 }

@@ -1,4 +1,4 @@
-import type { DatabaseClient } from "@atlas/db";
+import type { DatabaseClient, DatabaseTransaction } from "@atlas/db";
 import type { ResourceChangeSource } from "@atlas/infra";
 import type { ApiCrypto } from "../crypto/index.js";
 import { createInvoicesDocumentService } from "./documents.js";
@@ -11,16 +11,25 @@ export interface InvoicesServiceOptions {
   db: DatabaseClient;
   crypto: Pick<ApiCrypto, "fieldEncryptor">;
   changes?: ResourceChangeSource;
+  enqueuePublication(trx: DatabaseTransaction): Promise<void>;
 }
-
-export function createInvoicesService({ db, crypto, changes }: InvoicesServiceOptions) {
+export function createInvoicesService({
+  db,
+  crypto,
+  changes,
+  enqueuePublication,
+}: InvoicesServiceOptions) {
   const encryption = createInvoiceEncryption({
     encryptor: crypto.fieldEncryptor,
   });
 
   const reads = createInvoicesReadService({ db, encryption });
   const writes = createInvoicesWriteService({ db, encryption });
-  const documents = createInvoicesDocumentService({ db, encryption });
+  const documents = createInvoicesDocumentService({
+    db,
+    encryption,
+    enqueuePublication,
+  });
 
   const streams = createInvoiceStreamService({
     ...createInvoiceStreamReadService({ db }),

@@ -11,7 +11,7 @@ import {
 export interface CheckoutBootstrapOptions
   extends Pick<
     CheckoutServiceOptions,
-    "db" | "crypto" | "changes" | "resolvePaymentLinkReturnUrls"
+    "db" | "crypto" | "changes" | "resolvePaymentLinkReturnUrls" | "enqueuePublication"
   > {
   config: CheckoutConfig;
 
@@ -23,6 +23,7 @@ export interface CheckoutBootstrapOptions
 export function createConfiguredCheckoutService({
   db,
   crypto,
+  enqueuePublication,
   changes,
   config,
   resolveProvider,
@@ -33,6 +34,7 @@ export function createConfiguredCheckoutService({
   return createCheckoutService({
     db,
     crypto,
+    enqueuePublication,
     ...(changes ? { changes } : {}),
     responseEncryption: crypto.fieldEncryptor,
     publicCheckoutBaseUrl: runtime.CHECKOUT_PUBLIC_BASE_URL,

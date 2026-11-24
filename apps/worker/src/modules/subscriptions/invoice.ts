@@ -19,7 +19,9 @@ import {
   type UpdateInvoiceDraftInput,
   updateInvoiceDraft,
 } from "@atlas/db";
+import { appendInvoiceEvent } from "../invoices/index.js";
 import { decryptInvoiceBillingDetails, encryptInvoiceBillingDetails } from "./encryption.js";
+import { appendSubscriptionStatusEvent } from "./events.js";
 import type { SubscriptionsServiceOptions } from "./types.js";
 
 export interface SubscriptionInvoiceIssueResult {
@@ -190,6 +192,17 @@ export function createSubscriptionInvoiceIssuer({
     });
 
     signal?.throwIfAborted();
+
+    await appendInvoiceEvent(trx, invoice, "invoice.issued");
+    if (invoice.status === "paid") {
+      await appendInvoiceEvent(trx, invoice, "invoice.paid");
+      const updated = await lockSubscriptionById(trx, {
+        ...scope,
+        subscription_id: subscription.id,
+      });
+      if (!updated) throw new InvoiceError("subscription_not_billable");
+      await appendSubscriptionStatusEvent(trx, updated, subscription.status);
+    }
 
     return { invoice, created: existing === undefined, issued: true };
   }

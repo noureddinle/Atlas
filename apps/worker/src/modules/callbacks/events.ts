@@ -1,6 +1,8 @@
 import { CheckoutSessionSchema } from "@atlas/contract";
 import { appendOutboxEvent, type DatabaseTransaction } from "@atlas/db";
+import { appendInvoiceEvent } from "../invoices/index.js";
 import { toPaymentDto } from "../payments/index.js";
+import { appendSubscriptionStatusEvent } from "../subscriptions/index.js";
 import type { processPaymentCallback } from "./processing.js";
 
 export async function appendCallbackEvents(
@@ -49,6 +51,16 @@ export async function appendCallbackEvents(
     });
 
     eventsCreated++;
+  }
+
+  if (result.invoicePaidChanged && result.invoicePayment) {
+    await appendInvoiceEvent(trx, result.invoicePayment.invoice, "invoice.paid");
+    eventsCreated++;
+  }
+
+  if (result.subscriptionChange) {
+    const { subscription, previousStatus } = result.subscriptionChange;
+    eventsCreated += Number(await appendSubscriptionStatusEvent(trx, subscription, previousStatus));
   }
 
   return eventsCreated;

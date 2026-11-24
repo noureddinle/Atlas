@@ -23,6 +23,7 @@ export interface CheckoutServiceOptions {
   crypto: Pick<ApiCrypto, "fieldEncryptor" | "blindIndexer">;
   responseEncryption: IdempotencyResponseEncryption;
   publicCheckoutBaseUrl: string;
+  enqueuePublication(trx: DatabaseTransaction): Promise<void>;
   getAllowedRedirectOrigins(
     trx: DatabaseTransaction,
     scope: MerchantParams,

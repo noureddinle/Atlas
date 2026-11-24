@@ -12,6 +12,7 @@ import {
   SubscriptionError,
   type SubscriptionTarget,
 } from "@atlas/db";
+import { appendSubscriptionStatusEvent } from "./events.js";
 import { createSubscriptionInvoiceIssuer } from "./invoice.js";
 import { calculateNextSubscriptionPeriod } from "./schedule.js";
 import type { SubscriptionsServiceOptions } from "./types.js";
@@ -70,13 +71,14 @@ export function createSubscriptionsProcessor(
 
     signal?.throwIfAborted();
 
-    await changeSubscriptionStatus(trx, {
+    const updated = await changeSubscriptionStatus(trx, {
       merchant_id: subscription.merchant_id,
       subscription_id: subscription.id,
       status: nextStatus,
       next_invoice_at: nextCheck,
       actor,
     });
+    await appendSubscriptionStatusEvent(trx, updated, status);
 
     signal?.throwIfAborted();
 
@@ -123,7 +125,8 @@ export function createSubscriptionsProcessor(
       subscription.cancel_at_period_end &&
       subscription.current_period_end.getTime() <= asOf.getTime()
     ) {
-      await cancelSubscription(trx, { ...target, actor });
+      const canceled = await cancelSubscription(trx, { ...target, actor });
+      await appendSubscriptionStatusEvent(trx, canceled, subscription.status);
       signal?.throwIfAborted();
 
       return { ...result, outcome: "canceled" };
@@ -142,6 +145,9 @@ export function createSubscriptionsProcessor(
     result.invoicesIssued += Number(issued.issued);
 
     if (issued.invoice.status === "paid") {
+      // Issuing a zero-total invoice may already have activated this subscription.
+      const beforeActivation = await lockSubscriptionById(trx, target);
+      if (!beforeActivation) throw new SubscriptionError("subscription_not_found");
       const activated = await activateSubscriptionFromInvoice(trx, {
         merchant_id: subscription.merchant_id,
         invoice_id: issued.invoice.id,
@@ -154,6 +160,7 @@ export function createSubscriptionsProcessor(
         throw new SubscriptionError("invalid_transition");
       }
 
+      await appendSubscriptionStatusEvent(trx, activated, beforeActivation.status);
       subscription = activated;
 
       if (subscription.status === "canceled") {

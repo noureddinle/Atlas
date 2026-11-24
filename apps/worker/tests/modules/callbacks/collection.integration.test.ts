@@ -246,7 +246,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
         const outcome = await processPaymentCallback(trx, callback(dispatch.payment));
         expect(outcome.invoicePayment?.invoice.status).toBe("paid");
         expect(outcome.checkout?.session.status).toBe("complete");
-        expect(await appendCallbackEvents(trx, outcome)).toBe(2);
+        expect(await appendCallbackEvents(trx, outcome)).toBe(4);
         expect(
           await findSubscriptionById(trx, {
             ...fixture.scope,

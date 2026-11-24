@@ -159,6 +159,7 @@ function fixture() {
     },
     responseEncryption: encryption,
     publicCheckoutBaseUrl: "https://checkout.example/c/",
+    enqueuePublication: vi.fn(async () => {}),
     getAllowedRedirectOrigins: vi.fn(async () => ["https://shop.example"]),
     resolveGateway,
   };

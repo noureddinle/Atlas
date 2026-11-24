@@ -56,7 +56,8 @@ export function createPaymentCallbacksHandler({
     }
 
     const wakeups = [
-      ...(eventsCreated > 0 ? [publishOutboxJob] : []),
+      // An idle retry may follow a committed batch whose publication wakeup failed.
+      publishOutboxJob,
       ...(!drained ? [processPaymentCallbacksJob] : []),
     ];
 

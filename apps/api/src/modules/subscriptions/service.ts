@@ -1,4 +1,4 @@
-import type { DatabaseClient } from "@atlas/db";
+import type { DatabaseClient, DatabaseTransaction } from "@atlas/db";
 import type { ResourceChangeSource } from "@atlas/infra";
 import {
   createSubscriptionInvoiceReadService,
@@ -13,16 +13,18 @@ export interface SubscriptionsServiceOptions {
   db: DatabaseClient;
   listInvoices: SubscriptionInvoiceReadServiceOptions["listInvoices"];
   changes?: ResourceChangeSource;
+  enqueuePublication(trx: DatabaseTransaction): Promise<void>;
 }
 
 export function createSubscriptionsService({
   db,
   changes,
   listInvoices,
+  enqueuePublication,
 }: SubscriptionsServiceOptions) {
   const reads = createSubscriptionsReadService({ db });
   const invoiceReads = createSubscriptionInvoiceReadService({ db, listInvoices });
-  const writes = createSubscriptionsWriteService({ db });
+  const writes = createSubscriptionsWriteService({ db, enqueuePublication });
 
   const streams = createSubscriptionStreamService({
     ...createSubscriptionStreamReadService({ db }),

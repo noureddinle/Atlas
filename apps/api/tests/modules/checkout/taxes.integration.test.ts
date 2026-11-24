@@ -233,8 +233,10 @@ describe.skipIf(!process.env.DATABASE_URL)("checkout VAT services PostgreSQL", (
         inclusive: false,
       });
       await updateMerchantTaxSettings(trx, { ...scope, default_tax_rate_id: rate.id });
+      const enqueuePublication = async () => {};
       const checkout = createCheckoutService({
         db: serviceDb,
+        enqueuePublication,
         crypto,
         responseEncryption: crypto.fieldEncryptor,
         publicCheckoutBaseUrl: "https://checkout.example/c/",
@@ -260,7 +262,8 @@ describe.skipIf(!process.env.DATABASE_URL)("checkout VAT services PostgreSQL", (
         links,
         subscriptions: createSubscriptionsService({
           db: serviceDb,
-          listInvoices: createInvoicesService({ db: serviceDb, crypto }).list,
+          enqueuePublication,
+          listInvoices: createInvoicesService({ db: serviceDb, crypto, enqueuePublication }).list,
         }),
       });
     } finally {

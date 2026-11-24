@@ -14,11 +14,13 @@ import {
   subscriptionsContract,
   UpdateSubscriptionBodySchema,
 } from "@atlas/contract";
-import type { DatabaseClient, SubscriptionTarget } from "@atlas/db";
+import type { DatabaseClient, DatabaseTransaction, SubscriptionTarget } from "@atlas/db";
 import {
   cancelSubscription,
   createSubscription,
   findMerchantPriceById,
+  lockMerchantById,
+  lockSubscriptionById,
   SubscriptionError,
   setSubscriptionCancellation,
   updateSubscription,
@@ -28,6 +30,7 @@ import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../auth/identity/index.js";
 import { authorizeMerchantWrite, requireMerchantActor } from "../merchants/access/index.js";
 import { throwTaxRateError, toTaxConfigurationInput } from "../tax-rates/index.js";
+import { appendSubscriptionStatusEvent } from "./events.js";
 import { toSubscriptionUpdateFields } from "./input.js";
 import { toSubscriptionDto } from "./mappers.js";
 import { calculateSubscriptionPeriod } from "./schedule.js";
@@ -35,6 +38,7 @@ import { parseSubscriptionId } from "./validation.js";
 
 export interface SubscriptionsWriteServiceOptions {
   db: DatabaseClient;
+  enqueuePublication(trx: DatabaseTransaction): Promise<void>;
 }
 
 function throwSubscriptionError(error: unknown): never {
@@ -69,7 +73,10 @@ function throwSubscriptionError(error: unknown): never {
   throwTaxRateError(error);
 }
 
-export function createSubscriptionsWriteService({ db }: SubscriptionsWriteServiceOptions) {
+export function createSubscriptionsWriteService({
+  db,
+  enqueuePublication,
+}: SubscriptionsWriteServiceOptions) {
   async function create(
     context: AuthContext | null,
     body: CreateSubscriptionBody,
@@ -243,13 +250,22 @@ export function createSubscriptionsWriteService({ db }: SubscriptionsWriteServic
         authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
+          if (!(await lockMerchantById(trx, target.merchant_id))) {
+            throw new SubscriptionError("merchant_not_found");
+          }
+          const previous = await lockSubscriptionById(trx, target);
+          if (!previous) throw new SubscriptionError("subscription_not_found");
           const subscription = await cancelSubscription(trx, {
             ...target,
             actor: access.actor,
           });
 
+          const dto = toSubscriptionDto(subscription);
+          if (await appendSubscriptionStatusEvent(trx, dto, previous.status)) {
+            await enqueuePublication(trx);
+          }
           return {
-            subscription: toSubscriptionDto(subscription),
+            subscription: dto,
           };
         },
       });
