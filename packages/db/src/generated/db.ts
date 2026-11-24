@@ -850,6 +850,21 @@ export interface Settlements {
   wallet_id: string | null;
 }
 
+export interface StorageFiles {
+  content_type: string;
+  created_at: Generated<Timestamp>;
+  created_by_user_id: string | null;
+  etag: string | null;
+  filename: string;
+  id: Generated<string>;
+  merchant_id: string;
+  object_key: string;
+  purpose: string;
+  size_bytes: bigint;
+  status: Generated<string>;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface Subscriptions {
   /**
    * Stable UTC anchor for calendar-based billing. Calculate periods from this anchor to avoid month-end drift.
@@ -1057,6 +1072,7 @@ export interface DB {
   refunds: Refunds;
   settlement_lines: SettlementLines;
   settlements: Settlements;
+  storage_files: StorageFiles;
   subscriptions: Subscriptions;
   tax_rates: TaxRates;
   users: Users;

@@ -115,4 +115,8 @@ export const auditActions = [
   "tax_rate.updated",
   "tax_rate.deactivated",
   "tax_rate.reactivated",
+  "storage_file.created",
+  "storage_file.ready",
+  "storage_file.failed",
+  "storage_file.deleted",
 ] as const;

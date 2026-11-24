@@ -83,6 +83,7 @@ export function serializeAuditTarget(target: AuditTarget): string {
       "webhook_endpoint",
       "monitoring_alert",
       "checkout_origin",
+      "storage_file",
     ].includes(target.kind)
   ) {
     throw new RangeError("Unknown audit target");
@@ -97,8 +98,6 @@ export function assertAuditIp(value: string): void {
   }
 }
 
-// Only technical fields are persisted. Never spread request bodies, provider
-// payloads, credentials, labels or document data into an audit record.
 export function serializeAuditMetadata(metadata: AuditMetadata = {}): JsonObject {
   if (typeof metadata !== "object" || metadata === null || Array.isArray(metadata)) {
     throw new RangeError("Audit metadata must be a structured object");

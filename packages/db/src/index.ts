@@ -36,3 +36,4 @@ export * from "./repositories/users/index.js";
 export * from "./repositories/verifications/index.js";
 export * from "./repositories/wallets/index.js";
 export * from "./repositories/webhooks/index.js";
+export * from "./repositories/storage/index.js";

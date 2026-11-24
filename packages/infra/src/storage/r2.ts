@@ -148,7 +148,9 @@ export function createR2Storage(options: R2StorageOptions): ObjectStorage {
     const url = await getSignedUrl(client, command, {
       expiresIn: expiresInSeconds,
       signingDate,
-      ...(method === "PUT" ? { signableHeaders: new Set(["content-type"]) } : {}),
+      signableHeaders: new Set(
+        Object.keys(headers).map((header) => header.toLowerCase()),
+      ),
     });
 
     return {
@@ -247,10 +249,14 @@ export function createR2Storage(options: R2StorageOptions): ObjectStorage {
           Bucket: bucket,
           Key: key,
           ContentType: contentType,
+          IfNoneMatch: "*",
         }),
         "PUT",
         expiresInSeconds,
-        { "Content-Type": contentType },
+        {
+          "Content-Type": contentType,
+          "If-None-Match": "*",
+        },
       );
     },
 
