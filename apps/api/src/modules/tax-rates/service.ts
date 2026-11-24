@@ -9,10 +9,7 @@ export interface TaxRatesServiceOptions {
   cache?: Cache;
 }
 
-export function createTaxRatesService({
-  db,
-  cache,
-}: TaxRatesServiceOptions) {
+export function createTaxRatesService({ db, cache }: TaxRatesServiceOptions) {
   const options = {
     db,
     ...(cache ? { cache: createTaxRatesCache(cache) } : {}),
@@ -29,6 +26,4 @@ export function createTaxRatesService({
   };
 }
 
-export type TaxRatesService = ReturnType<
-  typeof createTaxRatesService
->;
+export type TaxRatesService = ReturnType<typeof createTaxRatesService>;

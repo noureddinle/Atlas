@@ -7,6 +7,7 @@ export const JOB_NAMES = {
   processPaymentCallbacks: "process-payment-callbacks",
   processSubscriptions: "process-subscriptions",
   expireCheckoutSessions: "expire-checkout-sessions",
+  pruneIdempotencyKeys: "prune-idempotency-keys",
   processPayment: "process-payment",
   recoverPayments: "recover-payment",
   processPayout: "process-payout",

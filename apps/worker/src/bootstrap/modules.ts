@@ -19,6 +19,7 @@ import {
   processRefundJob,
   processSubscriptionsJob,
   processVerificationCaseJob,
+  pruneIdempotencyKeysJob,
   publishOutboxJob,
   reconcileProviderJob,
   recoverChatRunsJob,
@@ -43,6 +44,7 @@ import {
 } from "../modules/checkout/index.js";
 import type { EmailsHandlerOptions } from "../modules/emails/index.js";
 import { createEmailsHandler } from "../modules/emails/index.js";
+import { createIdempotencyPruningHandler } from "../modules/idempotency/index.js";
 import { createOutboxHandler, createOutboxService } from "../modules/outbox/index.js";
 import {
   createPaymentRecoveryHandler,
@@ -182,6 +184,7 @@ export function createWorkerModules({
         queue,
       }),
     ),
+    worker(pruneIdempotencyKeysJob, () => createIdempotencyPruningHandler({ db })),
   ];
   if (processing.payments) {
     const service = createPaymentsService({ ...processing.payments, db });

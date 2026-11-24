@@ -10,9 +10,7 @@ import type {
   TransactionTarget,
 } from "./types.js";
 
-function normalizeTransactionKind(
-  value: unknown,
-): MerchantTransaction["kind"] {
+function normalizeTransactionKind(value: unknown): MerchantTransaction["kind"] {
   if (value !== "payment" && value !== "refund" && value !== "payout") {
     throw new RangeError("Unknown transaction kind.");
   }
@@ -54,15 +52,11 @@ export async function listMerchantTransactions(
 
   if (input.wallet_id !== undefined) {
     const walletId = normalizeLedgerUuid(input.wallet_id);
-    conditions.push(
-      sql<boolean>`activity.wallet_id = ${walletId}::uuid`,
-    );
+    conditions.push(sql<boolean>`activity.wallet_id = ${walletId}::uuid`);
   }
 
   if (input.status !== undefined) {
-    conditions.push(
-      sql<boolean>`activity.status = ${input.status}::text`,
-    );
+    conditions.push(sql<boolean>`activity.status = ${input.status}::text`);
   }
 
   if (input.created_from !== undefined) {
@@ -88,9 +82,7 @@ export async function listMerchantTransactions(
     input.created_before !== undefined &&
     input.created_from.getTime() >= input.created_before.getTime()
   ) {
-    throw new RangeError(
-      "Transaction upper bound must be later than the lower bound.",
-    );
+    throw new RangeError("Transaction upper bound must be later than the lower bound.");
   }
 
   if (input.after !== undefined) {

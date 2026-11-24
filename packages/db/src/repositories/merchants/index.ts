@@ -4,19 +4,18 @@ export {
   updateMerchantDraft,
   updateMerchantProfile,
 } from "./commands.js";
-
+export type { MerchantOnboardingFinancialContext } from "./onboarding/financials.js";
+export { findMerchantOnboardingFinancialContext } from "./onboarding/financials.js";
 export {
   findMerchantById,
   findMerchantForUser,
   listUserMerchants,
   lockMerchantById,
 } from "./queries.js";
-
 export {
   findMerchantTaxSettings,
   updateMerchantTaxSettings,
 } from "./tax-settings.js";
-
 export type {
   ChangeMerchantStatusInput,
   CreateMerchantInput,
@@ -32,5 +31,3 @@ export type {
   UpdateMerchantProfileInput,
   UpdateMerchantTaxSettingsInput,
 } from "./types.js";
-export { findMerchantOnboardingFinancialContext } from "./onboarding/financials.js";
-export type { MerchantOnboardingFinancialContext } from "./onboarding/financials.js";

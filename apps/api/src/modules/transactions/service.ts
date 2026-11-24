@@ -1,9 +1,6 @@
 import type { DatabaseClient } from "@atlas/db";
 import type { ResourceChangeSource } from "@atlas/infra";
-import {
-  createTransactionsReadService,
-  createTransactionsStreamReadService,
-} from "./reads.js";
+import { createTransactionsReadService, createTransactionsStreamReadService } from "./reads.js";
 import { createTransactionsStreamService } from "./stream.js";
 
 export interface TransactionsServiceOptions {
@@ -11,10 +8,7 @@ export interface TransactionsServiceOptions {
   changes?: ResourceChangeSource;
 }
 
-export function createTransactionsService({
-  db,
-  changes,
-}: TransactionsServiceOptions) {
+export function createTransactionsService({ db, changes }: TransactionsServiceOptions) {
   const reads = createTransactionsReadService({ db });
 
   const streams = createTransactionsStreamService({
@@ -29,6 +23,4 @@ export function createTransactionsService({
   };
 }
 
-export type TransactionsService = ReturnType<
-  typeof createTransactionsService
->;
+export type TransactionsService = ReturnType<typeof createTransactionsService>;

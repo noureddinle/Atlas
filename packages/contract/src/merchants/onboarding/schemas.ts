@@ -11,9 +11,7 @@ export const MerchantOnboardingStepKeySchema = z.enum([
   "payment_setup",
 ]);
 
-export type MerchantOnboardingStepKey = z.infer<
-  typeof MerchantOnboardingStepKeySchema
->;
+export type MerchantOnboardingStepKey = z.infer<typeof MerchantOnboardingStepKeySchema>;
 
 export const MerchantOnboardingStepStatusSchema = z.enum([
   "not_started",
@@ -24,18 +22,14 @@ export const MerchantOnboardingStepStatusSchema = z.enum([
   "not_required",
 ]);
 
-export type MerchantOnboardingStepStatus = z.infer<
-  typeof MerchantOnboardingStepStatusSchema
->;
+export type MerchantOnboardingStepStatus = z.infer<typeof MerchantOnboardingStepStatusSchema>;
 
 export const MerchantOnboardingProfileFieldSchema = CreateMerchantBodySchema.omit({
   type: true,
   logoUrl: true,
 }).keyof();
 
-export type MerchantOnboardingProfileField = z.infer<
-  typeof MerchantOnboardingProfileFieldSchema
->;
+export type MerchantOnboardingProfileField = z.infer<typeof MerchantOnboardingProfileFieldSchema>;
 
 /** Navigation hints. Mutations still use their existing authorized endpoints. */
 export const MerchantOnboardingActionSchema = z.discriminatedUnion("type", [
@@ -71,9 +65,7 @@ export const MerchantOnboardingActionSchema = z.discriminatedUnion("type", [
   }),
 ]);
 
-export type MerchantOnboardingAction = z.infer<
-  typeof MerchantOnboardingActionSchema
->;
+export type MerchantOnboardingAction = z.infer<typeof MerchantOnboardingActionSchema>;
 
 export const MerchantOnboardingStepSchema = z.strictObject({
   key: MerchantOnboardingStepKeySchema,
@@ -81,6 +73,4 @@ export const MerchantOnboardingStepSchema = z.strictObject({
   actions: z.array(MerchantOnboardingActionSchema).max(8),
 });
 
-export type MerchantOnboardingStep = z.infer<
-  typeof MerchantOnboardingStepSchema
->;
+export type MerchantOnboardingStep = z.infer<typeof MerchantOnboardingStepSchema>;

@@ -7,19 +7,17 @@ export interface TransactionsRoutesOptions {
   service: TransactionsService;
 }
 
-export const transactionsRoutes: FastifyPluginAsyncZod<
-  TransactionsRoutesOptions
-> = async (app, { service }) => {
+export const transactionsRoutes: FastifyPluginAsyncZod<TransactionsRoutesOptions> = async (
+  app,
+  { service },
+) => {
   const shutdown = new AbortController();
 
   app.addHook("preClose", async () => {
     shutdown.abort(new Error("Transaction streams are shutting down"));
   });
 
-  const handlers = createTransactionsHandlers(
-    service,
-    shutdown.signal,
-  );
+  const handlers = createTransactionsHandlers(service, shutdown.signal);
 
   app.route({
     ...transactionsContract.list,

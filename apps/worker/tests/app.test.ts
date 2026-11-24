@@ -2,6 +2,7 @@ import { getConfig } from "@atlas/config";
 import {
   JobQueue,
   noopLogger,
+  pruneIdempotencyKeysJob,
   recoverPaymentsJob,
   recoverPayoutsJob,
   recoverRefundsJob,
@@ -83,6 +84,63 @@ const combinations: { label: string; enabled: MoneyWorkflow[] }[] = [
 ];
 
 describe("worker recovery scheduling", () => {
+  it("schedules cleanup once per minute and enqueues it once at startup without provider adapters", async () => {
+    vi.spyOn(JobQueue.prototype, "start").mockResolvedValue();
+    vi.spyOn(JobQueue.prototype, "stop").mockResolvedValue();
+    const schedule = vi.spyOn(JobQueue.prototype, "schedule").mockResolvedValue();
+    const send = vi.spyOn(JobQueue.prototype, "send").mockResolvedValue("cleanup-job");
+    const app = createWorkerApp({
+      config,
+      logger: noopLogger,
+      emailTransport: { send: vi.fn() },
+    });
+    try {
+      await Promise.all([app.start(), app.start()]);
+      expect(
+        schedule.mock.calls.filter(([job]) => job.name === pruneIdempotencyKeysJob.name),
+      ).toEqual([
+        [
+          pruneIdempotencyKeysJob,
+          "* * * * *",
+          { version: 1 },
+          {
+            key: "recovery",
+            timezone: "UTC",
+            catchUpMissed: true,
+          },
+        ],
+      ]);
+      expect(send.mock.calls.filter(([job]) => job.name === pruneIdempotencyKeysJob.name)).toEqual([
+        [pruneIdempotencyKeysJob, { version: 1 }],
+      ]);
+    } finally {
+      await app.stop();
+    }
+  });
+
+  it("fails startup and closes the queue if the initial cleanup cannot be enqueued", async () => {
+    vi.spyOn(JobQueue.prototype, "start").mockResolvedValue();
+    const stop = vi.spyOn(JobQueue.prototype, "stop").mockResolvedValue();
+    vi.spyOn(JobQueue.prototype, "schedule").mockResolvedValue();
+    vi.spyOn(JobQueue.prototype, "send").mockImplementation(async (job) =>
+      job.name === pruneIdempotencyKeysJob.name ? null : "recovery-job",
+    );
+    const app = createWorkerApp({
+      config,
+      logger: noopLogger,
+      emailTransport: { send: vi.fn() },
+    });
+    try {
+      await expect(app.start()).rejects.toThrow(
+        `Failed to schedule initial ${pruneIdempotencyKeysJob.name}`,
+      );
+      expect(stop).toHaveBeenCalledTimes(1);
+    } finally {
+      await app.stop();
+    }
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
   it.each(combinations)("schedules only configured providers: $label", async ({ enabled }) => {
     vi.spyOn(JobQueue.prototype, "start").mockResolvedValue();
     vi.spyOn(JobQueue.prototype, "stop").mockResolvedValue();

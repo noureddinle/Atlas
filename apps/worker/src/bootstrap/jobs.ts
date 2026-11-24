@@ -3,6 +3,7 @@ import {
   expireCheckoutSessionsJob,
   processPaymentCallbacksJob,
   processSubscriptionsJob,
+  pruneIdempotencyKeysJob,
   publishOutboxJob,
   recoverChatRunsJob,
   recoverVerificationCasesJob,
@@ -16,4 +17,5 @@ export const recoveryJobs = [
   processPaymentCallbacksJob,
   expireCheckoutSessionsJob,
   processSubscriptionsJob,
+  pruneIdempotencyKeysJob,
 ] as const;

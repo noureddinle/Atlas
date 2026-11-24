@@ -26,11 +26,7 @@ export class AtlasApiError extends AtlasError {
   }
 }
 
-export type AtlasTransportErrorCode =
-  | "network_error"
-  | "timeout"
-  | "aborted"
-  | "invalid_response";
+export type AtlasTransportErrorCode = "network_error" | "timeout" | "aborted" | "invalid_response";
 
 export class AtlasTransportError extends AtlasError {
   constructor(

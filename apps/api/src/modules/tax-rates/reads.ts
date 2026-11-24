@@ -1,24 +1,10 @@
-import type {
-  ListTaxRatesQuery,
-  TaxRateListResponse,
-  TaxRateResponse,
-} from "@atlas/contract";
-import {
-  ListTaxRatesQuerySchema,
-  taxRatesContract,
-} from "@atlas/contract";
-import type {
-  DatabaseClient,
-  ListTaxRatesInput,
-  TaxRateScope,
-} from "@atlas/db";
+import type { ListTaxRatesQuery, TaxRateListResponse, TaxRateResponse } from "@atlas/contract";
+import { ListTaxRatesQuerySchema, taxRatesContract } from "@atlas/contract";
+import type { DatabaseClient, ListTaxRatesInput, TaxRateScope } from "@atlas/db";
 import { findTaxRateById, listTaxRates } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../auth/identity/index.js";
-import {
-  authorizeMerchantRead,
-  requireMerchantActor,
-} from "../merchants/access/index.js";
+import { authorizeMerchantRead, requireMerchantActor } from "../merchants/access/index.js";
 import type { TaxRatesCache } from "./cache.js";
 import { toTaxRateDto } from "./mappers.js";
 import { parseTaxRateId } from "./validation.js";
@@ -28,21 +14,14 @@ export interface TaxRatesReadServiceOptions {
   cache?: TaxRatesCache;
 }
 
-export function createTaxRatesReadService({
-  db,
-  cache,
-}: TaxRatesReadServiceOptions) {
+export function createTaxRatesReadService({ db, cache }: TaxRatesReadServiceOptions) {
   async function authorizeRead(
     context: AuthContext | null,
     operation: "list" | "get",
   ): Promise<TaxRateScope> {
     const access = requireMerchantActor(context);
 
-    await authorizeMerchantRead(
-      db,
-      access,
-      taxRatesContract[operation].config.access,
-    );
+    await authorizeMerchantRead(db, access, taxRatesContract[operation].config.access);
 
     return access.scope;
   }
@@ -74,12 +53,8 @@ export function createTaxRatesReadService({
     const input: ListTaxRatesInput = {
       ...scope,
       limit: Number(filters.limit ?? "50"),
-      ...(filters.active === undefined
-        ? {}
-        : { active: filters.active === "true" }),
-      ...(cursor === undefined
-        ? {}
-        : { after_tax_rate_id: cursor }),
+      ...(filters.active === undefined ? {} : { active: filters.active === "true" }),
+      ...(cursor === undefined ? {} : { after_tax_rate_id: cursor }),
     };
 
     async function load(): Promise<TaxRateListResponse> {
@@ -94,10 +69,7 @@ export function createTaxRatesReadService({
     return cache ? cache.getOrLoadList(input, load) : load();
   }
 
-  async function get(
-    context: AuthContext | null,
-    taxRateId: string,
-  ): Promise<TaxRateResponse> {
+  async function get(context: AuthContext | null, taxRateId: string): Promise<TaxRateResponse> {
     const scope = await authorizeRead(context, "get");
 
     const target = {
@@ -123,6 +95,4 @@ export function createTaxRatesReadService({
   return { list, get };
 }
 
-export type TaxRatesReadService = ReturnType<
-  typeof createTaxRatesReadService
->;
+export type TaxRatesReadService = ReturnType<typeof createTaxRatesReadService>;

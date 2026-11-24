@@ -2,6 +2,7 @@ export * from "./callbacks/index.js";
 export * from "./chat/index.js";
 export * from "./checkout/index.js";
 export * from "./email/index.js";
+export * from "./idempotency/index.js";
 export { JOB_NAMES, type JobName, JobNameSchema } from "./names.js";
 export * from "./outbox/index.js";
 export {
