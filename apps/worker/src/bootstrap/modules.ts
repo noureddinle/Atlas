@@ -182,24 +182,16 @@ export function createWorkerModules({
     const service = createPaymentsService({ ...processing.payments, db });
 
     modules.push(
-      worker(processPaymentJob, (queue) =>
-        createPaymentsHandler({ service, queue }),
-      ),
-      worker(recoverPaymentsJob, (queue) =>
-        createPaymentRecoveryHandler({ db, queue }),
-      ),
+      worker(processPaymentJob, (queue) => createPaymentsHandler({ service, queue })),
+      worker(recoverPaymentsJob, (queue) => createPaymentRecoveryHandler({ db, queue })),
     );
   }
   if (processing.payouts) {
     const service = createPayoutsService({ ...processing.payouts, db });
 
     modules.push(
-      worker(processPayoutJob, (queue) =>
-        createPayoutsHandler({ service, queue }),
-      ),
-      worker(recoverPayoutsJob, (queue) =>
-        createPayoutRecoveryHandler({ db, queue }),
-      ),
+      worker(processPayoutJob, (queue) => createPayoutsHandler({ service, queue })),
+      worker(recoverPayoutsJob, (queue) => createPayoutRecoveryHandler({ db, queue })),
     );
   }
   if (processing.refunds) {

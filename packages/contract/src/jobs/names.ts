@@ -12,6 +12,7 @@ export const JOB_NAMES = {
   processPayout: "process-payout",
   recoverPayouts: "recover-payout",
   processRefund: "process-refund",
+  recoverRefunds: "recover-refund",
   processAccountVerification: "process-bank-verification",
   processVerificationCase: "process-verification-case",
   recoverVerificationCases: "recover-verification-cases",

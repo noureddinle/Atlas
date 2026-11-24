@@ -14,10 +14,7 @@ export async function listRecoverablePayments(
 ): Promise<PaymentTarget[]> {
   const limit = input.limit ?? 100;
 
-  if (
-    !(input.stale_before instanceof Date) ||
-    !Number.isFinite(input.stale_before.getTime())
-  ) {
+  if (!(input.stale_before instanceof Date) || !Number.isFinite(input.stale_before.getTime())) {
     throw new RangeError("Payment recovery cutoff must be a valid date");
   }
 
@@ -27,9 +24,7 @@ export async function listRecoverablePayments(
 
   const cutoff = new Date(input.stale_before.getTime());
   const afterId =
-    input.after_payment_id === undefined
-      ? undefined
-      : normalizeLedgerUuid(input.after_payment_id);
+    input.after_payment_id === undefined ? undefined : normalizeLedgerUuid(input.after_payment_id);
 
   let query = db
     .selectFrom("payments")
@@ -40,14 +35,8 @@ export async function listRecoverablePayments(
     .where("provider_account_id", "is not", null)
     .where((eb) =>
       eb.or([
-        eb.and([
-          eb("status", "=", "created"),
-          eb("created_at", "<", cutoff),
-        ]),
-        eb.and([
-          eb("status", "=", "pending"),
-          eb("pending_at", "<", cutoff),
-        ]),
+        eb.and([eb("status", "=", "created"), eb("created_at", "<", cutoff)]),
+        eb.and([eb("status", "=", "pending"), eb("pending_at", "<", cutoff)]),
       ]),
     );
 

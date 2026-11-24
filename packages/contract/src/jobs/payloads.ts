@@ -5,16 +5,10 @@ import { ExpireCheckoutSessionsPayloadSchema } from "./checkout/payload.js";
 import { EncryptedEmailJobSchema } from "./email/payload.js";
 import { JOB_NAMES, type JobName } from "./names.js";
 import { PublishOutboxPayloadSchema } from "./outbox/payload.js";
-import {
-  ProcessPaymentPayloadSchema,
-  RecoverPaymentsPayloadSchema,
-} from "./payments/payload.js";
-import {
-  ProcessPayoutPayloadSchema,
-  RecoverPayoutsPayloadSchema,
-} from "./payouts/payload.js";
+import { ProcessPaymentPayloadSchema, RecoverPaymentsPayloadSchema } from "./payments/payload.js";
+import { ProcessPayoutPayloadSchema, RecoverPayoutsPayloadSchema } from "./payouts/payload.js";
 import { ReconcileProviderPayloadSchema } from "./reconciliation/payload.js";
-import { ProcessRefundPayloadSchema } from "./refunds/payload.js";
+import { ProcessRefundPayloadSchema, RecoverRefundsPayloadSchema } from "./refunds/payload.js";
 import { ImportSettlementPayloadSchema } from "./settlements/payload.js";
 import { ProcessSubscriptionsPayloadSchema } from "./subscriptions/payload.js";
 import {
@@ -36,6 +30,7 @@ export const JobPayloadSchemas = {
   [JOB_NAMES.processPayout]: ProcessPayoutPayloadSchema,
   [JOB_NAMES.recoverPayouts]: RecoverPayoutsPayloadSchema,
   [JOB_NAMES.processRefund]: ProcessRefundPayloadSchema,
+  [JOB_NAMES.recoverRefunds]: RecoverRefundsPayloadSchema,
   [JOB_NAMES.processAccountVerification]: ProcessAccountVerificationPayloadSchema,
   [JOB_NAMES.processVerificationCase]: ProcessVerificationCasePayloadSchema,
   [JOB_NAMES.recoverVerificationCases]: RecoverVerificationCasesPayloadSchema,

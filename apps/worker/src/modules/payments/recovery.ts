@@ -24,15 +24,12 @@ export function createPaymentRecoveryHandler({
     context.signal.throwIfAborted();
 
     const staleBefore =
-      payload.cursor?.staleBefore ??
-      new Date(Date.now() - STALE_AFTER_MS).toISOString();
+      payload.cursor?.staleBefore ?? new Date(Date.now() - STALE_AFTER_MS).toISOString();
 
     const payments = await listRecoverablePayments(db, {
       stale_before: new Date(staleBefore),
       limit: PAGE_SIZE,
-      ...(payload.cursor
-        ? { after_payment_id: payload.cursor.afterPaymentId }
-        : {}),
+      ...(payload.cursor ? { after_payment_id: payload.cursor.afterPaymentId } : {}),
     });
 
     let enqueued = 0;
