@@ -19,6 +19,8 @@ export {
   listPaymentEvents,
   lockPaymentById,
 } from "./queries.js";
+export { listRecoverablePayments } from "./recovery.js";
+export type { ListRecoverablePaymentsInput } from "./recovery.js";
 export type {
   ClaimPaymentInput,
   ConfirmPaymentCanceledInput,
