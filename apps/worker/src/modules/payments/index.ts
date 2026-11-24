@@ -8,3 +8,5 @@ export type {
   PaymentsServiceOptions,
 } from "./service.js";
 export { createPaymentsService } from "./service.js";
+export type { PaymentRecoveryHandlerOptions } from "./recovery.js";
+export { createPaymentRecoveryHandler } from "./recovery.js";
