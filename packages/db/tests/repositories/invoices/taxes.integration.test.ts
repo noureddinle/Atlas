@@ -250,7 +250,7 @@ describe.skipIf(!process.env.DATABASE_URL)("invoice VAT PostgreSQL integration",
     });
   });
 
-  it("rejects foreign, wrong-mode and archived rates, including at issuance", async () => {
+  it("rejects foreign, missing and archived rates, including at issuance", async () => {
     await inRollback(async (trx) => {
       const { scope, create, exclusive } = await seed(trx);
       const other = await seed(trx);
@@ -259,15 +259,15 @@ describe.skipIf(!process.env.DATABASE_URL)("invoice VAT PostgreSQL integration",
           createInvoice(trx, { ...create, id: randomUUID(), default_tax_rate_id: rate }),
         ).rejects.toMatchObject({ code: "tax_rate_not_eligible" });
       }
-      const live = await createTaxRate(trx, {
-        ...scope,
+      const foreignRate = await createTaxRate(trx, {
+        ...other.scope,
         actor,
-        display_name: "Live",
+        display_name: "Foreign",
         percentage: "20",
         inclusive: false,
       });
       await expect(
-        createInvoice(trx, { ...create, default_tax_rate_id: live.id }),
+        createInvoice(trx, { ...create, default_tax_rate_id: foreignRate.id }),
       ).rejects.toMatchObject({ code: "tax_rate_not_eligible" });
       const invoice = await createInvoice(trx, {
         ...create,

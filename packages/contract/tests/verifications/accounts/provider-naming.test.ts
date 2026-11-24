@@ -6,7 +6,6 @@ const id = "10101010-1010-4010-8010-101010101010";
 const common = {
   id,
   merchantId: id,
-  mode: "test",
   paymentProviderCode: "synthetic",
   status: "pending",
   createdAt: "2026-11-09T00:00:00Z",

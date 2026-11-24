@@ -12,10 +12,10 @@ import { paymentProviderSafeguardCode } from "../../src/repositories/safeguardin
 import { prepareConfirmedSettlement } from "../../src/repositories/settlements/validation.js";
 
 const actor = { kind: "system", name: "api" } as const;
-const scope = { payment_provider_id: 7, mode: "test", currency: "MAD" } as const;
+const scope = { payment_provider_id: 7, currency: "MAD" } as const;
 
 describe("payment provider naming compatibility", () => {
-  it("keeps the fingerprint of an existing reconciliation request", () => {
+  it("fingerprints reconciliation without a mode", () => {
     const request = prepareReconciliation({
       ...scope,
       run_key: "run-1",
@@ -24,13 +24,12 @@ describe("payment provider naming compatibility", () => {
       provider_reported_minor: 1000n,
       actor,
     });
-    // Captured from the implementation before the schema/TypeScript rename.
     expect(request.request_hash).toBe(
-      "762700fb8063e78f8c0cf2e2aaa3266c225bef635f1e351cf2357be09e30109e",
+      "5ccfb3405afded96378b425bb07dbcbd6e45d50e036213d4eeb07ffcc511f991",
     );
   });
 
-  it("keeps the fingerprint of an existing settlement request", () => {
+  it("fingerprints settlement without a mode", () => {
     const request = prepareConfirmedSettlement({
       ...scope,
       merchant_id: "10101010-1010-4010-8010-101010101010",
@@ -53,13 +52,13 @@ describe("payment provider naming compatibility", () => {
       actor,
     });
     expect(request.request_hash).toBe(
-      "46d3535a5fd3eef4eccc349779b9b4823b297bd2b28ee7b02afd2bb869c668cc",
+      "d6cd20980125ebbde07b9ac57c5e751ac74b6ebe669106e54ec31bd78927b18a",
     );
   });
 
   it("keeps immutable account identities under the new API names", () => {
-    expect(paymentProviderReceivableCode(scope)).toBe("partner:7:receivable:test:MAD");
-    expect(paymentProviderSafeguardCode(scope)).toBe("partner:7:safeguard:test:MAD");
+    expect(paymentProviderReceivableCode(scope)).toBe("partner:7:receivable:MAD");
+    expect(paymentProviderSafeguardCode(scope)).toBe("partner:7:safeguard:MAD");
   });
 
   it("keeps worker identities used in existing journal fingerprints", () => {

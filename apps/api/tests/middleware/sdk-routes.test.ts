@@ -125,15 +125,15 @@ beforeEach(() => {
   mocks.touchKey.mockImplementation(async () => active);
 });
 
-function url(route: HttpContract, merchant = id, mode = "test") {
+function url(route: HttpContract, merchant = id) {
   return route.url.replace(/:([A-Za-z]+)/g, (_match, name: string) =>
-    name === "merchantId" ? merchant : name === "mode" ? mode : id,
+    name === "merchantId" ? merchant : id,
   );
 }
-function request(route: HttpContract, merchant = id, mode = "test") {
+function request(route: HttpContract, merchant = id) {
   return app.inject({
     method: route.method,
-    url: url(route, merchant, mode),
+    url: url(route, merchant),
     headers: { authorization: `Bearer ${token}`, "idempotency-key": "sdk-access-fixture" },
   });
 }
@@ -177,11 +177,22 @@ describe("registered SDK route access", () => {
     },
   );
 
-  it.each(cases)("rejects another mode for $resource.$operation", async ({ route, permission }) => {
-    active = { ...key, permissions: [permission] };
-    expect((await request(route, id, "live")).statusCode).toBe(401);
-    expect(probe).not.toHaveBeenCalled();
-  });
+  it.each(cases)(
+    "does not expose the removed mode path for $resource.$operation",
+    async ({ route, permission }) => {
+      active = { ...key, permissions: [permission] };
+      expect(
+        (
+          await app.inject({
+            method: route.method,
+            url: url(route).replace(`/merchants/${id}/`, `/merchants/${id}/live/`),
+            headers: { authorization: `Bearer ${token}`, "idempotency-key": "sdk-access-fixture" },
+          })
+        ).statusCode,
+      ).toBe(404);
+      expect(probe).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
     { route: customersContract.payments, parent: "customers:read" },

@@ -4,7 +4,7 @@ import type { AuditLog } from "../../src/repositories/audit-logs/types.js";
 import { preparePayoutIntent } from "../../src/repositories/payouts/intent.js";
 
 describe("account naming compatibility", () => {
-  it("preserves the payout fingerprint captured before renaming the destination field", () => {
+  it("fingerprints the payout intent without a mode", () => {
     const intent = preparePayoutIntent({
       merchant_id: "10101010-1010-4010-8010-101010101010",
       wallet_id: "20202020-2020-4020-8020-202020202020",
@@ -16,7 +16,7 @@ describe("account naming compatibility", () => {
       actor: { kind: "system", name: "api" },
     });
     expect(intent.request_hash).toBe(
-      "8e5a8dc77eb4f12e2bfb89ae9d2a6a9aa2a127640d8443075c5b47734dc8c434",
+      "e020fb0887f34ea3c6d1bc71d7c33ca11677ff328bb02583f71c4e84fe42d852",
     );
     expect(intent.account_id).toBe("30303030-3030-4030-8030-303030303030");
   });

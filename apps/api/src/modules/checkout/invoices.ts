@@ -17,8 +17,7 @@ import {
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import { createCustomerEncryption } from "../customers/index.js";
-import { createInvoiceEncryption } from "../invoices/encryption.js";
-import { appendInvoiceEvent, toInvoiceDto } from "../invoices/index.js";
+import { appendInvoiceEvent, createInvoiceEncryption, toInvoiceDto } from "../invoices/index.js";
 import type { MerchantActor } from "../merchants/access/index.js";
 import { appendSubscriptionStatusEvent, toSubscriptionDto } from "../subscriptions/index.js";
 import type { CheckoutServiceOptions } from "./service.js";

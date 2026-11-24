@@ -41,7 +41,6 @@ it("validates typed webhook payloads instead of forwarding arbitrary outbox JSON
   const event = {
     id,
     merchantId: id,
-    mode: "test",
     createdAt: timestamp,
     apiVersion: "v1",
     type: "payment.succeeded",

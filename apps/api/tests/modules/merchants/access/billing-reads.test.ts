@@ -46,7 +46,7 @@ const at = new Date("2026-11-01T00:00:00Z");
 const key: ApiKey = {
   id,
   merchant_id: id,
-  prefix: "sk_test_fixture1",
+  prefix: "sk_fixture123456",
   label: "Read fixture",
   permissions: [],
   created_at: at,
@@ -117,7 +117,6 @@ describe.each(cases)(
       expect(await read(context(permission), id, new AbortController().signal)).toEqual(snapshot);
       expect(mocks.findActiveApiKeyByHash).toHaveBeenCalledExactlyOnceWith(authDb, {
         key_hash: "a".repeat(64),
-        mode: "test",
         required_permission: permission,
       });
       expect(mocks.findActiveUserSessionById).not.toHaveBeenCalled();
@@ -215,7 +214,6 @@ describe("subscription invoice delegation", () => {
     expect(await f.service.invoices(actor, id, query)).toEqual({ items: [], nextCursor: null });
     expect(mocks.findSubscriptionById).toHaveBeenCalledWith(db, {
       merchant_id: id,
-      mode: "test",
       subscription_id: id,
     });
     expect(f.listInvoices).toHaveBeenCalledExactlyOnceWith(actor, {

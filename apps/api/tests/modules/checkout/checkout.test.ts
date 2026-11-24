@@ -219,7 +219,7 @@ describe("checkout payment orchestration", () => {
     expect(f.recover).not.toHaveBeenCalled();
     expect(mocks.prepare).toHaveBeenCalledTimes(1);
     const stored = JSON.stringify([...mocks.records.values()]);
-    expect(stored).toContain("encrypted-v2");
+    expect(stored).toContain("encrypted");
     expect(stored).not.toContain(f.response.redirectUrl);
     expect(stored).not.toContain(token);
     expect(mocks.ciphertext).not.toContain(f.response.redirectUrl);
@@ -328,7 +328,11 @@ describe("checkout payment orchestration", () => {
     expect(mocks.record).not.toHaveBeenCalled();
   });
 
-  it("binds stored redirect encryption to its checkout, payment and encryption version", async () => {
+  it.each([
+    ["merchant", { merchant_id: otherId }],
+    ["checkout", { checkout_session_id: otherId }],
+    ["payment", { payment_id: otherId }],
+  ])("binds stored redirect encryption to its %s", async (_name, changedBinding) => {
     const f = fixture();
     await f.service.pay(context, token, {}, "key");
     await expect(
@@ -338,6 +342,7 @@ describe("checkout payment orchestration", () => {
           merchant_id: id,
           checkout_session_id: id,
           payment_id: paymentId,
+          ...changedBinding,
         },
         f.encryption,
       ),

@@ -52,7 +52,7 @@ it("declares authentication and required idempotency on money mutations", () => 
     for (const route of Object.values(featureContracts[feature] ?? {})) {
       if (route.config.access.kind === "merchant") {
         const params = z.toJSONSchema(route.schema.params ?? z.never(), { io: "input" });
-        expect(params.required).toEqual(expect.arrayContaining(["merchantId", "mode"]));
+        expect(params.required).toEqual(expect.arrayContaining(["merchantId"]));
         expect(route.schema.security).toContainEqual({ sessionBearer: [] });
       }
       if (route.method !== "GET") {

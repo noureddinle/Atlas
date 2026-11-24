@@ -16,7 +16,7 @@ import {
   provisionPaymentProviderReceivableAccount,
   provisionWallet,
 } from "@atlas/db";
-import { MemoryRateLimiter } from "@atlas/infra";
+import { MemoryRateLimiter, RESOURCE_CHANGE_CHANNEL } from "@atlas/infra";
 import { sql } from "kysely";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../../../src/app/index.js";
@@ -391,7 +391,7 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
             SELECT pid FROM pg_catalog.pg_stat_activity
             WHERE datname = current_database()
               AND application_name = 'atlas-resource-notifications'
-              AND state = 'idle' AND query = 'LISTEN resource_changes_v1'
+              AND state = 'idle' AND query = ${`LISTEN ${RESOURCE_CHANGE_CHANNEL}`}
           `.execute(db);
           expect(connections.rows).toHaveLength(1);
         });

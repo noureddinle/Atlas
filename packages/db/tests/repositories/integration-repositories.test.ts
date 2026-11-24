@@ -155,34 +155,17 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
         active: true,
       })
       .execute();
-    const liveWallet = randomUUID();
-    const livePaymentProvider = randomUUID();
-    if (status === "approved") {
-      await trx
-        .insertInto("wallets")
-        .values({
-          id: liveWallet,
-          merchant_id: merchant,
-          tier: "level_1",
-          payment_provider_id: paymentProviderId,
-        })
-        .execute();
-      await trx
-        .insertInto("provider_accounts")
-        .values({
-          id: livePaymentProvider,
-          merchant_id: merchant,
-          payment_provider_id: paymentProviderId,
-          external_merchant_id: "EXT-LIVE",
-          active: true,
-        })
-        .execute();
-    }
-    async function payment(
-      amount = 25000n,
-      linkId: string | null = null,
-      mode: "test" | "live" = "test",
-    ) {
+    const otherWallet = randomUUID();
+    await trx
+      .insertInto("wallets")
+      .values({
+        id: otherWallet,
+        merchant_id: other,
+        tier: "level_1",
+        payment_provider_id: paymentProviderId,
+      })
+      .execute();
+    async function payment(amount = 25000n, linkId: string | null = null) {
       const id = randomUUID();
       await trx
         .insertInto("payments")
@@ -192,8 +175,8 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
           payment_provider_id: paymentProviderId,
           amount_minor: amount,
           order_ref: `ORD-${id.slice(0, 8)}`,
-          wallet_id: mode === "live" ? liveWallet : wallet,
-          provider_account_id: mode === "live" ? livePaymentProvider : paymentProvider,
+          wallet_id: wallet,
+          provider_account_id: paymentProvider,
           payment_link_id: linkId,
           idempotency_key: `payment:${id}`,
           request_hash: "a".repeat(64),
@@ -207,7 +190,7 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
       paymentProviderId,
       otherPaymentProviderId: paymentProviders[1]?.id ?? 0,
       wallet,
-      liveWallet,
+      otherWallet,
       payment,
       scope: { merchant_id: merchant },
     };
@@ -773,8 +756,10 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
             .values({
               id: merchant,
               type: "auto_entrepreneur",
+              status: "approved",
               legal_name: "Synthetic concurrency merchant",
               display_name: "Synthetic shop",
+              ae_number: `AE-${merchant}`,
             })
             .execute();
           const endpoint = await createWebhookEndpoint(trx, {
@@ -887,7 +872,7 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
         ).rejects.toMatchObject({ code: "endpoint_limit" });
       }));
 
-    it("fans out only to matching endpoints of the same merchant and mode", () =>
+    it("fans out only to matching endpoints of the same merchant", () =>
       inRollback(async (trx) => {
         const s = await seed(trx);
         const make = (
@@ -905,20 +890,22 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
         const payments = await make(["payment.succeeded"]);
         await make(["refund.failed"]);
         await make(["*"], { merchant_id: s.other });
-        await make(["*"], { merchant_id: s.merchant });
+        const another = await make(["*"], { merchant_id: s.merchant });
         const event = await appendOutboxEvent(trx, {
           ...s.scope,
           type: "payment.succeeded",
           data: {},
         });
-        expect(await enqueueWebhookDeliveries(trx, event.id)).toBe(2n);
+        expect(await enqueueWebhookDeliveries(trx, event.id)).toBe(3n);
         expect(await enqueueWebhookDeliveries(trx, event.id)).toBe(0n);
         const deliveries = await trx
           .selectFrom("webhook_deliveries")
           .select("endpoint_id")
           .where("event_id", "=", event.id)
           .execute();
-        expect(deliveries.map((d) => d.endpoint_id).sort()).toEqual([all.id, payments.id].sort());
+        expect(deliveries.map((d) => d.endpoint_id).sort()).toEqual(
+          [all.id, payments.id, another.id].sort(),
+        );
       }));
 
     it("leases attempts with claim tokens, retries and gives up", () =>
@@ -1302,8 +1289,8 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
         await expect(
           lockCheckoutSessionForPayment(trx, { ...s.input, merchant_id: s.other }),
         ).rejects.toMatchObject({ code: "session_not_found" });
-        await expect(lockCheckoutSessionForPayment(trx, { ...s.input })).rejects.toMatchObject({
-          code: "session_not_found",
+        expect(await lockCheckoutSessionForPayment(trx, { ...s.input })).toMatchObject({
+          id: s.created.id,
         });
         await expect(
           lockCheckoutSessionForPayment(trx, { ...s.input, public_token_hash: "f".repeat(64) }),
@@ -1546,7 +1533,7 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
     const tokenOf = (result: Awaited<ReturnType<typeof beginIdempotentRequest>>) =>
       result.state === "started" ? result.lock_token : "";
 
-    it("starts, blocks, replays, detects mismatch and isolates modes", () =>
+    it("starts, blocks, replays, detects mismatch and isolates merchants", () =>
       inRollback(async (trx) => {
         const s = await seed(trx);
         const request = base(s, "key-1");
@@ -1569,8 +1556,9 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
         expect(
           await beginIdempotentRequest(trx, { ...request, request_hash: "c".repeat(64) }),
         ).toEqual({ state: "mismatch" });
-        const live = await beginIdempotentRequest(trx, { ...request });
-        expect(live).toMatchObject({ state: "started", recovered: false });
+        const otherRequest = { ...request, merchant_id: s.other };
+        const other = await beginIdempotentRequest(trx, otherRequest);
+        expect(other).toMatchObject({ state: "started", recovered: false });
         expect(await findIdempotencyRecord(trx, request)).toMatchObject({
           idempotency_key: "key-1",
           response_code: 201,
@@ -1578,8 +1566,8 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
         for (const code of [503, 409, 429]) {
           await expect(
             completeIdempotentRequest(trx, {
-              ...request,
-              lock_token: tokenOf(live),
+              ...otherRequest,
+              lock_token: tokenOf(other),
               response_code: code,
               response_body: null,
             }),
@@ -1665,10 +1653,10 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
   describe("monitoring alerts", () => {
     const worker = { kind: "worker", name: "reconcile-payment-provider" } as const;
 
-    it("deduplicates per rule and subject and checks ownership and mode", () =>
+    it("deduplicates per rule and subject and checks merchant ownership", () =>
       inRollback(async (trx) => {
         const s = await seed(trx);
-        const livePayment = await s.payment(25000n, null, "live");
+        const paymentId = await s.payment();
         const raise = (extra = {}) =>
           raiseMonitoringAlert(trx, {
             merchant_id: s.merchant,
@@ -1676,14 +1664,14 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
             severity: 4,
             details: { window_minutes: 60, amount_minor: "500000" },
             actor: worker,
-            wallet_id: s.liveWallet,
+            wallet_id: s.wallet,
             ...extra,
           });
         expect((await raise()).created).toBe(true);
         expect((await raise()).created).toBe(false);
-        expect((await raise({ payment_id: livePayment })).created).toBe(true);
-        await expect(raise({ wallet_id: s.wallet })).rejects.toMatchObject({
-          code: "test_mode_subject",
+        expect((await raise({ payment_id: paymentId })).created).toBe(true);
+        await expect(raise({ wallet_id: s.otherWallet })).rejects.toMatchObject({
+          code: "reference_mismatch",
         });
         await expect(raise({ merchant_id: s.other })).rejects.toMatchObject({
           code: "reference_mismatch",

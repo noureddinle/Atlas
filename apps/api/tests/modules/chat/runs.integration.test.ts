@@ -240,7 +240,7 @@ describe.skipIf(!DATABASE_URL)(
 
     afterEach(async () => {
       if (redis) {
-        const keys = await redis.keys(`software:test:assistant:progress:v1:${merchantId}:*`);
+        const keys = await redis.keys(`software:test:chat:progress:${merchantId}:*`);
         if (keys.length) await redis.del(...keys);
       }
       expect(serverErrors).toEqual([]);
@@ -292,16 +292,14 @@ describe.skipIf(!DATABASE_URL)(
       userId: userIds[0] as string,
       sessionId: sessionIds[0] as string,
     });
-    // Runs created by the API use encryption version 2.
     const runBinding = runScope;
     const progressTarget = (id: string, attempt = 1): ChatProgressTarget => ({
       ...runScope(id),
       attempt,
     });
 
-    // Version 2 of the Redis namespace has no former test/live partition segment.
     function progressKey(target: ChatProgressTarget) {
-      return `software:test:assistant:progress:v2:${target.merchantId}:${target.chatRunId}:${target.userId}:${target.sessionId}:${target.attempt}`;
+      return `software:test:chat:progress:${target.merchantId}:${target.chatRunId}:${target.userId}:${target.sessionId}:${target.attempt}`;
     }
 
     function progressEvent(target: ChatProgressTarget, sequence: number, text: string) {

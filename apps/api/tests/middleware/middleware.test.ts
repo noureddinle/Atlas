@@ -376,22 +376,19 @@ it("accepts permitted API keys without treating them as sessions", async () => {
   }
 });
 
-it.each([`/merchants/${other}/test`, `/merchants/${id}/live`])(
-  "rejects API-key scope mismatch: %s",
-  async (url) => {
-    const f = fixture();
-    merchantRoute(f.app);
-    const secret = hasher.generate("sk").key;
-    try {
-      expect(
-        (await f.app.inject({ url, headers: { authorization: `Bearer ${secret}` } })).statusCode,
-      ).toBe(401);
-      expect(mocks.touchKey).not.toHaveBeenCalled();
-    } finally {
-      await f.app.close();
-    }
-  },
-);
+it.each([`/merchants/${other}/test`])("rejects API-key scope mismatch: %s", async (url) => {
+  const f = fixture();
+  merchantRoute(f.app);
+  const secret = hasher.generate("sk").key;
+  try {
+    expect(
+      (await f.app.inject({ url, headers: { authorization: `Bearer ${secret}` } })).statusCode,
+    ).toBe(401);
+    expect(mocks.touchKey).not.toHaveBeenCalled();
+  } finally {
+    await f.app.close();
+  }
+});
 
 it("rejects a permission revoked between key authentication and key touch", async () => {
   const f = fixture();

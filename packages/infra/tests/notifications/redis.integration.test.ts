@@ -17,12 +17,10 @@ describe.skipIf(!url)("Redis resource notifications and encrypted chat progress"
   const target = {
     resource: "chat_run" as const,
     merchantId: randomUUID(),
-    mode: "test" as const,
     resourceId: randomUUID(),
   };
   const binding = {
     merchantId: target.merchantId,
-    mode: target.mode,
     chatRunId: target.resourceId,
     userId: randomUUID(),
     sessionId: randomUUID(),

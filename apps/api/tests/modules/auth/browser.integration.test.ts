@@ -46,7 +46,7 @@ describe.skipIf(!adminUrl)("browser sessions with PostgreSQL and the full API", 
   const otherEmail = `${otherUserId}@example.invalid`;
   const password = "synthetic-cookie-session-password";
   const actor = { kind: "system", name: "api" } as const;
-  const scope = { merchant_id: merchantId, mode: "test" as const };
+  const scope = { merchant_id: merchantId };
   let app: Awaited<ReturnType<typeof buildApp>> | undefined;
   let origin: string;
   let walletId: string;
@@ -378,7 +378,7 @@ describe.skipIf(!adminUrl)("browser sessions with PostgreSQL and the full API", 
     let request: ClientRequest | undefined;
     const response = await new Promise<IncomingMessage>((resolve, reject) => {
       request = get(
-        `${origin}/v1/merchants/${merchantId}/test/payments/${payment.id}/stream`,
+        `${origin}/v1/merchants/${merchantId}/payments/${payment.id}/stream`,
         { headers: headers(), agent: false },
         resolve,
       );

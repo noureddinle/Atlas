@@ -16,7 +16,7 @@ it("requires explicit unique permissions and a bounded expiry", () => {
 });
 
 it("separates the one-time API key secret from ordinary key metadata", () => {
-  const secret = `sk_test_${"a".repeat(32)}`;
+  const secret = `sk_${"a".repeat(32)}`;
   expect(ApiKeySchema.parse(apiKey)).toEqual(apiKey);
   expect(ApiKeySchema.safeParse({ ...apiKey, secret }).success).toBe(false);
   expect(CreateApiKeyResponseSchema.safeParse({ apiKey, secret }).success).toBe(true);

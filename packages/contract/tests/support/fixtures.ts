@@ -41,7 +41,6 @@ export const merchant = {
 export const verification = {
   id,
   merchantId: id,
-  mode: "test",
   method: "mon_eid",
   paymentProviderCode: "synthetic",
   status: "verified",
@@ -63,7 +62,6 @@ export const account = {
 export const wallet = {
   id,
   merchantId: id,
-  mode: "test",
   currency: "MAD",
   status: "active",
   tier: "level_1",
@@ -75,7 +73,6 @@ export const payment = {
   merchantId: id,
   walletId: id,
   paymentLinkId: null,
-  mode: "test",
   status: "pending",
   amountMinor: "9007199254740993",
   amountRefundedMinor: "0",
@@ -91,7 +88,6 @@ export const refund = {
   id,
   merchantId: id,
   paymentId: id,
-  mode: "test",
   status: "requested",
   amountMinor: "1",
   currency: "MAD",
@@ -103,7 +99,6 @@ export const payout = {
   merchantId: id,
   walletId: id,
   accountId: id,
-  mode: "test",
   status: "requested",
   amountMinor: "1",
   feeMinor: "0",
@@ -115,8 +110,7 @@ export const payout = {
 export const apiKey = {
   id,
   merchantId: id,
-  mode: "test",
-  prefix: "sk_test_abcdefgh",
+  prefix: "sk_abcdefghijklm",
   label: "Synthetic key",
   permissions: ["payments:read"],
   expiresAt: timestamp,
@@ -127,7 +121,6 @@ export const apiKey = {
 export const endpoint = {
   id,
   merchantId: id,
-  mode: "test",
   url: "https://hooks.example.invalid/events",
   eventTypes: ["payment.succeeded"],
   active: true,

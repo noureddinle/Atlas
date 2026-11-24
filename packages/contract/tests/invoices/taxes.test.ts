@@ -21,7 +21,6 @@ const profile = {
 const invoice = {
   id,
   merchantId: id,
-  mode: "test",
   customerId: id,
   currency: "MAD",
   number: "INV-1",
@@ -51,7 +50,6 @@ const tax = {
   invoiceItemId: id,
   invoiceId: id,
   merchantId: id,
-  mode: "test",
   currency: "MAD",
   taxRateId: id,
   displayName: "TVA",
@@ -66,7 +64,6 @@ const item = {
   id,
   invoiceId: id,
   merchantId: id,
-  mode: "test",
   currency: "MAD",
   priceId: null,
   position: 1,

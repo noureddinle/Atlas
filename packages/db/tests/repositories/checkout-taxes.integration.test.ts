@@ -319,7 +319,7 @@ describe.skipIf(!process.env.DATABASE_URL)("checkout and recurring VAT PostgreSQ
       ).toMatchObject({ title: "New name" });
     }));
 
-  it("rejects manual downgrades, mismatched totals and cross-mode rates", async () =>
+  it("rejects manual downgrades, mismatched totals and foreign rates", async () =>
     run(async (trx) => {
       const { scope, create } = await seed(trx);
       const sub = await subscription(trx, scope);
@@ -339,10 +339,11 @@ describe.skipIf(!process.env.DATABASE_URL)("checkout and recurring VAT PostgreSQ
           line_items: [{ name: "Taxed", quantity: 1, unit_amount_minor: 100n }],
         }),
       ).rejects.toMatchObject({ code: "quote_amount_mismatch" });
-      const live = await createTaxRate(trx, {
-        ...scope,
+      const other = await seed(trx);
+      const foreignRate = await createTaxRate(trx, {
+        ...other.scope,
         actor,
-        display_name: "Live",
+        display_name: "Foreign",
         percentage: "20",
         inclusive: false,
       });
@@ -350,7 +351,7 @@ describe.skipIf(!process.env.DATABASE_URL)("checkout and recurring VAT PostgreSQ
         createCheckoutSession(trx, {
           ...create,
           amount_minor: 120n,
-          default_tax_rate_id: live.id,
+          default_tax_rate_id: foreignRate.id,
           line_items: [{ name: "Taxed", quantity: 1, unit_amount_minor: 100n }],
         }),
       ).rejects.toMatchObject({ code: "tax_rate_not_found" });

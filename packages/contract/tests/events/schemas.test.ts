@@ -1,11 +1,11 @@
 import { expect, it } from "vitest";
 import { EventTypeSchema, MerchantEventSchema } from "../../src/events/schemas.js";
+import { invoice, subscription } from "../support/billing.js";
 import { id, payment, payout, refund, timestamp } from "../support/fixtures.js";
 
 const checkoutSession = {
   id,
   merchantId: id,
-  mode: "test",
   paymentId: null,
   paymentLinkId: null,
   amountMinor: "100",
@@ -18,7 +18,6 @@ const checkoutSession = {
 const paymentLink = {
   id,
   merchantId: id,
-  mode: "test",
   slug: "synthetic_slug_123456",
   title: "Synthetic link",
   amountMinor: "100",
@@ -41,13 +40,29 @@ it.each(EventTypeSchema.options)("validates the public payload for %s", (type) =
     };
   else if (type.startsWith("payment_link."))
     data = { paymentLink: { ...paymentLink, active: status !== "deactivated" } };
+  else if (type.startsWith("invoice."))
+    data = {
+      invoice: {
+        ...invoice,
+        status: status === "issued" ? "open" : "paid",
+        paidAt: status === "paid" ? timestamp : null,
+      },
+    };
+  else if (type.startsWith("subscription."))
+    data = {
+      subscription: {
+        ...subscription,
+        status: status === "activated" ? "active" : status,
+        canceledAt: status === "canceled" ? timestamp : null,
+        nextInvoiceAt: status === "canceled" ? null : timestamp,
+      },
+    };
   else
     data = {
       settlement: {
         id,
         merchantId: id,
         walletId: id,
-        mode: "test",
         currency: "MAD",
         periodStart: "2026-01-01",
         periodEnd: "2026-01-02",
@@ -61,7 +76,6 @@ it.each(EventTypeSchema.options)("validates the public payload for %s", (type) =
   const event = {
     id,
     merchantId: id,
-    mode: "test",
     createdAt: timestamp,
     apiVersion: "v1",
     type,
@@ -74,12 +88,51 @@ it.each(EventTypeSchema.options)("validates the public payload for %s", (type) =
   ).toBe(false);
 });
 
+it("accepts an immediately paid zero-total invoice as issued", () => {
+  expect(
+    MerchantEventSchema.safeParse({
+      id,
+      merchantId: id,
+      createdAt: timestamp,
+      apiVersion: "v1",
+      type: "invoice.issued",
+      data: {
+        invoice: {
+          ...invoice,
+          status: "paid",
+          subtotalMinor: "0",
+          totalMinor: "0",
+          paidAt: timestamp,
+        },
+      },
+    }).success,
+  ).toBe(true);
+});
+
+it.each([
+  { type: "invoice.issued", data: { invoice: { ...invoice, status: "paid", paidAt: timestamp } } },
+  { type: "invoice.paid", data: { invoice } },
+  { type: "subscription.activated", data: { subscription } },
+  { type: "subscription.past_due", data: { subscription: { ...subscription, status: "active" } } },
+  { type: "subscription.canceled", data: { subscription: { ...subscription, status: "active" } } },
+])("rejects a billing event whose resource has a different state: $type", ({ type, data }) => {
+  expect(
+    MerchantEventSchema.safeParse({
+      id,
+      merchantId: id,
+      createdAt: timestamp,
+      apiVersion: "v1",
+      type,
+      data,
+    }).success,
+  ).toBe(false);
+});
+
 it("rejects a deactivation event whose payment link remains active", () => {
   expect(
     MerchantEventSchema.safeParse({
       id,
       merchantId: id,
-      mode: "test",
       createdAt: timestamp,
       apiVersion: "v1",
       type: "payment_link.deactivated",

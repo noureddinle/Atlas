@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   changeStatus: vi.fn(),
   price: vi.fn(),
   issue: vi.fn(),
+  outbox: vi.fn(),
 }));
 
 vi.mock("@atlas/db", async (original) => ({
@@ -22,6 +23,7 @@ vi.mock("@atlas/db", async (original) => ({
   cancelSubscription: mocks.cancel,
   changeSubscriptionStatus: mocks.changeStatus,
   findMerchantPriceById: mocks.price,
+  appendOutboxEvent: mocks.outbox,
 }));
 
 vi.mock("../../../src/modules/subscriptions/invoice.js", () => ({
@@ -134,8 +136,17 @@ beforeEach(() => {
   mocks.subscription.mockResolvedValue(subscription);
   mocks.activate.mockResolvedValue(subscription);
   mocks.advance.mockResolvedValue(renewal);
-  mocks.cancel.mockResolvedValue(undefined);
-  mocks.changeStatus.mockResolvedValue(subscription);
+  mocks.cancel.mockResolvedValue({
+    ...subscription,
+    status: "canceled",
+    canceled_at: end,
+    next_invoice_at: null,
+    cancel_at_period_end: false,
+  });
+  mocks.changeStatus.mockImplementation(async (_trx, input: Partial<Subscription>) => ({
+    ...subscription,
+    ...input,
+  }));
   mocks.price.mockResolvedValue(price);
   mocks.issue.mockResolvedValue({
     invoice: invoiceFor(subscription),
@@ -169,6 +180,7 @@ describe("subscription billing policy with mocked repositories", () => {
       trx,
       expect.objectContaining({ status: "pending", next_invoice_at: end }),
     );
+    expect(mocks.outbox).not.toHaveBeenCalled();
   });
 
   it("holds an unpaid renewal in its current period", async () => {
@@ -185,6 +197,21 @@ describe("subscription billing policy with mocked repositories", () => {
         next_invoice_at: new Date("2026-03-01T10:00:00.000Z"),
       }),
     );
+    expect(mocks.outbox).toHaveBeenCalledExactlyOnceWith(
+      trx,
+      expect.objectContaining({
+        type: "subscription.past_due",
+        data: {
+          subscription: expect.objectContaining({ id: subscription.id, status: "past_due" }),
+        },
+      }),
+    );
+  });
+
+  it("does not emit a second past-due event when the same unpaid period is checked again", async () => {
+    mocks.subscription.mockResolvedValue({ ...subscription, status: "past_due" });
+    expect(await createProcessor().process(trx, target, end)).toMatchObject({ outcome: "waiting" });
+    expect(mocks.outbox).not.toHaveBeenCalled();
   });
 
   it("waits for the period boundary even when its invoice is paid", async () => {
@@ -299,6 +326,27 @@ describe("subscription billing policy with mocked repositories", () => {
     expect(mocks.cancel).toHaveBeenCalled();
     expect(mocks.issue).not.toHaveBeenCalled();
     expect(mocks.advance).not.toHaveBeenCalled();
+    expect(mocks.outbox).toHaveBeenCalledExactlyOnceWith(
+      trx,
+      expect.objectContaining({
+        type: "subscription.canceled",
+        data: {
+          subscription: expect.objectContaining({
+            id: subscription.id,
+            status: "canceled",
+            canceledAt: end.toISOString(),
+            nextInvoiceAt: null,
+          }),
+        },
+      }),
+    );
+  });
+
+  it("propagates a billing event persistence failure so the transaction can roll back", async () => {
+    const error = new Error("Outbox unavailable");
+    mocks.subscription.mockResolvedValue({ ...subscription, cancel_at_period_end: true });
+    mocks.outbox.mockRejectedValueOnce(error);
+    await expect(createProcessor().process(trx, target, end)).rejects.toBe(error);
   });
 
   it.each(["paused", "canceled"] as const)("leaves a %s subscription inactive", async (status) => {

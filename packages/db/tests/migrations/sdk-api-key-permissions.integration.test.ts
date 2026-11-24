@@ -32,16 +32,18 @@ describe.skipIf(!adminUrl)("SDK API-key permissions migration PostgreSQL", () =>
       INSERT INTO public.merchants (id, type, status, legal_name, display_name, ae_number)
       VALUES (${merchantId}, 'auto_entrepreneur', 'approved', 'SDK fixture', 'SDK fixture', ${`AE-${merchantId}`})
     `.execute(db);
-    previous = await db.transaction().execute((trx) =>
-      createApiKey(trx, {
-        merchant_id: merchantId,
-        key_hash: legacyHash,
-        prefix: "sk_test_fixture1",
-        label: "Existing key",
-        permissions: ["payments:read"],
-        ttl_seconds: 3600,
-      }),
-    );
+    // Seed the schema before the permission migration directly. Current
+    // repositories target the final schema without the removed mode column.
+    const seeded = await sql<ApiKey>`
+      INSERT INTO public.api_keys
+        (merchant_id, mode, key_hash, prefix, label, permissions, expires_at)
+      VALUES
+        (${merchantId}, 'live', ${legacyHash}, 'sk_fixture123456', 'Existing key',
+         '{"payments:read"}', statement_timestamp() + interval '1 hour')
+      RETURNING id, merchant_id, prefix, label, permissions::text[] AS permissions, expires_at,
+        revoked_at, last_used_at, created_at
+    `.execute(db);
+    previous = seeded.rows[0];
     expect(previous).toBeDefined();
     const after = await migrator.migrateToLatest();
     if (after.error) throw after.error;
@@ -80,7 +82,7 @@ describe.skipIf(!adminUrl)("SDK API-key permissions migration PostgreSQL", () =>
         createApiKey(trx, {
           merchant_id: merchantId,
           key_hash: hash,
-          prefix: `sk_test_${randomBytes(4).toString("hex")}`,
+          prefix: `sk_${randomBytes(7).toString("hex").slice(0, 13)}`,
           label: "New scoped key",
           permissions: [permission],
           ttl_seconds: 3600,
@@ -108,7 +110,7 @@ describe.skipIf(!adminUrl)("SDK API-key permissions migration PostgreSQL", () =>
       createApiKey(trx, {
         merchant_id: merchantId,
         key_hash: hash,
-        prefix: "sk_test_revoked1",
+        prefix: "sk_revoked123456",
         label: "Revocation fixture",
         permissions: ["invoices:read"],
         ttl_seconds: 3600,

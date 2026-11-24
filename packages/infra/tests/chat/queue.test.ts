@@ -4,14 +4,14 @@ import { describe, expect, it } from "vitest";
 import { processChatRunJob } from "../../src/jobs/chat/job.js";
 import { parsePayload } from "../../src/queue/definition.js";
 
-const scope = { version: 1 as const, merchantId: randomUUID(), mode: "test" as const };
+const scope = { version: 1 as const, merchantId: randomUUID() };
 const chatRunId = randomUUID();
 
-describe("chat queue rename compatibility", () => {
-  it("consumes pre-rename deliveries through the existing durable queue", () => {
+describe("chat queue payload boundary", () => {
+  it("requires the current chat run identifier on its configured queue", () => {
     expect(processChatRunJob.name).toBe("process-assistant-job");
     const previous = { ...scope, assistantJobId: chatRunId };
-    expect(parsePayload(processChatRunJob, previous)).toEqual({ ...scope, chatRunId });
+    expect(() => parsePayload(processChatRunJob, previous)).toThrow();
     expect(ProcessChatRunPayloadSchema.safeParse(previous).success).toBe(false);
   });
 

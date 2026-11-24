@@ -61,7 +61,7 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
       connectionString: postgres.databaseUrl,
       hub: {
         notify: (target) => {
-          notifications.push(target);
+          if (target.resource === "payout") notifications.push(target);
         },
         wakeAll() {},
       },

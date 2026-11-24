@@ -55,7 +55,7 @@ describe.skipIf(!process.env.DATABASE_URL)("subscription invoice PostgreSQL inte
         status: "approved",
         legal_name: "Integration Merchant",
         display_name: "Integration Shop",
-        ae_number: "AE-" + merchantId.slice(0, 8),
+        ae_number: `AE-${merchantId.slice(0, 8)}`,
       })
       .execute();
     await trx
@@ -128,7 +128,7 @@ describe.skipIf(!process.env.DATABASE_URL)("subscription invoice PostgreSQL inte
 
       expect(await allocateInvoiceNumber(trx, first.scope)).toBe("INV-000001");
       expect(await allocateInvoiceNumber(trx, first.scope)).toBe("INV-000002");
-      expect(await allocateInvoiceNumber(trx, { ...first.scope })).toBe("INV-000001");
+      expect(await allocateInvoiceNumber(trx, { ...first.scope })).toBe("INV-000003");
       expect(await allocateInvoiceNumber(trx, second.scope)).toBe("INV-000001");
     });
   });

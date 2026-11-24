@@ -6,7 +6,6 @@ import { id, timestamp } from "../support/fixtures.js";
 const queued = {
   id,
   merchantId: id,
-  mode: "test",
   status: "queued",
   createdAt: timestamp,
   updatedAt: timestamp,

@@ -6,7 +6,6 @@ const notification = {
   version: 1,
   resource: "payment",
   merchantId: id,
-  mode: "test",
   resourceId: id,
 };
 
@@ -56,7 +55,7 @@ describe("internal resource change messages", () => {
     ).toBe(false);
   });
 
-  it("preserves scoped identifiers through JSON for every supported resource and mode", () => {
+  it("preserves merchant-scoped identifiers through JSON for every financial resource", () => {
     for (const resource of [
       "payment",
       "checkout_session",
@@ -65,13 +64,18 @@ describe("internal resource change messages", () => {
       "refund",
       "invoice",
       "subscription",
+      "transaction_feed",
     ]) {
-      for (const mode of ["test", "live"]) {
-        const expected = { ...notification, resource, mode };
-        expect(
-          ResourceChangeNotificationSchema.parse(JSON.parse(JSON.stringify(expected))),
-        ).toEqual(expected);
-      }
+      const expected = { ...notification, resource };
+      expect(ResourceChangeNotificationSchema.parse(JSON.parse(JSON.stringify(expected)))).toEqual(
+        expected,
+      );
+      expect(
+        ResourceChangeNotificationSchema.safeParse({ ...expected, mode: "test" }).success,
+      ).toBe(false);
+      expect(
+        ResourceChangeNotificationSchema.safeParse({ ...expected, mode: "live" }).success,
+      ).toBe(false);
     }
   });
 
@@ -79,7 +83,6 @@ describe("internal resource change messages", () => {
     const event = {
       id,
       merchantId: id,
-      mode: "test",
       createdAt: timestamp,
       apiVersion: "v1",
       type: "payment.created",
@@ -106,12 +109,12 @@ describe("internal resource change messages", () => {
     );
   });
 
-  it("requires explicit merchant and mode scope without defaulting missing fields", () => {
-    const { merchantId: _merchant, mode: _mode, ...unscoped } = notification;
+  it("requires an explicit merchant without accepting mode as a replacement scope", () => {
+    const { merchantId: _merchant, ...unscoped } = notification;
     expect(ResourceChangeNotificationSchema.safeParse(unscoped).success).toBe(false);
     expect(
       ResourceChangeNotificationSchema.safeParse({ ...unscoped, merchantId: id }).success,
-    ).toBe(false);
+    ).toBe(true);
     expect(ResourceChangeNotificationSchema.safeParse({ ...unscoped, mode: "test" }).success).toBe(
       false,
     );

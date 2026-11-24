@@ -22,9 +22,7 @@ describe("accounts and checkout ownership", () => {
     for (const route of Object.values(checkoutContract)) {
       expect(apiContracts.filter((candidate) => candidate === route)).toHaveLength(1);
     }
-    expect(checkoutContract.createOrigin.url).toBe(
-      "/v1/merchants/:merchantId/:mode/checkout-origins",
-    );
+    expect(checkoutContract.createOrigin.url).toBe("/v1/merchants/:merchantId/checkout-origins");
     expect(checkoutContract.createOrigin.config.access).toEqual({
       kind: "merchant",
       verifiedEmail: true,
@@ -39,7 +37,7 @@ describe("accounts and checkout ownership", () => {
     expect(featureContracts).not.toHaveProperty("bank-accounts");
     expect(accountsContract.get.url).toBe("/v1/merchants/:merchantId/accounts/:accountId");
     expect(accountVerificationsContract.start.url).toBe(
-      "/v1/merchants/:merchantId/:mode/accounts/:accountId/verifications",
+      "/v1/merchants/:merchantId/accounts/:accountId/verifications",
     );
     expect(AccountResponseSchema.parse({ account })).toEqual({ account });
     expect(AccountResponseSchema.safeParse({ bankAccount: account }).success).toBe(false);
@@ -53,16 +51,16 @@ describe("accounts and checkout ownership", () => {
 });
 
 describe("durable account payloads", () => {
-  const scope = { merchantId: id, mode: "test", paymentProviderId: 7, verificationId: id };
+  const scope = { merchantId: id, paymentProviderId: 7, verificationId: id };
   const schema = JobPayloadSchemas[JOB_NAMES.processAccountVerification];
 
-  it("normalizes old queued jobs while requiring version 2 for new account fields", () => {
-    const current = { ...scope, version: 2, accountId: id };
+  it("accepts scoped account IDs and rejects obsolete or ambiguous fields", () => {
+    const current = { ...scope, version: 1, accountId: id };
     expect(schema.parse(current)).toEqual(current);
-    expect(schema.parse({ ...scope, version: 1, bankAccountId: id })).toEqual(current);
     expect(JOB_NAMES.processAccountVerification).toBe("process-bank-verification");
     for (const invalid of [
-      { ...scope, version: 1, accountId: id },
+      { ...scope, version: 2, accountId: id },
+      { ...scope, version: 1, bankAccountId: id },
       { ...current, bankAccountId: id },
       { ...scope, version: 1, bankAccountId: "invalid" },
       { ...current, version: 3 },
@@ -72,20 +70,21 @@ describe("durable account payloads", () => {
     }
   });
 
-  it("keeps historical payout events readable without changing their serialized snapshot", () => {
+  it("publishes payout snapshots using the current account field", () => {
     const { accountId, id: payoutId, merchantId, walletId, ...state } = payout;
     const previous = { id: payoutId, merchantId, walletId, bankAccountId: accountId, ...state };
     const event = {
       id,
       merchantId: id,
-      mode: "test",
       createdAt: timestamp,
       apiVersion: "v1",
       type: "payout.requested",
-      data: { payout: previous },
+      data: { payout },
     };
     expect(JSON.stringify(MerchantEventSchema.parse(event))).toBe(JSON.stringify(event));
-    expect(MerchantEventSchema.safeParse({ ...event, data: { payout } }).success).toBe(true);
+    expect(MerchantEventSchema.safeParse({ ...event, data: { payout: previous } }).success).toBe(
+      false,
+    );
     expect(PayoutSchema.safeParse(previous).success).toBe(false);
     expect(
       MerchantEventSchema.safeParse({

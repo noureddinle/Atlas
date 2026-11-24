@@ -223,7 +223,7 @@ describe("API key creation", () => {
     const created = await create("create-key-1");
 
     const stored = mocks.records.get("create-key-1");
-    expect(stored).toMatchObject({ code: 201, body: { format: "encrypted-v2" } });
+    expect(stored).toMatchObject({ code: 201, body: { format: "encrypted" } });
     expect(JSON.stringify(stored?.body)).not.toContain(created.secret);
   });
 

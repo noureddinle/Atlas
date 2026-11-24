@@ -9,7 +9,6 @@ const at = "2026-11-13T10:00:00.000Z";
 const queued = {
   id,
   merchantId: id,
-  mode: "test",
   status: "queued",
   startedAt: null,
   completedAt: null,
@@ -59,7 +58,7 @@ describe("chat run contracts", () => {
   });
   it("keeps the queue payload to identifiers", () => {
     const schema = JobPayloadSchemas[JOB_NAMES.processChatRun];
-    const payload = { version: 1, merchantId: id, mode: "test", chatRunId: id };
+    const payload = { version: 1, merchantId: id, chatRunId: id };
     expect(schema.parse(payload)).toEqual(payload);
     for (const extra of [
       { message: "private" },

@@ -31,7 +31,6 @@ describe.skipIf(!adminUrl)("PostgreSQL resource notification listener", () => {
   const target = {
     resource: "payment" as const,
     merchantId: randomUUID(),
-    mode: "test" as const,
     resourceId: randomUUID(),
   };
   const message = { ...target, version: 1 };

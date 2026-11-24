@@ -85,7 +85,7 @@ describe.skipIf(!process.env.DATABASE_URL)("provider accounts PostgreSQL", () =>
       expect(
         await findProviderAccount(trx, { ...scope, merchant_id: otherMerchantId }),
       ).toBeUndefined();
-      expect(await findProviderAccount(trx, { ...scope })).toBeUndefined();
+      expect(await findProviderAccount(trx, { ...scope })).toMatchObject({ id: account?.id });
       expect(await findProviderAccountCredentials(trx, scope)).toMatchObject({
         credentials_encrypted: original,
       });
