@@ -40,10 +40,7 @@ export async function listRecoverableRefunds(
     .where("reason", "is not", null)
     .where((eb) =>
       eb.or([
-        eb.and([
-          eb("status", "=", "requested"),
-          eb("created_at", "<", cutoff),
-        ]),
+        eb.and([eb("status", "=", "requested"), eb("created_at", "<", cutoff)]),
         eb.and([
           eb("status", "in", ["processing", "pending"]),
           eb("processing_started_at", "<", cutoff),
@@ -55,9 +52,5 @@ export async function listRecoverableRefunds(
     query = query.where("id", ">", afterId);
   }
 
-  return query
-    .$narrowType<{ merchant_id: string }>()
-    .orderBy("id", "asc")
-    .limit(limit)
-    .execute();
+  return query.$narrowType<{ merchant_id: string }>().orderBy("id", "asc").limit(limit).execute();
 }

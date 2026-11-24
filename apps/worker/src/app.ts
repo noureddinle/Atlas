@@ -2,7 +2,13 @@ import type { Config } from "@atlas/config";
 import { createConfiguredKeyProvider, FieldEncryptor } from "@atlas/crypto";
 import { createDatabase } from "@atlas/db";
 import type { EmailTransport, Logger } from "@atlas/infra";
-import { errorFields, JobQueue, recoverPaymentsJob, recoverPayoutsJob } from "@atlas/infra";
+import {
+  errorFields,
+  JobQueue,
+  recoverPaymentsJob,
+  recoverPayoutsJob,
+  recoverRefundsJob,
+} from "@atlas/infra";
 import {
   createConfiguredChatProgress,
   type ManagedChatProgress,
@@ -92,6 +98,7 @@ export function createWorkerApp({
       ...recoveryJobs,
       ...(processing.payments ? [recoverPaymentsJob] : []),
       ...(processing.payouts ? [recoverPayoutsJob] : []),
+      ...(processing.refunds ? [recoverRefundsJob] : []),
     ];
 
     for (const job of scheduledRecoveryJobs) {
