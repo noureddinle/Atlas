@@ -1,2 +1,3 @@
-export type { ProcessPaymentPayload } from "./payload.js";
-export { ProcessPaymentPayloadSchema } from "./payload.js";
+export type { ProcessPaymentPayload, RecoverPaymentsPayload } from "./payload.js";
+
+export { ProcessPaymentPayloadSchema, RecoverPaymentsPayloadSchema } from "./payload.js";
