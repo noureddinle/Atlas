@@ -8,6 +8,7 @@ export const JOB_NAMES = {
   processSubscriptions: "process-subscriptions",
   expireCheckoutSessions: "expire-checkout-sessions",
   processPayment: "process-payment",
+  recoverPayments: "recover-payment",
   processPayout: "process-payout",
   recoverPayouts: "recover-payout",
   processRefund: "process-refund",
