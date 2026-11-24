@@ -12,6 +12,8 @@ export {
   listMerchantRefunds,
   lockRefundById,
 } from "./queries.js";
+export type { ListRecoverableRefundsInput } from "./recovery.js";
+export { listRecoverableRefunds } from "./recovery.js";
 export { requestRefund } from "./requests.js";
 export type {
   CancelRefundInput,
