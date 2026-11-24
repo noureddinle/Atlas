@@ -55,6 +55,7 @@ export {
   sleep,
   systemClock,
 } from "./shared/time.js";
+export * from "./storage/index.js";
 export {
   createVerificationLinkEncryption,
   type VerificationLinkBinding,

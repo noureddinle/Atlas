@@ -1,4 +1,4 @@
-import { getConfig } from "@atlas/config";
+import { getConfig, storageEnvSchema } from "@atlas/config";
 import { createDatabase } from "@atlas/db";
 import type { HealthCheck } from "@atlas/infra";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -65,12 +65,17 @@ async function createApp() {
 }
 
 beforeEach(() => {
+  for (const field of Object.keys(storageEnvSchema.shape)) vi.stubEnv(field, undefined);
   vi.clearAllMocks();
   databaseCheck.mockReset().mockResolvedValue({ rows: [] });
   mocks.queueCheck.mockReset().mockResolvedValue(undefined);
 });
 afterEach(async () => {
-  await Promise.all(apps.splice(0).map((app) => app.close()));
+  try {
+    await Promise.all(apps.splice(0).map((app) => app.close()));
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });
 afterAll(async () => {
   vi.restoreAllMocks();

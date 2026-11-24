@@ -17,7 +17,7 @@ import {
   type ManagedResourceChanges,
   type ManagedSseAdmission,
 } from "../bootstrap/index.js";
-import { createApiEmailPublisher } from "../clients/index.js";
+import { createApiEmailPublisher, createConfiguredStorage } from "../clients/index.js";
 import { createRateLimitMiddleware } from "../middleware/index.js";
 import { createAuthEmailScheduler } from "../modules/auth/index.js";
 import type { AppOptions } from "./types.js";
@@ -69,6 +69,8 @@ export async function createAppRuntime(options: AppOptions, logger: Logger = noo
   let managedCache: ManagedCache | undefined;
   let managedChatProgress: ManagedChatProgress | undefined;
   let managedResourceChanges: ManagedResourceChanges | undefined;
+  let storage = options.storage;
+  const ownsStorage = storage === undefined;
   let closing: Promise<void> | undefined;
 
   function close(): Promise<void> {
@@ -79,6 +81,9 @@ export async function createAppRuntime(options: AppOptions, logger: Logger = noo
         const releases = [
           () => emailPublisher.close(),
           () => jobs.stop(),
+          () => {
+            if (ownsStorage) storage?.close();
+          },
           () => authRateLimiter.close(),
           () => callbackRateLimiter.close(),
           () => merchantRateLimiter?.close(),
@@ -116,6 +121,7 @@ export async function createAppRuntime(options: AppOptions, logger: Logger = noo
   }
 
   try {
+    storage ??= createConfiguredStorage();
     merchantRateLimiter = options.merchantRateLimiter
       ? {
           limiter: options.merchantRateLimiter,
@@ -151,6 +157,7 @@ export async function createAppRuntime(options: AppOptions, logger: Logger = noo
       paymentLinksConfig,
       db,
       crypto,
+      storage,
       jobs,
       authEmails,
       rateLimit,

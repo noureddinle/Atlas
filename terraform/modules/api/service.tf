@@ -74,7 +74,7 @@ resource "google_cloud_run_v2_service" "api" {
         timeout_seconds   = 5
 
         http_get {
-          path = "/health/db"
+          path = "/health/ready"
           port = 8080
         }
       }

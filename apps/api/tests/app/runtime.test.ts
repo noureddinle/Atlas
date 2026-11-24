@@ -1,5 +1,6 @@
 import { getConfig } from "@atlas/config";
 import type { DatabaseClient } from "@atlas/db";
+import type { ObjectStorage } from "@atlas/infra";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createAppRuntime } from "../../src/app/runtime.js";
@@ -18,6 +19,8 @@ const mocks = vi.hoisted(() => ({
   createSse: vi.fn(),
   closeSse: vi.fn(),
   createEmailPublisher: vi.fn(),
+  createStorage: vi.fn(),
+  closeStorage: vi.fn(),
   destroy: vi.fn(),
   clearKeys: vi.fn(),
   stopJobs: vi.fn(),
@@ -49,6 +52,7 @@ vi.mock("../../src/bootstrap/index.js", () => ({
 }));
 vi.mock("../../src/clients/index.js", () => ({
   createApiEmailPublisher: mocks.createEmailPublisher,
+  createConfiguredStorage: mocks.createStorage,
 }));
 vi.mock("../../src/middleware/index.js", async () => {
   const { createRateLimitMiddleware } = await import("../../src/middleware/rate-limit.js");
@@ -88,9 +92,20 @@ const changes = {
 };
 const encryption = { clearCache: mocks.clearKeys };
 const database = { destroy: mocks.destroy };
+const storage: ObjectStorage = {
+  put: vi.fn(),
+  get: vi.fn(),
+  head: vi.fn(),
+  delete: vi.fn(),
+  signUpload: vi.fn(),
+  signDownload: vi.fn(),
+  close: mocks.closeStorage,
+};
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.createStorage.mockReturnValue(undefined);
+  mocks.closeStorage.mockImplementation(() => {});
   for (const close of [
     mocks.destroy,
     mocks.stopJobs,
@@ -377,4 +392,133 @@ it("cleans existing resources when SSE admission initialization fails", async ()
   expect(mocks.closeMerchants).toHaveBeenCalledTimes(1);
   expect(mocks.closeApiKeys).toHaveBeenCalledTimes(1);
   expect(mocks.destroy).toHaveBeenCalledTimes(1);
+});
+
+describe("API storage lifecycle", () => {
+  it("starts without storage when no connection is configured", async () => {
+    const runtime = await createAppRuntime(options);
+    try {
+      expect(runtime.storage).toBeUndefined();
+      expect(mocks.createStorage).toHaveBeenCalledOnce();
+    } finally {
+      await runtime.close();
+    }
+    expect(mocks.closeStorage).not.toHaveBeenCalled();
+  });
+
+  it("exposes an owned client and closes it once across repeated shutdown requests", async () => {
+    mocks.createStorage.mockReturnValue(storage);
+    const runtime = await createAppRuntime(options);
+    try {
+      expect(runtime.storage).toBe(storage);
+      expect(storage.get).not.toHaveBeenCalled();
+      expect(storage.head).not.toHaveBeenCalled();
+      expect(storage.signDownload).not.toHaveBeenCalled();
+    } finally {
+      const closing = runtime.close();
+      expect(runtime.close()).toBe(closing);
+      await closing;
+    }
+    expect(mocks.closeStorage).toHaveBeenCalledOnce();
+  });
+
+  it("exposes injected storage and leaves its lifetime to the caller", async () => {
+    const runtime = await createAppRuntime({ ...options, storage });
+    try {
+      expect(runtime.storage).toBe(storage);
+      expect(mocks.createStorage).not.toHaveBeenCalled();
+    } finally {
+      await runtime.close();
+    }
+    expect(mocks.closeStorage).not.toHaveBeenCalled();
+    expect(mocks.stopJobs).toHaveBeenCalledOnce();
+    expect(mocks.destroy).toHaveBeenCalledOnce();
+  });
+
+  it("releases an owned client when a later startup operation fails", async () => {
+    mocks.createStorage.mockReturnValue(storage);
+    const failure = new Error("Synthetic progress setup failure");
+    mocks.createProgress.mockRejectedValueOnce(failure);
+    await expect(createAppRuntime(options)).rejects.toBe(failure);
+    expect(mocks.closeStorage).toHaveBeenCalledOnce();
+    expect(mocks.closeCache).toHaveBeenCalledOnce();
+    expect(mocks.clearKeys).toHaveBeenCalledOnce();
+    expect(mocks.destroy).toHaveBeenCalledOnce();
+  });
+
+  it("cleans up existing resources when storage construction fails", async () => {
+    const failure = new Error("Synthetic storage configuration failure");
+    mocks.createStorage.mockImplementationOnce(() => {
+      throw failure;
+    });
+    await expect(createAppRuntime(options)).rejects.toBe(failure);
+    expect(mocks.closeStorage).not.toHaveBeenCalled();
+    expect(mocks.createMerchantLimiter).not.toHaveBeenCalled();
+    expect(mocks.closeEmail).toHaveBeenCalledOnce();
+    expect(mocks.stopJobs).toHaveBeenCalledOnce();
+    expect(mocks.closeAuth).toHaveBeenCalledOnce();
+    expect(mocks.closeCallbacks).toHaveBeenCalledOnce();
+    expect(mocks.clearKeys).toHaveBeenCalledOnce();
+    expect(mocks.destroy).toHaveBeenCalledOnce();
+  });
+
+  it("leaves injected storage open when startup fails", async () => {
+    const failure = new Error("Synthetic limiter setup failure");
+    mocks.createMerchantLimiter.mockRejectedValueOnce(failure);
+    await expect(createAppRuntime({ ...options, storage })).rejects.toBe(failure);
+    expect(mocks.createStorage).not.toHaveBeenCalled();
+    expect(mocks.closeStorage).not.toHaveBeenCalled();
+    expect(mocks.stopJobs).toHaveBeenCalledOnce();
+    expect(mocks.destroy).toHaveBeenCalledOnce();
+  });
+
+  it("aggregates storage cleanup failures and waits for the other resources", async () => {
+    mocks.createStorage.mockReturnValue(storage);
+    const storageFailure = new Error("Synthetic storage shutdown failure");
+    const queueFailure = new Error("Synthetic queue shutdown failure");
+    mocks.closeStorage.mockImplementationOnce(() => {
+      throw storageFailure;
+    });
+    mocks.stopJobs.mockRejectedValueOnce(queueFailure);
+    let release = () => {};
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    mocks.closeProgress.mockReturnValueOnce(pending);
+    const runtime = await createAppRuntime(options);
+    runtime.readinessState.acceptingWork = true;
+    const outcome = runtime.close().catch((error: unknown) => error);
+    try {
+      await vi.waitFor(() => expect(mocks.closeStorage).toHaveBeenCalledOnce());
+      expect(runtime.readinessState.acceptingWork).toBe(false);
+      expect(mocks.clearKeys).not.toHaveBeenCalled();
+      expect(mocks.destroy).not.toHaveBeenCalled();
+    } finally {
+      release();
+    }
+    const error = await outcome;
+    if (!(error instanceof AggregateError)) throw new Error("Expected a cleanup aggregate");
+    expect(error.errors).toHaveLength(2);
+    expect(error.errors).toEqual(expect.arrayContaining([storageFailure, queueFailure]));
+    expect(mocks.closeChanges).toHaveBeenCalledOnce();
+    expect(mocks.clearKeys).toHaveBeenCalledOnce();
+    expect(mocks.destroy).toHaveBeenCalledOnce();
+  });
+
+  it("keeps both startup and storage cleanup errors when initialization fails", async () => {
+    mocks.createStorage.mockReturnValue(storage);
+    const startupFailure = new Error("Synthetic progress setup failure");
+    const storageFailure = new Error("Synthetic storage shutdown failure");
+    mocks.createProgress.mockRejectedValueOnce(startupFailure);
+    mocks.closeStorage.mockImplementationOnce(() => {
+      throw storageFailure;
+    });
+    const error = await createAppRuntime(options).catch((failure: unknown) => failure);
+    if (!(error instanceof AggregateError)) throw new Error("Expected a startup aggregate");
+    expect(error.errors[0]).toBe(startupFailure);
+    expect(error.errors[1]).toBeInstanceOf(AggregateError);
+    expect(error.errors[1].errors).toContain(storageFailure);
+    expect(mocks.clearKeys).toHaveBeenCalledOnce();
+    expect(mocks.destroy).toHaveBeenCalledOnce();
+  });
 });

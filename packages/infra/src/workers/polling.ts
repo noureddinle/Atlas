@@ -12,20 +12,6 @@ export interface TickContext {
 export interface PollingWorkerOptions {
   /** Used in logs and as the application resource name. */
   name: string;
-  /**
-   * Claims up to `limit` items, processes them and returns how many it
-   * claimed. Claim with `FOR UPDATE SKIP LOCKED` (or a lease) so parallel
-   * runners and other instances never take the same row.
-   *
-   * Two shapes fit, matching the repositories in `@atlas/db`:
-   * - lock held: open a transaction, claim, process, mark done, commit
-   *   (outbox events, payment provider callbacks);
-   * - lease: claim and commit, process outside the transaction, record the
-   *   outcome with the claim token (webhook deliveries).
-   *
-   * Throw only for failures of the tick itself (the database is down). Record
-   * per-item failures in the item's own row, with its retry schedule.
-   */
   tick(context: TickContext): Promise<number>;
   /** @default 10 */
   batchSize?: number;
@@ -49,11 +35,6 @@ export interface PollingWorkerStats {
   readonly consecutiveFailures: number;
 }
 
-/**
- * Runs `tick` in a loop: again at once while batches come back full, slower
- * and slower while they come back empty, with jittered backoff after errors.
- * `wake()` cuts an idle wait short, e.g. from a LISTEN/NOTIFY handler.
- */
 export class PollingWorker {
   readonly name: string;
   readonly #tick: PollingWorkerOptions["tick"];

@@ -1,6 +1,7 @@
 import { type CheckoutConfig, checkoutEnvSchema } from "./checkout.js";
 import { type PaymentLinksConfig, paymentLinksEnvSchema } from "./payment-links.js";
 import { type Config, type DatabaseConfig, databaseEnvSchema, envSchema } from "./schema.js";
+import { type StorageConfig, storageEnvSchema } from "./storage.js";
 
 export function getConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const result = envSchema.safeParse(env);
@@ -71,5 +72,23 @@ export function getPaymentLinksConfig(env: NodeJS.ProcessEnv = process.env): Pay
     );
     throw new Error(`Invalid payment-link environment:\n${issues.join("\n")}`);
   }
+  return result.data;
+}
+
+export function getStorageConfig(env: NodeJS.ProcessEnv = process.env): StorageConfig | undefined {
+  const configured = Object.keys(storageEnvSchema.shape).some((field) => env[field] !== undefined);
+
+  if (!configured) return undefined;
+
+  const result = storageEnvSchema.safeParse(env);
+
+  if (!result.success) {
+    const issues = result.error.issues.map(
+      (issue) => `  ${issue.path.join(".")}: ${issue.message}`,
+    );
+
+    throw new Error(`Invalid storage environment:\n${issues.join("\n")}`);
+  }
+
   return result.data;
 }

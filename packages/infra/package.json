@@ -30,6 +30,8 @@
     "@atlas/contract": "workspace:*",
     "@atlas/crypto": "workspace:*",
     "@atlas/shared": "workspace:*",
+    "@aws-sdk/client-s3": "3.1176.0",
+    "@aws-sdk/s3-request-presigner": "3.1176.0",
     "ipaddr.js": "2.5.0",
     "pg": "8.23.1",
     "pg-boss": "12.38.1",
