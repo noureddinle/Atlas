@@ -10,6 +10,8 @@ import { paymentCallbacksRoutes } from "../modules/callbacks/index.js";
 import { chatRoutes } from "../modules/chat/index.js";
 import { checkoutRoutes } from "../modules/checkout/index.js";
 import { customersRoutes } from "../modules/customers/index.js";
+import { echoRoutes } from "../modules/echo/index.js";
+import { healthRoutes } from "../modules/health/index.js";
 import { invoicesRoutes } from "../modules/invoices/index.js";
 import { ledgerRoutes } from "../modules/ledger/index.js";
 import { membershipsRoutes } from "../modules/memberships/index.js";
@@ -34,7 +36,6 @@ import {
 } from "../modules/verifications/index.js";
 import { walletsRoutes } from "../modules/wallets/index.js";
 import { webhooksRoutes } from "../modules/webhooks/index.js";
-import { echoRoutes, healthRoutes } from "../routes/index.js";
 import type { AppServices } from "./services.js";
 
 export async function registerBaseRoutes(app: FastifyInstance, db: DatabaseClient): Promise<void> {
