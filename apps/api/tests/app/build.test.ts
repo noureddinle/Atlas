@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   merchantRateLimit: vi.fn(),
   apiKeyRateLimit: vi.fn(),
   stopSse: vi.fn(),
+  readinessState: { acceptingWork: false },
 }));
 
 vi.mock("fastify", async (original) => {
@@ -61,6 +62,7 @@ const config = getConfig({
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.apps.length = 0;
+  mocks.readinessState.acceptingWork = false;
   mocks.closeRuntime.mockResolvedValue(undefined);
   mocks.startJobs.mockResolvedValue(undefined);
   mocks.createRuntime.mockResolvedValue({
@@ -75,6 +77,7 @@ beforeEach(() => {
     sse: { stop: mocks.stopSse },
     resourceChanges: { start: mocks.startNotifications },
     close: mocks.closeRuntime,
+    readinessState: mocks.readinessState,
   });
 });
 afterEach(async () => {
@@ -82,6 +85,57 @@ afterEach(async () => {
 });
 
 describe("application logger and startup ownership", () => {
+  it("marks readiness only after queue and notification startup finish", async () => {
+    mocks.startJobs.mockImplementationOnce(async () => {
+      expect(mocks.readinessState.acceptingWork).toBe(false);
+    });
+    mocks.startNotifications.mockImplementationOnce(() => {
+      expect(mocks.readinessState.acceptingWork).toBe(false);
+    });
+    const app = await buildApp({ config, logger: false });
+    expect(mocks.readinessState.acceptingWork).toBe(true);
+    await app.close();
+  });
+
+  it("stays unavailable when queue startup fails", async () => {
+    const error = new Error("Queue startup failed");
+    mocks.startJobs.mockRejectedValueOnce(error);
+    await expect(buildApp({ config, logger: false })).rejects.toBe(error);
+    expect(mocks.readinessState.acceptingWork).toBe(false);
+    expect(mocks.startNotifications).not.toHaveBeenCalled();
+    expect(mocks.closeRuntime).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays unavailable when notification startup fails", async () => {
+    const error = new Error("Notification startup failed");
+    mocks.startNotifications.mockImplementationOnce(() => {
+      throw error;
+    });
+    await expect(buildApp({ config, logger: false })).rejects.toBe(error);
+    expect(mocks.readinessState.acceptingWork).toBe(false);
+  });
+
+  it("stops advertising readiness before stopping SSE or closing resources", async () => {
+    mocks.stopSse.mockImplementationOnce(() => {
+      expect(mocks.readinessState.acceptingWork).toBe(false);
+    });
+    mocks.closeRuntime.mockImplementationOnce(async () => {
+      expect(mocks.readinessState.acceptingWork).toBe(false);
+    });
+    const app = await buildApp({ config, logger: false });
+    expect(mocks.readinessState.acceptingWork).toBe(true);
+    await app.close();
+    expect(mocks.readinessState.acceptingWork).toBe(false);
+  });
+
+  it("remains unavailable when shutdown cleanup fails", async () => {
+    const error = new Error("Runtime cleanup failed");
+    mocks.closeRuntime.mockRejectedValueOnce(error);
+    const app = await buildApp({ config, logger: false });
+    await expect(app.close()).rejects.toBe(error);
+    expect(mocks.readinessState.acceptingWork).toBe(false);
+  });
+
   it.each([false, true])("shares Fastify's logger with runtime when logger=%s", async (logger) => {
     const app = await buildApp({ config, logger });
     expect(mocks.createRuntime.mock.calls[0]?.[0].config).toBe(config);

@@ -20,4 +20,15 @@ export const healthContract = {
       },
     },
   },
+  readiness: {
+    method: "GET",
+    url: "/health/ready",
+    schema: {
+      response: {
+        200: HealthResponseSchema,
+        500: errorResponseSchema("internal_error"),
+        503: errorResponseSchema("service_unavailable"),
+      },
+    },
+  },
 } as const;

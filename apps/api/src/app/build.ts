@@ -34,7 +34,10 @@ export async function buildApp(options: AppOptions = {}) {
   let runtime: AppRuntime | undefined;
 
   app.addHook("preClose", async () => {
-    runtime?.sse.stop();
+    if (runtime) {
+      runtime.readinessState.acceptingWork = false;
+      runtime.sse.stop();
+    }
   });
 
   app.addHook("onClose", async () => {
@@ -84,13 +87,14 @@ export async function buildApp(options: AppOptions = {}) {
       },
     });
 
-    await registerBaseRoutes(app, db);
-
     const services = createAppServices(runtime, integrations, accessServices);
+
+    await registerBaseRoutes(app, db, services.healthService);
     await registerAppRoutes(app, services, callbackRateLimit, sessionCookies);
 
     await app.ready();
     runtime.resourceChanges.start();
+    runtime.readinessState.acceptingWork = true;
 
     return app;
   } catch (error) {

@@ -51,6 +51,7 @@ export async function createAppRuntime(options: AppOptions, logger: Logger = noo
   const crypto = createConfiguredApiCrypto(config);
   const db = options.db ?? createDatabase(config);
   const jobs = createApiJobQueue(config);
+  const readinessState = { acceptingWork: false };
 
   const emailPublisher = createApiEmailPublisher({
     encryption: crypto.fieldEncryptor,
@@ -71,6 +72,8 @@ export async function createAppRuntime(options: AppOptions, logger: Logger = noo
   let closing: Promise<void> | undefined;
 
   function close(): Promise<void> {
+    readinessState.acceptingWork = false;
+
     closing ??= (async () => {
       try {
         const releases = [
@@ -158,6 +161,7 @@ export async function createAppRuntime(options: AppOptions, logger: Logger = noo
       cache: managedCache.cache,
       chatProgress: managedChatProgress.store,
       resourceChanges: managedResourceChanges,
+      readinessState,
       close,
     };
   } catch (error) {

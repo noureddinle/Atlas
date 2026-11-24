@@ -2,12 +2,17 @@ import { healthContract } from "@atlas/contract";
 import type { Database } from "@atlas/db";
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import { type Kysely, sql } from "kysely";
+import type { HealthService } from "./service.js";
 
 export interface HealthRoutesOptions {
   db: Kysely<Database>;
+  service: HealthService;
 }
 
-export const healthRoutes: FastifyPluginAsyncZod<HealthRoutesOptions> = async (app, { db }) => {
+export const healthRoutes: FastifyPluginAsyncZod<HealthRoutesOptions> = async (
+  app,
+  { db, service },
+) => {
   app.route({
     ...healthContract.liveness,
     config: { access: { kind: "public" } },
@@ -29,6 +34,26 @@ export const healthRoutes: FastifyPluginAsyncZod<HealthRoutesOptions> = async (a
           },
         });
       }
+    },
+  });
+
+  app.route({
+    ...healthContract.readiness,
+    config: {
+      access: { kind: "public" },
+      cacheControl: "no-store",
+    },
+    handler: async (_request, reply) => {
+      if (await service.isReady()) {
+        return { status: "ok" as const };
+      }
+
+      return reply.code(503).send({
+        error: {
+          code: "service_unavailable",
+          message: "Service unavailable",
+        },
+      });
     },
   });
 };

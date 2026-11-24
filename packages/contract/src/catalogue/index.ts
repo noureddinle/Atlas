@@ -82,6 +82,7 @@ export const apiContracts: readonly (
 )[] = [
   healthContract.liveness,
   healthContract.database,
+  healthContract.readiness,
   echoContract,
   ...Object.values(authContract),
   ...Object.values(usersContract),

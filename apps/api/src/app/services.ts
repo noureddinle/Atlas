@@ -24,6 +24,7 @@ import { createAuditLogsService } from "../modules/audit-logs/index.js";
 import { createAuthService } from "../modules/auth/index.js";
 import { createPaymentCallbacksService } from "../modules/callbacks/index.js";
 import { createCustomersService } from "../modules/customers/index.js";
+import { createHealthService } from "../modules/health/index.js";
 import { createInvoicesService } from "../modules/invoices/index.js";
 import { createLedgerService } from "../modules/ledger/index.js";
 import { createMembershipsService } from "../modules/memberships/index.js";
@@ -95,6 +96,7 @@ export function createAppServices(
     paymentLinksConfig,
     chatProgress,
     resourceChanges,
+    readinessState,
   }: AppRuntime,
   integrations: ApiIntegrationOptions,
   { authService, checkoutService }: AppAccessServices,
@@ -218,6 +220,11 @@ export function createAppServices(
       }
     },
   });
+  const healthService = createHealthService({
+    db,
+    jobs,
+    state: readinessState,
+  });
 
   return {
     authService,
@@ -249,6 +256,7 @@ export function createAppServices(
     verificationsService,
     checkoutService,
     paymentLinksService,
+    healthService,
   };
 }
 

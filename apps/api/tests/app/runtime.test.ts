@@ -121,6 +121,34 @@ beforeEach(() => {
 });
 
 describe("API runtime resource ownership", () => {
+  it("starts with readiness disabled", async () => {
+    const runtime = await createAppRuntime(options);
+    try {
+      expect(runtime.readinessState.acceptingWork).toBe(false);
+    } finally {
+      await runtime.close();
+    }
+  });
+
+  it("clears readiness synchronously before closing resources", async () => {
+    const runtime = await createAppRuntime(options);
+    runtime.readinessState.acceptingWork = true;
+    mocks.stopJobs.mockImplementationOnce(async () => {
+      expect(runtime.readinessState.acceptingWork).toBe(false);
+    });
+    const closing = runtime.close();
+    expect(runtime.readinessState.acceptingWork).toBe(false);
+    await closing;
+  });
+
+  it("keeps readiness disabled even when resource cleanup fails", async () => {
+    const runtime = await createAppRuntime(options);
+    runtime.readinessState.acceptingWork = true;
+    mocks.stopJobs.mockRejectedValueOnce(new Error("Queue shutdown failed"));
+    await expect(runtime.close()).rejects.toThrow("API runtime cleanup failed.");
+    expect(runtime.readinessState.acceptingWork).toBe(false);
+  });
+
   it("exposes managed progress and notifications without reading or starting them", async () => {
     const runtime = await createAppRuntime(options);
     try {
