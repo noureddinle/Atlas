@@ -13,6 +13,8 @@ const messages = {
   account_configuration: "Payout ledger accounts are missing or inconsistent",
   legacy_metadata_missing: "Historical payout has no managed reservation metadata",
   not_cancelable: "Only an unsent requested payout can be canceled",
+  earmarks_protected:
+    "Payout principal plus fees exceed the unearmarked available balance",
 } as const;
 
 export class PayoutError extends Error {

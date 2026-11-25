@@ -13,12 +13,12 @@ import { payoutColumns } from "./columns.js";
 import { PayoutError, PayoutIdempotencyConflictError } from "./errors.js";
 import { preparePayoutIntent } from "./intent.js";
 import { findPayoutById } from "./queries.js";
+import { LedgerPostingError } from "../ledger/errors.js";
+import { findWalletBalance } from "../wallets/balances.js";
 import type { PayoutCommandResult, RequestPayoutInput } from "./types.js";
 
 const tierRank = { level_1: 1, level_2: 2, level_3: 3 } as const;
 
-// Records a user-authorized request and reserves funds. Does not call a gateway
-// or dispatch a transfer. Propagate failures to roll back the caller transaction.
 export async function requestPayout(
   trx: Transaction<Database>,
   input: RequestPayoutInput,
@@ -73,6 +73,22 @@ export async function requestPayout(
   const available = accounts.find((account) => account.type === "merchant_available");
   const reserved = accounts.find((account) => account.type === "merchant_reserved");
   if (!available || !reserved) throw new PayoutError("account_configuration");
+
+  const balance = await findWalletBalance(trx, {
+    merchant_id: intent.merchant_id,
+    wallet_id: wallet.id,
+    currency: intent.currency,
+  });
+
+  if (!balance) throw new PayoutError("account_configuration");
+
+  if (total > balance.available_minor) {
+    throw new LedgerPostingError("insufficient_balance");
+  }
+
+  if (total > balance.free_to_pay_out_minor) {
+    throw new PayoutError("earmarks_protected");
+  }
 
   const inserted = await trx
     .insertInto("payouts")

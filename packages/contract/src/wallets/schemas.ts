@@ -22,6 +22,9 @@ export const WalletBalanceSchema = z.strictObject({
   pendingMinor: MinorAmountSchema,
   availableMinor: MinorAmountSchema,
   reservedMinor: MinorAmountSchema,
+  earmarkedMinor: MinorAmountSchema,
+  freeToPayOutMinor: MinorAmountSchema,
+  earmarksOverallocated: z.boolean(),
 });
 export type WalletBalance = z.infer<typeof WalletBalanceSchema>;
 

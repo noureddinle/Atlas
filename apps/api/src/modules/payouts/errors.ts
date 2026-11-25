@@ -29,6 +29,11 @@ export function throwPayoutError(error: unknown): never {
         throw new AppError("conflict", "The wallet's payment provider account is unavailable.");
       case "single_transaction_limit":
         throw new AppError("conflict", "The payout amount plus fee exceeds the transaction limit.");
+      case "earmarks_protected":
+        throw new AppError(
+          "conflict",
+          "The payout amount plus Atlas fee exceeds the balance available after earmarks.",
+        );
       case "not_cancelable":
         throw new AppError("conflict", "Only an unsent requested payout can be canceled.");
       case "legacy_metadata_missing":

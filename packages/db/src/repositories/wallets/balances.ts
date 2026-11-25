@@ -3,21 +3,53 @@ import type { Database } from "../../client/types.js";
 import { qualifiedWalletColumns } from "./columns.js";
 import type { WalletBalance, WalletTarget } from "./types.js";
 
-export function findWalletBalance(
+export async function findWalletBalance(
   db: Kysely<Database>,
   input: WalletTarget,
 ): Promise<WalletBalance | undefined> {
-  return db
+  const row = await db
     .selectFrom("wallets")
     .innerJoin("wallet_balances as balances", "balances.wallet_id", "wallets.id")
     .select(qualifiedWalletColumns)
     .select([
-      sql<bigint>`coalesce(balances.available_minor, 0::bigint)`.as("available_minor"),
-      sql<bigint>`coalesce(balances.pending_minor, 0::bigint)`.as("pending_minor"),
-      sql<bigint>`coalesce(balances.reserved_minor, 0::bigint)`.as("reserved_minor"),
+      sql<bigint>`balances.available_minor`.as("available_minor"),
+      sql<bigint>`balances.pending_minor`.as("pending_minor"),
+      sql<bigint>`balances.reserved_minor`.as("reserved_minor"),
     ])
+    .select((eb) =>
+      eb
+        .selectFrom("earmarks")
+        .select(
+          sql<string>`coalesce(sum(earmarks.amount_minor), 0)::text`.as("amount"),
+        )
+        .whereRef("earmarks.wallet_id", "=", "wallets.id")
+        .whereRef("earmarks.merchant_id", "=", "wallets.merchant_id")
+        .whereRef("earmarks.currency", "=", "wallets.currency")
+        .where("earmarks.archived_at", "is", null)
+        .as("earmarked_minor_text"),
+    )
     .where("wallets.id", "=", input.wallet_id)
     .where("wallets.merchant_id", "=", input.merchant_id)
     .where("wallets.currency", "=", input.currency)
     .executeTakeFirst();
+
+  if (!row) return undefined;
+
+  const { earmarked_minor_text, ...wallet } = row;
+
+  if (earmarked_minor_text === null) {
+    throw new Error("Wallet earmark total is unavailable");
+  }
+
+  const earmarked_minor = BigInt(earmarked_minor_text);
+  const remaining = wallet.available_minor - earmarked_minor;
+
+  const balance = {
+    ...wallet,
+    earmarked_minor,
+    free_to_pay_out_minor: remaining > 0n ? remaining : 0n,
+    earmarks_overallocated: earmarked_minor > wallet.available_minor,
+  };
+
+  return balance;
 }
