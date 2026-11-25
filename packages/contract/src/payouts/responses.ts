@@ -15,6 +15,9 @@ export const PayoutQuoteResponseSchema = z.strictObject({
     feeMinor: MinorAmountSchema,
     totalMinor: PositiveMinorAmountSchema,
     currency: CurrencySchema,
+    earmarkedMinor: MinorAmountSchema,
+    freeToPayOutMinor: MinorAmountSchema,
+    earmarksOverallocated: z.boolean(),
   }),
 });
 export type PayoutQuoteResponse = z.infer<typeof PayoutQuoteResponseSchema>;

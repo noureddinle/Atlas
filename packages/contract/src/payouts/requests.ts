@@ -15,7 +15,7 @@ export const PayoutQuoteQuerySchema = z.strictObject({
 export type PayoutQuoteQuery = z.infer<typeof PayoutQuoteQuerySchema>;
 
 export const RequestPayoutBodySchema = PayoutQuoteQuerySchema.extend({
-  /** An assertion checked against server pricing, never the source of the fee. Omitted means zero. */
   expectedFeeMinor: MinorAmountSchema.optional(),
+  releaseEarmarks: z.boolean().optional(),
 });
 export type RequestPayoutBody = z.infer<typeof RequestPayoutBodySchema>;

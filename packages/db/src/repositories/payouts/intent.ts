@@ -16,8 +16,6 @@ export function payoutIdempotencyKey(scope: PayoutScope, key: string): string {
   return `payout:${scope.merchant_id}:${key}`;
 }
 
-// Fee is charged in addition to the amount received by the bank. Fee quoting,
-// authorization and user confirmation happen in the business service.
 export function preparePayoutIntent(input: RequestPayoutInput) {
   const scope = normalizeLedgerScope(input);
   if (input.currency !== "MAD") throw new RangeError("Payout requests currently support MAD only");
@@ -30,6 +28,12 @@ export function preparePayoutIntent(input: RequestPayoutInput) {
   ) {
     throw new RangeError("Payout amount and fee must be valid BIGINT centimes");
   }
+  if (
+    input.release_earmarks !== undefined &&
+    typeof input.release_earmarks !== "boolean"
+  ) {
+    throw new RangeError("Payout earmark release flag must be a boolean");
+  }
   const intent = {
     ...scope,
     wallet_id: normalizeLedgerUuid(input.wallet_id),
@@ -37,6 +41,7 @@ export function preparePayoutIntent(input: RequestPayoutInput) {
     currency: input.currency,
     amount_minor: input.amount_minor,
     fee_minor: input.fee_minor,
+    release_earmarks: input.release_earmarks === true,
     idempotency_key: payoutIdempotencyKey(scope, input.idempotency_key),
     actor: normalizeLedgerActor(input.actor),
     request_id: input.request_id === undefined ? undefined : normalizeLedgerUuid(input.request_id),
@@ -50,6 +55,7 @@ export function preparePayoutIntent(input: RequestPayoutInput) {
         currency: intent.currency,
         amount_minor: intent.amount_minor.toString(),
         fee_minor: intent.fee_minor.toString(),
+        ...(intent.release_earmarks ? { release_earmarks: true } : {}),
       }),
     )
     .digest("hex");

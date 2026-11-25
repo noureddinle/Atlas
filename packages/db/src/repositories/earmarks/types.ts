@@ -48,4 +48,8 @@ export interface UpdateEarmarkInput extends EarmarkTarget, Audited {
   target_amount_minor?: bigint | null;
 }
 
+export interface ReleaseWalletEarmarksInput extends EarmarkWalletTarget, Audited {
+  amount_minor: bigint;
+}
+
 export type ArchiveEarmarkInput = EarmarkTarget & Audited;

@@ -4,6 +4,7 @@ import { appendAuditLog } from "../audit-logs/index.js";
 import { lockMerchantById } from "../merchants/index.js";
 import {
   type BillingAuditInput,
+  assertBillingAmount,
   billingAuditContext,
 } from "../shared/billing.js";
 import { merchantMayOperate } from "../shared/validation.js";
@@ -20,12 +21,14 @@ import type {
   EarmarkScope,
   EarmarkTarget,
   EarmarkWalletTarget,
+  ReleaseWalletEarmarksInput,
   UpdateEarmarkInput,
 } from "./types.js";
 import {
   normalizeCreateEarmark,
   normalizeEarmarkChanges,
   normalizeEarmarkTarget,
+  normalizeEarmarkWalletTarget,
 } from "./validation.js";
 
 async function lockMerchant(
@@ -175,4 +178,62 @@ export async function archiveEarmark(
 
   await recordChange(trx, earmark, "archived", input);
   return earmark;
+}
+
+export async function releaseWalletEarmarks(
+  trx: Transaction<Database>,
+  input: ReleaseWalletEarmarksInput,
+): Promise<Earmark[]> {
+  const target = normalizeEarmarkWalletTarget(input);
+  billingAuditContext(input);
+  assertBillingAmount(input.amount_minor, "Earmark release amount");
+
+  await lockMerchant(trx, target);
+  const wallet = await lockWallet(trx, target);
+
+  if (wallet.status !== "active") {
+    throw new EarmarkError("wallet_not_eligible");
+  }
+  if (input.amount_minor === 0n) return [];
+
+  const earmarks = await trx
+    .selectFrom("earmarks")
+    .select(earmarkColumns)
+    .where("merchant_id", "=", target.merchant_id)
+    .where("wallet_id", "=", wallet.id)
+    .where("currency", "=", wallet.currency)
+    .where("archived_at", "is", null)
+    .where("amount_minor", ">", 0n)
+    .orderBy("created_at", "asc")
+    .orderBy("id", "asc")
+    .forUpdate()
+    .execute();
+
+  const total = earmarks.reduce((sum, earmark) => sum + earmark.amount_minor, 0n);
+  if (input.amount_minor > total) {
+    throw new RangeError("Earmark release exceeds the active earmarked amount");
+  }
+
+  let remaining = input.amount_minor;
+  const changed: Earmark[] = [];
+
+  for (const earmark of earmarks) {
+    if (remaining === 0n) break;
+
+    const reduction =
+      remaining < earmark.amount_minor ? remaining : earmark.amount_minor;
+
+    const updated = await updateEarmark(trx, {
+      merchant_id: target.merchant_id,
+      earmark_id: earmark.id,
+      amount_minor: earmark.amount_minor - reduction,
+      actor: input.actor,
+      ...(input.request_id === undefined ? {} : { request_id: input.request_id }),
+    });
+
+    changed.push(updated);
+    remaining -= reduction;
+  }
+
+  return changed;
 }

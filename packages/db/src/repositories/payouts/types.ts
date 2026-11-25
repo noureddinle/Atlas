@@ -20,6 +20,7 @@ export interface RequestPayoutInput extends PayoutScope {
   currency: "MAD";
   amount_minor: bigint;
   fee_minor: bigint;
+  release_earmarks?: boolean;
   idempotency_key: string;
   actor: AuditActor;
   request_id?: string;

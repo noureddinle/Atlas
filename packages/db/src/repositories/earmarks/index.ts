@@ -1,6 +1,7 @@
 export {
   archiveEarmark,
   createEarmark,
+  releaseWalletEarmarks,
   updateEarmark,
 } from "./commands.js";
 
@@ -22,5 +23,6 @@ export type {
   EarmarkTarget,
   EarmarkWalletTarget,
   ListEarmarksInput,
+  ReleaseWalletEarmarksInput,
   UpdateEarmarkInput,
 } from "./types.js";

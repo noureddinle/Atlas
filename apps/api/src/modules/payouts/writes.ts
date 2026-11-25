@@ -11,6 +11,7 @@ import {
   type DatabaseTransaction,
   findEligibleAccountForPayout,
   findPayoutByIdempotencyKey,
+  findWalletBalance,
   findWalletById,
   PayoutError,
   PayoutIdempotencyConflictError,
@@ -77,16 +78,29 @@ export function createPayoutsWriteService({
   ): Promise<PayoutQuoteResponse> {
     const access = requirePayoutActor(context);
     const input = parsePayoutQuote(query);
+
     try {
       return await withTransaction(db, async (trx) => {
         await authorizePayoutWrite(trx, access, "quote");
+
         const fee = await currentFee(trx, access.scope, input);
+        const balance = await findWalletBalance(trx, {
+          ...access.scope,
+          wallet_id: input.walletId,
+          currency: input.currency,
+        });
+
+        if (!balance) throw new PayoutError("account_configuration");
+
         return {
           quote: {
             amountMinor: input.amountMinor,
             feeMinor: fee.toString(),
             totalMinor: (BigInt(input.amountMinor) + fee).toString(),
             currency: input.currency,
+            earmarkedMinor: balance.earmarked_minor.toString(),
+            freeToPayOutMinor: balance.free_to_pay_out_minor.toString(),
+            earmarksOverallocated: balance.earmarks_overallocated,
           },
         };
       });
@@ -116,7 +130,6 @@ export function createPayoutsWriteService({
         responseSchema: PayoutResponseSchema,
         authorize: (trx) => authorizePayoutWrite(trx, access, "request"),
         execute: async (trx) => {
-          // A retained business request keeps its accepted fee after HTTP-cache expiry.
           const previous = await findPayoutByIdempotencyKey(trx, {
             ...scope,
             idempotency_key: key,
