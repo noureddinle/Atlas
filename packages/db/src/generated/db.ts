@@ -9,7 +9,7 @@ export type AccountVerificationMethod = "name_check" | "test_transfer";
 
 export type AlertStatus = "dismissed" | "escalated" | "open" | "reviewing";
 
-export type ApiKeyPermission = "checkout:read" | "checkout:write" | "customers:read" | "customers:write" | "invoices:read" | "invoices:write" | "payment_links:read" | "payment_links:write" | "payments:read" | "payments:write" | "payouts:read" | "payouts:write" | "plans:read" | "plans:write" | "prices:read" | "prices:write" | "products:read" | "products:write" | "refunds:read" | "refunds:write" | "subscriptions:read" | "subscriptions:write" | "tax_rates:read" | "tax_rates:write" | "wallets:read" | "webhooks:read" | "webhooks:write";
+export type ApiKeyPermission = "checkout:read" | "checkout:write" | "customers:read" | "customers:write" | "earmarks:read" | "earmarks:write" | "invoices:read" | "invoices:write" | "payment_links:read" | "payment_links:write" | "payments:read" | "payments:write" | "payouts:read" | "payouts:write" | "plans:read" | "plans:write" | "prices:read" | "prices:write" | "products:read" | "products:write" | "refunds:read" | "refunds:write" | "subscriptions:read" | "subscriptions:write" | "tax_rates:read" | "tax_rates:write" | "wallets:read" | "webhooks:read" | "webhooks:write";
 
 export type ArrayType<T> = ArrayTypeImpl<T> extends (infer U)[]
   ? U[]
@@ -300,6 +300,41 @@ export interface Customers {
   phone_encrypted: string | null;
   phone_index: string | null;
   updated_at: Generated<Timestamp>;
+}
+
+export interface EarmarkEvents {
+  /**
+   * Trusted actor serialized using the existing audit actor serializer.
+   */
+  actor: string;
+  amount_minor: bigint;
+  archived_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  earmark_id: string;
+  event_type: string;
+  id: Generated<bigint>;
+  merchant_id: string;
+  name: string;
+  target_amount_minor: bigint | null;
+}
+
+export interface Earmarks {
+  /**
+   * Allocated integer centimes; may exceed the available wallet balance.
+   */
+  amount_minor: bigint;
+  archived_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  currency: Generated<string>;
+  id: Generated<string>;
+  merchant_id: string;
+  name: string;
+  /**
+   * Optional positive savings goal, independent of the allocated amount.
+   */
+  target_amount_minor: bigint | null;
+  updated_at: Generated<Timestamp>;
+  wallet_id: string;
 }
 
 export interface Events {
@@ -1041,6 +1076,8 @@ export interface DB {
   checkout_origins: CheckoutOrigins;
   checkout_sessions: CheckoutSessions;
   customers: Customers;
+  earmark_events: EarmarkEvents;
+  earmarks: Earmarks;
   events: Events;
   idempotency_keys: IdempotencyKeys;
   invoice_item_taxes: InvoiceItemTaxes;
