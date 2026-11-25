@@ -3,6 +3,7 @@ import {
   processPaymentCallbacksJob,
   processVerificationCaseJob,
   publishOutboxJob,
+  deleteStorageObjectJob,
 } from "@atlas/infra";
 import { AppError } from "@atlas/shared";
 import {
@@ -41,6 +42,7 @@ import { createUsersService } from "../modules/users/index.js";
 import { createVerificationCasesService } from "../modules/verifications/index.js";
 import { createWalletsService } from "../modules/wallets/index.js";
 import { createWebhooksService } from "../modules/webhooks/index.js";
+import { createStorageService } from "../modules/storage/index.js";
 import type { AppRuntime } from "./runtime.js";
 
 export async function createAppAccessServices(
@@ -97,6 +99,7 @@ export function createAppServices(
     chatProgress,
     resourceChanges,
     readinessState,
+    storage,
   }: AppRuntime,
   integrations: ApiIntegrationOptions,
   { authService, checkoutService }: AppAccessServices,
@@ -225,6 +228,24 @@ export function createAppServices(
     jobs,
     state: readinessState,
   });
+  const storageService = createStorageService({
+    db,
+    responseEncryption: crypto.fieldEncryptor,
+    ...(storage ? { storage } : {}),
+
+    async enqueueDeletion(trx, payload) {
+      const id = await jobs.send(deleteStorageObjectJob, payload, {
+        transaction: trx,
+      });
+
+      if (id === null) {
+        throw new AppError(
+          "service_unavailable",
+          "File cleanup could not be scheduled.",
+        );
+      }
+    },
+  });
 
   return {
     authService,
@@ -257,6 +278,7 @@ export function createAppServices(
     checkoutService,
     paymentLinksService,
     healthService,
+    storageService,
   };
 }
 

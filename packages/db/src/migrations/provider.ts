@@ -54,6 +54,7 @@ import * as sdkApiKeyPermissions from "./0052_sdk_api_key_permissions.js";
 import * as transactionFeedNotifications from "./0053_transaction_feed_notifications.js";
 import * as removeEnvMode from "./0054_remove_env_mode.js";
 import * as storageFiles from "./0055_storage_files.js";
+import * as earmarks from "./0056_earmarks.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -113,6 +114,7 @@ export const migrationProvider: MigrationProvider = {
       "0053_transaction_feed_notifications": transactionFeedNotifications,
       "0054_remove_env_mode": removeEnvMode,
       "0055_storage_files": storageFiles,
+      "0056_earmarks": earmarks,
     };
   },
 };

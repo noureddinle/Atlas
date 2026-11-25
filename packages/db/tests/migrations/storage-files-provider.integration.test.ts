@@ -40,7 +40,7 @@ describe.skipIf(!adminUrl)("registered storage migration PostgreSQL", () => {
   });
 
   it("applies 0055 through the provider, preserves existing data and records execution once", async () => {
-    const first = await migrator.migrateToLatest();
+    const first = await migrator.migrateTo("0055_storage_files");
     if (first.error) throw first.error;
     expect(first.results).toEqual([
       { migrationName: "0055_storage_files", direction: "Up", status: "Success" },
@@ -58,7 +58,7 @@ describe.skipIf(!adminUrl)("registered storage migration PostgreSQL", () => {
     expect(applied).toHaveLength(1);
     expect(applied[0]?.executedAt).toBeInstanceOf(Date);
 
-    const second = await migrator.migrateToLatest();
+    const second = await migrator.migrateTo("0055_storage_files");
     if (second.error) throw second.error;
     expect(second.results).toEqual([]);
     expect(await migrator.getMigrations()).toEqual(before);

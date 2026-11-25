@@ -21,7 +21,7 @@ const file = {
 const upload = {
   url: "https://synthetic-account.r2.cloudflarestorage.com/atlas-private/documents/file-1?X-Amz-Signature=synthetic",
   method: "PUT",
-  headers: { "Content-Type": "application/pdf" },
+  headers: { "Content-Type": "application/pdf", "If-None-Match": "*" },
   expiresAt: "2030-01-01T00:05:00Z",
 };
 
@@ -65,7 +65,7 @@ describe("storage response contracts", () => {
     const contentType = "audio/webm;codecs=opus";
     const input = {
       file: { ...file, purpose: "voice", filename: "recording.webm", contentType },
-      upload: { ...upload, headers: { "Content-Type": contentType } },
+      upload: { ...upload, headers: { ...upload.headers, "Content-Type": contentType } },
     };
     expect(CreateStorageFileResponseSchema.parse(input)).toEqual(input);
   });
@@ -101,8 +101,10 @@ describe("storage response contracts", () => {
 
   it.each([
     {},
-    { "Content-Type": "application/pdf\r\nx-header: injected" },
-    { "Content-Type": "application/pdf", Authorization: "synthetic-credential" },
+    { "Content-Type": "application/pdf" },
+    { "Content-Type": "application/pdf", "If-None-Match": "invalid" },
+    { "Content-Type": "application/pdf\r\nx-header: injected", "If-None-Match": "*" },
+    { ...upload.headers, Authorization: "synthetic-credential" },
   ])("rejects missing or unexpected upload headers %j", (headers) => {
     expect(
       CreateStorageFileResponseSchema.safeParse({ file, upload: { ...upload, headers } }).success,

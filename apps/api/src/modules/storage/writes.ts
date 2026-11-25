@@ -8,6 +8,9 @@ import {
   type StorageFileResponse,
   StorageFileResponseSchema,
   UuidSchema,
+  type DeletedResponse,
+  DeletedResponseSchema,
+  type DeleteStorageObjectPayload,
 } from "@atlas/contract";
 import {
   createStorageFile,
@@ -20,6 +23,7 @@ import {
   findStorageFilePrivateById,
   type StorageFilePrivate,
   withTransaction,
+  deleteStorageFile,
 } from "@atlas/db";
 import type { ObjectStorage } from "@atlas/infra";
 import { AppError } from "@atlas/shared";
@@ -42,6 +46,10 @@ export interface StorageWriteServiceOptions {
   db: DatabaseClient;
   storage?: ObjectStorage;
   responseEncryption: IdempotencyResponseEncryption;
+  enqueueDeletion(
+    trx: DatabaseTransaction,
+    payload: DeleteStorageObjectPayload,
+  ): Promise<void>;
 }
 
 const UPLOAD_URL_TTL_SECONDS = 5 * 60;
@@ -68,6 +76,7 @@ export function createStorageWriteService({
   db,
   storage,
   responseEncryption,
+  enqueueDeletion,
 }: StorageWriteServiceOptions) {
   async function create(
     context: AuthContext | null,
@@ -269,8 +278,86 @@ export function createStorageWriteService({
         throwStorageFileError(error);
     }
     }
+  
+  async function remove(
+    context: AuthContext | null,
+    fileId: string,
+    key: string,
+  ): Promise<DeletedResponse> {
+    const { user, session } = requireSessionPrincipal(context);
+    const access = requireMerchantActor(context);
+    const parsed = UuidSchema.safeParse(fileId);
 
-  return { create, complete };
+    if (!parsed.success || parsed.data !== parsed.data.trim()) {
+      throw new AppError("validation_error", "Invalid storage file identifier.");
+    }
+
+    const target = {
+      ...access.scope,
+      file_id: parsed.data.toLowerCase(),
+    };
+
+    const route = storageContract.delete;
+
+    try {
+      return await executeIdempotently<DeletedResponse>({
+        db,
+        scope: { user_id: user.id },
+        key,
+        method: route.method,
+        path: route.url
+          .replace(":merchantId", target.merchant_id)
+          .replace(":fileId", target.file_id),
+        body: {},
+        responseCode: 200,
+        responseSchema: DeletedResponseSchema,
+
+        authorize: async (trx) => {
+          await authorizeMerchantWrite(trx, access, route.config.access);
+
+          if (!(await findActiveUserSessionById(trx, user.id, session.id))) {
+            throw new AppError("unauthorized", "Authentication failed.");
+          }
+        },
+
+        execute: async (trx) => {
+          const file = await findStorageFilePrivateById(trx, target);
+
+          if (
+            !file ||
+            (file.purpose === "voice" && file.created_by_user_id !== user.id)
+          ) {
+            throw new AppError("not_found", "File not found.");
+          }
+
+          if (file.purpose === "invoice") {
+            throw new AppError(
+              "forbidden",
+              "Invoice files are managed by invoicing.",
+            );
+          }
+
+          await deleteStorageFile(trx, {
+            ...target,
+            actor: access.actor,
+          });
+
+          await enqueueDeletion(trx, {
+            version: 1,
+            merchantId: file.merchant_id,
+            fileId: file.id,
+            objectKey: file.object_key,
+          });
+
+          return { deleted: true };
+        },
+      });
+    } catch (error) {
+      throwStorageFileError(error);
+    }
+  }
+
+  return { create, complete, remove };
 }
 
 export type StorageWriteService = ReturnType<typeof createStorageWriteService>;

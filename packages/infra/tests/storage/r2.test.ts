@@ -203,7 +203,7 @@ describe("R2 storage adapter", () => {
     expect(request(0).body).toEqual(request(1).body);
   });
 
-  it("signs uploads with the MIME type bound into the signature", async () => {
+  it("signs uploads with the MIME type and create-only condition bound into the signature", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2030-01-01T00:00:00.789Z"));
     const storage = create();
@@ -215,12 +215,13 @@ describe("R2 storage adapter", () => {
     const url = new URL(upload.url);
     expect(upload).toMatchObject({
       method: "PUT",
-      headers: { "Content-Type": "application/pdf" },
+      headers: { "Content-Type": "application/pdf", "If-None-Match": "*" },
       expiresAt: new Date("2030-01-01T00:05:00Z"),
     });
     expect(url.hostname).toBe(`${options.accountId}.r2.cloudflarestorage.com`);
     expect(url.pathname).toBe(`/${options.bucket}/${key}`);
     expect(url.searchParams.get("X-Amz-SignedHeaders")?.split(";")).toContain("content-type");
+    expect(url.searchParams.get("X-Amz-SignedHeaders")?.split(";")).toContain("if-none-match");
     expect(url.searchParams.get("X-Amz-Expires")).toBe("300");
     expect(url.searchParams.get("X-Amz-Signature")).toMatch(/^[a-f0-9]{64}$/);
     expect(upload.url).not.toContain(options.secretAccessKey);

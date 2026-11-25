@@ -13,11 +13,12 @@ export const ApiKeyPermissionSchema = z.enum([
   "refunds:read",
   "refunds:write",
   "wallets:read",
+  "earmarks:read",
+  "earmarks:write",
   "payouts:read",
   "payouts:write",
   "webhooks:read",
   "webhooks:write",
-
   "customers:read",
   "customers:write",
   "products:read",

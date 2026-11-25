@@ -1,7 +1,7 @@
 import type { Config } from "@atlas/config";
 import { createConfiguredKeyProvider, FieldEncryptor } from "@atlas/crypto";
 import { createDatabase } from "@atlas/db";
-import type { EmailTransport, Logger } from "@atlas/infra";
+import type { EmailTransport, Logger, ObjectStorage } from "@atlas/infra";
 import {
   errorFields,
   JobQueue,
@@ -15,13 +15,17 @@ import {
 } from "./bootstrap/chat/progress.js";
 import type { WorkerProcessingOptions, WorkerRuntime } from "./bootstrap/index.js";
 import { createWorkerModules, recoveryJobs, waitForWorkerDatabase } from "./bootstrap/index.js";
-import { createConfiguredEmailTransport } from "./clients/index.js";
+import {
+  createConfiguredEmailTransport,
+  createConfiguredStorage,
+} from "./clients/index.js";
 
 export interface WorkerAppOptions {
   config: Config;
   logger: Logger;
   emailTransport?: EmailTransport;
   configureProcessing?(runtime: WorkerRuntime): WorkerProcessingOptions;
+  storage?: ObjectStorage;
 }
 
 export function createWorkerApp({
@@ -29,11 +33,13 @@ export function createWorkerApp({
   logger,
   configureProcessing,
   emailTransport,
+  storage: injectedStorage,
 }: WorkerAppOptions) {
   const transport = emailTransport ?? createConfiguredEmailTransport(config);
   const encryption = new FieldEncryptor({ keyProvider: createConfiguredKeyProvider(config) });
   const db = createDatabase(config);
   const lifecycle = new AbortController();
+  const ownsStorage = injectedStorage === undefined;
 
   let queue: JobQueue | undefined;
   let chatProgress: ManagedChatProgress | undefined;
@@ -41,6 +47,7 @@ export function createWorkerApp({
   let startTask: Promise<void> | undefined;
   let stopTask: Promise<void> | undefined;
   let cleanupTask: Promise<void> | undefined;
+  let storage = injectedStorage;
 
   function closeResources(): Promise<void> {
     stopRequested = true;
@@ -53,8 +60,14 @@ export function createWorkerApp({
         try {
           await chatProgress?.close();
         } finally {
-          encryption.clearCache();
-          await db.destroy();
+          try {
+            if (ownsStorage) {
+              storage?.close();
+            }
+          } finally {
+            encryption.clearCache();
+            await db.destroy();
+          }
         }
       }
     })();
@@ -66,6 +79,7 @@ export function createWorkerApp({
     lifecycle.signal.throwIfAborted();
     await waitForWorkerDatabase({ config, logger, signal: lifecycle.signal });
     lifecycle.signal.throwIfAborted();
+    storage ??= createConfiguredStorage();
     chatProgress = await createConfiguredChatProgress(config, encryption, logger);
 
     lifecycle.signal.throwIfAborted();
@@ -75,6 +89,7 @@ export function createWorkerApp({
       logger,
       db,
       encryption,
+      ...(storage ? { storage } : {}),
       ...(chatProgress.store ? { chatProgress: chatProgress.store } : {}),
     };
     const processing = configureProcessing?.(runtime) ?? {};

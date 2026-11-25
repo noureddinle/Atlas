@@ -36,6 +36,7 @@ import {
 } from "../modules/verifications/index.js";
 import { walletsRoutes } from "../modules/wallets/index.js";
 import { webhooksRoutes } from "../modules/webhooks/index.js";
+import { storageRoutes } from "../modules/storage/index.js";
 import type { AppServices } from "./services.js";
 
 export async function registerBaseRoutes(
@@ -94,4 +95,7 @@ export async function registerAppRoutes(
   await app.register(checkoutRoutes, { service: services.checkoutService });
   await app.register(paymentLinksRoutes, { service: services.paymentLinksService });
   await app.register(taxRatesRoutes, { service: services.taxRatesService });
+  await app.register(storageRoutes, {
+    service: services.storageService,
+  });
 }

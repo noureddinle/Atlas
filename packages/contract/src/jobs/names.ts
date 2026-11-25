@@ -21,6 +21,7 @@ export const JOB_NAMES = {
   reconcileProvider: "reconcile-provider",
   processChatRun: "process-assistant-job",
   recoverChatRuns: "recover-assistant-jobs",
+  deleteStorageObject: "delete-storage-object",
 } as const;
 
 export const JobNameSchema = z.enum(JOB_NAMES);

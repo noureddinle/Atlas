@@ -18,6 +18,7 @@ import {
   RecoverVerificationCasesPayloadSchema,
 } from "./verifications/payload.js";
 import { DeliverWebhooksPayloadSchema } from "./webhooks/payload.js";
+import { DeleteStorageObjectPayloadSchema } from "./storage/payload.js";
 
 export const JobPayloadSchemas = {
   [JOB_NAMES.pruneIdempotencyKeys]: PruneIdempotencyKeysPayloadSchema,
@@ -40,6 +41,7 @@ export const JobPayloadSchemas = {
   [JOB_NAMES.reconcileProvider]: ReconcileProviderPayloadSchema,
   [JOB_NAMES.processChatRun]: ProcessChatRunPayloadSchema,
   [JOB_NAMES.recoverChatRuns]: RecoverChatRunsPayloadSchema,
+  [JOB_NAMES.deleteStorageObject]: DeleteStorageObjectPayloadSchema,
 } as const satisfies Record<JobName, z.ZodType<object>>;
 
 export type JobPayloadByName = {

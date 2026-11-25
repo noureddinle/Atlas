@@ -3,7 +3,7 @@ import type { KybPolicy } from "@atlas/contract";
 import type { FieldEncryptor } from "@atlas/crypto";
 import type { DatabaseClient } from "@atlas/db";
 import type { VerificationProvider } from "@atlas/gateways";
-import type { ChatProgressStore, Logger } from "@atlas/infra";
+import type { ChatProgressStore, Logger, ObjectStorage } from "@atlas/infra";
 import type { PaymentsServiceOptions } from "../modules/payments/index.js";
 import type { PayoutsServiceOptions } from "../modules/payouts/index.js";
 import type { ReconciliationServiceOptions } from "../modules/reconciliation/index.js";
@@ -17,9 +17,9 @@ export interface WorkerRuntime {
   db: DatabaseClient;
   encryption: FieldEncryptor;
   chatProgress?: ChatProgressStore;
+  storage?: ObjectStorage;
 }
 
-/** Provider workflows are registered only when their authenticated adapters exist. */
 export interface WorkerProcessingOptions {
   hostedVerifications?: VerificationProvider;
   kybPolicy?: KybPolicy;

@@ -4,6 +4,7 @@ import {
   createChatGrants,
   createChatRunEncryption,
   createPublicHttpsSender,
+  deleteStorageObjectJob,
   deliverWebhooksJob,
   emailJob,
   expireCheckoutSessionsJob,
@@ -85,6 +86,9 @@ import {
   createWebhookDeliveryHandler,
   createWebhookDeliveryService,
 } from "../modules/webhooks/index.js";
+import {
+  createStorageDeletionHandler,
+} from "../modules/storage/index.js";
 import type { WorkerProcessingOptions, WorkerRuntime } from "./types.js";
 import { createConfiguredKybPolicy } from "./verifications.js";
 
@@ -114,7 +118,7 @@ export function createWorkerModules({
   transport: EmailsHandlerOptions["transport"];
   processing: WorkerProcessingOptions;
 }) {
-  const { db, encryption, chatProgress, logger } = runtime;
+  const { db, encryption, chatProgress, logger, storage } = runtime;
   const verificationConfig = getVerificationConfig();
   const verificationProvider =
     processing.hostedVerifications ?? createConfiguredVerificationProvider(verificationConfig);
@@ -186,6 +190,13 @@ export function createWorkerModules({
     ),
     worker(pruneIdempotencyKeysJob, () => createIdempotencyPruningHandler({ db })),
   ];
+  if (storage) {
+    modules.push(
+      worker(deleteStorageObjectJob, () =>
+        createStorageDeletionHandler({ storage }),
+      ),
+    );
+  }
   if (processing.payments) {
     const service = createPaymentsService({ ...processing.payments, db });
 

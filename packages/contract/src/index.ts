@@ -8,6 +8,7 @@ export * from "./chat/index.js";
 export * from "./checkout/index.js";
 export * from "./common/index.js";
 export * from "./customers/index.js";
+export * from "./earmarks/index.js";
 export * from "./echo/index.js";
 export * from "./events/index.js";
 export * from "./health/index.js";
