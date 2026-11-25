@@ -33,7 +33,6 @@ export function serializeAuditActor(actor: AuditActor): string {
       "reconcile-payment-provider",
     ].includes(actor.name)
   ) {
-    // Stable worker identities preserve existing journal request hashes.
     const storedName =
       actor.name === "process-payment-provider-callback"
         ? "process-acquirer-callback"
@@ -71,6 +70,7 @@ export function serializeAuditTarget(target: AuditTarget): string {
       "token",
       "verification",
       "wallet",
+      "earmark",
       "payment",
       "refund",
       "payout",

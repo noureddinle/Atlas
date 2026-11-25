@@ -119,4 +119,7 @@ export const auditActions = [
   "storage_file.ready",
   "storage_file.failed",
   "storage_file.deleted",
+  "earmark.created",
+  "earmark.updated",
+  "earmark.archived",
 ] as const;

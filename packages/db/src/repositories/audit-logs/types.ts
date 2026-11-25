@@ -40,6 +40,7 @@ export type AuditTarget =
         | "token"
         | "verification"
         | "wallet"
+        | "earmark"
         | "payment"
         | "refund"
         | "payout"
