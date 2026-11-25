@@ -43,6 +43,7 @@ import { createVerificationCasesService } from "../modules/verifications/index.j
 import { createWalletsService } from "../modules/wallets/index.js";
 import { createWebhooksService } from "../modules/webhooks/index.js";
 import { createStorageService } from "../modules/storage/index.js";
+import { createEarmarksService } from "../modules/earmarks/index.js";
 import type { AppRuntime } from "./runtime.js";
 
 export async function createAppAccessServices(
@@ -247,6 +248,8 @@ export function createAppServices(
     },
   });
 
+  const earmarksService = createEarmarksService({ db });
+
   return {
     authService,
     usersService,
@@ -279,6 +282,7 @@ export function createAppServices(
     paymentLinksService,
     healthService,
     storageService,
+    earmarksService,
   };
 }
 

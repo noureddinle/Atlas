@@ -148,6 +148,7 @@ export function createPayoutsWriteService({
             currency: input.currency,
             amount_minor: BigInt(input.amountMinor),
             fee_minor: fee,
+            release_earmarks: input.releaseEarmarks === true,
             idempotency_key: key,
           });
           const payout = toPayoutDto(result.payout);
