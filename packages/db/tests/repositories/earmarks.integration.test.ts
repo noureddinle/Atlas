@@ -12,6 +12,7 @@ import {
   findEarmarkById,
   findWalletEarmarkedAmount,
   listEarmarks,
+  releaseWalletEarmarks,
   updateEarmark,
   withTransaction,
 } from "../../src/index.js";
@@ -479,5 +480,214 @@ describe.skipIf(!adminUrl)("earmark repository PostgreSQL", () => {
       "archived",
     ]);
     expect(history.audits).toHaveLength(3);
+  });
+
+  describe("wallet earmark releases", () => {
+    function release(scope: EarmarkWalletTarget, amount_minor: bigint, request_id?: string) {
+      return withTransaction(db, (trx) =>
+        releaseWalletEarmarks(trx, {
+          ...scope,
+          actor,
+          amount_minor,
+          ...(request_id === undefined ? {} : { request_id }),
+        }),
+      );
+    }
+
+    it("reduces oldest allocations first and attributes each changed snapshot", async () => {
+      const scope = await fixture();
+      const first = await makeEarmark(scope, { amount_minor: 1000n, target_amount_minor: 5000n });
+      const second = await makeEarmark(scope, { name: "Rent", amount_minor: 800n });
+      const third = await makeEarmark(scope, { name: "Savings", amount_minor: 900n });
+      const request_id = randomUUID();
+
+      const changed = await release(scope, 1400n, request_id);
+
+      expect(changed.map((row) => [row.id, row.amount_minor])).toEqual([
+        [first.id, 0n],
+        [second.id, 400n],
+      ]);
+      expect(changed[0]).toMatchObject({ target_amount_minor: 5000n, archived_at: null });
+      expect(await findEarmarkById(db, { ...scope, earmark_id: third.id })).toEqual(third);
+      for (const row of changed) {
+        const history = await trail(scope.merchant_id, row.id);
+        expect(history.events).toHaveLength(2);
+        expect(history.events.at(-1)).toMatchObject({
+          event_type: "updated",
+          actor: "system:api",
+          amount_minor: row.amount_minor,
+        });
+        expect(history.audits.at(-1)).toMatchObject({
+          action: "earmark.updated",
+          actor: "system:api",
+          data: { request_id },
+        });
+      }
+      expect(await findWalletEarmarkedAmount(db, scope)).toBe(1300n);
+    });
+
+    it("skips archived and zero allocations without adding updates to them", async () => {
+      const scope = await fixture();
+      const archived = await makeEarmark(scope);
+      await withTransaction(db, (trx) =>
+        archiveEarmark(trx, { ...scope, earmark_id: archived.id, actor }),
+      );
+      const zero = await makeEarmark(scope, { amount_minor: 0n });
+      const active = await makeEarmark(scope, { amount_minor: 1000n });
+      const archivedTrail = await trail(scope.merchant_id, archived.id);
+      const zeroTrail = await trail(scope.merchant_id, zero.id);
+
+      expect(await release(scope, 300n)).toMatchObject([{ id: active.id, amount_minor: 700n }]);
+      expect(await trail(scope.merchant_id, archived.id)).toEqual(archivedTrail);
+      expect(await trail(scope.merchant_id, zero.id)).toEqual(zeroTrail);
+    });
+
+    it("leaves state, timestamps and history unchanged for a zero release", async () => {
+      const scope = await fixture();
+      const row = await makeEarmark(scope);
+      const before = await trail(scope.merchant_id, row.id);
+      expect(await release(scope, 0n)).toEqual([]);
+      expect(await findEarmarkById(db, { ...scope, earmark_id: row.id })).toEqual(row);
+      expect(await trail(scope.merchant_id, row.id)).toEqual(before);
+    });
+
+    it("rejects excessive releases before changing any allocation", async () => {
+      const scope = await fixture();
+      const first = await makeEarmark(scope, { amount_minor: 1000n });
+      const second = await makeEarmark(scope, { amount_minor: 500n });
+      const before = await Promise.all(
+        [first, second].map((row) => trail(scope.merchant_id, row.id)),
+      );
+
+      await expect(release(scope, 1501n)).rejects.toThrow(
+        "Earmark release exceeds the active earmarked amount",
+      );
+      for (const [index, row] of [first, second].entries()) {
+        expect(await findEarmarkById(db, { ...scope, earmark_id: row.id })).toEqual(row);
+        expect(await trail(scope.merchant_id, row.id)).toEqual(before[index]);
+      }
+    });
+
+    it("isolates the selected wallet and rejects another merchant's wallet", async () => {
+      const scope = await fixture();
+      const other = await fixture();
+      const selected = await makeEarmark(scope, { amount_minor: 1000n });
+      const otherRow = await makeEarmark(other, { amount_minor: 5000n });
+
+      await expect(release(scope, 1001n)).rejects.toBeInstanceOf(RangeError);
+      await expect(release({ ...scope, wallet_id: other.wallet_id }, 1n)).rejects.toMatchObject({
+        code: "wallet_not_found",
+      });
+      expect(await release(scope, 600n)).toMatchObject([{ id: selected.id, amount_minor: 400n }]);
+      expect(await findEarmarkById(db, { ...other, earmark_id: otherRow.id })).toEqual(otherRow);
+    });
+
+    it("rolls back every reduction and history entry when the caller fails", async () => {
+      const scope = await fixture();
+      const rows = [
+        await makeEarmark(scope, { amount_minor: 1000n }),
+        await makeEarmark(scope, { amount_minor: 1000n }),
+      ];
+      const before = await Promise.all(rows.map((row) => trail(scope.merchant_id, row.id)));
+      const failure = new Error("Synthetic reservation failure");
+
+      await expect(
+        withTransaction(db, async (trx) => {
+          await releaseWalletEarmarks(trx, { ...scope, actor, amount_minor: 1500n });
+          throw failure;
+        }),
+      ).rejects.toBe(failure);
+      for (const [index, row] of rows.entries()) {
+        expect(await findEarmarkById(db, { ...scope, earmark_id: row.id })).toEqual(row);
+        expect(await trail(scope.merchant_id, row.id)).toEqual(before[index]);
+      }
+    });
+
+    it("serializes competing releases against the same remaining earmarks", async () => {
+      const scope = await fixture();
+      const row = await makeEarmark(scope, { amount_minor: 1000n });
+      const results = await Promise.allSettled([release(scope, 800n), release(scope, 800n)]);
+
+      expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
+      const failures = results.filter((result) => result.status === "rejected");
+      expect(failures).toHaveLength(1);
+      expect(failures[0]).toMatchObject({ reason: expect.any(RangeError) });
+      expect(await findWalletEarmarkedAmount(db, scope)).toBe(200n);
+      expect((await trail(scope.merchant_id, row.id)).events).toHaveLength(2);
+    });
+
+    it("rolls back earlier reductions if a later allocation's audit insert fails", async () => {
+      const scope = await fixture();
+      const first = await makeEarmark(scope, { amount_minor: 1000n });
+      const second = await makeEarmark(scope, { amount_minor: 1000n });
+      const before = await Promise.all(
+        [first, second].map((row) => trail(scope.merchant_id, row.id)),
+      );
+      await sql`
+        ALTER TABLE public.audit_logs ADD CONSTRAINT earmark_release_audit_failure_fixture
+        CHECK (action <> 'earmark.updated' OR target <> ${sql.lit(`earmark:${second.id}`)}) NOT VALID
+      `.execute(db);
+      try {
+        await expect(release(scope, 1500n)).rejects.toMatchObject({
+          code: "23514",
+          constraint: "earmark_release_audit_failure_fixture",
+        });
+        for (const [index, row] of [first, second].entries()) {
+          expect(await findEarmarkById(db, { ...scope, earmark_id: row.id })).toEqual(row);
+          expect(await trail(scope.merchant_id, row.id)).toEqual(before[index]);
+        }
+      } finally {
+        await sql`ALTER TABLE public.audit_logs DROP CONSTRAINT earmark_release_audit_failure_fixture`.execute(
+          db,
+        );
+      }
+    });
+
+    it("keeps aggregate arithmetic exact above the BIGINT range", async () => {
+      const scope = await fixture();
+      const maximum = 9223372036854775807n;
+      const first = await makeEarmark(scope, { amount_minor: maximum });
+      const second = await makeEarmark(scope, { amount_minor: maximum });
+      expect(await release(scope, maximum)).toMatchObject([{ id: first.id, amount_minor: 0n }]);
+      expect(await findEarmarkById(db, { ...scope, earmark_id: second.id })).toEqual(second);
+      expect(await findWalletEarmarkedAmount(db, scope)).toBe(maximum);
+    });
+
+    it("reduces bookkeeping without writing ledger journals or entries", async () => {
+      const scope = await fixture();
+      await makeEarmark(scope);
+      const before = await ledgerCounts();
+      await release(scope, 700n);
+      expect(await ledgerCounts()).toEqual(before);
+    });
+
+    it.each([-1n, 9223372036854775808n, 1, "1", null])(
+      "rejects an invalid release amount %s without mutation",
+      async (value) => {
+        const scope = await fixture();
+        const row = await makeEarmark(scope);
+        const before = await trail(scope.merchant_id, row.id);
+        await expect(release(scope, value as never)).rejects.toBeInstanceOf(RangeError);
+        expect(await findEarmarkById(db, { ...scope, earmark_id: row.id })).toEqual(row);
+        expect(await trail(scope.merchant_id, row.id)).toEqual(before);
+      },
+    );
+
+    it("requires an operating merchant even for a zero release", async () => {
+      const scope = await fixture("draft");
+      await expect(release(scope, 0n)).rejects.toMatchObject({ code: "merchant_not_eligible" });
+    });
+
+    it("rejects releases from a frozen wallet without changing its earmarks", async () => {
+      const scope = await fixture();
+      const row = await makeEarmark(scope);
+      await db
+        .updateTable("wallets")
+        .set({ status: "frozen", frozen_reason: "synthetic_test" })
+        .where("id", "=", scope.wallet_id)
+        .execute();
+      await expect(release(scope, 100n)).rejects.toMatchObject({ code: "wallet_not_eligible" });
+      expect(await findEarmarkById(db, { ...scope, earmark_id: row.id })).toEqual(row);
+    });
   });
 });

@@ -15,6 +15,7 @@ import { preparePayoutIntent } from "./intent.js";
 import { findPayoutById } from "./queries.js";
 import { LedgerPostingError } from "../ledger/errors.js";
 import { findWalletBalance } from "../wallets/balances.js";
+import { releaseWalletEarmarks } from "../earmarks/index.js";
 import type { PayoutCommandResult, RequestPayoutInput } from "./types.js";
 
 const tierRank = { level_1: 1, level_2: 2, level_3: 3 } as const;
@@ -87,7 +88,17 @@ export async function requestPayout(
   }
 
   if (total > balance.free_to_pay_out_minor) {
-    throw new PayoutError("earmarks_protected");
+    if (!intent.release_earmarks) {
+      throw new PayoutError("earmarks_protected");
+    }
+
+    await releaseWalletEarmarks(trx, {
+      merchant_id: intent.merchant_id,
+      wallet_id: wallet.id,
+      amount_minor: total - balance.free_to_pay_out_minor,
+      actor: intent.actor,
+      ...(intent.request_id === undefined ? {} : { request_id: intent.request_id }),
+    });
   }
 
   const inserted = await trx
