@@ -10,8 +10,8 @@ const basisPointsSchema = z
   ])
   .pipe(z.number().int().min(0).max(10_000));
 
-export const payoutsEnvSchema = z.object({
-  PAYOUT_FEE_BASIS_POINTS: basisPointsSchema.default(200),
+export const feesEnvSchema = z.object({
+  FEE_BASIS_POINTS: basisPointsSchema.default(200),
 });
 
-export type PayoutsConfig = z.infer<typeof payoutsEnvSchema>;
+export type FeesConfig = z.infer<typeof feesEnvSchema>;
