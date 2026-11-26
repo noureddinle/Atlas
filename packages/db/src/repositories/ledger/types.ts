@@ -34,6 +34,7 @@ export interface PostLedgerTransactionInput extends LedgerScope {
   payment_id?: string | null;
   payout_id?: string | null;
   refund_id?: string | null;
+  pot_transfer_id?: string | null;
   request_id?: string;
 }
 

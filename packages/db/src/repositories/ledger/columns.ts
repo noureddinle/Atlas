@@ -7,6 +7,7 @@ export const ledgerTransactionColumns = [
   "payment_id",
   "payout_id",
   "refund_id",
+  "pot_transfer_id",
   "reversal_of",
   "description",
   "created_by",

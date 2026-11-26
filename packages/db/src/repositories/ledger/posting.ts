@@ -17,7 +17,6 @@ import { findLedgerTransactionById, listLedgerEntriesForTransaction } from "./qu
 import { lockLedgerBusinessReferences } from "./references.js";
 import type { LedgerPostingResult, PostLedgerTransactionInput } from "./types.js";
 
-// Internal entry point shared with reversals. Caller must roll back on errors.
 export async function postPreparedLedgerTransaction(
   trx: Transaction<Database>,
   posting: PreparedLedgerPosting,
@@ -43,6 +42,7 @@ export async function postPreparedLedgerTransaction(
       transaction.payment_id !== posting.payment_id ||
       transaction.payout_id !== posting.payout_id ||
       transaction.refund_id !== posting.refund_id ||
+      transaction.pot_transfer_id !== posting.pot_transfer_id ||
       transaction.reversal_of !== posting.reversal_of ||
       ledgerEntrySignature(entries) !== ledgerEntrySignature(posting.entries)
     ) {
@@ -73,6 +73,7 @@ export async function postPreparedLedgerTransaction(
       payment_id: posting.payment_id,
       payout_id: posting.payout_id,
       refund_id: posting.refund_id,
+      pot_transfer_id: posting.pot_transfer_id,
       reversal_of: posting.reversal_of,
     })
     .returning("id")

@@ -12,12 +12,13 @@ const ledgerTypes = [
   "payout_requested",
   "payout_paid",
   "payout_failed",
+  "pot_transfer",
   "refund",
   "hold",
   "release",
   "fee",
   "adjustment",
-] as const;
+] as const satisfies readonly PostLedgerTransactionInput["type"][];
 
 export function normalizeLedgerUuid(value: string): string {
   if (typeof value !== "string" || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)) {

@@ -122,4 +122,7 @@ export const auditActions = [
   "earmark.created",
   "earmark.updated",
   "earmark.archived",
+  "pot.created",
+  "pot.updated",
+  "pot.closed",
 ] as const;

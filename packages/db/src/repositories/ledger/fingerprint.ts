@@ -21,6 +21,7 @@ export interface PreparedLedgerPosting extends LedgerScope {
   payment_id: string | null;
   payout_id: string | null;
   refund_id: string | null;
+  pot_transfer_id: string | null;
   reversal_of: string | null;
   request_id: string | undefined;
   entries: LedgerEntryInput[];
@@ -38,8 +39,6 @@ export function ledgerEntrySignature(entries: readonly LedgerEntryInput[]): stri
   );
 }
 
-// Snapshot all inputs before the first await. Caller mutations cannot change
-// the posting after its fingerprint is calculated. Request IDs are trace-only.
 export function prepareLedgerPosting(
   input: PostLedgerTransactionInput,
   reversalOf: string | null = null,
@@ -47,6 +46,7 @@ export function prepareLedgerPosting(
   const scope = normalizeLedgerScope(input);
   assertLedgerType(input.type);
   assertLedgerReason(input.reason);
+
   const actor = normalizeLedgerActor(input.actor);
   const posting = {
     ...scope,
@@ -58,22 +58,50 @@ export function prepareLedgerPosting(
     payment_id: input.payment_id == null ? null : normalizeLedgerUuid(input.payment_id),
     payout_id: input.payout_id == null ? null : normalizeLedgerUuid(input.payout_id),
     refund_id: input.refund_id == null ? null : normalizeLedgerUuid(input.refund_id),
+    pot_transfer_id:
+      input.pot_transfer_id == null ? null : normalizeLedgerUuid(input.pot_transfer_id),
     reversal_of: reversalOf === null ? null : normalizeLedgerUuid(reversalOf),
     request_id: input.request_id === undefined ? undefined : normalizeLedgerUuid(input.request_id),
     entries: normalizeLedgerEntries(input.entries),
   };
+
   if (
     (posting.type === "payment_captured" || posting.type === "payment_settled") &&
     posting.payment_id === null
   ) {
     throw new RangeError("Payment ledger events require a payment reference");
   }
+
   if (posting.type === "refund" && posting.refund_id === null) {
     throw new RangeError("Refund ledger events require a refund reference");
   }
+
   if (posting.type.startsWith("payout_") && posting.payout_id === null) {
     throw new RangeError("Payout ledger events require a payout reference");
   }
+
+  if (posting.type === "pot_transfer" && posting.pot_transfer_id === null) {
+    throw new RangeError("Pot transfer ledger events require a transfer reference");
+  }
+
+  if (posting.pot_transfer_id !== null) {
+    if (
+      posting.type !== "hold" &&
+      posting.type !== "pot_transfer" &&
+      posting.type !== "adjustment"
+    ) {
+      throw new RangeError("Pot transfer references require a hold, transfer, or adjustment");
+    }
+
+    if (
+      posting.payment_id !== null ||
+      posting.payout_id !== null ||
+      posting.refund_id !== null
+    ) {
+      throw new RangeError("Pot transfer postings cannot reference payments, payouts, or refunds");
+    }
+  }
+
   const requestHash = createHash("sha256")
     .update(
       JSON.stringify({
@@ -85,6 +113,7 @@ export function prepareLedgerPosting(
         payment_id: posting.payment_id,
         payout_id: posting.payout_id,
         refund_id: posting.refund_id,
+        ...(posting.pot_transfer_id === null ? {} : { pot_transfer_id: posting.pot_transfer_id }),
         reversal_of: posting.reversal_of,
         entries: posting.entries.map((entry) => [
           entry.account_id,
@@ -95,5 +124,6 @@ export function prepareLedgerPosting(
       }),
     )
     .digest("hex");
+
   return { ...posting, request_hash: requestHash };
 }

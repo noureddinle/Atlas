@@ -41,6 +41,7 @@ export type AuditTarget =
         | "verification"
         | "wallet"
         | "earmark"
+        | "pot"
         | "payment"
         | "refund"
         | "payout"

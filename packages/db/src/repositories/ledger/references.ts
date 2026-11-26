@@ -40,4 +40,16 @@ export async function lockLedgerBusinessReferences(
       .executeTakeFirst();
     if (!payout) throw new LedgerPostingError("business_reference_mismatch");
   }
+  if (posting.pot_transfer_id !== null) {
+    const transfer = await trx
+      .selectFrom("pot_transfers")
+      .select("id")
+      .where("id", "=", posting.pot_transfer_id)
+      .where("merchant_id", "=", posting.merchant_id)
+      .forShare()
+      .executeTakeFirst();
+    if (!transfer) {
+      throw new LedgerPostingError("business_reference_mismatch");
+    }
+  }
 }

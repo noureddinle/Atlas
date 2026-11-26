@@ -43,6 +43,7 @@ export async function reverseLedgerTransaction(
       payment_id: original.payment_id,
       payout_id: original.payout_id,
       refund_id: original.refund_id,
+      pot_transfer_id: original.pot_transfer_id,
       ...(requestId === undefined ? {} : { request_id: requestId }),
       entries: entries.map((entry) => ({
         account_id: entry.account_id,
