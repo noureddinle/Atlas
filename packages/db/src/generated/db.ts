@@ -9,7 +9,7 @@ export type AccountVerificationMethod = "name_check" | "test_transfer";
 
 export type AlertStatus = "dismissed" | "escalated" | "open" | "reviewing";
 
-export type ApiKeyPermission = "checkout:read" | "checkout:write" | "customers:read" | "customers:write" | "earmarks:read" | "earmarks:write" | "invoices:read" | "invoices:write" | "payment_links:read" | "payment_links:write" | "payments:read" | "payments:write" | "payouts:read" | "payouts:write" | "plans:read" | "plans:write" | "prices:read" | "prices:write" | "products:read" | "products:write" | "refunds:read" | "refunds:write" | "subscriptions:read" | "subscriptions:write" | "tax_rates:read" | "tax_rates:write" | "wallets:read" | "webhooks:read" | "webhooks:write";
+export type ApiKeyPermission = "checkout:read" | "checkout:write" | "customers:read" | "customers:write" | "earmarks:read" | "earmarks:write" | "invoices:read" | "invoices:write" | "payment_links:read" | "payment_links:write" | "payments:read" | "payments:write" | "payouts:read" | "payouts:write" | "plans:read" | "plans:write" | "pots:read" | "pots:write" | "prices:read" | "prices:write" | "products:read" | "products:write" | "refunds:read" | "refunds:write" | "subscriptions:read" | "subscriptions:write" | "tax_rates:read" | "tax_rates:write" | "wallets:read" | "webhooks:read" | "webhooks:write";
 
 export type ArrayType<T> = ArrayTypeImpl<T> extends (infer U)[]
   ? U[]
@@ -43,9 +43,9 @@ export type JsonPrimitive = boolean | number | string | null;
 
 export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
-export type LedgerAccountType = "adjustments" | "fees_revenue" | "merchant_available" | "merchant_pending" | "merchant_reserved" | "payment_provider_receivable" | "payout_clearing" | "refund_clearing" | "safeguarding_asset";
+export type LedgerAccountType = "adjustments" | "fees_revenue" | "merchant_available" | "merchant_pending" | "merchant_pot" | "merchant_reserved" | "payment_provider_receivable" | "payout_clearing" | "refund_clearing" | "safeguarding_asset";
 
-export type LedgerTxnType = "adjustment" | "fee" | "hold" | "payment_captured" | "payment_settled" | "payout_failed" | "payout_paid" | "payout_requested" | "refund" | "release";
+export type LedgerTxnType = "adjustment" | "fee" | "hold" | "payment_captured" | "payment_settled" | "payout_failed" | "payout_paid" | "payout_requested" | "pot_transfer" | "refund" | "release";
 
 export type MemberRole = "admin" | "developer" | "owner" | "viewer";
 
@@ -60,6 +60,14 @@ export type Numeric = ColumnType<string, number | string, number | string>;
 export type PaymentStatus = "canceled" | "created" | "failed" | "partially_refunded" | "pending" | "refunded" | "succeeded";
 
 export type PayoutStatus = "canceled" | "failed" | "paid" | "processing" | "requested";
+
+export type PotStatus = "active" | "closed" | "failed" | "opening";
+
+export type PotTransferDirection = "in" | "out";
+
+export type PotTransferFailureCode = "limits_exceeded" | "pot_not_eligible" | "provider_rejected" | "transfer_failed" | "wallet_not_eligible";
+
+export type PotTransferStatus = "canceled" | "failed" | "pending" | "processing" | "succeeded";
 
 export type RefundStatus = "canceled" | "failed" | "pending" | "processing" | "requested" | "succeeded";
 
@@ -527,6 +535,7 @@ export interface LedgerTransactions {
   payout_id: string | null;
   posted_at: Generated<Timestamp>;
   posting_xid: Generated<string | null>;
+  pot_transfer_id: string | null;
   refund_id: string | null;
   request_hash: string | null;
   reversal_of: string | null;
@@ -750,6 +759,45 @@ export interface Plans {
   name: string;
   product_id: string;
   updated_at: Generated<Timestamp>;
+}
+
+export interface Pots {
+  closed_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  currency: Generated<string>;
+  id: Generated<string>;
+  ledger_account_id: string;
+  merchant_id: string;
+  name: string;
+  opening_started_at: Timestamp | null;
+  payment_provider_id: number;
+  provider_pot_reference: string | null;
+  status: Generated<PotStatus>;
+  target_amount_minor: bigint | null;
+  updated_at: Generated<Timestamp>;
+  wallet_id: string;
+}
+
+export interface PotTransfers {
+  amount_minor: bigint;
+  completed_at: Timestamp | null;
+  completion_transaction_id: string | null;
+  created_at: Generated<Timestamp>;
+  currency: Generated<string>;
+  direction: PotTransferDirection;
+  failure_code: PotTransferFailureCode | null;
+  id: Generated<string>;
+  idempotency_key: string;
+  merchant_id: string;
+  payment_provider_id: number;
+  pot_id: string;
+  provider_transfer_reference: string | null;
+  request_hash: string;
+  reservation_transaction_id: string | null;
+  started_at: Timestamp | null;
+  status: Generated<PotTransferStatus>;
+  updated_at: Generated<Timestamp>;
+  wallet_id: string;
 }
 
 export interface ProductPrices {
@@ -1102,6 +1150,8 @@ export interface DB {
   payments: Payments;
   payouts: Payouts;
   plans: Plans;
+  pot_transfers: PotTransfers;
+  pots: Pots;
   product_prices: ProductPrices;
   products: Products;
   provider_accounts: ProviderAccounts;

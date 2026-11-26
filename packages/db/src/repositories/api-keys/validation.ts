@@ -20,6 +20,8 @@ export const apiKeyPermissions = [
   "customers:write",
   "products:read",
   "products:write",
+  "pots:read",
+  "pots:write",
   "prices:read",
   "prices:write",
   "plans:read",
@@ -61,7 +63,6 @@ export function assertCreateApiKeyInput(input: CreateApiKeyInput): void {
   assertApiKeyHash(input.key_hash);
   assertApiKeyLabel(input.label);
   assertApiKeyPermissions(input.permissions);
-  // New keys only: the current format is "sk_" plus 32 base62 characters.
   if (!/^sk_[A-Za-z0-9]{13}$/.test(input.prefix)) {
     throw new RangeError("API key display prefix must contain the first 16 key characters");
   }

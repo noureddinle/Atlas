@@ -11,6 +11,7 @@ export const LedgerTransactionTypeSchema = z.enum([
   "payout_requested",
   "payout_paid",
   "payout_failed",
+  "pot_transfer",
   "adjustment",
   "hold",
   "release",

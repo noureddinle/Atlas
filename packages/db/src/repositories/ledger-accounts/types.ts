@@ -5,7 +5,10 @@ export type LedgerAccount = Selectable<Database["ledger_accounts"]>;
 
 export type WalletAccountType = "merchant_available" | "merchant_pending" | "merchant_reserved";
 
-export type PlatformAccountType = Exclude<LedgerAccount["type"], WalletAccountType>;
+export type PlatformAccountType = Exclude<
+  LedgerAccount["type"],
+  WalletAccountType | "merchant_pot"
+>;
 
 export interface WalletLedgerAccountScope {
   merchant_id: string;
