@@ -39,6 +39,7 @@ import { walletsContract } from "../wallets/routes.js";
 import { webhooksContract } from "../webhooks/routes.js";
 import { storageContract } from "../storage/index.js";
 import { earmarksContract } from "../earmarks/routes.js";
+import { potsContract } from "../pots/index.js";
 
 export const featureContracts: Readonly<Record<string, ContractGroup>> = {
   auth: authContract,
@@ -60,6 +61,7 @@ export const featureContracts: Readonly<Record<string, ContractGroup>> = {
   "account-verifications": accountVerificationsContract,
   wallets: walletsContract,
   earmarks: earmarksContract,
+  pots: potsContract,
   ledger: ledgerContract,
   transactions: transactionsContract,
   payments: paymentsContract,
@@ -100,6 +102,7 @@ export const apiContracts: readonly (
   ...Object.values(accountVerificationsContract),
   ...Object.values(walletsContract),
   ...Object.values(earmarksContract),
+  ...Object.values(potsContract),
   ...Object.values(ledgerContract),
   ...Object.values(transactionsContract),
   ...Object.values(paymentsContract),
