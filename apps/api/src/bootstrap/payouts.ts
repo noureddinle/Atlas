@@ -1,26 +1,35 @@
-import { type JobQueue, processPayoutJob, publishOutboxJob } from "@atlas/infra";
+import type { FeesConfig } from "@atlas/config";
+import {
+  type JobQueue,
+  processPayoutJob,
+  publishOutboxJob,
+} from "@atlas/infra";
 import { AppError } from "@atlas/shared";
-import { createPayoutsService, type PayoutsServiceOptions } from "../modules/payouts/index.js";
+import {
+  createPayoutsService,
+  type PayoutsServiceOptions,
+} from "../modules/payouts/index.js";
+import { createPayoutFeePolicy } from "./fees.js";
 
-export interface PayoutsBootstrapOptions extends Pick<PayoutsServiceOptions, "db" | "changes"> {
+export interface PayoutsBootstrapOptions
+  extends Pick<PayoutsServiceOptions, "db" | "changes"> {
   queue: Pick<JobQueue, "send">;
+  config?: FeesConfig;
   quoteFee?: PayoutsServiceOptions["quoteFee"];
-}
-
-async function unavailableFeePolicy(): Promise<bigint> {
-  throw new AppError("service_unavailable", "Payout fee policy is not configured.");
 }
 
 export function createConfiguredPayoutsService({
   db,
   queue,
   changes,
-  quoteFee = unavailableFeePolicy,
+  config,
+  quoteFee,
 }: PayoutsBootstrapOptions) {
   return createPayoutsService({
     db,
     ...(changes ? { changes } : {}),
-    quoteFee,
+    quoteFee: quoteFee ?? createPayoutFeePolicy(config),
+
     async enqueueProcessing(trx, target) {
       const id = await queue.send(
         processPayoutJob,
@@ -31,14 +40,27 @@ export function createConfiguredPayoutsService({
         },
         { transaction: trx },
       );
+
       if (id === null) {
-        throw new AppError("service_unavailable", "Payout processing is unavailable.");
+        throw new AppError(
+          "service_unavailable",
+          "Payout processing is unavailable.",
+        );
       }
     },
+
     async enqueuePublication(trx) {
-      const id = await queue.send(publishOutboxJob, { version: 1 }, { transaction: trx });
+      const id = await queue.send(
+        publishOutboxJob,
+        { version: 1 },
+        { transaction: trx },
+      );
+
       if (id === null) {
-        throw new AppError("service_unavailable", "Payout event publication is unavailable.");
+        throw new AppError(
+          "service_unavailable",
+          "Payout event publication is unavailable.",
+        );
       }
     },
   });

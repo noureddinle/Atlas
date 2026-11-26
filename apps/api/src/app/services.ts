@@ -195,6 +195,7 @@ export function createAppServices(
   const payoutsService = createConfiguredPayoutsService({
     db,
     queue: jobs,
+    config,
     ...integrations.payouts,
     changes: resourceChanges.source,
   });
