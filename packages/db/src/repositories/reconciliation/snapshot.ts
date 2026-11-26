@@ -2,9 +2,6 @@ import { sql, type Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
 import type { LedgerReconciliationSnapshot, ReconciliationScope } from "./types.js";
 
-// Internal worker-only snapshot. No network I/O while this barrier is held.
-// Drain journal writers. One MVCC query reads definitions, entries and caches;
-// do not take further table/row locks that could conflict with posting preflight.
 export async function readReconciliationSnapshot(
   trx: Transaction<Database>,
   scope: ReconciliationScope,
@@ -15,7 +12,13 @@ export async function readReconciliationSnapshot(
   );
   const result = await sql<LedgerReconciliationSnapshot>`
     WITH accounts AS (
-      SELECT a.*, w.payment_provider_id, b.balance_minor AS cached_minor
+      SELECT a.id, a.type, a.wallet_id, a.currency,
+        a.normal_balance, a.allow_negative,
+        CASE WHEN a.wallet_id IS NULL
+          THEN a.payment_provider_id
+          ELSE w.payment_provider_id
+        END AS payment_provider_id,
+        b.balance_minor AS cached_minor
       FROM public.ledger_accounts a
       LEFT JOIN public.wallets w ON w.id = a.wallet_id
       LEFT JOIN public.account_balances b ON b.account_id = a.id
@@ -35,10 +38,27 @@ export async function readReconciliationSnapshot(
       FROM accounts a LEFT JOIN history h ON h.account_id = a.id
     ), scoped AS (
       SELECT * FROM facts WHERE
-        (type IN ('merchant_pending', 'merchant_available', 'merchant_reserved') AND payment_provider_id = ${scope.payment_provider_id})
-        OR (type IN ('safeguarding_asset', 'payment_provider_receivable') AND payment_provider_id = ${scope.payment_provider_id})
+        (
+          type IN (
+            'merchant_pending',
+            'merchant_available',
+            'merchant_reserved',
+            'merchant_pot'
+          )
+          AND payment_provider_id = ${scope.payment_provider_id}
+        )
+        OR (
+          type IN ('safeguarding_asset', 'payment_provider_receivable')
+          AND payment_provider_id = ${scope.payment_provider_id}
+        )
     ), wallet_configuration AS (
-      SELECT w.id FROM public.wallets w LEFT JOIN public.ledger_accounts a ON a.wallet_id = w.id
+      SELECT w.id FROM public.wallets w
+      LEFT JOIN public.ledger_accounts a ON a.wallet_id = w.id
+        AND a.type IN (
+          'merchant_pending',
+          'merchant_available',
+          'merchant_reserved'
+        )
       WHERE w.payment_provider_id = ${scope.payment_provider_id} AND w.currency = ${scope.currency}
       GROUP BY w.id HAVING COUNT(a.id) <> 3 OR COUNT(a.id) FILTER(
         WHERE a.type IN ('merchant_pending', 'merchant_available', 'merchant_reserved')
@@ -55,7 +75,13 @@ export async function readReconciliationSnapshot(
       (SELECT COALESCE(SUM(ABS(cutoff_minor)), 0)::text FROM facts
         WHERE type IN ('safeguarding_asset', 'payment_provider_receivable') AND payment_provider_id IS NULL) AS unallocated_asset_minor,
       (SELECT COALESCE(SUM(ABS(cutoff_minor)), 0)::text FROM facts
-        WHERE type IN ('merchant_pending', 'merchant_available', 'merchant_reserved') AND payment_provider_id IS NULL) AS unallocated_liabilities_minor,
+        WHERE type IN (
+          'merchant_pending',
+          'merchant_available',
+          'merchant_reserved',
+          'merchant_pot'
+        )
+        AND payment_provider_id IS NULL) AS unallocated_liabilities_minor,
       COALESCE(SUM(entry_count), 0)::text AS journal_entry_count,
       COALESCE(MAX(high_water), 0)::text AS high_water_entry_id
     FROM scoped

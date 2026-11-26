@@ -39,6 +39,7 @@ import { webhooksRoutes } from "../modules/webhooks/index.js";
 import { storageRoutes } from "../modules/storage/index.js";
 import { earmarksRoutes } from "../modules/earmarks/index.js";
 import type { AppServices } from "./services.js";
+import { potsRoutes } from "../modules/pots/index.js";
 
 export async function registerBaseRoutes(
   app: FastifyInstance,
@@ -101,5 +102,8 @@ export async function registerAppRoutes(
   });
   await app.register(earmarksRoutes, {
     service: services.earmarksService,
+  });
+  await app.register(potsRoutes, {
+    service: services.potsService,
   });
 }

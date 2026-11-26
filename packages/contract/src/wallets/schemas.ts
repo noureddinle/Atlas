@@ -22,6 +22,7 @@ export const WalletBalanceSchema = z.strictObject({
   pendingMinor: MinorAmountSchema,
   availableMinor: MinorAmountSchema,
   reservedMinor: MinorAmountSchema,
+  potsMinor: MinorAmountSchema,
   earmarkedMinor: MinorAmountSchema,
   freeToPayOutMinor: MinorAmountSchema,
   earmarksOverallocated: z.boolean(),

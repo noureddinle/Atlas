@@ -28,6 +28,48 @@ export async function findWalletBalance(
         .where("earmarks.archived_at", "is", null)
         .as("earmarked_minor_text"),
     )
+    .select((eb) =>
+      eb
+        .selectFrom("pots")
+        .leftJoin(
+          "ledger_accounts as pot_accounts",
+          "pot_accounts.id",
+          "pots.ledger_account_id",
+        )
+        .leftJoin(
+          "account_balances as pot_balances",
+          "pot_balances.account_id",
+          "pot_accounts.id",
+        )
+        .select(
+          sql<string | null>`
+            CASE WHEN coalesce(bool_and(
+              pot_accounts.type::text = 'merchant_pot'
+              AND pot_accounts.code = ('pot:' || pots.id::text)
+              AND pot_accounts.wallet_id = pots.wallet_id
+              AND pot_accounts.currency = pots.currency
+              AND pot_accounts.normal_balance = 'credit'
+              AND NOT pot_accounts.allow_negative
+              AND pot_accounts.payment_provider_id IS NULL
+              AND pots.payment_provider_id IS NOT DISTINCT FROM
+                wallets.payment_provider_id
+              AND pot_balances.balance_minor IS NOT NULL
+              AND pot_balances.balance_minor >= 0
+              AND (
+                pots.status::text = 'active'
+                OR pot_balances.balance_minor = 0
+              )
+            ), true)
+            THEN coalesce(sum(pot_balances.balance_minor), 0)::text
+            ELSE NULL
+            END
+          `.as("amount"),
+        )
+        .whereRef("pots.wallet_id", "=", "wallets.id")
+        .whereRef("pots.merchant_id", "=", "wallets.merchant_id")
+        .whereRef("pots.currency", "=", "wallets.currency")
+        .as("pots_minor_text"),
+    )
     .where("wallets.id", "=", input.wallet_id)
     .where("wallets.merchant_id", "=", input.merchant_id)
     .where("wallets.currency", "=", input.currency)
@@ -35,17 +77,22 @@ export async function findWalletBalance(
 
   if (!row) return undefined;
 
-  const { earmarked_minor_text, ...wallet } = row;
+  const { earmarked_minor_text, pots_minor_text, ...wallet } = row;
 
   if (earmarked_minor_text === null) {
     throw new Error("Wallet earmark total is unavailable");
   }
+  if (pots_minor_text === null) {
+    throw new Error("Wallet pot ledger balances are missing or inconsistent");
+  }
 
   const earmarked_minor = BigInt(earmarked_minor_text);
+  const pots_minor = BigInt(pots_minor_text);
   const remaining = wallet.available_minor - earmarked_minor;
 
   const balance = {
     ...wallet,
+    pots_minor,
     earmarked_minor,
     free_to_pay_out_minor: remaining > 0n ? remaining : 0n,
     earmarks_overallocated: earmarked_minor > wallet.available_minor,

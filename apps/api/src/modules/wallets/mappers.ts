@@ -25,6 +25,7 @@ export function toWalletBalanceDto(wallet: WalletBalance): WalletBalanceDto {
     pendingMinor: wallet.pending_minor.toString(),
     availableMinor: wallet.available_minor.toString(),
     reservedMinor: wallet.reserved_minor.toString(),
+    potsMinor: wallet.pots_minor.toString(),
     earmarkedMinor: wallet.earmarked_minor.toString(),
     freeToPayOutMinor: wallet.free_to_pay_out_minor.toString(),
     earmarksOverallocated: wallet.earmarks_overallocated,

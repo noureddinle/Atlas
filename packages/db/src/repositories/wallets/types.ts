@@ -30,6 +30,7 @@ export type WalletBalance = Wallet & {
   available_minor: bigint;
   pending_minor: bigint;
   reserved_minor: bigint;
+  pots_minor: bigint;
   earmarked_minor: bigint;
   free_to_pay_out_minor: bigint;
   earmarks_overallocated: boolean;

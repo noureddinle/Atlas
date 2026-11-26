@@ -19,6 +19,12 @@ import {
 } from "./verifications/payload.js";
 import { DeliverWebhooksPayloadSchema } from "./webhooks/payload.js";
 import { DeleteStorageObjectPayloadSchema } from "./storage/payload.js";
+import {
+  ProcessPotOpeningPayloadSchema,
+  ProcessPotTransferPayloadSchema,
+  RecoverPotOpeningsPayloadSchema,
+  RecoverPotTransfersPayloadSchema,
+} from "./pots/payload.js";
 
 export const JobPayloadSchemas = {
   [JOB_NAMES.pruneIdempotencyKeys]: PruneIdempotencyKeysPayloadSchema,
@@ -42,6 +48,10 @@ export const JobPayloadSchemas = {
   [JOB_NAMES.processChatRun]: ProcessChatRunPayloadSchema,
   [JOB_NAMES.recoverChatRuns]: RecoverChatRunsPayloadSchema,
   [JOB_NAMES.deleteStorageObject]: DeleteStorageObjectPayloadSchema,
+  [JOB_NAMES.processPotOpening]: ProcessPotOpeningPayloadSchema,
+  [JOB_NAMES.recoverPotOpenings]: RecoverPotOpeningsPayloadSchema,
+  [JOB_NAMES.processPotTransfer]: ProcessPotTransferPayloadSchema,
+  [JOB_NAMES.recoverPotTransfers]: RecoverPotTransfersPayloadSchema,
 } as const satisfies Record<JobName, z.ZodType<object>>;
 
 export type JobPayloadByName = {

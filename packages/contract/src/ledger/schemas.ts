@@ -25,6 +25,7 @@ export const LedgerTransactionSchema = z.strictObject({
   paymentId: UuidSchema.nullable(),
   refundId: UuidSchema.nullable(),
   payoutId: UuidSchema.nullable(),
+  potTransferId: UuidSchema.nullable(),
   reversalOf: UuidSchema.nullable(),
   postedAt: TimestampSchema,
 });

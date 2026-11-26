@@ -17,6 +17,7 @@ import {
   createConfiguredPayoutsService,
   createConfiguredRefundsService,
   createConfiguredVerificationsService,
+  createConfiguredPotsService,
 } from "../bootstrap/index.js";
 import { createConfiguredVerificationProvider } from "../clients/index.js";
 import { createAccountsService } from "../modules/accounts/index.js";
@@ -248,8 +249,11 @@ export function createAppServices(
       }
     },
   });
-
   const earmarksService = createEarmarksService({ db });
+  const potsService = createConfiguredPotsService({
+    db,
+    queue: jobs,
+  });
 
   return {
     authService,
@@ -284,6 +288,7 @@ export function createAppServices(
     healthService,
     storageService,
     earmarksService,
+    potsService,
   };
 }
 

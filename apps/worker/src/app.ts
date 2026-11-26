@@ -8,6 +8,8 @@ import {
   recoverPaymentsJob,
   recoverPayoutsJob,
   recoverRefundsJob,
+  recoverPotOpeningsJob,
+  recoverPotTransfersJob,
 } from "@atlas/infra";
 import {
   createConfiguredChatProgress,
@@ -114,6 +116,8 @@ export function createWorkerApp({
       ...(processing.payments ? [recoverPaymentsJob] : []),
       ...(processing.payouts ? [recoverPayoutsJob] : []),
       ...(processing.refunds ? [recoverRefundsJob] : []),
+      ...(processing.potOpenings ? [recoverPotOpeningsJob] : []),
+      ...(processing.potTransfers ? [recoverPotTransfersJob] : []),
     ];
 
     for (const job of scheduledRecoveryJobs) {

@@ -14,6 +14,7 @@ export function toLedgerTransactionDto(transaction: LedgerTransaction): LedgerTr
     paymentId: transaction.payment_id,
     refundId: transaction.refund_id,
     payoutId: transaction.payout_id,
+    potTransferId: transaction.pot_transfer_id,
     reversalOf: transaction.reversal_of,
     postedAt: transaction.posted_at.toISOString(),
   });

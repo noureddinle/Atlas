@@ -16,7 +16,9 @@ export type AuditActor =
         | "process-payment-provider-callback"
         | "deliver-webhook"
         | "publish-outbox"
-        | "reconcile-payment-provider";
+        | "reconcile-payment-provider"
+        | "process-pot-opening"
+        | "process-pot-transfer";
     };
 
 export type AuditTarget =

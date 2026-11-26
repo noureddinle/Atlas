@@ -31,6 +31,8 @@ export function serializeAuditActor(actor: AuditActor): string {
       "deliver-webhook",
       "publish-outbox",
       "reconcile-payment-provider",
+      "process-pot-opening",
+      "process-pot-transfer",
     ].includes(actor.name)
   ) {
     const storedName =

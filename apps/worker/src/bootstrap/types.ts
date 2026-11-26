@@ -10,6 +10,10 @@ import type { ReconciliationServiceOptions } from "../modules/reconciliation/ind
 import type { RefundsServiceOptions } from "../modules/refunds/index.js";
 import type { SettlementsServiceOptions } from "../modules/settlements/index.js";
 import type { VerificationsServiceOptions } from "../modules/verifications/index.js";
+import type {
+  PotOpeningsServiceOptions,
+  PotTransfersServiceOptions,
+} from "../modules/pots/index.js";
 
 export interface WorkerRuntime {
   config: Config;
@@ -29,4 +33,6 @@ export interface WorkerProcessingOptions {
   verifications?: Omit<VerificationsServiceOptions, "db">;
   settlements?: Omit<SettlementsServiceOptions, "db">;
   reconciliation?: Omit<ReconciliationServiceOptions, "db">;
+  potOpenings?: Omit<PotOpeningsServiceOptions, "db">;
+  potTransfers?: Omit<PotTransfersServiceOptions, "db">;
 }

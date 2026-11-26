@@ -28,6 +28,10 @@ import {
   recoverPayoutsJob,
   recoverRefundsJob,
   recoverVerificationCasesJob,
+  processPotOpeningJob,
+  recoverPotOpeningsJob,
+  processPotTransferJob,
+  recoverPotTransfersJob,
 } from "@atlas/infra";
 import { createConfiguredVerificationProvider } from "../clients/index.js";
 import {
@@ -89,8 +93,16 @@ import {
 import {
   createStorageDeletionHandler,
 } from "../modules/storage/index.js";
-import type { WorkerProcessingOptions, WorkerRuntime } from "./types.js";
+import {
+  createPotOpeningRecoveryHandler,
+  createPotOpeningsHandler,
+  createPotOpeningsProcessor,
+  createPotTransferRecoveryHandler,
+  createPotTransfersHandler,
+  createPotTransfersProcessor,
+} from "../modules/pots/index.js";
 import { createConfiguredKybPolicy } from "./verifications.js";
+import type { WorkerProcessingOptions, WorkerRuntime } from "./types.js";
 
 interface WorkerModule {
   job: JobDefinition<object>;
@@ -219,6 +231,36 @@ export function createWorkerModules({
     modules.push(
       worker(processRefundJob, (queue) => createRefundsHandler({ service, queue })),
       worker(recoverRefundsJob, (queue) => createRefundRecoveryHandler({ db, queue })),
+    );
+  }
+  if (processing.potOpenings) {
+    const processor = createPotOpeningsProcessor({
+      ...processing.potOpenings,
+      db,
+    });
+
+    modules.push(
+      worker(processPotOpeningJob, (queue) =>
+        createPotOpeningsHandler({ processor, queue }),
+      ),
+      worker(recoverPotOpeningsJob, (queue) =>
+        createPotOpeningRecoveryHandler({ db, queue }),
+      ),
+    );
+  }
+  if (processing.potTransfers) {
+    const processor = createPotTransfersProcessor({
+      ...processing.potTransfers,
+      db,
+    });
+
+    modules.push(
+      worker(processPotTransferJob, (queue) =>
+        createPotTransfersHandler({ processor, queue }),
+      ),
+      worker(recoverPotTransfersJob, (queue) =>
+        createPotTransferRecoveryHandler({ db, queue }),
+      ),
     );
   }
   if (processing.verifications) {

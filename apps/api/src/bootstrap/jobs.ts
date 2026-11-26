@@ -11,6 +11,8 @@ import {
   processVerificationCaseJob,
   publishOutboxJob,
   deleteStorageObjectJob,
+  processPotOpeningJob,
+  processPotTransferJob,
 } from "@atlas/infra";
 import { createApiQueueClient } from "../clients/index.js";
 
@@ -28,5 +30,7 @@ export function createApiJobQueue(
     processVerificationCaseJob,
     publishOutboxJob,
     deleteStorageObjectJob,
+    processPotOpeningJob,
+    processPotTransferJob,
   ]);
 }

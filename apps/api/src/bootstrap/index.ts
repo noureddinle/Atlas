@@ -24,3 +24,4 @@ export { createConfiguredRefundsService } from "./refunds.js";
 export { createConfiguredSseAdmission, type ManagedSseAdmission } from "./sse.js";
 export type { ApiIntegrationOptions, ApiRuntime } from "./types.js";
 export { createConfiguredVerificationsService } from "./verifications.js";
+export { createConfiguredPotsService } from "./pots.js";

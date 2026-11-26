@@ -22,6 +22,10 @@ export const JOB_NAMES = {
   processChatRun: "process-assistant-job",
   recoverChatRuns: "recover-assistant-jobs",
   deleteStorageObject: "delete-storage-object",
+  processPotOpening: "process-pot-opening",
+  recoverPotOpenings: "recover-pot-openings",
+  processPotTransfer: "process-pot-transfer",
+  recoverPotTransfers: "recover-pot-transfers",
 } as const;
 
 export const JobNameSchema = z.enum(JOB_NAMES);
