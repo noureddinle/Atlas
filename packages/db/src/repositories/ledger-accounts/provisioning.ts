@@ -10,8 +10,6 @@ const definitions = [
   { key: "reserved", type: "merchant_reserved" },
 ] as const satisfies readonly { key: keyof WalletLedgerAccounts; type: WalletAccountType }[];
 
-// Internal provisioning helper. The caller holds the merchant/wallet locks
-// and supplies the wallet row read from PostgreSQL, never a request-body object.
 export async function ensureWalletLedgerAccounts(
   trx: Transaction<Database>,
   wallet: { id: string; currency: string },
@@ -28,13 +26,14 @@ export async function ensureWalletLedgerAccounts(
         allow_negative: false,
       })),
     )
-    .onConflict((conflict) => conflict.columns(["wallet_id", "type"]).doNothing())
+    .onConflict((conflict) => conflict.doNothing())
     .execute();
 
   const rows = await trx
     .selectFrom("ledger_accounts")
     .select(ledgerAccountColumns)
     .where("wallet_id", "=", wallet.id)
+    .where("type", "in", definitions.map((definition) => definition.type))
     .execute();
   if (rows.length !== definitions.length)
     throw new LedgerAccountConfigurationError("inconsistent_accounts");
@@ -72,7 +71,6 @@ export async function ensureWalletLedgerAccounts(
     .executeTakeFirst();
   if (missingWithHistory) throw new LedgerAccountConfigurationError("missing_balance_cache");
 
-  // Zero initialization only. Never reset an existing balance on a retry.
   await trx
     .insertInto("account_balances")
     .values(accountIds.map((accountId) => ({ account_id: accountId })))
