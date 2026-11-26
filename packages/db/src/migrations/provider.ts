@@ -56,6 +56,7 @@ import * as removeEnvMode from "./0054_remove_env_mode.js";
 import * as storageFiles from "./0055_storage_files.js";
 import * as earmarks from "./0056_earmarks.js";
 import * as pots from "./0057_pots.js";
+import * as potTransferIdempotency from "./0058_pot_transfer_idempotency.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -117,6 +118,7 @@ export const migrationProvider: MigrationProvider = {
       "0055_storage_files": storageFiles,
       "0056_earmarks": earmarks,
       "0057_pots": pots,
+      "0058_pot_transfer_idempotency": potTransferIdempotency,
     };
   },
 };
