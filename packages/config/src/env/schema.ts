@@ -4,6 +4,7 @@ import { cryptoEnvSchema } from "./crypto.js";
 import { emailEnvSchema } from "./email.js";
 import { httpEnvSchema } from "./http.js";
 import { redisEnvSchema } from "./redis.js";
+import { payoutsEnvSchema } from "./payouts.js";
 
 const httpUrl = z
   .url()
@@ -56,6 +57,7 @@ export const envSchema = z
   .and(emailEnvSchema)
   .and(redisEnvSchema)
   .and(authEnvSchema)
-  .and(httpEnvSchema);
+  .and(httpEnvSchema)
+  .and(payoutsEnvSchema);
 
 export type Config = z.infer<typeof envSchema>;
