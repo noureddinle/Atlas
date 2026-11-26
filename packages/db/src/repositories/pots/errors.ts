@@ -12,11 +12,23 @@ const messages = {
   unfinished_transfers: "Pot has unfinished transfers",
   account_configuration:
     "Pot ledger account or balance cache is missing or inconsistent",
+  not_openable: "Only opening pots can be claimed or recovered",
+  not_confirmable:
+    "Pot opening cannot receive a new provider result in its current state",
 } as const;
 
 export class PotError extends Error {
   constructor(readonly code: keyof typeof messages) {
     super(messages[code]);
     this.name = "PotError";
+  }
+}
+
+export class PotOutcomeConflictError extends Error {
+  constructor() {
+    super(
+      "Payment provider result conflicts with the pot opening request or recorded outcome",
+    );
+    this.name = "PotOutcomeConflictError";
   }
 }

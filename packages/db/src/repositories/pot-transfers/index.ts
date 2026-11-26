@@ -23,6 +23,9 @@ export {
   lockPotTransferById,
 } from "./queries.js";
 
+export { listRecoverablePotTransfers } from "./recovery.js";
+export type { ListRecoverablePotTransfersInput } from "./recovery.js";
+
 export { requestPotTransfer } from "./requests.js";
 
 export type {

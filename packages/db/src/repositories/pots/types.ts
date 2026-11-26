@@ -50,3 +50,35 @@ export interface UpdatePotInput extends PotTarget, Audited {
 }
 
 export type ClosePotInput = PotTarget & Audited;
+
+export type PotOpeningInput = PotTarget & Audited;
+
+export interface PotOpeningResult {
+  pot: Pot;
+  claimed: boolean;
+  provider_idempotency_key: string;
+}
+
+export interface PaymentProviderPotOpeningResultInput
+  extends PotOpeningInput {
+  wallet_id: string;
+  payment_provider_id: number;
+  currency: string;
+  provider_pot_reference: string | null;
+}
+
+export interface RecordPotOpeningSubmissionInput
+  extends PaymentProviderPotOpeningResultInput {
+  provider_pot_reference: string;
+}
+
+export type ConfirmPotOpeningSucceededInput =
+  RecordPotOpeningSubmissionInput;
+
+export type ConfirmPotOpeningFailedInput =
+  PaymentProviderPotOpeningResultInput;
+
+export interface PotCommandResult {
+  pot: Pot;
+  replayed: boolean;
+}
