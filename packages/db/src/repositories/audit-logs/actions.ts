@@ -125,4 +125,10 @@ export const auditActions = [
   "pot.created",
   "pot.updated",
   "pot.closed",
+  "pot_transfer.requested",
+  "pot_transfer.canceled",
+  "pot_transfer.processing",
+  "pot_transfer.submitted",
+  "pot_transfer.succeeded",
+  "pot_transfer.failed",
 ] as const;

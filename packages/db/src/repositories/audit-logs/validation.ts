@@ -72,6 +72,7 @@ export function serializeAuditTarget(target: AuditTarget): string {
       "wallet",
       "earmark",
       "pot",
+      "pot_transfer",
       "payment",
       "refund",
       "payout",

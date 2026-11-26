@@ -39,3 +39,4 @@ export * from "./repositories/webhooks/index.js";
 export * from "./repositories/storage/index.js";
 export * from "./repositories/earmarks/index.js";
 export * from "./repositories/pots/index.js";
+export * from "./repositories/pot-transfers/index.js";
