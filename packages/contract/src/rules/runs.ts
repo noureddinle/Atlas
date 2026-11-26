@@ -5,10 +5,7 @@ import {
   TimestampSchema,
   UuidSchema,
 } from "../common/index.js";
-import {
-  MoneyRuleDefinitionSchema,
-  MoneyRuleNotificationTargetSchema,
-} from "./schemas.js";
+import { MoneyRuleDefinitionSnapshotSchema, MoneyRuleNotificationTargetSchema } from "./schemas.js";
 
 export const MoneyRuleRunStatusSchema = z.enum([
   "queued",
@@ -50,6 +47,7 @@ export const MoneyRuleRunResultSchema = z.discriminatedUnion("type", [
   }),
   z.strictObject({
     type: z.literal("payout_requested"),
+    /** The accepted payout request. The payout lifecycle tracks whether it was paid. */
     payoutId: UuidSchema,
     amountMinor: BillingPositiveMinorAmountSchema,
     feeMinor: BillingMinorAmountSchema,
@@ -65,8 +63,9 @@ const MoneyRuleRunBaseSchema = z.strictObject({
   id: UuidSchema,
   merchantId: UuidSchema,
   ruleId: UuidSchema,
+  /** Persist one run per rule and source UUID. Recovery reuses both IDs. */
   sourceEventId: UuidSchema,
-  definition: MoneyRuleDefinitionSchema,
+  definition: MoneyRuleDefinitionSnapshotSchema,
   result: z.null(),
   skipReason: z.null(),
   failureCode: z.null(),

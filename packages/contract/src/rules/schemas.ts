@@ -19,11 +19,7 @@ export const MoneyRuleTriggerTypeSchema = z.enum([
 ]);
 export type MoneyRuleTriggerType = z.infer<typeof MoneyRuleTriggerTypeSchema>;
 
-export const MoneyRuleActionTypeSchema = z.enum([
-  "set_earmark",
-  "request_payout",
-  "notify",
-]);
+export const MoneyRuleActionTypeSchema = z.enum(["set_earmark", "request_payout", "notify"]);
 export type MoneyRuleActionType = z.infer<typeof MoneyRuleActionTypeSchema>;
 
 export const MoneyRuleBasisPointsSchema = z.number().int().min(1).max(10_000);
@@ -36,6 +32,7 @@ export const MoneyRuleAllocationSchema = z.discriminatedUnion("type", [
   }),
   z.strictObject({
     type: z.literal("percentage"),
+    /** Apply to the captured payment amount in centimes, before settlement fees. Round down. */
     basisPoints: MoneyRuleBasisPointsSchema,
   }),
 ]);
@@ -57,13 +54,16 @@ export const MoneyRuleActionSchema = z.discriminatedUnion("type", [
   z.strictObject({
     type: MoneyRuleActionTypeSchema.extract(["set_earmark"]),
     earmarkId: UuidSchema,
+    /** Amount to add. The earmark target remains informational. */
     allocation: MoneyRuleAllocationSchema,
   }),
   z.strictObject({
     type: MoneyRuleActionTypeSchema.extract(["request_payout"]),
     walletId: UuidSchema,
+    /** Use a verified payout account for the same merchant. The action preserves earmarks. */
     accountId: UuidSchema,
     amountMinor: BillingPositiveMinorAmountSchema,
+    /** Minimum wallet available balance to keep after the payout principal and Atlas fee. */
     minimumBalanceMinor: BillingMinorAmountSchema,
   }),
   z.strictObject({
@@ -73,17 +73,18 @@ export const MoneyRuleActionSchema = z.discriminatedUnion("type", [
 ]);
 export type MoneyRuleAction = z.infer<typeof MoneyRuleActionSchema>;
 
-export const MoneyRuleTimeZoneSchema = z.string().min(1).max(100).refine(
-  (value) => {
+export const MoneyRuleTimeZoneSchema = z
+  .string()
+  .min(1)
+  .max(100)
+  .refine((value) => {
     try {
       new Intl.DateTimeFormat("en", { timeZone: value });
       return true;
     } catch {
       return false;
     }
-  },
-  "Unsupported time zone",
-);
+  }, "Unsupported time zone");
 export type MoneyRuleTimeZone = z.infer<typeof MoneyRuleTimeZoneSchema>;
 
 export const MoneyRuleTriggerSchema = z.discriminatedUnion("type", [
@@ -105,19 +106,22 @@ export const MoneyRuleTriggerSchema = z.discriminatedUnion("type", [
   z.strictObject({
     type: MoneyRuleTriggerTypeSchema.extract(["balance.above"]),
     walletId: UuidSchema,
+    /** Establish a baseline on first observation. Fire on a crossing from at or below to above. */
     thresholdMinor: BillingMinorAmountSchema,
   }),
   z.strictObject({
     type: MoneyRuleTriggerTypeSchema.extract(["schedule.weekly"]),
+    /** ISO weekday, Monday = 1 and Sunday = 7. */
     dayOfWeek: z.number().int().min(1).max(7),
     hour: z.number().int().min(0).max(23),
     minute: z.number().int().min(0).max(59),
+    /** Use the first occurrence of a repeated local time, or the next valid time in a gap. */
     timeZone: MoneyRuleTimeZoneSchema,
   }),
 ]);
 export type MoneyRuleTrigger = z.infer<typeof MoneyRuleTriggerSchema>;
 
-export const MoneyRuleDefinitionSchema = z
+const MoneyRuleDefinitionV1Schema = z
   .strictObject({
     name: MoneyRuleNameSchema,
     trigger: MoneyRuleTriggerSchema,
@@ -145,19 +149,19 @@ export const MoneyRuleDefinitionSchema = z
       });
     }
   });
+
+export const MoneyRuleDefinitionSchema = MoneyRuleDefinitionV1Schema;
 export type MoneyRuleDefinition = z.infer<typeof MoneyRuleDefinitionSchema>;
 
-export const MoneyRuleCreatorSchema = z.strictObject({
-  kind: z.enum(["user", "api_key"]),
-  id: UuidSchema,
+export const MoneyRuleDefinitionSnapshotSchema = MoneyRuleDefinitionV1Schema.safeExtend({
+  version: z.literal(1),
 });
-export type MoneyRuleCreator = z.infer<typeof MoneyRuleCreatorSchema>;
+export type MoneyRuleDefinitionSnapshot = z.infer<typeof MoneyRuleDefinitionSnapshotSchema>;
 
 export const MoneyRuleSchema = MoneyRuleDefinitionSchema.safeExtend({
   id: UuidSchema,
   merchantId: UuidSchema,
   enabled: z.boolean(),
-  createdBy: MoneyRuleCreatorSchema,
   createdAt: TimestampSchema,
   updatedAt: TimestampSchema,
 });
