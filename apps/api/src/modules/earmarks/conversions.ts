@@ -15,8 +15,7 @@ import {
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../auth/identity/index.js";
 import { authorizeMerchantWrite } from "../merchants/access/index.js";
-import { throwPotError } from "../pots/errors.js";
-import { toPotTransferDto } from "../pots/mappers.js";
+import { throwPotError, toPotTransferDto } from "../pots/index.js";
 import { authorizeEarmarkWrite, requireEarmarkActor } from "./access.js";
 import { throwEarmarkError } from "./errors.js";
 import { toEarmarkDto } from "./mappers.js";

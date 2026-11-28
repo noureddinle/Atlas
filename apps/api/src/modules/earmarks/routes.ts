@@ -18,4 +18,8 @@ export const earmarksRoutes: FastifyPluginAsyncZod<EarmarksRoutesOptions> = asyn
   app.route({ ...earmarksContract.get, handler: handlers.get });
   app.route({ ...earmarksContract.update, handler: handlers.update });
   app.route({ ...earmarksContract.archive, handler: handlers.archive });
+  app.route({
+    ...earmarksContract.convertToPot,
+    handler: handlers.convertToPot,
+  });
 };

@@ -9,6 +9,8 @@ import {
   type ListEarmarksQuery,
   type MerchantParams,
   type UpdateEarmarkBody,
+  type ConvertEarmarkToPotBody,
+  type ConvertEarmarkToPotResponse,
 } from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { EarmarksService } from "./service.js";
@@ -84,7 +86,28 @@ export function createEarmarksHandlers(service: EarmarksService) {
     );
   }
 
-  return { create, list, get, update, archive };
+  async function convertToPot(
+    request: FastifyRequest<{
+      Params: EarmarkParams;
+      Body: ConvertEarmarkToPotBody;
+      Headers: AuthenticatedMutationHeaders;
+    }>,
+    reply: FastifyReply,
+  ): Promise<ConvertEarmarkToPotResponse> {
+    reply.header("Cache-Control", "no-store");
+
+    const response = await service.convertToPot(
+      request.auth ?? null,
+      request.params.earmarkId,
+      request.body,
+      request.headers[IDEMPOTENCY_KEY_HEADER],
+    );
+
+    reply.code(201);
+    return response;
+  }
+
+  return { create, list, get, update, archive, convertToPot };
 }
 
 export type EarmarksHandlers = ReturnType<typeof createEarmarksHandlers>;

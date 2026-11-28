@@ -33,9 +33,10 @@ describe.skipIf(!adminUrl)("earmark repository PostgreSQL", () => {
     await admin.connect();
     await admin.query(`CREATE DATABASE "${name}" WITH TEMPLATE template0`);
     created = true;
-    const result = await new Migrator({ db, provider: migrationProvider }).migrateTo(
-      "0056_earmarks",
-    );
+    const result = await new Migrator({
+      db,
+      provider: migrationProvider,
+    }).migrateToLatest();
     if (result.error) throw result.error;
   }, 30_000);
 
