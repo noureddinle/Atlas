@@ -5,6 +5,8 @@ export {
   updateEarmark,
 } from "./commands.js";
 
+export { convertEarmarkToPot } from "./conversions.js";
+
 export { EarmarkError } from "./errors.js";
 
 export {
@@ -16,6 +18,8 @@ export {
 
 export type {
   ArchiveEarmarkInput,
+  ConvertEarmarkToPotInput,
+  ConvertEarmarkToPotResult,
   CreateEarmarkInput,
   Earmark,
   EarmarkPage,

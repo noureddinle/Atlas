@@ -57,6 +57,7 @@ import * as storageFiles from "./0055_storage_files.js";
 import * as earmarks from "./0056_earmarks.js";
 import * as pots from "./0057_pots.js";
 import * as potTransferIdempotency from "./0058_pot_transfer_idempotency.js";
+import * as earmarkPotConversion from "./0059_earmark_pot_conversion.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -119,6 +120,7 @@ export const migrationProvider: MigrationProvider = {
       "0056_earmarks": earmarks,
       "0057_pots": pots,
       "0058_pot_transfer_idempotency": potTransferIdempotency,
+      "0059_earmark_pot_conversion": earmarkPotConversion,
     };
   },
 };

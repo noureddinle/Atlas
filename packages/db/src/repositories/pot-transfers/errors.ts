@@ -19,6 +19,12 @@ const messages = {
     "Pot transfer must be pending or already claimed for processing",
   not_confirmable:
     "Pot transfer cannot receive a new outcome in its current state",
+  source_earmark_not_found:
+    "Source earmark does not exist for this merchant",
+  source_earmark_not_eligible:
+    "Source earmark cannot be converted into this pot",
+  source_earmark_in_use:
+    "Source earmark already has an unfinished or successful conversion",
 } as const;
 
 export class PotTransferError extends Error {

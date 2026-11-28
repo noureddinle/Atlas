@@ -14,32 +14,13 @@ export interface PotsBootstrapOptions
   queue: Pick<JobQueue, "send">;
 }
 
-export function createConfiguredPotsService({
-  db,
+export function createPotTransferProcessing({
   queue,
-}: PotsBootstrapOptions) {
-  return createPotsService({
-    db,
-
-    async enqueueOpening(trx, target) {
-      const id = await queue.send(
-        processPotOpeningJob,
-        {
-          version: 1,
-          merchantId: target.merchant_id,
-          potId: target.pot_id,
-        },
-        { transaction: trx },
-      );
-
-      if (id === null) {
-        throw new AppError(
-          "service_unavailable",
-          "Pot opening is unavailable.",
-        );
-      }
-    },
-
+}: Pick<PotsBootstrapOptions, "queue">): Pick<
+  PotsServiceOptions,
+  "enqueueProcessing"
+> {
+  return {
     async enqueueProcessing(trx, target) {
       const id = await queue.send(
         processPotTransferJob,
@@ -56,6 +37,35 @@ export function createConfiguredPotsService({
         throw new AppError(
           "service_unavailable",
           "Pot transfer processing is unavailable.",
+        );
+      }
+    },
+  };
+}
+
+export function createConfiguredPotsService({
+  db,
+  queue,
+}: PotsBootstrapOptions) {
+  return createPotsService({
+    db,
+    ...createPotTransferProcessing({ queue }),
+
+    async enqueueOpening(trx, target) {
+      const id = await queue.send(
+        processPotOpeningJob,
+        {
+          version: 1,
+          merchantId: target.merchant_id,
+          potId: target.pot_id,
+        },
+        { transaction: trx },
+      );
+
+      if (id === null) {
+        throw new AppError(
+          "service_unavailable",
+          "Pot opening is unavailable.",
         );
       }
     },

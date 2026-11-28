@@ -76,6 +76,20 @@ export function throwPotError(error: unknown): never {
       case "limits_invalid":
       case "account_configuration":
         throw new AppError("service_unavailable", "Pot processing is unavailable.");
+      case "source_earmark_not_found":
+        throw new AppError("not_found", "Source earmark not found.");
+
+      case "source_earmark_not_eligible":
+        throw new AppError(
+          "conflict",
+          "The earmark cannot be converted into this pot.",
+        );
+
+      case "source_earmark_in_use":
+        throw new AppError(
+          "conflict",
+          "This earmark already has an unfinished or successful pot conversion.",
+        );
     }
   }
 

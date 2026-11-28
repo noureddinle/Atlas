@@ -18,6 +18,7 @@ export interface RequestPotTransferInput extends PotTarget, Audited {
   direction: PotTransfer["direction"];
   amount_minor: bigint;
   idempotency_key: string;
+  source_earmark_id?: string | null;
 }
 
 export type CancelPotTransferInput = PotTransferTarget & Audited;

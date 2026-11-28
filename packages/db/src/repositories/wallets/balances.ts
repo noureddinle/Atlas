@@ -26,6 +26,22 @@ export async function findWalletBalance(
         .whereRef("earmarks.merchant_id", "=", "wallets.merchant_id")
         .whereRef("earmarks.currency", "=", "wallets.currency")
         .where("earmarks.archived_at", "is", null)
+        .where((eb) =>
+          eb.not(
+            eb.exists(
+              eb
+                .selectFrom("pot_transfers as conversion")
+                .select("conversion.id")
+                .whereRef("conversion.source_earmark_id", "=", "earmarks.id")
+                .whereRef("conversion.merchant_id", "=", "earmarks.merchant_id")
+                .whereRef("conversion.wallet_id", "=", "earmarks.wallet_id")
+                .whereRef("conversion.currency", "=", "earmarks.currency")
+                .where("conversion.direction", "=", "in")
+                .where("conversion.status", "in", ["pending", "processing"])
+                .where("conversion.reservation_transaction_id", "is not", null),
+            ),
+          ),
+        )
         .as("earmarked_minor_text"),
     )
     .select((eb) =>

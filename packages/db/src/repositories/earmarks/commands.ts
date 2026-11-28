@@ -77,6 +77,25 @@ async function lockTarget(
   return { earmark, wallet };
 }
 
+async function assertEarmarkNotConverting(
+  trx: Transaction<Database>,
+  earmark: Earmark,
+): Promise<void> {
+  const conversion = await trx
+    .selectFrom("pot_transfers")
+    .select("id")
+    .where("merchant_id", "=", earmark.merchant_id)
+    .where("wallet_id", "=", earmark.wallet_id)
+    .where("currency", "=", earmark.currency)
+    .where("source_earmark_id", "=", earmark.id)
+    .where("status", "in", ["pending", "processing"])
+    .executeTakeFirst();
+
+  if (conversion) {
+    throw new EarmarkError("earmark_converting");
+  }
+}
+
 async function recordChange(
   trx: Transaction<Database>,
   earmark: Earmark,
@@ -146,6 +165,8 @@ export async function updateEarmark(
     throw new EarmarkError("wallet_not_eligible");
   }
 
+  await assertEarmarkNotConverting(trx, current);
+
   const earmark = await trx
     .updateTable("earmarks")
     .set(changes)
@@ -167,6 +188,8 @@ export async function archiveEarmark(
 
   const { earmark: current } = await lockTarget(trx, target);
   if (current.archived_at !== null) return current;
+
+  await assertEarmarkNotConverting(trx, current);
 
   const earmark = await trx
     .updateTable("earmarks")
@@ -204,6 +227,20 @@ export async function releaseWalletEarmarks(
     .where("currency", "=", wallet.currency)
     .where("archived_at", "is", null)
     .where("amount_minor", ">", 0n)
+    .where((eb) =>
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom("pot_transfers as conversion")
+            .select("conversion.id")
+            .whereRef("conversion.source_earmark_id", "=", "earmarks.id")
+            .whereRef("conversion.merchant_id", "=", "earmarks.merchant_id")
+            .whereRef("conversion.wallet_id", "=", "earmarks.wallet_id")
+            .whereRef("conversion.currency", "=", "earmarks.currency")
+            .where("conversion.status", "in", ["pending", "processing"]),
+        ),
+      ),
+    )
     .orderBy("created_at", "asc")
     .orderBy("id", "asc")
     .forUpdate()

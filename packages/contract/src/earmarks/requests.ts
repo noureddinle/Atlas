@@ -38,3 +38,11 @@ export const ListEarmarksQuerySchema = PaginationQuerySchema.extend({
   archived: z.enum(["true", "false"]).optional(),
 });
 export type ListEarmarksQuery = z.infer<typeof ListEarmarksQuerySchema>;
+
+export const ConvertEarmarkToPotBodySchema = z.strictObject({
+  potId: UuidSchema,
+});
+
+export type ConvertEarmarkToPotBody = z.infer<
+  typeof ConvertEarmarkToPotBodySchema
+>;

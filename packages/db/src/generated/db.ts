@@ -794,6 +794,10 @@ export interface PotTransfers {
   provider_transfer_reference: string | null;
   request_hash: string;
   reservation_transaction_id: string | null;
+  /**
+   * Source bookkeeping allocation for a full earmark-to-pot conversion.
+   */
+  source_earmark_id: string | null;
   started_at: Timestamp | null;
   status: Generated<PotTransferStatus>;
   updated_at: Generated<Timestamp>;

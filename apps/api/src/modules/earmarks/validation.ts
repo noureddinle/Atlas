@@ -6,6 +6,8 @@ import {
   type UpdateEarmarkBody,
   UpdateEarmarkBodySchema,
   UuidSchema,
+  type ConvertEarmarkToPotBody,
+  ConvertEarmarkToPotBodySchema,
 } from "@atlas/contract";
 import { AppError } from "@atlas/shared";
 
@@ -66,5 +68,22 @@ export function parseEarmarkQuery(query: ListEarmarksQuery) {
     ...(input.cursor === undefined ? {} : { cursor: input.cursor.toLowerCase() }),
     ...(input.walletId === undefined ? {} : { walletId: input.walletId.toLowerCase() }),
     ...(input.archived === undefined ? {} : { archived: input.archived === "true" }),
+  };
+}
+
+export function parseConvertEarmarkToPot(
+  body: ConvertEarmarkToPotBody,
+): ConvertEarmarkToPotBody {
+  const parsed = ConvertEarmarkToPotBodySchema.safeParse(body);
+
+  if (!parsed.success) {
+    throw new AppError(
+      "validation_error",
+      "Invalid earmark conversion details.",
+    );
+  }
+
+  return {
+    potId: parsed.data.potId.toLowerCase(),
   };
 }

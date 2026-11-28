@@ -18,6 +18,7 @@ import {
   PotTransferIdempotencyConflictError,
 } from "./errors.js";
 import { preparePotTransferIntent } from "./intent.js";
+import { lockPotTransferSourceEarmark } from "./earmark.js";
 import type {
   PotTransferCommandResult,
   RequestPotTransferInput,
@@ -44,7 +45,8 @@ export async function requestPotTransfer(
       previous.request_hash !== intent.request_hash ||
       previous.pot_id !== intent.pot_id ||
       previous.direction !== intent.direction ||
-      previous.amount_minor !== intent.amount_minor
+      previous.amount_minor !== intent.amount_minor ||
+      previous.source_earmark_id !== intent.source_earmark_id
     ) {
       throw new PotTransferIdempotencyConflictError();
     }
@@ -104,6 +106,12 @@ export async function requestPotTransfer(
     throw new PotTransferError("single_transaction_limit");
   }
 
+  const sourceEarmark = await lockPotTransferSourceEarmark(
+    trx,
+    intent,
+    wallet,
+  );
+
   const accounts = await listWalletLedgerAccounts(trx, walletScope);
   const available = accounts.find(
     (account) => account.type === "merchant_available",
@@ -129,7 +137,17 @@ export async function requestPotTransfer(
     if (intent.amount_minor > walletBalance.available_minor) {
       throw new LedgerPostingError("insufficient_balance");
     }
-    if (intent.amount_minor > walletBalance.free_to_pay_out_minor) {
+    const otherEarmarkedMinor =
+      walletBalance.earmarked_minor - (sourceEarmark?.amount_minor ?? 0n);
+
+    if (otherEarmarkedMinor < 0n) {
+      throw new PotTransferError("account_configuration");
+    }
+
+    if (
+      intent.amount_minor >
+      walletBalance.available_minor - otherEarmarkedMinor
+    ) {
       throw new PotTransferError("earmarks_protected");
     }
   } else if (intent.amount_minor > potBalance.available_minor) {
@@ -142,6 +160,7 @@ export async function requestPotTransfer(
       merchant_id: intent.merchant_id,
       pot_id: pot.id,
       wallet_id: wallet.id,
+      source_earmark_id: intent.source_earmark_id,
       payment_provider_id: pot.payment_provider_id,
       currency: pot.currency,
       direction: intent.direction,

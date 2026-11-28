@@ -20,6 +20,7 @@ import {
   preparePotTransferFailed,
   preparePotTransferSubmission,
 } from "./lifecycle.js";
+import { archivePotTransferSourceEarmark } from "./earmark.js";
 import { findPotTransferById, lockPotTransferById } from "./queries.js";
 import type {
   ConfirmPotTransferFailedInput,
@@ -140,6 +141,8 @@ export async function confirmPotTransferSucceeded(
     .where("started_at", "is not", null)
     .returning(potTransferColumns)
     .executeTakeFirstOrThrow();
+
+  await archivePotTransferSourceEarmark(trx, transfer, command);
 
   await appendAuditLog(trx, {
     merchant_id: command.merchant_id,

@@ -4,6 +4,7 @@ export const potTransferColumns = [
   "id",
   "merchant_id",
   "pot_id",
+  "source_earmark_id",
   "wallet_id",
   "payment_provider_id",
   "currency",

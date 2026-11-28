@@ -1,6 +1,7 @@
 import type { Selectable } from "kysely";
 import type { Database } from "../../client/types.js";
 import type { AuditActor } from "../audit-logs/index.js";
+import type { PotTransfer } from "../pot-transfers/types.js";
 
 export type Earmark = Selectable<Database["earmarks"]>;
 export type EarmarkEvent = Selectable<Database["earmark_events"]>;
@@ -53,3 +54,15 @@ export interface ReleaseWalletEarmarksInput extends EarmarkWalletTarget, Audited
 }
 
 export type ArchiveEarmarkInput = EarmarkTarget & Audited;
+
+export interface ConvertEarmarkToPotInput
+  extends EarmarkTarget, Audited {
+  pot_id: string;
+  idempotency_key: string;
+}
+
+export interface ConvertEarmarkToPotResult {
+  earmark: Earmark;
+  transfer: PotTransfer;
+  replayed: boolean;
+}

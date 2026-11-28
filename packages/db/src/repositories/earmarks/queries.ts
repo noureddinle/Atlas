@@ -97,7 +97,23 @@ export async function findWalletEarmarkedAmount(
         .onRef("earmarks.wallet_id", "=", "wallets.id")
         .onRef("earmarks.merchant_id", "=", "wallets.merchant_id")
         .onRef("earmarks.currency", "=", "wallets.currency")
-        .on("earmarks.archived_at", "is", null),
+        .on("earmarks.archived_at", "is", null)
+        .on((eb) =>
+          eb.not(
+            eb.exists(
+              eb
+                .selectFrom("pot_transfers as conversion")
+                .select("conversion.id")
+                .whereRef("conversion.source_earmark_id", "=", "earmarks.id")
+                .whereRef("conversion.merchant_id", "=", "earmarks.merchant_id")
+                .whereRef("conversion.wallet_id", "=", "earmarks.wallet_id")
+                .whereRef("conversion.currency", "=", "earmarks.currency")
+                .where("conversion.direction", "=", "in")
+                .where("conversion.status", "in", ["pending", "processing"])
+                .where("conversion.reservation_transaction_id", "is not", null),
+            ),
+          ),
+        ),
     )
     .select(
       sql<string>`coalesce(sum(earmarks.amount_minor), 0)::text`.as(
