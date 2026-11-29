@@ -160,7 +160,7 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
             actor,
           });
           const account = await trx
-            .insertInto("accounts")
+            .insertInto("recipients")
             .values({
               merchant_id: scope.merchant_id,
               holder_name: "Synthetic destination",

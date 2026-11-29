@@ -56,7 +56,7 @@ export async function requestPayout(
       !route ||
       payout.wallet_id !== route.wallet_id ||
       payout.source_pot_id !== route.pot_id ||
-      payout.account_id !== intent.recipient_id ||
+      payout.recipient_id !== intent.recipient_id ||
       payout.currency !== intent.currency ||
       payout.amount_minor !== intent.amount_minor ||
       payout.fee_minor !== intent.fee_minor
@@ -164,7 +164,7 @@ export async function requestPayout(
       merchant_id: intent.merchant_id,
       wallet_id: wallet.id,
       source_pot_id: route.pot_id,
-      account_id: recipient.id,
+      recipient_id: recipient.id,
       currency: intent.currency,
       amount_minor: intent.amount_minor,
       fee_minor: intent.fee_minor,

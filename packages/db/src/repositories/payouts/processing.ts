@@ -77,7 +77,7 @@ export async function claimPayoutForProcessing(
   // Active-recipient eligibility applies again before dispatch.
   const recipient = await lockRecipientById(trx, {
     merchant_id: command.merchant_id,
-    recipient_id: payout.account_id,
+    recipient_id: payout.recipient_id,
   });
   if (recipient?.recipient_status !== "active") throw new PayoutError("recipient_not_eligible");
   const limits = await findWalletTierLimits(trx, wallet.tier);

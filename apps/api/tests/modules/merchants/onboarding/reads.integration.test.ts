@@ -160,7 +160,7 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
       .execute((trx) => provisionWallet(trx, { ...scope, currency: "MAD" }));
     if (!wallet) throw new Error("Missing wallet fixture");
     const account = await db
-      .insertInto("accounts")
+      .insertInto("recipients")
       .values({
         merchant_id: merchantId,
         holder_name: "Synthetic owner",
@@ -438,15 +438,15 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
   it("ignores legacy ownership verification until the recipient is confirmed", async () => {
     const fixture = await setupFinancials();
     await db
-      .updateTable("accounts")
+      .updateTable("recipients")
       .set({ verified: true })
       .where("id", "=", fixture.account.id)
       .execute();
     await db
-      .insertInto("account_verifications")
+      .insertInto("recipient_verifications")
       .values({
         ...fixture.scope,
-        account_id: fixture.account.id,
+        recipient_id: fixture.account.id,
         method: "name_check",
         provider_reference: randomUUID(),
         status: "verified",
@@ -464,7 +464,7 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
     const fixture = await setupFinancials();
     await confirm(fixture.account.id);
     await db
-      .insertInto("accounts")
+      .insertInto("recipients")
       .values({
         merchant_id: merchantId,
         holder_name: "Synthetic owner",

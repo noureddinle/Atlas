@@ -2,8 +2,8 @@ import { createVerificationsProcessor } from "./processing.js";
 import type { VerificationsServiceOptions } from "./types.js";
 
 export type {
-  AccountVerificationDispatch,
-  AccountVerificationProviderResult,
+  RecipientVerificationDispatch,
+  RecipientVerificationProviderResult,
   VerificationProcessingOutcome,
   VerificationsServiceOptions,
 } from "./types.js";

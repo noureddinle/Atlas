@@ -2,22 +2,22 @@ import { sql, type Transaction } from "kysely";
 import type { Database } from "../../../client/types.js";
 import { lockActiveProviderAccount } from "../../provider-accounts/queries.js";
 import { lockRecipientById } from "../../recipients/queries.js";
-import { accountVerificationColumns } from "./columns.js";
-import { lockAccountVerificationById } from "./queries.js";
-import type { AccountVerificationDispatchResult, AccountVerificationTarget } from "./types.js";
+import { recipientVerificationColumns } from "./columns.js";
+import { lockRecipientVerificationById } from "./queries.js";
+import type { RecipientVerificationDispatchResult, RecipientVerificationTarget } from "./types.js";
 
-export async function claimAccountVerificationDispatch(
+export async function claimRecipientVerificationDispatch(
   trx: Transaction<Database>,
-  input: AccountVerificationTarget,
-): Promise<AccountVerificationDispatchResult | undefined> {
+  input: RecipientVerificationTarget,
+): Promise<RecipientVerificationDispatchResult | undefined> {
   const providerAccount = await lockActiveProviderAccount(trx, input);
-  const account = await lockRecipientById(trx, {
+  const recipient = await lockRecipientById(trx, {
     merchant_id: input.merchant_id,
-    recipient_id: input.account_id,
+    recipient_id: input.recipient_id,
   });
-  if (!account) return undefined;
+  if (!recipient) return undefined;
 
-  const verification = await lockAccountVerificationById(trx, input);
+  const verification = await lockRecipientVerificationById(trx, input);
   if (!verification) return undefined;
 
   if (verification.provider_reference !== null) {
@@ -37,27 +37,27 @@ export async function claimAccountVerificationDispatch(
   if (
     !providerAccount ||
     providerAccount.id !== verification.provider_account_id ||
-    account.disabled_at !== null ||
+    recipient.disabled_at !== null ||
     verification.status !== "pending"
   ) {
     return undefined;
   }
 
   const claimed = await trx
-    .updateTable("account_verifications")
+    .updateTable("recipient_verifications")
     .set({
       dispatch_started_at: sql<Date>`statement_timestamp()`,
       updated_at: sql<Date>`statement_timestamp()`,
     })
     .where("id", "=", input.verification_id)
     .where("merchant_id", "=", input.merchant_id)
-    .where("account_id", "=", input.account_id)
+    .where("recipient_id", "=", input.recipient_id)
     .where("payment_provider_id", "=", input.payment_provider_id)
     .where("provider_account_id", "=", providerAccount.id)
     .where("provider_reference", "is", null)
     .where("dispatch_started_at", "is", null)
     .where("status", "=", "pending")
-    .returning(accountVerificationColumns)
+    .returning(recipientVerificationColumns)
     .executeTakeFirstOrThrow();
 
   return {

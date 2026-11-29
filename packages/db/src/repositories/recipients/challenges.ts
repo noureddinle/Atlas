@@ -53,10 +53,10 @@ export async function issueRecipientConfirmationChallenge(
       user_id: userId,
       token_hash: input.token_hash,
       recipient_hash: eb
-        .selectFrom("accounts")
-        .select(sql<Buffer>`public.recipient_confirmation_hash(accounts)`.as("hash"))
-        .where("accounts.id", "=", target.recipient_id)
-        .where("accounts.merchant_id", "=", target.merchant_id),
+        .selectFrom("recipients")
+        .select(sql<Buffer>`public.recipient_confirmation_hash(recipients)`.as("hash"))
+        .where("recipients.id", "=", target.recipient_id)
+        .where("recipients.merchant_id", "=", target.merchant_id),
       expires_at: sql<Date>`clock_timestamp() + make_interval(secs => ${input.ttl_seconds})`,
     }))
     .returning(["id", "recipient_id", "expires_at"])
@@ -132,7 +132,7 @@ export async function confirmRecipient(
     .executeTakeFirstOrThrow();
 
   const confirmed = await trx
-    .updateTable("accounts")
+    .updateTable("recipients")
     .set({ recipient_confirmation_id: challenge.id })
     .where("merchant_id", "=", target.merchant_id)
     .where("id", "=", target.recipient_id)

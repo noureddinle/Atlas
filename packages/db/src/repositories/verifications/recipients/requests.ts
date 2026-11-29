@@ -2,13 +2,13 @@ import { sql, type Transaction } from "kysely";
 import type { Database } from "../../../client/types.js";
 import { lockActiveProviderAccount } from "../../provider-accounts/queries.js";
 import { lockRecipientById } from "../../recipients/queries.js";
-import { accountVerificationColumns } from "./columns.js";
-import type { AccountVerification, CreateAccountVerificationRequestInput } from "./types.js";
+import { recipientVerificationColumns } from "./columns.js";
+import type { CreateRecipientVerificationRequestInput, RecipientVerification } from "./types.js";
 
-export async function createAccountVerificationRequest(
+export async function createRecipientVerificationRequest(
   trx: Transaction<Database>,
-  input: CreateAccountVerificationRequestInput,
-): Promise<AccountVerification | undefined> {
+  input: CreateRecipientVerificationRequestInput,
+): Promise<RecipientVerification | undefined> {
   if (input.method !== "name_check" && input.method !== "test_transfer") {
     throw new RangeError("Unknown bank verification method");
   }
@@ -16,17 +16,17 @@ export async function createAccountVerificationRequest(
   const providerAccount = await lockActiveProviderAccount(trx, input);
   if (!providerAccount) return undefined;
 
-  const account = await lockRecipientById(trx, {
+  const recipient = await lockRecipientById(trx, {
     merchant_id: input.merchant_id,
-    recipient_id: input.account_id,
+    recipient_id: input.recipient_id,
   });
-  if (!account || account.disabled_at !== null) return undefined;
+  if (!recipient || recipient.disabled_at !== null) return undefined;
 
   return trx
-    .insertInto("account_verifications")
+    .insertInto("recipient_verifications")
     .values({
       merchant_id: input.merchant_id,
-      account_id: input.account_id,
+      recipient_id: input.recipient_id,
       payment_provider_id: input.payment_provider_id,
       provider_account_id: providerAccount.id,
       method: input.method,
@@ -36,6 +36,6 @@ export async function createAccountVerificationRequest(
       created_at: sql<Date>`statement_timestamp()`,
       updated_at: sql<Date>`statement_timestamp()`,
     })
-    .returning(accountVerificationColumns)
+    .returning(recipientVerificationColumns)
     .executeTakeFirstOrThrow();
 }

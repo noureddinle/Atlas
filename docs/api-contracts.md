@@ -53,18 +53,18 @@ imports from `@atlas/contract`; the root barrel preserves each contract's concre
 Zod types and precise request/reply inference. Imports use the package root.
 
 Verification code is grouped under `verifications/` in both `packages/contract/src`
-and `packages/db/src/repositories`. The `accounts/` subfolder owns bank-account
-checks, and `identity/` owns merchant identity checks. Each verification root barrel
-exports both flows through the package root, so consumers continue to import from
-`@atlas/contract` and `@atlas/db`. Public account and identity symbols stay distinct;
+and `packages/db/src/repositories`. The `recipients/` subfolder owns recipient
+ownership checks, and `identity/` owns merchant identity checks. Each verification
+root barrel exports both flows through the package root, so consumers continue to
+import from `@atlas/contract` and `@atlas/db`. Public recipient and identity symbols stay distinct;
 the catalogue retains separate groups for their HTTP operations.
 
 Checkout sessions and redirect origins share `checkout/` contracts, one API
 registration, and one repository entry point. Their existing HTTP paths and
-distinct database tables are preserved. Accounts use `/accounts`, `accountId`,
-and `{ account: ... }` consistently, including verification and payout consumers.
-See [migration 0037 and compatibility details](accounts-and-checkout.md) before
-deploying the renamed code.
+distinct database tables are preserved. Main and pot accounts use `/accounts`
+and `accountId`; payout destinations use `/recipients` and `recipientId`.
+Migration `0066_recipient_naming` aligns private recipient tables and references
+with those API names. See [accounts and recipients](accounts-and-checkout.md).
 
 `common/` owns identifiers, dates, strings, pagination, catalogue/billing
 primitives, technical metadata, authorization and idempotency headers, access

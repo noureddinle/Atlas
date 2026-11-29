@@ -44,16 +44,6 @@ CREATE TYPE public.account_application_status AS ENUM (
 
 
 --
--- Name: account_verification_method; Type: TYPE; Schema: public; Owner: -
---
-
-CREATE TYPE public.account_verification_method AS ENUM (
-    'name_check',
-    'test_transfer'
-);
-
-
---
 -- Name: alert_status; Type: TYPE; Schema: public; Owner: -
 --
 
@@ -322,6 +312,16 @@ CREATE TYPE public.recipient_status AS ENUM (
 
 
 --
+-- Name: recipient_verification_method; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.recipient_verification_method AS ENUM (
+    'name_check',
+    'test_transfer'
+);
+
+
+--
 -- Name: refund_status; Type: TYPE; Schema: public; Owner: -
 --
 
@@ -516,218 +516,6 @@ CREATE FUNCTION public.account_reconciliations_append_only() RETURNS trigger
 BEGIN
   RAISE EXCEPTION 'Account reconciliation results are append-only'
     USING ERRCODE = '23514';
-END;
-$$;
-
-
---
--- Name: account_verifications_preserve_dispatch(); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.account_verifications_preserve_dispatch() RETURNS trigger
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-    IF ROW(
-        NEW.id,
-        NEW.account_id,
-        NEW.merchant_id,
-        NEW.payment_provider_id,
-        NEW.method,
-        NEW.provider_account_id,
-        NEW.created_at
-    ) IS DISTINCT FROM ROW(
-        OLD.id,
-        OLD.account_id,
-        OLD.merchant_id,
-        OLD.payment_provider_id,
-        OLD.method,
-        OLD.provider_account_id,
-        OLD.created_at
-    ) THEN
-        RAISE EXCEPTION
-            'Bank verification identity and routing are immutable'
-            USING ERRCODE = '23514';
-    END IF;
-
-    IF OLD.provider_reference IS NOT NULL
-        AND NEW.provider_reference
-            IS DISTINCT FROM OLD.provider_reference
-    THEN
-        RAISE EXCEPTION
-            'Partner verification reference is immutable'
-            USING ERRCODE = '23514';
-    END IF;
-
-    IF OLD.dispatch_started_at IS NOT NULL THEN
-        IF NEW.dispatch_started_at
-            IS DISTINCT FROM OLD.dispatch_started_at
-        THEN
-            RAISE EXCEPTION
-                'Bank verification dispatch cannot be reset'
-                USING ERRCODE = '23514';
-        END IF;
-    ELSIF NEW.dispatch_started_at IS NOT NULL THEN
-        IF OLD.provider_account_id IS NULL
-            OR OLD.provider_reference IS NOT NULL
-            OR NEW.provider_reference IS NOT NULL
-        THEN
-            RAISE EXCEPTION
-                'Dispatch must be claimed before binding a payment_provider reference'
-                USING ERRCODE = '23514';
-        END IF;
-
-        NEW.dispatch_started_at := statement_timestamp();
-    END IF;
-
-    IF OLD.provider_reference IS NULL
-        AND NEW.provider_reference IS NOT NULL
-        AND OLD.dispatch_started_at IS NULL
-    THEN
-        RAISE EXCEPTION
-            'Bank verification has not been claimed for dispatch'
-            USING ERRCODE = '23514';
-    END IF;
-
-    RETURN NEW;
-END;
-$$;
-
-
---
--- Name: accounts_guard_recipient_lifecycle(); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.accounts_guard_recipient_lifecycle() RETURNS trigger
-    LANGUAGE plpgsql
-    AS $$
-DECLARE
-  confirmation public.recipient_confirmation_challenges%ROWTYPE;
-BEGIN
-  IF TG_OP = 'INSERT' THEN
-    IF NEW.recipient_confirmation_id IS NOT NULL
-      OR NEW.recipient_confirmed_at IS NOT NULL
-      OR NEW.recipient_confirmed_by IS NOT NULL
-      OR NEW.disabled_at IS NOT NULL
-    THEN
-      RAISE EXCEPTION 'New recipients must await confirmation'
-        USING ERRCODE = '23514';
-    END IF;
-
-    NEW.display_name := COALESCE(
-      NULLIF(NEW.display_name, ''),
-      NEW.holder_name
-    );
-    NEW.created_at := clock_timestamp();
-    NEW.updated_at := NEW.created_at;
-    RETURN NEW;
-  END IF;
-
-  IF ROW(
-    NEW.id, NEW.merchant_id, NEW.holder_name,
-    NEW.rib_encrypted, NEW.rib_last4, NEW.created_at
-  ) IS DISTINCT FROM ROW(
-    OLD.id, OLD.merchant_id, OLD.holder_name,
-    OLD.rib_encrypted, OLD.rib_last4, OLD.created_at
-  ) THEN
-    RAISE EXCEPTION 'Recipient identity and creation time are immutable'
-      USING ERRCODE = '23514';
-  END IF;
-
-  -- Compare input fields; recipient_status is generated after this trigger.
-  IF ROW(
-    NEW.display_name, NEW.bank_name, NEW.verified, NEW.is_default,
-    NEW.disabled_at, NEW.recipient_confirmation_id,
-    NEW.recipient_confirmed_at, NEW.recipient_confirmed_by
-  ) IS NOT DISTINCT FROM ROW(
-    OLD.display_name, OLD.bank_name, OLD.verified, OLD.is_default,
-    OLD.disabled_at, OLD.recipient_confirmation_id,
-    OLD.recipient_confirmed_at, OLD.recipient_confirmed_by
-  ) THEN
-    NEW.updated_at := OLD.updated_at;
-    RETURN NEW;
-  END IF;
-
-  IF OLD.disabled_at IS NOT NULL THEN
-    RAISE EXCEPTION 'Disabled recipients are immutable'
-      USING ERRCODE = '23514';
-  END IF;
-
-  IF OLD.recipient_confirmation_id IS NOT NULL THEN
-    IF ROW(
-      NEW.recipient_confirmation_id,
-      NEW.recipient_confirmed_at,
-      NEW.recipient_confirmed_by
-    ) IS DISTINCT FROM ROW(
-      OLD.recipient_confirmation_id,
-      OLD.recipient_confirmed_at,
-      OLD.recipient_confirmed_by
-    ) THEN
-      RAISE EXCEPTION 'Recipient confirmation is immutable'
-        USING ERRCODE = '23514';
-    END IF;
-
-    IF public.recipient_confirmation_hash(NEW) IS DISTINCT FROM
-      public.recipient_confirmation_hash(OLD)
-    THEN
-      RAISE EXCEPTION 'Confirmed recipient details are immutable'
-        USING ERRCODE = '23514';
-    END IF;
-  ELSIF NEW.recipient_confirmation_id IS NOT NULL THEN
-    IF NEW.disabled_at IS NOT NULL THEN
-      RAISE EXCEPTION 'A disabled recipient cannot be confirmed'
-        USING ERRCODE = '23514';
-    END IF;
-
-    SELECT * INTO confirmation
-    FROM public.recipient_confirmation_challenges AS c
-    WHERE c.id = NEW.recipient_confirmation_id
-      AND c.recipient_id = OLD.id
-      AND c.merchant_id = OLD.merchant_id
-      AND c.consumed_at IS NOT NULL
-      AND c.revoked_at IS NULL
-    FOR SHARE;
-
-    IF NOT FOUND THEN
-      RAISE EXCEPTION 'Recipient confirmation requires its consumed challenge'
-        USING ERRCODE = '23514';
-    END IF;
-
-    IF NEW.recipient_confirmed_by IS NOT NULL
-      AND NEW.recipient_confirmed_by IS DISTINCT FROM confirmation.user_id
-    THEN
-      RAISE EXCEPTION 'Confirming user does not match the challenge'
-        USING ERRCODE = '23514';
-    END IF;
-
-    IF confirmation.recipient_hash IS DISTINCT FROM
-      public.recipient_confirmation_hash(NEW)
-    THEN
-      RAISE EXCEPTION 'Recipient details no longer match the confirmation'
-        USING ERRCODE = '23514';
-    END IF;
-
-    NEW.recipient_confirmed_by := confirmation.user_id;
-    NEW.recipient_confirmed_at := confirmation.consumed_at;
-  ELSIF NEW.recipient_confirmed_at IS NOT NULL
-    OR NEW.recipient_confirmed_by IS NOT NULL
-  THEN
-    RAISE EXCEPTION 'Recipient confirmation requires a challenge reference'
-      USING ERRCODE = '23514';
-  END IF;
-
-  NEW.updated_at := GREATEST(
-    OLD.updated_at,
-    clock_timestamp(),
-    NEW.recipient_confirmed_at
-  );
-
-  IF NEW.disabled_at IS NOT NULL THEN
-    NEW.disabled_at := NEW.updated_at;
-    NEW.is_default := false;
-  END IF;
-
-  RETURN NEW;
 END;
 $$;
 
@@ -4237,8 +4025,8 @@ BEGIN
   END IF;
 
   SELECT a.recipient_status INTO recipient_status
-  FROM public.accounts AS a
-  WHERE a.id = NEW.account_id
+  FROM public.recipients AS a
+  WHERE a.id = NEW.recipient_id
     AND a.merchant_id = NEW.merchant_id
   FOR SHARE;
 
@@ -4304,7 +4092,7 @@ BEGIN
     END IF;
 
     -- Ownership verification no longer establishes payout eligibility.
-    IF NEW.account_verification_id IS NOT NULL THEN
+    IF NEW.recipient_verification_id IS NOT NULL THEN
       RAISE EXCEPTION 'New payouts use active-recipient eligibility'
         USING ERRCODE = '23514';
     END IF;
@@ -4323,15 +4111,15 @@ BEGIN
   END IF;
 
   IF ROW(
-    NEW.id, NEW.merchant_id, NEW.wallet_id, NEW.source_pot_id, NEW.account_id,
+    NEW.id, NEW.merchant_id, NEW.wallet_id, NEW.source_pot_id, NEW.recipient_id,
     NEW.currency, NEW.amount_minor, NEW.fee_minor, NEW.idempotency_key,
     NEW.payment_provider_id, NEW.provider_account_id,
-    NEW.account_verification_id, NEW.request_hash, NEW.requested_at
+    NEW.recipient_verification_id, NEW.request_hash, NEW.requested_at
   ) IS DISTINCT FROM ROW(
-    OLD.id, OLD.merchant_id, OLD.wallet_id, OLD.source_pot_id, OLD.account_id,
+    OLD.id, OLD.merchant_id, OLD.wallet_id, OLD.source_pot_id, OLD.recipient_id,
     OLD.currency, OLD.amount_minor, OLD.fee_minor, OLD.idempotency_key,
     OLD.payment_provider_id, OLD.provider_account_id,
-    OLD.account_verification_id, OLD.request_hash, OLD.requested_at
+    OLD.recipient_verification_id, OLD.request_hash, OLD.requested_at
   ) THEN
     RAISE EXCEPTION 'Payout intent, source and destination are immutable'
       USING ERRCODE = '23514';
@@ -5397,7 +5185,7 @@ CREATE FUNCTION public.recipient_challenges_check_confirmation() RETURNS trigger
     AS $$
 DECLARE
   confirmation public.recipient_confirmation_challenges%ROWTYPE;
-  recipient public.accounts%ROWTYPE;
+  recipient public.recipients%ROWTYPE;
 BEGIN
   -- Check the final state after all statements in the transaction.
   SELECT * INTO confirmation
@@ -5411,7 +5199,7 @@ BEGIN
   END IF;
 
   SELECT * INTO recipient
-  FROM public.accounts AS a
+  FROM public.recipients AS a
   WHERE a.id = confirmation.recipient_id
     AND a.merchant_id = confirmation.merchant_id
   FOR NO KEY UPDATE;
@@ -5446,7 +5234,7 @@ CREATE FUNCTION public.recipient_challenges_guard_lifecycle() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 DECLARE
-  recipient public.accounts%ROWTYPE;
+  recipient public.recipients%ROWTYPE;
   checked_at TIMESTAMPTZ;
 BEGIN
   IF TG_OP = 'UPDATE' THEN
@@ -5492,7 +5280,7 @@ BEGIN
 
   -- Repositories lock merchant, recipient, then challenge before this write.
   SELECT * INTO recipient
-  FROM public.accounts AS a
+  FROM public.recipients AS a
   WHERE a.id = NEW.recipient_id
     AND a.merchant_id = NEW.merchant_id
   FOR NO KEY UPDATE;
@@ -5552,10 +5340,10 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
--- Name: accounts; Type: TABLE; Schema: public; Owner: -
+-- Name: recipients; Type: TABLE; Schema: public; Owner: -
 --
 
-CREATE TABLE public.accounts (
+CREATE TABLE public.recipients (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     merchant_id uuid NOT NULL,
     holder_name text NOT NULL,
@@ -5577,49 +5365,49 @@ CASE
     ELSE 'pending_confirmation'::public.recipient_status
 END) STORED NOT NULL,
     recipient_confirmation_id uuid,
-    CONSTRAINT accounts_default_requires_active CHECK (((NOT is_default) OR (disabled_at IS NULL))),
-    CONSTRAINT accounts_recipient_ciphertext_check CHECK (((octet_length(rib_encrypted) >= 1) AND (octet_length(rib_encrypted) <= 65536))),
-    CONSTRAINT accounts_recipient_confirmation_check CHECK ((((recipient_confirmed_at IS NULL) AND (recipient_confirmed_by IS NULL)) OR ((recipient_confirmed_at IS NOT NULL) AND (recipient_confirmed_by IS NOT NULL) AND isfinite(recipient_confirmed_at) AND (recipient_confirmed_at >= created_at) AND (recipient_confirmed_at <= updated_at) AND ((disabled_at IS NULL) OR (recipient_confirmed_at <= disabled_at))))),
-    CONSTRAINT accounts_recipient_confirmation_reference_check CHECK ((((recipient_confirmation_id IS NULL) AND (recipient_confirmed_at IS NULL) AND (recipient_confirmed_by IS NULL)) OR ((recipient_confirmation_id IS NOT NULL) AND (recipient_confirmed_at IS NOT NULL) AND (recipient_confirmed_by IS NOT NULL)))),
-    CONSTRAINT accounts_recipient_display_name_check CHECK ((((char_length(display_name) >= 1) AND (char_length(display_name) <= 200)) AND (display_name ~ '[^[:space:]]'::text) AND (display_name !~ '[[:cntrl:]]'::text))),
-    CONSTRAINT accounts_recipient_rib_suffix_check CHECK ((rib_last4 ~ '^[0-9]{4}$'::text)),
-    CONSTRAINT accounts_recipient_timestamps_check CHECK ((isfinite(created_at) AND isfinite(updated_at) AND (updated_at >= created_at) AND ((disabled_at IS NULL) OR (isfinite(disabled_at) AND (disabled_at >= created_at) AND (disabled_at <= updated_at)))))
+    CONSTRAINT recipients_ciphertext_check CHECK (((octet_length(rib_encrypted) >= 1) AND (octet_length(rib_encrypted) <= 65536))),
+    CONSTRAINT recipients_confirmation_check CHECK ((((recipient_confirmed_at IS NULL) AND (recipient_confirmed_by IS NULL)) OR ((recipient_confirmed_at IS NOT NULL) AND (recipient_confirmed_by IS NOT NULL) AND isfinite(recipient_confirmed_at) AND (recipient_confirmed_at >= created_at) AND (recipient_confirmed_at <= updated_at) AND ((disabled_at IS NULL) OR (recipient_confirmed_at <= disabled_at))))),
+    CONSTRAINT recipients_confirmation_reference_check CHECK ((((recipient_confirmation_id IS NULL) AND (recipient_confirmed_at IS NULL) AND (recipient_confirmed_by IS NULL)) OR ((recipient_confirmation_id IS NOT NULL) AND (recipient_confirmed_at IS NOT NULL) AND (recipient_confirmed_by IS NOT NULL)))),
+    CONSTRAINT recipients_default_requires_active CHECK (((NOT is_default) OR (disabled_at IS NULL))),
+    CONSTRAINT recipients_display_name_check CHECK ((((char_length(display_name) >= 1) AND (char_length(display_name) <= 200)) AND (display_name ~ '[^[:space:]]'::text) AND (display_name !~ '[[:cntrl:]]'::text))),
+    CONSTRAINT recipients_rib_suffix_check CHECK ((rib_last4 ~ '^[0-9]{4}$'::text)),
+    CONSTRAINT recipients_timestamps_check CHECK ((isfinite(created_at) AND isfinite(updated_at) AND (updated_at >= created_at) AND ((disabled_at IS NULL) OR (isfinite(disabled_at) AND (disabled_at >= created_at) AND (disabled_at <= updated_at)))))
 );
 
 
 --
--- Name: COLUMN accounts.verified; Type: COMMENT; Schema: public; Owner: -
+-- Name: COLUMN recipients.verified; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON COLUMN public.accounts.verified IS '@deprecated Legacy flag only. Payout eligibility requires a matching payment provider account_verifications result and an active account.';
-
-
---
--- Name: COLUMN accounts.recipient_confirmed_by; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.accounts.recipient_confirmed_by IS 'Owner or admin who explicitly confirmed the recipient; legacy verified flags are unrelated.';
+COMMENT ON COLUMN public.recipients.verified IS '@deprecated Legacy flag only. Payout eligibility requires a matching payment provider account_verifications result and an active account.';
 
 
 --
--- Name: COLUMN accounts.recipient_status; Type: COMMENT; Schema: public; Owner: -
+-- Name: COLUMN recipients.recipient_confirmed_by; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON COLUMN public.accounts.recipient_status IS 'Recipient confirmation lifecycle; legacy ownership verification does not activate a recipient.';
-
-
---
--- Name: COLUMN accounts.recipient_confirmation_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.accounts.recipient_confirmation_id IS 'Consumed challenge matching this recipient, merchant, confirming user and exact confirmation timestamp.';
+COMMENT ON COLUMN public.recipients.recipient_confirmed_by IS 'Owner or admin who explicitly confirmed the recipient; legacy verified flags are unrelated.';
 
 
 --
--- Name: recipient_confirmation_hash(public.accounts); Type: FUNCTION; Schema: public; Owner: -
+-- Name: COLUMN recipients.recipient_status; Type: COMMENT; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.recipient_confirmation_hash(source_row public.accounts) RETURNS bytea
+COMMENT ON COLUMN public.recipients.recipient_status IS 'Recipient confirmation lifecycle; legacy ownership verification does not activate a recipient.';
+
+
+--
+-- Name: COLUMN recipients.recipient_confirmation_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.recipients.recipient_confirmation_id IS 'Consumed challenge matching this recipient, merchant, confirming user and exact confirmation timestamp.';
+
+
+--
+-- Name: recipient_confirmation_hash(public.recipients); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.recipient_confirmation_hash(source_row public.recipients) RETURNS bytea
     LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
     AS $$
   SELECT sha256(
@@ -5640,10 +5428,222 @@ $$;
 
 
 --
--- Name: FUNCTION recipient_confirmation_hash(source_row public.accounts); Type: COMMENT; Schema: public; Owner: -
+-- Name: FUNCTION recipient_confirmation_hash(source_row public.recipients); Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON FUNCTION public.recipient_confirmation_hash(source_row public.accounts) IS 'Canonical SHA-256 fingerprint of recipient identity and destination details; excludes lifecycle timestamps and confirmation metadata.';
+COMMENT ON FUNCTION public.recipient_confirmation_hash(source_row public.recipients) IS 'Canonical SHA-256 fingerprint of recipient identity and destination details; excludes lifecycle timestamps and confirmation metadata.';
+
+
+--
+-- Name: recipient_verifications_preserve_dispatch(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.recipient_verifications_preserve_dispatch() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF ROW(
+        NEW.id,
+        NEW.recipient_id,
+        NEW.merchant_id,
+        NEW.payment_provider_id,
+        NEW.method,
+        NEW.provider_account_id,
+        NEW.created_at
+    ) IS DISTINCT FROM ROW(
+        OLD.id,
+        OLD.recipient_id,
+        OLD.merchant_id,
+        OLD.payment_provider_id,
+        OLD.method,
+        OLD.provider_account_id,
+        OLD.created_at
+    ) THEN
+        RAISE EXCEPTION
+            'Bank verification identity and routing are immutable'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF OLD.provider_reference IS NOT NULL
+        AND NEW.provider_reference
+            IS DISTINCT FROM OLD.provider_reference
+    THEN
+        RAISE EXCEPTION
+            'Partner verification reference is immutable'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF OLD.dispatch_started_at IS NOT NULL THEN
+        IF NEW.dispatch_started_at
+            IS DISTINCT FROM OLD.dispatch_started_at
+        THEN
+            RAISE EXCEPTION
+                'Bank verification dispatch cannot be reset'
+                USING ERRCODE = '23514';
+        END IF;
+    ELSIF NEW.dispatch_started_at IS NOT NULL THEN
+        IF OLD.provider_account_id IS NULL
+            OR OLD.provider_reference IS NOT NULL
+            OR NEW.provider_reference IS NOT NULL
+        THEN
+            RAISE EXCEPTION
+                'Dispatch must be claimed before binding a payment_provider reference'
+                USING ERRCODE = '23514';
+        END IF;
+
+        NEW.dispatch_started_at := statement_timestamp();
+    END IF;
+
+    IF OLD.provider_reference IS NULL
+        AND NEW.provider_reference IS NOT NULL
+        AND OLD.dispatch_started_at IS NULL
+    THEN
+        RAISE EXCEPTION
+            'Bank verification has not been claimed for dispatch'
+            USING ERRCODE = '23514';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+
+--
+-- Name: recipients_guard_lifecycle(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.recipients_guard_lifecycle() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+  confirmation public.recipient_confirmation_challenges%ROWTYPE;
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.recipient_confirmation_id IS NOT NULL
+      OR NEW.recipient_confirmed_at IS NOT NULL
+      OR NEW.recipient_confirmed_by IS NOT NULL
+      OR NEW.disabled_at IS NOT NULL
+    THEN
+      RAISE EXCEPTION 'New recipients must await confirmation'
+        USING ERRCODE = '23514';
+    END IF;
+
+    NEW.display_name := COALESCE(
+      NULLIF(NEW.display_name, ''),
+      NEW.holder_name
+    );
+    NEW.created_at := clock_timestamp();
+    NEW.updated_at := NEW.created_at;
+    RETURN NEW;
+  END IF;
+
+  IF ROW(
+    NEW.id, NEW.merchant_id, NEW.holder_name,
+    NEW.rib_encrypted, NEW.rib_last4, NEW.created_at
+  ) IS DISTINCT FROM ROW(
+    OLD.id, OLD.merchant_id, OLD.holder_name,
+    OLD.rib_encrypted, OLD.rib_last4, OLD.created_at
+  ) THEN
+    RAISE EXCEPTION 'Recipient identity and creation time are immutable'
+      USING ERRCODE = '23514';
+  END IF;
+
+  -- Compare input fields; recipient_status is generated after this trigger.
+  IF ROW(
+    NEW.display_name, NEW.bank_name, NEW.verified, NEW.is_default,
+    NEW.disabled_at, NEW.recipient_confirmation_id,
+    NEW.recipient_confirmed_at, NEW.recipient_confirmed_by
+  ) IS NOT DISTINCT FROM ROW(
+    OLD.display_name, OLD.bank_name, OLD.verified, OLD.is_default,
+    OLD.disabled_at, OLD.recipient_confirmation_id,
+    OLD.recipient_confirmed_at, OLD.recipient_confirmed_by
+  ) THEN
+    NEW.updated_at := OLD.updated_at;
+    RETURN NEW;
+  END IF;
+
+  IF OLD.disabled_at IS NOT NULL THEN
+    RAISE EXCEPTION 'Disabled recipients are immutable'
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF OLD.recipient_confirmation_id IS NOT NULL THEN
+    IF ROW(
+      NEW.recipient_confirmation_id,
+      NEW.recipient_confirmed_at,
+      NEW.recipient_confirmed_by
+    ) IS DISTINCT FROM ROW(
+      OLD.recipient_confirmation_id,
+      OLD.recipient_confirmed_at,
+      OLD.recipient_confirmed_by
+    ) THEN
+      RAISE EXCEPTION 'Recipient confirmation is immutable'
+        USING ERRCODE = '23514';
+    END IF;
+
+    IF public.recipient_confirmation_hash(NEW) IS DISTINCT FROM
+      public.recipient_confirmation_hash(OLD)
+    THEN
+      RAISE EXCEPTION 'Confirmed recipient details are immutable'
+        USING ERRCODE = '23514';
+    END IF;
+  ELSIF NEW.recipient_confirmation_id IS NOT NULL THEN
+    IF NEW.disabled_at IS NOT NULL THEN
+      RAISE EXCEPTION 'A disabled recipient cannot be confirmed'
+        USING ERRCODE = '23514';
+    END IF;
+
+    SELECT * INTO confirmation
+    FROM public.recipient_confirmation_challenges AS c
+    WHERE c.id = NEW.recipient_confirmation_id
+      AND c.recipient_id = OLD.id
+      AND c.merchant_id = OLD.merchant_id
+      AND c.consumed_at IS NOT NULL
+      AND c.revoked_at IS NULL
+    FOR SHARE;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Recipient confirmation requires its consumed challenge'
+        USING ERRCODE = '23514';
+    END IF;
+
+    IF NEW.recipient_confirmed_by IS NOT NULL
+      AND NEW.recipient_confirmed_by IS DISTINCT FROM confirmation.user_id
+    THEN
+      RAISE EXCEPTION 'Confirming user does not match the challenge'
+        USING ERRCODE = '23514';
+    END IF;
+
+    IF confirmation.recipient_hash IS DISTINCT FROM
+      public.recipient_confirmation_hash(NEW)
+    THEN
+      RAISE EXCEPTION 'Recipient details no longer match the confirmation'
+        USING ERRCODE = '23514';
+    END IF;
+
+    NEW.recipient_confirmed_by := confirmation.user_id;
+    NEW.recipient_confirmed_at := confirmation.consumed_at;
+  ELSIF NEW.recipient_confirmed_at IS NOT NULL
+    OR NEW.recipient_confirmed_by IS NOT NULL
+  THEN
+    RAISE EXCEPTION 'Recipient confirmation requires a challenge reference'
+      USING ERRCODE = '23514';
+  END IF;
+
+  NEW.updated_at := GREATEST(
+    OLD.updated_at,
+    clock_timestamp(),
+    NEW.recipient_confirmed_at
+  );
+
+  IF NEW.disabled_at IS NOT NULL THEN
+    NEW.disabled_at := NEW.updated_at;
+    NEW.is_default := false;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
 
 
 --
@@ -7016,27 +7016,6 @@ END) STORED,
 
 
 --
--- Name: account_verifications; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.account_verifications (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    account_id uuid NOT NULL,
-    merchant_id uuid NOT NULL,
-    payment_provider_id smallint NOT NULL,
-    method public.account_verification_method NOT NULL,
-    provider_reference text,
-    status public.verification_status DEFAULT 'pending'::public.verification_status NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    provider_account_id uuid,
-    dispatch_started_at timestamp with time zone,
-    CONSTRAINT account_verifications_dispatch_context_check CHECK ((((provider_account_id IS NULL) AND (provider_reference IS NOT NULL) AND (dispatch_started_at IS NULL)) OR ((provider_account_id IS NOT NULL) AND (((provider_reference IS NULL) AND (status = 'pending'::public.verification_status)) OR ((provider_reference IS NOT NULL) AND (dispatch_started_at IS NOT NULL)))))),
-    CONSTRAINT account_verifications_reference_present CHECK ((length(btrim(provider_reference)) > 0))
-);
-
-
---
 -- Name: payment_provider_callbacks; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -8370,7 +8349,7 @@ CREATE TABLE public.payouts (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     merchant_id uuid NOT NULL,
     wallet_id uuid NOT NULL,
-    account_id uuid NOT NULL,
+    recipient_id uuid NOT NULL,
     status public.payout_status DEFAULT 'requested'::public.payout_status NOT NULL,
     amount_minor bigint NOT NULL,
     fee_minor bigint DEFAULT 0 NOT NULL,
@@ -8383,7 +8362,7 @@ CREATE TABLE public.payouts (
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     payment_provider_id smallint,
     provider_account_id uuid,
-    account_verification_id uuid,
+    recipient_verification_id uuid,
     reservation_transaction_id uuid,
     completion_transaction_id uuid,
     request_hash text,
@@ -8397,10 +8376,10 @@ CREATE TABLE public.payouts (
 
 
 --
--- Name: COLUMN payouts.account_verification_id; Type: COMMENT; Schema: public; Owner: -
+-- Name: COLUMN payouts.recipient_verification_id; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON COLUMN public.payouts.account_verification_id IS 'Historical ownership verification pinned by payouts requested before recipient confirmation. New payouts require an active recipient instead.';
+COMMENT ON COLUMN public.payouts.recipient_verification_id IS 'Historical ownership verification pinned by payouts requested before recipient confirmation. New payouts require an active recipient instead.';
 
 
 --
@@ -8700,6 +8679,27 @@ COMMENT ON COLUMN public.recipient_confirmation_challenges.token_hash IS '32-byt
 --
 
 COMMENT ON COLUMN public.recipient_confirmation_challenges.recipient_hash IS 'SHA-256 fingerprint binding the challenge to the current recipient details and encrypted destination.';
+
+
+--
+-- Name: recipient_verifications; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.recipient_verifications (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    recipient_id uuid NOT NULL,
+    merchant_id uuid NOT NULL,
+    payment_provider_id smallint NOT NULL,
+    method public.recipient_verification_method NOT NULL,
+    provider_reference text,
+    status public.verification_status DEFAULT 'pending'::public.verification_status NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    provider_account_id uuid,
+    dispatch_started_at timestamp with time zone,
+    CONSTRAINT recipient_verifications_dispatch_context_check CHECK ((((provider_account_id IS NULL) AND (provider_reference IS NOT NULL) AND (dispatch_started_at IS NULL)) OR ((provider_account_id IS NOT NULL) AND (((provider_reference IS NULL) AND (status = 'pending'::public.verification_status)) OR ((provider_reference IS NOT NULL) AND (dispatch_started_at IS NOT NULL)))))),
+    CONSTRAINT recipient_verifications_reference_present CHECK ((length(btrim(provider_reference)) > 0))
+);
 
 
 --
@@ -9310,46 +9310,6 @@ ALTER TABLE ONLY public.account_reconciliations
 
 ALTER TABLE ONLY public.account_reconciliations
     ADD CONSTRAINT account_reconciliations_run_key UNIQUE (merchant_id, run_key);
-
-
---
--- Name: account_verifications account_verifications_payout_context_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.account_verifications
-    ADD CONSTRAINT account_verifications_payout_context_key UNIQUE (id, account_id, merchant_id, payment_provider_id);
-
-
---
--- Name: account_verifications account_verifications_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.account_verifications
-    ADD CONSTRAINT account_verifications_pkey PRIMARY KEY (id);
-
-
---
--- Name: account_verifications account_verifications_provider_reference_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.account_verifications
-    ADD CONSTRAINT account_verifications_provider_reference_key UNIQUE (payment_provider_id, provider_reference);
-
-
---
--- Name: accounts accounts_id_merchant_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.accounts
-    ADD CONSTRAINT accounts_id_merchant_key UNIQUE (id, merchant_id);
-
-
---
--- Name: accounts accounts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.accounts
-    ADD CONSTRAINT accounts_pkey PRIMARY KEY (id);
 
 
 --
@@ -10213,6 +10173,46 @@ ALTER TABLE ONLY public.recipient_confirmation_challenges
 
 
 --
+-- Name: recipient_verifications recipient_verifications_payout_context_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recipient_verifications
+    ADD CONSTRAINT recipient_verifications_payout_context_key UNIQUE (id, recipient_id, merchant_id, payment_provider_id);
+
+
+--
+-- Name: recipient_verifications recipient_verifications_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recipient_verifications
+    ADD CONSTRAINT recipient_verifications_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: recipient_verifications recipient_verifications_provider_reference_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recipient_verifications
+    ADD CONSTRAINT recipient_verifications_provider_reference_key UNIQUE (payment_provider_id, provider_reference);
+
+
+--
+-- Name: recipients recipients_id_merchant_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recipients
+    ADD CONSTRAINT recipients_id_merchant_key UNIQUE (id, merchant_id);
+
+
+--
+-- Name: recipients recipients_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recipients
+    ADD CONSTRAINT recipients_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: reconciliation_runs reconciliation_runs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -10486,48 +10486,6 @@ CREATE UNIQUE INDEX account_applications_one_open_idx ON public.account_applicat
 --
 
 CREATE INDEX account_reconciliations_account_idx ON public.account_reconciliations USING btree (merchant_id, wallet_id, pot_id, statement_as_of DESC, id DESC);
-
-
---
--- Name: account_verifications_account_context_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX account_verifications_account_context_idx ON public.account_verifications USING btree (account_id, merchant_id, payment_provider_id, created_at DESC, id DESC);
-
-
---
--- Name: account_verifications_queued_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX account_verifications_queued_idx ON public.account_verifications USING btree (created_at, id) WHERE ((provider_reference IS NULL) AND (dispatch_started_at IS NULL));
-
-
---
--- Name: account_verifications_recovery_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX account_verifications_recovery_idx ON public.account_verifications USING btree (dispatch_started_at, id) WHERE ((provider_reference IS NULL) AND (dispatch_started_at IS NOT NULL));
-
-
---
--- Name: accounts_merchant_created_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX accounts_merchant_created_idx ON public.accounts USING btree (merchant_id, created_at DESC, id DESC);
-
-
---
--- Name: accounts_one_active_default_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX accounts_one_active_default_idx ON public.accounts USING btree (merchant_id) WHERE (is_default AND (disabled_at IS NULL));
-
-
---
--- Name: accounts_recipient_list_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX accounts_recipient_list_idx ON public.accounts USING btree (merchant_id, recipient_status, created_at DESC, id DESC);
 
 
 --
@@ -10986,13 +10944,6 @@ CREATE INDEX payments_wallet_confirmed_idx ON public.payments USING btree (walle
 
 
 --
--- Name: payouts_account_owner_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX payouts_account_owner_idx ON public.payouts USING btree (account_id, merchant_id);
-
-
---
 -- Name: payouts_merchant_requested_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -11004,6 +10955,13 @@ CREATE INDEX payouts_merchant_requested_idx ON public.payouts USING btree (merch
 --
 
 CREATE UNIQUE INDEX payouts_payment_provider_transfer_ref_key ON public.payouts USING btree (payment_provider_id, provider_transfer_reference) WHERE ((request_hash IS NOT NULL) AND (provider_transfer_reference IS NOT NULL));
+
+
+--
+-- Name: payouts_recipient_owner_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX payouts_recipient_owner_idx ON public.payouts USING btree (recipient_id, merchant_id);
 
 
 --
@@ -11130,6 +11088,48 @@ CREATE UNIQUE INDEX recipient_challenges_one_open_idx ON public.recipient_confir
 --
 
 CREATE INDEX recipient_challenges_open_recipient_idx ON public.recipient_confirmation_challenges USING btree (merchant_id, recipient_id) WHERE ((consumed_at IS NULL) AND (revoked_at IS NULL));
+
+
+--
+-- Name: recipient_verifications_queued_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX recipient_verifications_queued_idx ON public.recipient_verifications USING btree (created_at, id) WHERE ((provider_reference IS NULL) AND (dispatch_started_at IS NULL));
+
+
+--
+-- Name: recipient_verifications_recipient_context_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX recipient_verifications_recipient_context_idx ON public.recipient_verifications USING btree (recipient_id, merchant_id, payment_provider_id, created_at DESC, id DESC);
+
+
+--
+-- Name: recipient_verifications_recovery_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX recipient_verifications_recovery_idx ON public.recipient_verifications USING btree (dispatch_started_at, id) WHERE ((provider_reference IS NULL) AND (dispatch_started_at IS NOT NULL));
+
+
+--
+-- Name: recipients_list_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX recipients_list_idx ON public.recipients USING btree (merchant_id, recipient_status, created_at DESC, id DESC);
+
+
+--
+-- Name: recipients_merchant_created_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX recipients_merchant_created_idx ON public.recipients USING btree (merchant_id, created_at DESC, id DESC);
+
+
+--
+-- Name: recipients_one_active_default_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX recipients_one_active_default_idx ON public.recipients USING btree (merchant_id) WHERE (is_default AND (disabled_at IS NULL));
 
 
 --
@@ -11352,20 +11352,6 @@ CREATE TRIGGER account_reconciliations_no_truncate BEFORE TRUNCATE ON public.acc
 --
 
 CREATE TRIGGER account_reconciliations_no_update BEFORE DELETE OR UPDATE ON public.account_reconciliations FOR EACH ROW EXECUTE FUNCTION public.account_reconciliations_append_only();
-
-
---
--- Name: account_verifications account_verifications_preserve_dispatch; Type: TRIGGER; Schema: public; Owner: -
---
-
-CREATE TRIGGER account_verifications_preserve_dispatch BEFORE UPDATE ON public.account_verifications FOR EACH ROW EXECUTE FUNCTION public.account_verifications_preserve_dispatch();
-
-
---
--- Name: accounts accounts_guard_recipient_lifecycle; Type: TRIGGER; Schema: public; Owner: -
---
-
-CREATE TRIGGER accounts_guard_recipient_lifecycle BEFORE INSERT OR UPDATE ON public.accounts FOR EACH ROW EXECUTE FUNCTION public.accounts_guard_recipient_lifecycle();
 
 
 --
@@ -12181,6 +12167,20 @@ CREATE CONSTRAINT TRIGGER recipient_challenges_require_confirmation AFTER INSERT
 
 
 --
+-- Name: recipient_verifications recipient_verifications_preserve_dispatch; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER recipient_verifications_preserve_dispatch BEFORE UPDATE ON public.recipient_verifications FOR EACH ROW EXECUTE FUNCTION public.recipient_verifications_preserve_dispatch();
+
+
+--
+-- Name: recipients recipients_guard_lifecycle; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER recipients_guard_lifecycle BEFORE INSERT OR UPDATE ON public.recipients FOR EACH ROW EXECUTE FUNCTION public.recipients_guard_lifecycle();
+
+
+--
 -- Name: reconciliation_runs reconciliation_runs_no_truncate; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -12467,54 +12467,6 @@ ALTER TABLE ONLY public.account_reconciliations
 
 ALTER TABLE ONLY public.account_reconciliations
     ADD CONSTRAINT account_reconciliations_wallet_fk FOREIGN KEY (wallet_id, merchant_id, currency, payment_provider_id) REFERENCES public.wallets(id, merchant_id, currency, payment_provider_id) ON DELETE RESTRICT;
-
-
---
--- Name: account_verifications account_verifications_account_owner_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.account_verifications
-    ADD CONSTRAINT account_verifications_account_owner_fk FOREIGN KEY (account_id, merchant_id) REFERENCES public.accounts(id, merchant_id) ON DELETE RESTRICT;
-
-
---
--- Name: account_verifications account_verifications_dispatch_payment_provider_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.account_verifications
-    ADD CONSTRAINT account_verifications_dispatch_payment_provider_fk FOREIGN KEY (provider_account_id, merchant_id, payment_provider_id) REFERENCES public.provider_accounts(id, merchant_id, payment_provider_id);
-
-
---
--- Name: account_verifications account_verifications_payment_provider_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.account_verifications
-    ADD CONSTRAINT account_verifications_payment_provider_id_fkey FOREIGN KEY (payment_provider_id) REFERENCES public.payment_providers(id);
-
-
---
--- Name: accounts accounts_merchant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.accounts
-    ADD CONSTRAINT accounts_merchant_id_fkey FOREIGN KEY (merchant_id) REFERENCES public.merchants(id) ON DELETE CASCADE;
-
-
---
--- Name: accounts accounts_recipient_confirmation_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.accounts
-    ADD CONSTRAINT accounts_recipient_confirmation_fk FOREIGN KEY (recipient_confirmation_id, id, merchant_id, recipient_confirmed_by, recipient_confirmed_at) REFERENCES public.recipient_confirmation_challenges(id, recipient_id, merchant_id, user_id, consumed_at) ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED;
-
-
---
--- Name: accounts accounts_recipient_confirmed_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.accounts
-    ADD CONSTRAINT accounts_recipient_confirmed_by_fkey FOREIGN KEY (recipient_confirmed_by) REFERENCES public.users(id) ON DELETE RESTRICT;
 
 
 --
@@ -13166,30 +13118,6 @@ ALTER TABLE ONLY public.payments
 
 
 --
--- Name: payouts payouts_account_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.payouts
-    ADD CONSTRAINT payouts_account_id_fkey FOREIGN KEY (account_id) REFERENCES public.accounts(id);
-
-
---
--- Name: payouts payouts_account_owner_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.payouts
-    ADD CONSTRAINT payouts_account_owner_fk FOREIGN KEY (account_id, merchant_id) REFERENCES public.accounts(id, merchant_id);
-
-
---
--- Name: payouts payouts_account_verification_context_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.payouts
-    ADD CONSTRAINT payouts_account_verification_context_fk FOREIGN KEY (account_verification_id, account_id, merchant_id, payment_provider_id) REFERENCES public.account_verifications(id, account_id, merchant_id, payment_provider_id);
-
-
---
 -- Name: payouts payouts_completion_context_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -13219,6 +13147,30 @@ ALTER TABLE ONLY public.payouts
 
 ALTER TABLE ONLY public.payouts
     ADD CONSTRAINT payouts_provider_account_context_fk FOREIGN KEY (provider_account_id, merchant_id, payment_provider_id) REFERENCES public.provider_accounts(id, merchant_id, payment_provider_id);
+
+
+--
+-- Name: payouts payouts_recipient_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payouts
+    ADD CONSTRAINT payouts_recipient_id_fkey FOREIGN KEY (recipient_id) REFERENCES public.recipients(id);
+
+
+--
+-- Name: payouts payouts_recipient_owner_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payouts
+    ADD CONSTRAINT payouts_recipient_owner_fk FOREIGN KEY (recipient_id, merchant_id) REFERENCES public.recipients(id, merchant_id);
+
+
+--
+-- Name: payouts payouts_recipient_verification_context_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payouts
+    ADD CONSTRAINT payouts_recipient_verification_context_fk FOREIGN KEY (recipient_verification_id, recipient_id, merchant_id, payment_provider_id) REFERENCES public.recipient_verifications(id, recipient_id, merchant_id, payment_provider_id);
 
 
 --
@@ -13386,7 +13338,7 @@ ALTER TABLE ONLY public.provider_accounts
 --
 
 ALTER TABLE ONLY public.recipient_confirmation_challenges
-    ADD CONSTRAINT recipient_challenges_recipient_fk FOREIGN KEY (recipient_id, merchant_id) REFERENCES public.accounts(id, merchant_id) ON DELETE RESTRICT;
+    ADD CONSTRAINT recipient_challenges_recipient_fk FOREIGN KEY (recipient_id, merchant_id) REFERENCES public.recipients(id, merchant_id) ON DELETE RESTRICT;
 
 
 --
@@ -13395,6 +13347,54 @@ ALTER TABLE ONLY public.recipient_confirmation_challenges
 
 ALTER TABLE ONLY public.recipient_confirmation_challenges
     ADD CONSTRAINT recipient_confirmation_challenges_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: recipient_verifications recipient_verifications_dispatch_payment_provider_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recipient_verifications
+    ADD CONSTRAINT recipient_verifications_dispatch_payment_provider_fk FOREIGN KEY (provider_account_id, merchant_id, payment_provider_id) REFERENCES public.provider_accounts(id, merchant_id, payment_provider_id);
+
+
+--
+-- Name: recipient_verifications recipient_verifications_payment_provider_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recipient_verifications
+    ADD CONSTRAINT recipient_verifications_payment_provider_id_fkey FOREIGN KEY (payment_provider_id) REFERENCES public.payment_providers(id);
+
+
+--
+-- Name: recipient_verifications recipient_verifications_recipient_owner_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recipient_verifications
+    ADD CONSTRAINT recipient_verifications_recipient_owner_fk FOREIGN KEY (recipient_id, merchant_id) REFERENCES public.recipients(id, merchant_id) ON DELETE RESTRICT;
+
+
+--
+-- Name: recipients recipients_confirmation_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recipients
+    ADD CONSTRAINT recipients_confirmation_fk FOREIGN KEY (recipient_confirmation_id, id, merchant_id, recipient_confirmed_by, recipient_confirmed_at) REFERENCES public.recipient_confirmation_challenges(id, recipient_id, merchant_id, user_id, consumed_at) ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: recipients recipients_confirmed_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recipients
+    ADD CONSTRAINT recipients_confirmed_by_fkey FOREIGN KEY (recipient_confirmed_by) REFERENCES public.users(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: recipients recipients_merchant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.recipients
+    ADD CONSTRAINT recipients_merchant_id_fkey FOREIGN KEY (merchant_id) REFERENCES public.merchants(id) ON DELETE CASCADE;
 
 
 --

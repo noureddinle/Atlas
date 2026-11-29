@@ -47,8 +47,7 @@ export function preparePayoutIntent(input: RequestPayoutInput) {
     .update(
       JSON.stringify({
         merchant_id: intent.merchant_id,
-        // Historical fingerprint keys: a Main account id is its wallet id and
-        // recipients are stored as accounts, so earlier requests stay replayable.
+        // Preserve historical fingerprint keys so stored payout requests remain replayable.
         wallet_id: intent.source_account_id,
         account_id: intent.recipient_id,
         currency: intent.currency,

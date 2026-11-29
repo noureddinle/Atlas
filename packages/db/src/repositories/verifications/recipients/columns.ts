@@ -1,8 +1,8 @@
 import type { Database } from "../../../client/types.js";
 
-export const accountVerificationColumns = [
+export const recipientVerificationColumns = [
   "id",
-  "account_id",
+  "recipient_id",
   "merchant_id",
   "payment_provider_id",
   "provider_account_id",
@@ -12,4 +12,4 @@ export const accountVerificationColumns = [
   "dispatch_started_at",
   "created_at",
   "updated_at",
-] as const satisfies readonly (keyof Database["account_verifications"])[];
+] as const satisfies readonly (keyof Database["recipient_verifications"])[];

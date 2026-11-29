@@ -26,7 +26,7 @@ export function createConfiguredVerificationsService({
         {
           version: 1,
           merchantId: target.merchant_id,
-          accountId: target.account_id,
+          accountId: target.recipient_id,
           paymentProviderId: target.payment_provider_id,
           verificationId: target.verification_id,
         },

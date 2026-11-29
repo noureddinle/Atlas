@@ -11,7 +11,7 @@ export async function appendPayoutEvent(trx: DatabaseTransaction, payout: Payout
         id: payout.id,
         merchantId: payout.merchant_id,
         sourceAccountId: payout.source_pot_id ?? payout.wallet_id,
-        recipientId: payout.account_id,
+        recipientId: payout.recipient_id,
         status: payout.status,
         amountMinor: payout.amount_minor.toString(),
         feeMinor: payout.fee_minor.toString(),

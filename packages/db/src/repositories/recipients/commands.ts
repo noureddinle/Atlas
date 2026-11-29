@@ -27,7 +27,7 @@ export async function createRecipient(
   }
 
   const recipient = await trx
-    .insertInto("accounts")
+    .insertInto("recipients")
     .values({
       id: values.recipient_id,
       merchant_id: values.merchant_id,
@@ -88,7 +88,7 @@ export async function disableRecipient(
   await revokeOpenRecipientChallenges(trx, target);
 
   const recipient = await trx
-    .updateTable("accounts")
+    .updateTable("recipients")
     .set({ disabled_at: sql<Date>`clock_timestamp()` })
     .where("merchant_id", "=", target.merchant_id)
     .where("id", "=", target.recipient_id)

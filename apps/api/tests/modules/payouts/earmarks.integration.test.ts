@@ -91,7 +91,7 @@ describe.skipIf(!adminUrl)("payout earmarks with PostgreSQL and service authoriz
         actor,
       });
       const account = await trx
-        .insertInto("accounts")
+        .insertInto("recipients")
         .values({
           ...scope,
           holder_name: "Synthetic payout destination",

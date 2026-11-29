@@ -185,9 +185,9 @@ describe.skipIf(!process.env.DATABASE_URL)("provider accounts PostgreSQL", () =>
       ORDER BY table_name
     `.execute(db);
     expect(columns.rows.map((row) => row.table_name)).toEqual([
-      "account_verifications",
       "payments",
       "payouts",
+      "recipient_verifications",
       "refunds",
       "settlements",
     ]);

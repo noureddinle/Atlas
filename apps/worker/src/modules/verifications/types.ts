@@ -1,29 +1,29 @@
 import type {
-  AccountVerification,
-  AccountVerificationDispatchResult,
-  AccountVerificationTarget,
   DatabaseClient,
+  RecipientVerification,
+  RecipientVerificationDispatchResult,
+  RecipientVerificationTarget,
 } from "@atlas/db";
 
-export type AccountVerificationDispatch = Exclude<
-  AccountVerificationDispatchResult,
+export type RecipientVerificationDispatch = Exclude<
+  RecipientVerificationDispatchResult,
   { kind: "already_recorded" }
 >;
-export interface AccountVerificationProviderResult extends AccountVerificationTarget {
+export interface RecipientVerificationProviderResult extends RecipientVerificationTarget {
   provider_reference: string;
-  status: AccountVerification["status"];
+  status: RecipientVerification["status"];
 }
 export interface VerificationsServiceOptions {
   db: DatabaseClient;
   /** Authenticated normalized results bound to the stored bank/provider identity. */
   submitVerification(
-    dispatch: AccountVerificationDispatch,
+    dispatch: RecipientVerificationDispatch,
     signal?: AbortSignal,
-  ): Promise<AccountVerificationProviderResult>;
+  ): Promise<RecipientVerificationProviderResult>;
   recoverVerification(
-    dispatch: AccountVerificationDispatch,
+    dispatch: RecipientVerificationDispatch,
     signal?: AbortSignal,
-  ): Promise<AccountVerificationProviderResult | null>;
+  ): Promise<RecipientVerificationProviderResult | null>;
 }
 export interface VerificationProcessingOutcome {
   verificationId: string;

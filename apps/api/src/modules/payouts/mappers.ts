@@ -7,7 +7,7 @@ export function toPayoutDto(payout: Payout): PayoutDto {
     merchantId: payout.merchant_id,
     // A NULL source pot is the wallet's Main account, whose account id is the wallet id.
     sourceAccountId: payout.source_pot_id ?? payout.wallet_id,
-    recipientId: payout.account_id,
+    recipientId: payout.recipient_id,
     status: payout.status,
     amountMinor: payout.amount_minor.toString(),
     feeMinor: payout.fee_minor.toString(),

@@ -3,7 +3,7 @@ import type { Database } from "../../client/types.js";
 import type { AuditActor } from "../audit-logs/types.js";
 import type { recipientColumns } from "./columns.js";
 
-type RecipientRow = Selectable<Database["accounts"]>;
+type RecipientRow = Selectable<Database["recipients"]>;
 
 export type Recipient = Pick<RecipientRow, (typeof recipientColumns)[number]>;
 
@@ -28,7 +28,6 @@ export interface CreateRecipientInput extends RecipientTarget, Audited {
   display_name: string;
   holder_name: string;
   bank_name: string | null;
-  /** Ciphertext bound to this merchant and recipient id. */
   rib_encrypted: Buffer;
   rib_last4: string;
 }

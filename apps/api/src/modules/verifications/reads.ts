@@ -7,10 +7,10 @@ import {
 } from "@atlas/contract";
 import {
   type DatabaseClient,
-  findMerchantAccountVerificationById,
+  findMerchantRecipientVerificationById,
   findRecipientById,
-  listMerchantAccountVerifications,
-  type MerchantAccountVerificationScope,
+  listMerchantRecipientVerifications,
+  type MerchantRecipientVerificationScope,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../auth/identity/index.js";
@@ -34,12 +34,12 @@ function parseIdentifier(value: string, message: string): string {
 function readScope(
   context: AuthContext | null,
   recipientId: string,
-): MerchantAccountVerificationScope {
+): MerchantRecipientVerificationScope {
   const actor = requireActor(context);
 
   return {
     merchant_id: actor.merchantId,
-    account_id: parseIdentifier(recipientId, "Invalid recipient identifier."),
+    recipient_id: parseIdentifier(recipientId, "Invalid recipient identifier."),
   };
 }
 
@@ -59,7 +59,7 @@ export function createVerificationsReadService({ db }: VerificationsReadServiceO
     if (
       !(await findRecipientById(db, {
         merchant_id: scope.merchant_id,
-        recipient_id: scope.account_id,
+        recipient_id: scope.recipient_id,
       }))
     ) {
       throw new AppError("not_found", "Recipient not found.");
@@ -72,7 +72,7 @@ export function createVerificationsReadService({ db }: VerificationsReadServiceO
 
     if (
       cursor !== undefined &&
-      !(await findMerchantAccountVerificationById(db, {
+      !(await findMerchantRecipientVerificationById(db, {
         ...scope,
         verification_id: cursor,
       }))
@@ -80,7 +80,7 @@ export function createVerificationsReadService({ db }: VerificationsReadServiceO
       throw new AppError("validation_error", "Invalid bank verification cursor.");
     }
 
-    const page = await listMerchantAccountVerifications(db, {
+    const page = await listMerchantRecipientVerifications(db, {
       ...scope,
       limit: Number(parsed.data.limit ?? "50"),
       ...(cursor === undefined ? {} : { after_verification_id: cursor }),
@@ -101,7 +101,7 @@ export function createVerificationsReadService({ db }: VerificationsReadServiceO
   ): Promise<RecipientVerificationResponse> {
     const scope = readScope(context, recipientId);
 
-    const verification = await findMerchantAccountVerificationById(db, {
+    const verification = await findMerchantRecipientVerificationById(db, {
       ...scope,
       verification_id: parseIdentifier(verificationId, "Invalid bank verification identifier."),
     });

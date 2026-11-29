@@ -15,7 +15,7 @@ function recipientById(db: Kysely<Database>, input: RecipientTarget) {
   const target = normalizeRecipientTarget(input);
 
   return db
-    .selectFrom("accounts")
+    .selectFrom("recipients")
     .select(recipientColumns)
     .where("merchant_id", "=", target.merchant_id)
     .where("id", "=", target.recipient_id);
@@ -53,7 +53,7 @@ export async function listRecipients(
   const scope = normalizeListRecipients(input);
 
   let query = db
-    .selectFrom("accounts")
+    .selectFrom("recipients")
     .select(recipientColumns)
     .where("merchant_id", "=", scope.merchant_id)
     .orderBy("created_at", "desc")
@@ -66,8 +66,8 @@ export async function listRecipients(
 
   if (scope.after_recipient_id !== undefined) {
     query = query.where(sql<boolean>`
-      (accounts.created_at, accounts.id) < (
-        SELECT cursor.created_at, cursor.id FROM public.accounts AS cursor
+      (recipients.created_at, recipients.id) < (
+        SELECT cursor.created_at, cursor.id FROM public.recipients AS cursor
         WHERE cursor.id = ${scope.after_recipient_id}::uuid
           AND cursor.merchant_id = ${scope.merchant_id}::uuid
       )

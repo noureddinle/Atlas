@@ -1,6 +1,5 @@
 import type { Database } from "../../client/types.js";
 
-// Recipients are stored in the private accounts table (legacy destination name).
 export const recipientColumns = [
   "id",
   "merchant_id",
@@ -14,4 +13,4 @@ export const recipientColumns = [
   "disabled_at",
   "created_at",
   "updated_at",
-] as const satisfies readonly (keyof Database["accounts"])[];
+] as const satisfies readonly (keyof Database["recipients"])[];

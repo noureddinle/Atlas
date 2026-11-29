@@ -9,8 +9,8 @@ export {
 export type { VerificationsHandlerOptions } from "./handler.js";
 export { createVerificationsHandler } from "./handler.js";
 export type {
-  AccountVerificationDispatch,
-  AccountVerificationProviderResult,
+  RecipientVerificationDispatch,
+  RecipientVerificationProviderResult,
   VerificationProcessingOutcome,
   VerificationsService,
   VerificationsServiceOptions,

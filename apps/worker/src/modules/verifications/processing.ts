@@ -1,15 +1,15 @@
 import type { ProcessAccountVerificationPayload } from "@atlas/contract";
 import {
   appendAuditLog,
-  applyAccountVerificationResult,
-  claimAccountVerificationDispatch,
-  findAccountVerificationById,
-  recordAccountVerificationSubmission,
+  applyRecipientVerificationResult,
+  claimRecipientVerificationDispatch,
+  findRecipientVerificationById,
+  recordRecipientVerificationSubmission,
   withTransaction,
 } from "@atlas/db";
 import { VerificationProcessingError } from "./errors.js";
 import type {
-  AccountVerificationDispatch,
+  RecipientVerificationDispatch,
   VerificationProcessingOutcome,
   VerificationsServiceOptions,
 } from "./types.js";
@@ -30,17 +30,17 @@ export function createVerificationsProcessor({
     signal?.throwIfAborted();
     const target = {
       merchant_id: payload.merchantId.toLowerCase(),
-      account_id: payload.accountId.toLowerCase(),
+      recipient_id: payload.accountId.toLowerCase(),
       payment_provider_id: payload.paymentProviderId,
       verification_id: payload.verificationId.toLowerCase(),
     };
     const prepared = await withTransaction(db, async (trx) => {
       signal?.throwIfAborted();
-      const current = await findAccountVerificationById(trx, target);
+      const current = await findRecipientVerificationById(trx, target);
       if (!current) throw new VerificationProcessingError("verification_not_found");
       if (current.status !== "pending")
         return { kind: "already_final" as const, verificationId: current.id };
-      const claimed = await claimAccountVerificationDispatch(trx, target);
+      const claimed = await claimRecipientVerificationDispatch(trx, target);
       signal?.throwIfAborted();
       if (!claimed) throw new VerificationProcessingError("verification_unavailable");
       if (claimed.verification.status !== "pending") {
@@ -52,7 +52,7 @@ export function createVerificationsProcessor({
       ) {
         throw new VerificationProcessingError("legacy_metadata_missing");
       }
-      const dispatch: AccountVerificationDispatch =
+      const dispatch: RecipientVerificationDispatch =
         claimed.kind === "already_recorded"
           ? {
               kind: "recovery_required",
@@ -78,7 +78,7 @@ export function createVerificationsProcessor({
     if (
       result.verification_id !== verification.id ||
       result.merchant_id !== verification.merchant_id ||
-      result.account_id !== verification.account_id ||
+      result.recipient_id !== verification.recipient_id ||
       result.payment_provider_id !== verification.payment_provider_id ||
       typeof result.provider_reference !== "string" ||
       result.provider_reference.trim().length === 0 ||
@@ -88,14 +88,14 @@ export function createVerificationsProcessor({
 
     return withTransaction(db, async (trx) => {
       signal?.throwIfAborted();
-      const submission = await recordAccountVerificationSubmission(trx, {
+      const submission = await recordRecipientVerificationSubmission(trx, {
         ...target,
         provider_reference: result.provider_reference,
       });
       if (!submission) throw new VerificationProcessingError("result_conflict");
       let recorded = submission.verification;
       if (result.status !== "pending") {
-        const applied = await applyAccountVerificationResult(trx, {
+        const applied = await applyRecipientVerificationResult(trx, {
           ...target,
           provider_reference: result.provider_reference,
           expected_status: recorded.status,

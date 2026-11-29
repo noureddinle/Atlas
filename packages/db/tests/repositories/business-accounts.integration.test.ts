@@ -5,6 +5,7 @@ import { createDatabase, withTransaction } from "../../src/client/index.js";
 import {
   AccountApplicationError,
   AccountApplicationOutcomeConflictError,
+  applyRecipientVerificationResult,
   cancelPotTransferRequest,
   claimAccountApplicationSubmission,
   claimBusinessAccountOpening,
@@ -12,6 +13,7 @@ import {
   claimPotForClosing,
   claimPotForOpening,
   claimPotTransferForProcessing,
+  claimRecipientVerificationDispatch,
   closePot,
   confirmBusinessAccountActivated,
   confirmPayoutFailed,
@@ -23,22 +25,29 @@ import {
   createAccountApplication,
   createPot,
   createRecipient,
+  createRecipientVerificationRequest,
   disableRecipient,
   findAccount,
   findAccountBalance,
+  findRecipientById,
+  findRecipientCredentialsById,
   findWalletBalance,
   findWalletByScope,
   issueRecipientConfirmationChallenge,
   LedgerPostingError,
   listAccounts,
+  listMerchantRecipientVerifications,
+  listRecipients,
   PayoutError,
   PotError,
   PotTransferError,
   postLedgerTransaction,
   provisionPaymentProviderSafeguardAccount,
   RecipientError,
+  RecipientVerificationConflictError,
   recordAccountApplicationResult,
   recordAccountReconciliation,
+  recordRecipientVerificationSubmission,
   requestPayout,
   requestPotTransfer,
   submitAccountApplication,
@@ -434,6 +443,102 @@ describe.skipIf(!url)("business accounts, transfers and recipients PostgreSQL", 
     });
   });
 
+  it("scopes recipient pagination and credentials to the owning merchant", async () => {
+    const a = await merchant();
+    const b = await merchant();
+    const first = await recipient(a.merchantId, a.userId, false);
+    const second = await recipient(a.merchantId, a.userId, false);
+    const foreign = await recipient(b.merchantId, b.userId, false);
+    const scope = { merchant_id: a.merchantId };
+
+    const page = await listRecipients(db, { ...scope, limit: 1 });
+    expect(page.items.map((item) => item.id)).toEqual([second]);
+    expect(page.next_cursor).toBe(second);
+    expect(page.items[0]).not.toHaveProperty("rib_encrypted");
+    const next = await listRecipients(db, { ...scope, limit: 1, after_recipient_id: second });
+    expect(next.items.map((item) => item.id)).toEqual([first]);
+    expect(next.next_cursor).toBeNull();
+    expect(await listRecipients(db, { ...scope, after_recipient_id: foreign })).toEqual({
+      items: [],
+      next_cursor: null,
+    });
+    expect(await findRecipientById(db, { ...scope, recipient_id: foreign })).toBeUndefined();
+    expect(
+      await findRecipientCredentialsById(db, { ...scope, recipient_id: foreign }),
+    ).toBeUndefined();
+    expect(await findRecipientCredentialsById(db, { ...scope, recipient_id: first })).toMatchObject(
+      { rib_encrypted: Buffer.from("synthetic-ciphertext") },
+    );
+
+    await approve(a.merchantId, a.userId, first);
+    expect(
+      (await listRecipients(db, { ...scope, status: "active" })).items.map((r) => r.id),
+    ).toEqual([first]);
+  });
+
+  it("keeps recipient verification retries stable and rejects reused partner references", async () => {
+    const { merchantId, userId } = await merchant();
+    const recipientId = await recipient(merchantId, userId, false);
+    const scope = {
+      merchant_id: merchantId,
+      recipient_id: recipientId,
+      payment_provider_id: providerId,
+    };
+    const request = () =>
+      withTransaction(db, (trx) =>
+        createRecipientVerificationRequest(trx, { ...scope, method: "name_check" }),
+      );
+    const first = await request();
+    const second = await request();
+    if (!first || !second) throw new Error("Verification fixtures must be created");
+    const firstTarget = { ...scope, verification_id: first.id };
+    const secondTarget = { ...scope, verification_id: second.id };
+    const claim = (target: typeof firstTarget) =>
+      withTransaction(db, (trx) => claimRecipientVerificationDispatch(trx, target));
+    const claimed = await claim(firstTarget);
+    const retried = await claim(firstTarget);
+    expect(claimed).toMatchObject({
+      kind: "claimed",
+      provider_idempotency_key: `software:account-verification:${first.id}`,
+    });
+    expect(retried).toMatchObject({
+      kind: "recovery_required",
+      provider_idempotency_key: `software:account-verification:${first.id}`,
+    });
+    await claim(secondTarget);
+
+    const reference = `verification-${randomUUID()}`;
+    const record = (target: typeof firstTarget) =>
+      withTransaction(db, (trx) =>
+        recordRecipientVerificationSubmission(trx, { ...target, provider_reference: reference }),
+      );
+    expect(await record(firstTarget)).toMatchObject({ replayed: false });
+    expect(await record(firstTarget)).toMatchObject({ replayed: true });
+    await expect(record(secondTarget)).rejects.toBeInstanceOf(RecipientVerificationConflictError);
+
+    const result = await withTransaction(db, (trx) =>
+      applyRecipientVerificationResult(trx, {
+        ...firstTarget,
+        provider_reference: reference,
+        expected_status: "pending",
+        status: "verified",
+      }),
+    );
+    expect(result).toMatchObject({ recipient_id: recipientId, status: "verified" });
+    expect(await findRecipientById(db, scope)).toMatchObject({
+      recipient_status: "pending_confirmation",
+    });
+    const page = await listMerchantRecipientVerifications(db, { ...scope, limit: 1 });
+    expect(page.items.map((item) => item.id)).toEqual([second.id]);
+    const next = await listMerchantRecipientVerifications(db, {
+      ...scope,
+      limit: 1,
+      after_verification_id: second.id,
+    });
+    expect(next.items.map((item) => item.id)).toEqual([first.id]);
+    expect(next.next_cursor).toBeNull();
+  });
+
   it("credits incoming money to Main and keeps a separate ledger balance per account", async () => {
     const { merchantId, mainId } = await businessAccount();
     const potId = await activePot(merchantId, mainId);
@@ -517,7 +622,7 @@ describe.skipIf(!url)("business accounts, transfers and recipients PostgreSQL", 
         actor: system,
       }),
     );
-    expect(payout.payout).toMatchObject({ source_pot_id: potId, account_verification_id: null });
+    expect(payout.payout).toMatchObject({ source_pot_id: potId, recipient_verification_id: null });
     expect(
       (await findAccountBalance(db, { merchant_id: merchantId, account_id: potId }))
         ?.reserved_minor,
@@ -565,10 +670,10 @@ describe.skipIf(!url)("business accounts, transfers and recipients PostgreSQL", 
 
     // Legacy ownership verification does not activate a recipient.
     await db
-      .insertInto("account_verifications")
+      .insertInto("recipient_verifications")
       .values({
         merchant_id: merchantId,
-        account_id: pending,
+        recipient_id: pending,
         payment_provider_id: providerId,
         method: "name_check",
         status: "verified",
@@ -589,7 +694,7 @@ describe.skipIf(!url)("business accounts, transfers and recipients PostgreSQL", 
         .values({
           merchant_id: merchantId,
           wallet_id: mainId,
-          account_id: pending,
+          recipient_id: pending,
           amount_minor: 1n,
           idempotency_key: randomUUID(),
           request_hash: "a".repeat(64),

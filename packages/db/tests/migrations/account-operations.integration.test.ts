@@ -250,18 +250,18 @@ describe.skipIf(!adminUrl)("account operations migration PostgreSQL", () => {
   it("keeps legacy payout instructions and leaves destinations awaiting confirmation", async () => {
     const payout = await db
       .selectFrom("payouts")
-      .select(["id", "source_pot_id", "account_id", "account_verification_id", "status"])
+      .select(["id", "source_pot_id", "recipient_id", "recipient_verification_id", "status"])
       .executeTakeFirstOrThrow();
     expect(payout).toMatchObject({
       id: ids.payout,
       source_pot_id: null,
-      account_id: ids.destination,
+      recipient_id: ids.destination,
       status: "requested",
     });
-    expect(payout.account_verification_id).not.toBeNull();
+    expect(payout.recipient_verification_id).not.toBeNull();
 
     const recipient = await db
-      .selectFrom("accounts")
+      .selectFrom("recipients")
       .select(["id", "display_name", "recipient_status"])
       .executeTakeFirstOrThrow();
     // Legacy ownership verification does not activate a recipient.

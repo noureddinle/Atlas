@@ -1,4 +1,4 @@
-import { AccountVerificationConflictError } from "@atlas/db";
+import { RecipientVerificationConflictError } from "@atlas/db";
 
 export class VerificationProcessingError extends Error {
   constructor(
@@ -15,7 +15,7 @@ export class VerificationProcessingError extends Error {
   }
 }
 export function describeVerificationFailure(error: unknown) {
-  if (error instanceof AccountVerificationConflictError) {
+  if (error instanceof RecipientVerificationConflictError) {
     return { permanent: true, code: "verification_reference_conflict" };
   }
   if (error instanceof VerificationProcessingError) {

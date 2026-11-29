@@ -44,7 +44,7 @@ export async function provisionWallet(
   // Tiers requiring a verified RIB need a confirmed, active recipient.
   if (limits.requires_verified_rib) {
     const recipient = await trx
-      .selectFrom("accounts")
+      .selectFrom("recipients")
       .select("id")
       .where("merchant_id", "=", input.merchant_id)
       .where("recipient_status", "=", "active")

@@ -15,7 +15,7 @@ export async function findMerchantOnboardingFinancialContext(
     findWalletByScope(trx, walletScope),
     // Prefer an active recipient; otherwise the newest one awaiting confirmation.
     trx
-      .selectFrom("accounts")
+      .selectFrom("recipients")
       .select(["id", "recipient_status"])
       .where("merchant_id", "=", walletScope.merchant_id)
       .where("recipient_status", "in", ["active", "pending_confirmation"])

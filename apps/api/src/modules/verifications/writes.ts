@@ -8,8 +8,8 @@ import {
 } from "@atlas/contract";
 import {
   appendAuditLog,
-  createAccountVerificationRequest,
-  findLatestAccountVerification,
+  createRecipientVerificationRequest,
+  findLatestRecipientVerification,
   findPaymentProviderByCode,
   findRecipientById,
 } from "@atlas/db";
@@ -48,7 +48,7 @@ export function createVerificationsWriteService({
     const route = recipientVerificationsContract.start;
     const target = {
       merchant_id: actor.merchantId,
-      account_id: parsedRecipientId.data.toLowerCase(),
+      recipient_id: parsedRecipientId.data.toLowerCase(),
     };
 
     return executeIdempotently<RecipientVerificationResponse>({
@@ -58,7 +58,7 @@ export function createVerificationsWriteService({
       method: route.method,
       path: route.url
         .replace(":merchantId", actor.merchantId)
-        .replace(":recipientId", target.account_id),
+        .replace(":recipientId", target.recipient_id),
       body: parsed.data,
       responseCode: 201,
       responseSchema: RecipientVerificationResponseSchema,
@@ -71,7 +71,7 @@ export function createVerificationsWriteService({
         // Ownership verification is informational; it never activates a recipient.
         const recipient = await findRecipientById(trx, {
           merchant_id: target.merchant_id,
-          recipient_id: target.account_id,
+          recipient_id: target.recipient_id,
         });
 
         if (!recipient) {
@@ -109,7 +109,7 @@ export function createVerificationsWriteService({
           payment_provider_id: provider.id,
         };
 
-        const latest = await findLatestAccountVerification(trx, scope);
+        const latest = await findLatestRecipientVerification(trx, scope);
 
         if (latest?.status === "pending") {
           throw new AppError(
@@ -118,7 +118,7 @@ export function createVerificationsWriteService({
           );
         }
 
-        const verification = await createAccountVerificationRequest(trx, {
+        const verification = await createRecipientVerificationRequest(trx, {
           ...scope,
           method: parsed.data.method,
         });
