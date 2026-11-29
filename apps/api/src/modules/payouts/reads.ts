@@ -4,6 +4,7 @@ import {
   findActiveUserSessionById,
   findPayoutById,
   listMerchantPayouts,
+  findPayoutReturnByPayoutId,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../auth/identity/index.js";
@@ -41,12 +42,15 @@ export function createPayoutsReadService({ db }: PayoutsReadServiceOptions) {
     });
 
     return {
-      items: page.items.map(toPayoutDto),
+      items: page.items.map((payout) => toPayoutDto(payout)),
       nextCursor: page.next_cursor,
     };
   }
 
-  async function get(context: AuthContext | null, payoutId: string): Promise<PayoutResponse> {
+  async function get(
+    context: AuthContext | null,
+    payoutId: string,
+  ): Promise<PayoutResponse> {
     const scope = await authorizePayoutRead(db, context, "get");
 
     const payout = await findPayoutById(db, {
@@ -58,7 +62,17 @@ export function createPayoutsReadService({ db }: PayoutsReadServiceOptions) {
       throw new AppError("not_found", "Payout not found.");
     }
 
-    return { payout: toPayoutDto(payout) };
+    const payoutReturn =
+      payout.status === "paid"
+        ? await findPayoutReturnByPayoutId(db, {
+            ...scope,
+            payout_id: payout.id,
+          })
+        : undefined;
+
+    return {
+      payout: toPayoutDto(payout, payoutReturn ?? null),
+    };
   }
 
   return { list, get };

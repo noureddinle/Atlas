@@ -12,6 +12,7 @@ const ledgerTypes = [
   "payout_requested",
   "payout_paid",
   "payout_failed",
+  "payout_returned",
   "pot_transfer",
   "refund",
   "hold",

@@ -11,6 +11,8 @@ import type {
   Payout,
   PayoutProcessingInput,
   RecordPayoutSubmissionInput,
+  ConfirmPayoutReturnedInput,
+  PayoutReturnReasonCode,
 } from "./types.js";
 
 export const payoutFailureCodes = [
@@ -21,6 +23,13 @@ export const payoutFailureCodes = [
   "insufficient_payment_provider_funds",
   "transfer_failed",
 ] as const;
+
+const payoutReturnReasonCodes = [
+  "account_closed",
+  "invalid_destination",
+  "compliance_rejected",
+  "bank_returned",
+] as const satisfies readonly PayoutReturnReasonCode[];
 
 export function preparePayoutProcessing(input: PayoutProcessingInput) {
   const requestId =
@@ -61,6 +70,37 @@ export function preparePaymentProviderPayoutResult(input: PaymentProviderPayoutR
   if (typeof input.currency !== "string" || !/^[A-Z]{3}$/.test(input.currency))
     throw new RangeError("Payment provider payout currency must contain three uppercase letters");
   return { ...command, amount_minor: input.amount_minor, currency: input.currency };
+}
+
+export function preparePayoutReturn(input: ConfirmPayoutReturnedInput) {
+  const command = preparePaymentProviderPayoutResult(input);
+  const reference = input.provider_return_reference;
+  const reasonCode = input.reason_code;
+  const returnedAt = input.returned_at;
+
+  if (
+    typeof reference !== "string" ||
+    !/^[!-~]{1,255}$/.test(reference)
+  ) {
+    throw new RangeError(
+      "Payment provider return reference must be 1-255 printable non-space ASCII characters",
+    );
+  }
+
+  if (!payoutReturnReasonCodes.some((code) => code === reasonCode)) {
+    throw new RangeError("Unknown payout return reason code");
+  }
+
+  if (!(returnedAt instanceof Date) || !Number.isFinite(returnedAt.getTime())) {
+    throw new RangeError("Payment provider return timestamp must be a valid Date");
+  }
+
+  return {
+    ...command,
+    provider_return_reference: reference,
+    reason_code: reasonCode,
+    returned_at: new Date(returnedAt.getTime()),
+  };
 }
 
 type ManagedPayout = Payout & {

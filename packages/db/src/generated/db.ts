@@ -47,7 +47,7 @@ export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
 export type LedgerAccountType = "adjustments" | "fees_revenue" | "merchant_available" | "merchant_pending" | "merchant_pot" | "merchant_reserved" | "payment_provider_receivable" | "payout_clearing" | "refund_clearing" | "safeguarding_asset";
 
-export type LedgerTxnType = "adjustment" | "fee" | "hold" | "payment_captured" | "payment_settled" | "payout_failed" | "payout_paid" | "payout_requested" | "pot_transfer" | "refund" | "release";
+export type LedgerTxnType = "adjustment" | "fee" | "hold" | "payment_captured" | "payment_settled" | "payout_failed" | "payout_paid" | "payout_requested" | "payout_returned" | "pot_transfer" | "refund" | "release";
 
 export type MemberRole = "admin" | "developer" | "owner" | "viewer";
 
@@ -777,6 +777,24 @@ export interface Payments {
   wallet_id: string | null;
 }
 
+export interface PayoutReturns {
+  amount_minor: bigint;
+  created_at: Generated<Timestamp>;
+  /**
+   * Pot actually credited by the return journal; NULL means Main, including fallback from a closed source pot.
+   */
+  credited_pot_id: string | null;
+  currency: string;
+  merchant_id: string;
+  payment_provider_id: number;
+  payout_id: string;
+  provider_return_reference: string;
+  reason_code: string;
+  return_transaction_id: string;
+  returned_at: Timestamp;
+  wallet_id: string;
+}
+
 export interface Payouts {
   amount_minor: bigint;
   completion_transaction_id: string | null;
@@ -1295,6 +1313,7 @@ export interface DB {
   payment_provider_callbacks: PaymentProviderCallbacks;
   payment_providers: PaymentProviders;
   payments: Payments;
+  payout_returns: PayoutReturns;
   payouts: Payouts;
   plans: Plans;
   pot_transfers: PotTransfers;

@@ -8,6 +8,7 @@ import type {
   ListMerchantPayoutsInput,
   Payout,
   PayoutPage,
+  PayoutReturn,
   PayoutScope,
   PayoutTarget,
 } from "./types.js";
@@ -26,6 +27,33 @@ export function findPayoutById(
 ): Promise<Payout | undefined> {
   return scopedPayouts(db, input)
     .where("id", "=", normalizeLedgerUuid(input.payout_id))
+    .executeTakeFirst();
+}
+
+export function findPayoutReturnByPayoutId(
+  db: Kysely<Database>,
+  input: PayoutTarget,
+): Promise<PayoutReturn | undefined> {
+  const scope = normalizeLedgerScope(input);
+
+  return db
+    .selectFrom("payout_returns")
+    .select([
+      "payout_id",
+      "merchant_id",
+      "wallet_id",
+      "payment_provider_id",
+      "currency",
+      "credited_pot_id",
+      "amount_minor",
+      "provider_return_reference",
+      "reason_code",
+      "return_transaction_id",
+      "returned_at",
+      "created_at",
+    ])
+    .where("merchant_id", "=", scope.merchant_id)
+    .where("payout_id", "=", normalizeLedgerUuid(input.payout_id))
     .executeTakeFirst();
 }
 

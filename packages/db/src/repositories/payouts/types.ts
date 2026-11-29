@@ -15,7 +15,6 @@ export interface PayoutTarget extends PayoutScope {
 }
 
 export interface RequestPayoutInput extends PayoutScope {
-  /** Main (wallet) or pot account id funding the payout. */
   source_account_id: string;
   recipient_id: string;
   currency: "MAD";
@@ -82,4 +81,25 @@ export type PayoutFailureCode =
 
 export interface ConfirmPayoutFailedInput extends PaymentProviderPayoutResultInput {
   failure_code: PayoutFailureCode;
+}
+
+export type PayoutReturn = Selectable<Database["payout_returns"]>;
+
+export type PayoutReturnReasonCode =
+  | "account_closed"
+  | "invalid_destination"
+  | "compliance_rejected"
+  | "bank_returned";
+
+export interface ConfirmPayoutReturnedInput
+  extends PaymentProviderPayoutResultInput {
+  provider_return_reference: string;
+  reason_code: PayoutReturnReasonCode;
+  returned_at: Date;
+}
+
+export interface PayoutReturnCommandResult {
+  payout: Payout;
+  payout_return: PayoutReturn;
+  replayed: boolean;
 }

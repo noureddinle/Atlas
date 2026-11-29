@@ -9,16 +9,19 @@ export { claimPayoutForProcessing, recordPayoutSubmission } from "./processing.j
 export {
   findPayoutById,
   findPayoutByIdempotencyKey,
+  findPayoutReturnByPayoutId,
   listMerchantPayouts,
   lockPayoutById,
 } from "./queries.js";
 export type { ListRecoverablePayoutsInput } from "./recovery.js";
 export { listRecoverablePayouts } from "./recovery.js";
 export { requestPayout } from "./requests.js";
+export { confirmPayoutReturned } from "./returns.js";
 export type {
   CancelPayoutInput,
   ConfirmPayoutFailedInput,
   ConfirmPayoutPaidInput,
+  ConfirmPayoutReturnedInput,
   ListMerchantPayoutsInput,
   PaymentProviderPayoutResultInput,
   Payout,
@@ -27,6 +30,9 @@ export type {
   PayoutPage,
   PayoutProcessingInput,
   PayoutProcessingResult,
+  PayoutReturn,
+  PayoutReturnCommandResult,
+  PayoutReturnReasonCode,
   PayoutScope,
   PayoutTarget,
   RecordPayoutSubmissionInput,
