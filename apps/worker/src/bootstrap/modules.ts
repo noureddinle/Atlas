@@ -12,28 +12,43 @@ import {
   type JobDefinition,
   type JobHandler,
   type JobQueue,
+  processAccountApplicationJob,
   processAccountVerificationJob,
+  processBusinessAccountOpeningJob,
   processChatRunJob,
   processPaymentCallbacksJob,
   processPaymentJob,
   processPayoutJob,
+  processPotClosureJob,
+  processPotOpeningJob,
+  processPotTransferJob,
   processRefundJob,
   processSubscriptionsJob,
   processVerificationCaseJob,
   pruneIdempotencyKeysJob,
   publishOutboxJob,
+  reconcileAccountJob,
   reconcileProviderJob,
+  recoverAccountApplicationsJob,
+  recoverBusinessAccountOpeningsJob,
   recoverChatRunsJob,
   recoverPaymentsJob,
   recoverPayoutsJob,
+  recoverPotClosuresJob,
+  recoverPotOpeningsJob,
+  recoverPotTransfersJob,
   recoverRefundsJob,
   recoverVerificationCasesJob,
-  processPotOpeningJob,
-  recoverPotOpeningsJob,
-  processPotTransferJob,
-  recoverPotTransfersJob,
 } from "@atlas/infra";
 import { createConfiguredVerificationProvider } from "../clients/index.js";
+import {
+  createAccountApplicationRecoveryHandler,
+  createAccountApplicationsHandler,
+  createAccountApplicationsProcessor,
+  createBusinessAccountOpeningRecoveryHandler,
+  createBusinessAccountOpeningsHandler,
+  createBusinessAccountOpeningsProcessor,
+} from "../modules/business-accounts/index.js";
 import {
   createPaymentCallbacksHandler,
   createPaymentCallbacksService,
@@ -62,6 +77,19 @@ import {
   createPayoutsService,
 } from "../modules/payouts/index.js";
 import {
+  createPotClosureRecoveryHandler,
+  createPotClosuresHandler,
+  createPotClosuresProcessor,
+  createPotOpeningRecoveryHandler,
+  createPotOpeningsHandler,
+  createPotOpeningsProcessor,
+  createPotTransferRecoveryHandler,
+  createPotTransfersHandler,
+  createPotTransfersProcessor,
+} from "../modules/pots/index.js";
+import {
+  createAccountReconciliationHandler,
+  createAccountReconciliationService,
   createReconciliationHandler,
   createReconciliationService,
 } from "../modules/reconciliation/index.js";
@@ -74,6 +102,7 @@ import {
   createSettlementsHandler,
   createSettlementsService,
 } from "../modules/settlements/index.js";
+import { createStorageDeletionHandler } from "../modules/storage/index.js";
 import {
   createSubscriptionInvoiceDetailsPreparer,
   createSubscriptionsHandler,
@@ -90,19 +119,8 @@ import {
   createWebhookDeliveryHandler,
   createWebhookDeliveryService,
 } from "../modules/webhooks/index.js";
-import {
-  createStorageDeletionHandler,
-} from "../modules/storage/index.js";
-import {
-  createPotOpeningRecoveryHandler,
-  createPotOpeningsHandler,
-  createPotOpeningsProcessor,
-  createPotTransferRecoveryHandler,
-  createPotTransfersHandler,
-  createPotTransfersProcessor,
-} from "../modules/pots/index.js";
-import { createConfiguredKybPolicy } from "./verifications.js";
 import type { WorkerProcessingOptions, WorkerRuntime } from "./types.js";
+import { createConfiguredKybPolicy } from "./verifications.js";
 
 interface WorkerModule {
   job: JobDefinition<object>;
@@ -203,11 +221,7 @@ export function createWorkerModules({
     worker(pruneIdempotencyKeysJob, () => createIdempotencyPruningHandler({ db })),
   ];
   if (storage) {
-    modules.push(
-      worker(deleteStorageObjectJob, () =>
-        createStorageDeletionHandler({ storage }),
-      ),
-    );
+    modules.push(worker(deleteStorageObjectJob, () => createStorageDeletionHandler({ storage })));
   }
   if (processing.payments) {
     const service = createPaymentsService({ ...processing.payments, db });
@@ -240,12 +254,8 @@ export function createWorkerModules({
     });
 
     modules.push(
-      worker(processPotOpeningJob, (queue) =>
-        createPotOpeningsHandler({ processor, queue }),
-      ),
-      worker(recoverPotOpeningsJob, (queue) =>
-        createPotOpeningRecoveryHandler({ db, queue }),
-      ),
+      worker(processPotOpeningJob, (queue) => createPotOpeningsHandler({ processor, queue })),
+      worker(recoverPotOpeningsJob, (queue) => createPotOpeningRecoveryHandler({ db, queue })),
     );
   }
   if (processing.potTransfers) {
@@ -255,12 +265,71 @@ export function createWorkerModules({
     });
 
     modules.push(
-      worker(processPotTransferJob, (queue) =>
-        createPotTransfersHandler({ processor, queue }),
+      worker(processPotTransferJob, (queue) => createPotTransfersHandler({ processor, queue })),
+      worker(recoverPotTransfersJob, (queue) => createPotTransferRecoveryHandler({ db, queue })),
+    );
+  }
+  if (processing.potClosures) {
+    const processor = createPotClosuresProcessor({ ...processing.potClosures, db });
+
+    modules.push(
+      worker(processPotClosureJob, (queue) => createPotClosuresHandler({ processor, queue })),
+      worker(recoverPotClosuresJob, (queue) => createPotClosureRecoveryHandler({ db, queue })),
+    );
+  }
+  if (processing.accountApplications) {
+    const options = processing.accountApplications;
+
+    modules.push(
+      worker(processAccountApplicationJob, (queue) =>
+        createAccountApplicationsHandler({
+          processor: createAccountApplicationsProcessor({
+            ...options,
+            db,
+            // The opening commits with the approval that initiates it.
+            async enqueueOpening(trx, target) {
+              const id = await queue.send(
+                processBusinessAccountOpeningJob,
+                {
+                  version: 1,
+                  merchantId: target.merchant_id,
+                  businessAccountId: target.business_account_id,
+                },
+                { transaction: trx },
+              );
+              if (id === null) throw new Error("Business account opening was not scheduled.");
+            },
+          }),
+          queue,
+        }),
       ),
-      worker(recoverPotTransfersJob, (queue) =>
-        createPotTransferRecoveryHandler({ db, queue }),
+      worker(recoverAccountApplicationsJob, (queue) =>
+        createAccountApplicationRecoveryHandler({ db, queue }),
       ),
+    );
+  }
+  if (processing.businessAccountOpenings) {
+    const processor = createBusinessAccountOpeningsProcessor({
+      ...processing.businessAccountOpenings,
+      db,
+    });
+
+    modules.push(
+      worker(processBusinessAccountOpeningJob, (queue) =>
+        createBusinessAccountOpeningsHandler({ processor, queue }),
+      ),
+      worker(recoverBusinessAccountOpeningsJob, (queue) =>
+        createBusinessAccountOpeningRecoveryHandler({ db, queue }),
+      ),
+    );
+  }
+  if (processing.accountReconciliation) {
+    const service = createAccountReconciliationService({
+      ...processing.accountReconciliation,
+      db,
+    });
+    modules.push(
+      worker(reconcileAccountJob, () => createAccountReconciliationHandler({ service })),
     );
   }
   if (processing.verifications) {

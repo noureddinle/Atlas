@@ -3,18 +3,21 @@ const messages = {
   safeguard_not_ready:
     "Payment provider safeguarding account is missing or cannot cover the principal",
   merchant_not_found: "Payout merchant does not exist",
+  merchant_not_eligible: "Payouts require an approved merchant that is not suspended",
   payout_not_found: "Payout does not exist in this context",
+  source_account_not_found: "Payout source account does not exist for this merchant",
   wallet_not_eligible: "Wallet cannot request a payout",
+  source_account_not_eligible: "Payout source pot account is not active",
   payment_provider_not_eligible: "Wallet payment provider account is not available",
   verification_required: "Current payment provider verification does not support the wallet tier",
-  account_not_eligible: "Payout bank account is not verified for this payment provider",
+  recipient_not_found: "Payout recipient does not exist for this merchant",
+  recipient_not_eligible: "Payout recipient is not an active confirmed recipient",
   limits_invalid: "Payout limits are missing or invalid",
   single_transaction_limit: "Payout total exceeds the configured single-transaction limit",
   account_configuration: "Payout ledger accounts are missing or inconsistent",
   legacy_metadata_missing: "Historical payout has no managed reservation metadata",
   not_cancelable: "Only an unsent requested payout can be canceled",
-  earmarks_protected:
-    "Payout principal plus fees exceed the unearmarked available balance",
+  earmarks_protected: "Payout principal plus fees exceed the unearmarked Main account balance",
 } as const;
 
 export class PayoutError extends Error {

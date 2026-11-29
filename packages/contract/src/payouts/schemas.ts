@@ -9,8 +9,9 @@ export type PayoutStatus = z.infer<typeof PayoutStatusSchema>;
 export const PayoutSchema = z.strictObject({
   id: UuidSchema,
   merchantId: UuidSchema,
-  walletId: UuidSchema,
-  accountId: UuidSchema,
+  /** Main or pot account funding the payout. */
+  sourceAccountId: UuidSchema,
+  recipientId: UuidSchema,
   status: PayoutStatusSchema,
   amountMinor: PositiveMinorAmountSchema,
   feeMinor: MinorAmountSchema,

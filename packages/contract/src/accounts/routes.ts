@@ -2,7 +2,7 @@ import {
   AuthenticatedMutationHeadersSchema,
   AuthorizationHeadersSchema,
 } from "../common/headers.js";
-import type { ContractGroup } from "../common/http.js";
+import type { AccessPolicy, ContractGroup } from "../common/http.js";
 import { MerchantParamsSchema } from "../common/params.js";
 import {
   authenticatedErrorResponses,
@@ -11,40 +11,47 @@ import {
 } from "../common/responses.js";
 import {
   AccountParamsSchema,
-  CreateAccountBodySchema,
+  CreatePotAccountBodySchema,
   ListAccountsQuerySchema,
+  UpdatePotAccountBodySchema,
 } from "./requests.js";
-import { AccountListResponseSchema, AccountResponseSchema } from "./responses.js";
+import {
+  AccountBalanceResponseSchema,
+  AccountListResponseSchema,
+  AccountResponseSchema,
+} from "./responses.js";
 
+// Main and pot account management is session-only in this phase.
+const readAccess = {
+  kind: "merchant",
+  verifiedEmail: true,
+  roles: ["owner", "admin", "developer", "viewer"],
+} satisfies AccessPolicy;
+
+const writeAccess = {
+  kind: "merchant",
+  verifiedEmail: true,
+  roles: ["owner", "admin"],
+} satisfies AccessPolicy;
+
+const security: Record<string, string[]>[] = [{ sessionBearer: [] }, { sessionCookie: [] }];
+
+const mutationErrors = { ...authenticatedErrorResponses, ...conflictErrorResponses };
+
+/**
+ * Accounts are a merchant's Main and pot accounts. Outgoing destinations are
+ * recipients; the former destination operations under this path are retired.
+ */
 export const accountsContract = {
-  create: {
-    method: "POST",
-    url: "/v1/merchants/:merchantId/accounts",
-    config: { access: { kind: "merchant", verifiedEmail: true, roles: ["owner", "admin"] } },
-    schema: {
-      operationId: "accountsCreate",
-      tags: ["accounts"],
-      summary: "Create",
-      security: [{ sessionBearer: [] }, { sessionCookie: [] }],
-      headers: AuthenticatedMutationHeadersSchema,
-      params: MerchantParamsSchema,
-      body: CreateAccountBodySchema,
-      response: {
-        ...authenticatedErrorResponses,
-        ...conflictErrorResponses,
-        201: AccountResponseSchema,
-      },
-    },
-  },
   list: {
     method: "GET",
     url: "/v1/merchants/:merchantId/accounts",
-    config: { access: { kind: "merchant", verifiedEmail: true, roles: ["owner", "admin"] } },
+    config: { access: readAccess },
     schema: {
       operationId: "accountsList",
       tags: ["accounts"],
-      summary: "List",
-      security: [{ sessionBearer: [] }, { sessionCookie: [] }],
+      summary: "List Main and pot accounts",
+      security,
       headers: AuthorizationHeadersSchema,
       params: MerchantParamsSchema,
       querystring: ListAccountsQuerySchema,
@@ -54,53 +61,74 @@ export const accountsContract = {
   get: {
     method: "GET",
     url: "/v1/merchants/:merchantId/accounts/:accountId",
-    config: { access: { kind: "merchant", verifiedEmail: true, roles: ["owner", "admin"] } },
+    config: { access: readAccess },
     schema: {
       operationId: "accountsGet",
       tags: ["accounts"],
-      summary: "Get",
-      security: [{ sessionBearer: [] }, { sessionCookie: [] }],
+      summary: "Get a Main or pot account",
+      security,
       headers: AuthorizationHeadersSchema,
       params: AccountParamsSchema,
       response: { ...authenticatedErrorResponses, 200: AccountResponseSchema },
     },
   },
-  setDefault: {
-    method: "POST",
-    url: "/v1/merchants/:merchantId/accounts/:accountId/default",
-    config: { access: { kind: "merchant", verifiedEmail: true, roles: ["owner", "admin"] } },
+  balance: {
+    method: "GET",
+    url: "/v1/merchants/:merchantId/accounts/:accountId/balance",
+    config: { access: readAccess },
     schema: {
-      operationId: "accountsSetDefault",
+      operationId: "accountsBalance",
       tags: ["accounts"],
-      summary: "Set default",
-      security: [{ sessionBearer: [] }, { sessionCookie: [] }],
-      headers: AuthenticatedMutationHeadersSchema,
+      summary: "Get an account's ledger balance",
+      security,
+      headers: AuthorizationHeadersSchema,
       params: AccountParamsSchema,
-      body: EmptyBodySchema,
-      response: {
-        ...authenticatedErrorResponses,
-        ...conflictErrorResponses,
-        200: AccountResponseSchema,
-      },
+      response: { ...authenticatedErrorResponses, 200: AccountBalanceResponseSchema },
     },
   },
-  disable: {
+  createPot: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/accounts/:accountId/disable",
-    config: { access: { kind: "merchant", verifiedEmail: true, roles: ["owner", "admin"] } },
+    url: "/v1/merchants/:merchantId/accounts",
+    config: { access: writeAccess },
     schema: {
-      operationId: "accountsDisable",
+      operationId: "accountsCreatePot",
       tags: ["accounts"],
-      summary: "Disable",
-      security: [{ sessionBearer: [] }, { sessionCookie: [] }],
+      summary: "Open a pot account with the partner",
+      security,
+      headers: AuthenticatedMutationHeadersSchema,
+      params: MerchantParamsSchema,
+      body: CreatePotAccountBodySchema,
+      response: { ...mutationErrors, 201: AccountResponseSchema },
+    },
+  },
+  updatePot: {
+    method: "PATCH",
+    url: "/v1/merchants/:merchantId/accounts/:accountId",
+    config: { access: writeAccess },
+    schema: {
+      operationId: "accountsUpdatePot",
+      tags: ["accounts"],
+      summary: "Rename a pot account or change its target",
+      security,
+      headers: AuthenticatedMutationHeadersSchema,
+      params: AccountParamsSchema,
+      body: UpdatePotAccountBodySchema,
+      response: { ...mutationErrors, 200: AccountResponseSchema },
+    },
+  },
+  closePot: {
+    method: "POST",
+    url: "/v1/merchants/:merchantId/accounts/:accountId/close",
+    config: { access: writeAccess },
+    schema: {
+      operationId: "accountsClosePot",
+      tags: ["accounts"],
+      summary: "Close an empty pot account with the partner",
+      security,
       headers: AuthenticatedMutationHeadersSchema,
       params: AccountParamsSchema,
       body: EmptyBodySchema,
-      response: {
-        ...authenticatedErrorResponses,
-        ...conflictErrorResponses,
-        200: AccountResponseSchema,
-      },
+      response: { ...mutationErrors, 200: AccountResponseSchema },
     },
   },
 } satisfies ContractGroup;

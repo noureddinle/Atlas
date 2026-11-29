@@ -1,8 +1,10 @@
 import type {
   ConfirmPotTransferFailedInput,
   DatabaseClient,
+  PaymentProviderPotClosureResultInput,
   PaymentProviderPotOpeningResultInput,
   PaymentProviderPotTransferResultInput,
+  PotClosureClaim,
   PotOpeningResult,
   PotTransferProcessingResult,
 } from "@atlas/db";
@@ -21,6 +23,7 @@ export type PotOpeningProviderResult = PotOpeningResultBinding &
     | {
         status: "active";
         provider_pot_reference: string;
+        rib_last4: string;
       }
     /** Definitive rejection: this opening cannot later become active. */
     | {
@@ -92,4 +95,28 @@ export interface PotTransfersServiceOptions {
 export interface PotTransferProcessingOutcome {
   potTransferId: string;
   status: "pending" | "succeeded" | "failed" | "already_final";
+}
+type PotClosureResultBinding = Omit<PaymentProviderPotClosureResultInput, "actor" | "request_id">;
+
+/** "refused" is definitive: the partner keeps the pot open. */
+export type PotClosureProviderResult = PotClosureResultBinding & {
+  status: "pending" | "closed" | "refused";
+};
+
+export interface PotClosuresServiceOptions {
+  db: DatabaseClient;
+
+  /** Submit using the claim's stable provider_idempotency_key. */
+  submitPotClosure(claim: PotClosureClaim, signal?: AbortSignal): Promise<PotClosureProviderResult>;
+
+  /** Recover the same closure; null means its outcome is unknown. */
+  recoverPotClosure(
+    claim: PotClosureClaim,
+    signal?: AbortSignal,
+  ): Promise<PotClosureProviderResult | null>;
+}
+
+export interface PotClosureProcessingOutcome {
+  potId: string;
+  status: "pending" | "closed" | "active" | "already_final";
 }

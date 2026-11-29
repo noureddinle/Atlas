@@ -1,21 +1,21 @@
 import {
-  type AccountVerificationListResponse,
-  type AccountVerificationResponse,
   type PaginationQuery,
   PaginationQuerySchema,
+  type RecipientVerificationListResponse,
+  type RecipientVerificationResponse,
   UuidSchema,
 } from "@atlas/contract";
 import {
   type DatabaseClient,
-  findAccountById,
   findMerchantAccountVerificationById,
+  findRecipientById,
   listMerchantAccountVerifications,
   type MerchantAccountVerificationScope,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../auth/identity/index.js";
 import { requireActor } from "./access.js";
-import { toAccountVerificationDto } from "./mappers.js";
+import { toRecipientVerificationDto } from "./mappers.js";
 
 export interface VerificationsReadServiceOptions {
   db: DatabaseClient;
@@ -33,31 +33,36 @@ function parseIdentifier(value: string, message: string): string {
 
 function readScope(
   context: AuthContext | null,
-  accountId: string,
+  recipientId: string,
 ): MerchantAccountVerificationScope {
   const actor = requireActor(context);
 
   return {
     merchant_id: actor.merchantId,
-    account_id: parseIdentifier(accountId, "Invalid bank account identifier."),
+    account_id: parseIdentifier(recipientId, "Invalid recipient identifier."),
   };
 }
 
 export function createVerificationsReadService({ db }: VerificationsReadServiceOptions) {
   async function list(
     context: AuthContext | null,
-    accountId: string,
+    recipientId: string,
     query: PaginationQuery,
-  ): Promise<AccountVerificationListResponse> {
-    const scope = readScope(context, accountId);
+  ): Promise<RecipientVerificationListResponse> {
+    const scope = readScope(context, recipientId);
     const parsed = PaginationQuerySchema.safeParse(query);
 
     if (!parsed.success) {
       throw new AppError("validation_error", "Invalid pagination parameters.");
     }
 
-    if (!(await findAccountById(db, scope))) {
-      throw new AppError("not_found", "Bank account not found.");
+    if (
+      !(await findRecipientById(db, {
+        merchant_id: scope.merchant_id,
+        recipient_id: scope.account_id,
+      }))
+    ) {
+      throw new AppError("not_found", "Recipient not found.");
     }
 
     const cursor =
@@ -83,7 +88,7 @@ export function createVerificationsReadService({ db }: VerificationsReadServiceO
 
     return {
       items: page.items.map((verification) =>
-        toAccountVerificationDto(verification, verification.payment_provider_code),
+        toRecipientVerificationDto(verification, verification.payment_provider_code),
       ),
       nextCursor: page.next_cursor,
     };
@@ -91,10 +96,10 @@ export function createVerificationsReadService({ db }: VerificationsReadServiceO
 
   async function get(
     context: AuthContext | null,
-    accountId: string,
+    recipientId: string,
     verificationId: string,
-  ): Promise<AccountVerificationResponse> {
-    const scope = readScope(context, accountId);
+  ): Promise<RecipientVerificationResponse> {
+    const scope = readScope(context, recipientId);
 
     const verification = await findMerchantAccountVerificationById(db, {
       ...scope,
@@ -106,7 +111,7 @@ export function createVerificationsReadService({ db }: VerificationsReadServiceO
     }
 
     return {
-      verification: toAccountVerificationDto(verification, verification.payment_provider_code),
+      verification: toRecipientVerificationDto(verification, verification.payment_provider_code),
     };
   }
 

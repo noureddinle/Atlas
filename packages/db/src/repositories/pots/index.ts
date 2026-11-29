@@ -1,5 +1,11 @@
 export { findPotBalance } from "./balances.js";
 
+export {
+  claimPotForClosing,
+  confirmPotClosed,
+  confirmPotClosureRefused,
+} from "./closure.js";
+
 export { closePot, createPot, updatePot } from "./commands.js";
 
 export {
@@ -15,31 +21,33 @@ export {
   recordPotOpeningSubmission,
 } from "./opening.js";
 
+export { findPotById } from "./queries.js";
+export type {
+  ListRecoverablePotClosuresInput,
+  ListRecoverablePotOpeningsInput,
+} from "./recovery.js";
 export {
-  findPotById,
-  listPots,
-  lockPotById,
-} from "./queries.js";
-
-export { listRecoverablePotOpenings } from "./recovery.js";
-export type { ListRecoverablePotOpeningsInput } from "./recovery.js";
+  listRecoverablePotClosures,
+  listRecoverablePotOpenings,
+} from "./recovery.js";
 
 export type {
   ClosePotInput,
+  ClosePotResult,
   ConfirmPotOpeningFailedInput,
   ConfirmPotOpeningSucceededInput,
   CreatePotInput,
-  ListPotsInput,
+  PaymentProviderPotClosureResultInput,
   PaymentProviderPotOpeningResultInput,
   Pot,
   PotBalance,
+  PotClosureClaim,
+  PotClosureInput,
   PotCommandResult,
   PotOpeningInput,
   PotOpeningResult,
-  PotPage,
   PotScope,
   PotTarget,
-  PotWalletTarget,
   RecordPotOpeningSubmissionInput,
   UpdatePotInput,
 } from "./types.js";

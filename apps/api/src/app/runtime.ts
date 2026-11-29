@@ -160,6 +160,7 @@ export async function createAppRuntime(options: AppOptions, logger: Logger = noo
       storage,
       jobs,
       authEmails,
+      emailPublisher,
       rateLimit,
       callbackRateLimit,
       merchantRateLimit,

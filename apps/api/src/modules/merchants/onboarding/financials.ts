@@ -1,13 +1,9 @@
 import type { MerchantOnboardingStep, MerchantStatus, VerificationLevel } from "@atlas/contract";
 import type { MerchantOnboardingFinancialContext } from "@atlas/db";
-import type { AccountVerificationGateway } from "@atlas/gateways";
 
 export interface FinancialOnboardingContext {
   readonly merchantStatus: MerchantStatus;
   readonly financials: MerchantOnboardingFinancialContext;
-  readonly accountVerificationProvider:
-    | Pick<AccountVerificationGateway, "paymentProviderCode" | "supportedMethods">
-    | undefined;
 }
 
 const tierRank = {
@@ -24,40 +20,26 @@ function financialStep(
   return { key, status, actions };
 }
 
+/** Payouts need an active recipient: added, then explicitly confirmed. */
 export function getPayoutAccountStep({
   merchantStatus,
   financials,
-  accountVerificationProvider: routing,
 }: FinancialOnboardingContext): MerchantOnboardingStep {
-  const { account, provider, provider_account_eligible: providerAccountEligible } = financials;
+  const { recipient } = financials;
 
   if (merchantStatus === "suspended" || merchantStatus === "rejected") {
     return financialStep("payout_account", "blocked", [{ type: "contact_support" }]);
   }
-  if (!account) {
-    return financialStep("payout_account", "action_required", [{ type: "add_account" }]);
+  if (!recipient) {
+    return financialStep("payout_account", "action_required", [{ type: "add_recipient" }]);
   }
   if (merchantStatus !== "approved") {
     return financialStep("payout_account", "blocked");
   }
-  if (account.eligible_for_payout) return financialStep("payout_account", "complete");
-  if (account.verification?.status === "pending") {
-    return financialStep("payout_account", "in_progress");
-  }
-
-  if (
-    !provider?.active ||
-    !providerAccountEligible ||
-    !routing ||
-    routing.paymentProviderCode !== provider.code ||
-    routing.supportedMethods.length === 0 ||
-    account.verification?.status === "verified"
-  ) {
-    return financialStep("payout_account", "blocked", [{ type: "contact_support" }]);
-  }
+  if (recipient.status === "active") return financialStep("payout_account", "complete");
 
   return financialStep("payout_account", "action_required", [
-    { type: "verify_account", accountId: account.id, paymentProviderCode: provider.code },
+    { type: "confirm_recipient", recipientId: recipient.id },
   ]);
 }
 

@@ -1,190 +1,192 @@
-import { randomUUID } from "node:crypto";
 import {
   type AccountResponse,
   AccountResponseSchema,
   accountsContract,
-  type CreateAccountBody,
-  CreateAccountBodySchema,
+  type CreatePotAccountBody,
+  type UpdatePotAccountBody,
 } from "@atlas/contract";
-import type { FieldEncryptor } from "@atlas/crypto";
 import {
-  type AccountTarget,
-  appendAuditLog,
-  createAccount,
+  closePot,
+  createPot,
   type DatabaseClient,
-  disableAccount,
-  setDefaultAccount,
+  type DatabaseTransaction,
+  findAccount,
+  findAccountRoute,
+  type PotTarget,
+  updatePot,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../auth/identity/index.js";
-import { lockMerchantAccess } from "../merchants/access/index.js";
-import { requireActor } from "./access.js";
-import { accountRibEncryptionOptions } from "./encryption.js";
+import { authorizeAccountWrite, requireAccountActor } from "./access.js";
+import { throwAccountError } from "./errors.js";
 import { toAccountDto } from "./mappers.js";
-import { loadAccount } from "./resources.js";
-import { parseAccountId } from "./validation.js";
+import { parseAccountUuid, parseCreatePotAccount, parseUpdatePotAccount } from "./validation.js";
 
 export interface AccountsWriteServiceOptions {
   db: DatabaseClient;
-  encryptor: Pick<FieldEncryptor, "encrypt">;
+  /** Partner opening and closure run in the worker after this transaction commits. */
+  enqueueOpening(trx: DatabaseTransaction, target: PotTarget): Promise<void>;
+  enqueueClosure(trx: DatabaseTransaction, target: PotTarget): Promise<void>;
 }
 
-type Mutation = "setDefault" | "disable";
-
-function parseCreateBody(body: CreateAccountBody): CreateAccountBody {
-  const parsed = CreateAccountBodySchema.safeParse(body);
-
-  if (!parsed.success) {
-    throw new AppError("validation_error", "Invalid bank account details.");
-  }
-
-  const bankName = parsed.data.bankName?.trim();
-
-  if (bankName === "") {
-    throw new AppError("validation_error", "Bank name must not be blank.");
-  }
-
-  return {
-    holderName: parsed.data.holderName.trim(),
-    rib: parsed.data.rib,
-    ...(bankName === undefined ? {} : { bankName }),
-  };
+async function accountResponse(
+  trx: DatabaseTransaction,
+  target: PotTarget,
+): Promise<AccountResponse> {
+  const account = await findAccount(trx, {
+    merchant_id: target.merchant_id,
+    account_id: target.pot_id,
+  });
+  if (!account) throw new AppError("not_found", "Account not found.");
+  return { account: toAccountDto(account) };
 }
 
-export function createAccountsWriteService({ db, encryptor }: AccountsWriteServiceOptions) {
-  async function create(
+/** Only pot accounts are created, renamed or closed through this API. */
+async function requirePotAccount(trx: DatabaseTransaction, target: PotTarget): Promise<void> {
+  const route = await findAccountRoute(trx, {
+    merchant_id: target.merchant_id,
+    account_id: target.pot_id,
+  });
+  if (!route) throw new AppError("not_found", "Account not found.");
+  if (route.pot_id === null) {
+    throw new AppError("conflict", "Main accounts are managed through the business account.");
+  }
+}
+
+export function createAccountsWriteService({
+  db,
+  enqueueOpening,
+  enqueueClosure,
+}: AccountsWriteServiceOptions) {
+  async function createPotAccount(
     context: AuthContext | null,
-    body: CreateAccountBody,
+    body: CreatePotAccountBody,
     key: string,
   ): Promise<AccountResponse> {
-    const route = accountsContract.create;
-    const actor = requireActor(context, route.config.access);
-    const input = parseCreateBody(body);
+    const access = requireAccountActor(context);
+    const input = parseCreatePotAccount(body);
+    const route = accountsContract.createPot;
 
-    return executeIdempotently<AccountResponse>({
-      db,
-      scope: { user_id: actor.userId },
-      key,
-      method: route.method,
-      path: route.url.replace(":merchantId", actor.merchantId),
-      body: input,
-      responseCode: 201,
-      responseSchema: AccountResponseSchema,
+    try {
+      return await executeIdempotently<AccountResponse>({
+        db,
+        scope: access.scope,
+        key,
+        method: route.method,
+        path: route.url.replace(":merchantId", access.scope.merchant_id),
+        body: input,
+        responseCode: 201,
+        responseSchema: AccountResponseSchema,
+        authorize: (trx) => authorizeAccountWrite(trx, access, "createPot"),
+        execute: async (trx) => {
+          const pot = await createPot(trx, {
+            ...access.scope,
+            actor: access.actor,
+            wallet_id: input.mainAccountId,
+            name: input.name,
+            target_amount_minor:
+              input.targetAmountMinor == null ? null : BigInt(input.targetAmountMinor),
+          });
+          const target = { ...access.scope, pot_id: pot.id };
 
-      authorize: async (trx) => {
-        await lockMerchantAccess(trx, actor.userId, actor.merchantId, route.config.access.roles);
-      },
-
-      execute: async (trx) => {
-        const accountId = randomUUID();
-
-        const ciphertext = await encryptor.encrypt(
-          input.rib,
-          accountRibEncryptionOptions({
-            merchant_id: actor.merchantId,
-            account_id: accountId,
-          }),
-        );
-
-        const account = await createAccount(trx, {
-          id: accountId,
-          merchant_id: actor.merchantId,
-          holder_name: input.holderName,
-          bank_name: input.bankName ?? null,
-          rib_encrypted: Buffer.from(ciphertext, "utf8"),
-          rib_last4: input.rib.slice(-4),
-        });
-
-        if (!account) {
-          throw new Error("The bank account could not be created");
-        }
-
-        await appendAuditLog(trx, {
-          merchant_id: actor.merchantId,
-          actor: { kind: "user", id: actor.userId },
-          action: "account.created",
-          target: { kind: "account", id: account.id },
-        });
-
-        return { account: toAccountDto(account) };
-      },
-    });
+          await enqueueOpening(trx, target);
+          return accountResponse(trx, target);
+        },
+      });
+    } catch (error) {
+      throwAccountError(error);
+    }
   }
 
-  async function mutate(
-    operation: Mutation,
+  async function updatePotAccount(
+    context: AuthContext | null,
+    accountId: string,
+    body: UpdatePotAccountBody,
+    key: string,
+  ): Promise<AccountResponse> {
+    const access = requireAccountActor(context);
+    const target: PotTarget = {
+      ...access.scope,
+      pot_id: parseAccountUuid(accountId, "Invalid account identifier."),
+    };
+    const input = parseUpdatePotAccount(body);
+    const route = accountsContract.updatePot;
+
+    try {
+      return await executeIdempotently<AccountResponse>({
+        db,
+        scope: access.scope,
+        key,
+        method: route.method,
+        path: route.url
+          .replace(":merchantId", target.merchant_id)
+          .replace(":accountId", target.pot_id),
+        body: input,
+        responseCode: 200,
+        responseSchema: AccountResponseSchema,
+        authorize: (trx) => authorizeAccountWrite(trx, access, "updatePot"),
+        execute: async (trx) => {
+          await requirePotAccount(trx, target);
+          await updatePot(trx, {
+            ...target,
+            actor: access.actor,
+            ...(input.name === undefined ? {} : { name: input.name }),
+            ...(input.targetAmountMinor === undefined
+              ? {}
+              : {
+                  target_amount_minor:
+                    input.targetAmountMinor === null ? null : BigInt(input.targetAmountMinor),
+                }),
+          });
+
+          return accountResponse(trx, target);
+        },
+      });
+    } catch (error) {
+      throwAccountError(error);
+    }
+  }
+
+  async function closePotAccount(
     context: AuthContext | null,
     accountId: string,
     key: string,
   ): Promise<AccountResponse> {
-    const route = accountsContract[operation];
-    const actor = requireActor(context, route.config.access);
-
-    const target: AccountTarget = {
-      merchant_id: actor.merchantId,
-      account_id: parseAccountId(accountId, "Invalid bank account identifier."),
+    const access = requireAccountActor(context);
+    const target: PotTarget = {
+      ...access.scope,
+      pot_id: parseAccountUuid(accountId, "Invalid account identifier."),
     };
+    const route = accountsContract.closePot;
 
-    return executeIdempotently<AccountResponse>({
-      db,
-      scope: { user_id: actor.userId },
-      key,
-      method: route.method,
-      path: route.url
-        .replace(":merchantId", target.merchant_id)
-        .replace(":accountId", target.account_id),
-      body: {},
-      responseCode: 200,
-      responseSchema: AccountResponseSchema,
+    try {
+      return await executeIdempotently<AccountResponse>({
+        db,
+        scope: access.scope,
+        key,
+        method: route.method,
+        path: route.url
+          .replace(":merchantId", target.merchant_id)
+          .replace(":accountId", target.pot_id),
+        body: {},
+        responseCode: 200,
+        responseSchema: AccountResponseSchema,
+        authorize: (trx) => authorizeAccountWrite(trx, access, "closePot"),
+        execute: async (trx) => {
+          await requirePotAccount(trx, target);
+          const result = await closePot(trx, { ...target, actor: access.actor });
 
-      authorize: async (trx) => {
-        await lockMerchantAccess(trx, actor.userId, target.merchant_id, route.config.access.roles);
-      },
+          // An active pot closes only after the partner confirms its closure.
+          if (result.closure_requested) await enqueueClosure(trx, target);
 
-      execute: async (trx) => {
-        const before = await loadAccount(trx, target);
-
-        if (operation === "setDefault") {
-          if (before.disabled_at !== null) {
-            throw new AppError("conflict", "A disabled bank account cannot be the default.");
-          }
-
-          if (before.is_default) {
-            return { account: toAccountDto(before) };
-          }
-        } else if (before.disabled_at !== null) {
-          return { account: toAccountDto(before) };
-        }
-
-        const account =
-          operation === "setDefault"
-            ? await setDefaultAccount(trx, target)
-            : await disableAccount(trx, target);
-
-        if (!account) {
-          throw new AppError("conflict", "The bank account changed. Refresh and try again.");
-        }
-
-        await appendAuditLog(trx, {
-          merchant_id: target.merchant_id,
-          actor: { kind: "user", id: actor.userId },
-          action: operation === "setDefault" ? "account.default_changed" : "account.disabled",
-          target: { kind: "account", id: account.id },
-        });
-
-        return { account: toAccountDto(account) };
-      },
-    });
+          return accountResponse(trx, target);
+        },
+      });
+    } catch (error) {
+      throwAccountError(error);
+    }
   }
 
-  return {
-    create,
-    setDefault: (context: AuthContext | null, accountId: string, key: string) =>
-      mutate("setDefault", context, accountId, key),
-    disable: (context: AuthContext | null, accountId: string, key: string) =>
-      mutate("disable", context, accountId, key),
-  };
+  return { createPotAccount, updatePotAccount, closePotAccount };
 }
-
-export type AccountsWriteService = ReturnType<typeof createAccountsWriteService>;

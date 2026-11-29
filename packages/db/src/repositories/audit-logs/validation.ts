@@ -32,7 +32,11 @@ export function serializeAuditActor(actor: AuditActor): string {
       "publish-outbox",
       "reconcile-payment-provider",
       "process-pot-opening",
+      "process-pot-closure",
       "process-pot-transfer",
+      "process-account-application",
+      "process-business-account-opening",
+      "reconcile-account",
     ].includes(actor.name)
   ) {
     const storedName =
@@ -56,8 +60,11 @@ export function serializeAuditTarget(target: AuditTarget): string {
   if (
     ![
       "provider_account",
-      "account",
+      "recipient",
       "account_verification",
+      "account_application",
+      "business_account",
+      "account_reconciliation",
       "api_key",
       "merchant",
       "customer",

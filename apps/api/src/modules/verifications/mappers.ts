@@ -1,16 +1,16 @@
 import {
-  type AccountVerification as AccountVerificationDto,
-  AccountVerificationSchema,
+  type RecipientVerification as RecipientVerificationDto,
+  RecipientVerificationSchema,
 } from "@atlas/contract";
 import type { AccountVerification } from "@atlas/db";
 
-export function toAccountVerificationDto(
+export function toRecipientVerificationDto(
   verification: AccountVerification,
   paymentProviderCode: string,
-): AccountVerificationDto {
-  return AccountVerificationSchema.parse({
+): RecipientVerificationDto {
+  return RecipientVerificationSchema.parse({
     id: verification.id,
-    accountId: verification.account_id,
+    recipientId: verification.account_id,
     merchantId: verification.merchant_id,
     paymentProviderCode,
     method: verification.method,

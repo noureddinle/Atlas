@@ -24,6 +24,7 @@ import { sql } from "kysely";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../../../src/app/index.js";
 import { createIsolatedPostgres } from "../../support/postgres.js";
+import { confirmFixtureRecipient } from "../../support/recipients.js";
 
 // Opt-in: this connection needs CREATEDB. Only the uniquely named child database is migrated/dropped.
 const ADMIN_DATABASE_URL = process.env.PAYOUTS_TEST_ADMIN_DATABASE_URL;
@@ -169,17 +170,7 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
             .returning("id")
             .executeTakeFirstOrThrow();
           accounts.push(account.id);
-          await trx
-            .insertInto("account_verifications")
-            .values({
-              ...scope,
-              account_id: account.id,
-              payment_provider_id: providerId,
-              method: "name_check",
-              status: "verified",
-              provider_reference: randomUUID(),
-            })
-            .execute();
+          await confirmFixtureRecipient(trx, { ...scope, recipient_id: account.id });
           const available = await trx
             .selectFrom("ledger_accounts")
             .select("id")
@@ -298,8 +289,8 @@ describe.skipIf(!ADMIN_DATABASE_URL)(
         await db.transaction().execute((trx) =>
           requestPayout(trx, {
             ...scope,
-            wallet_id: walletId,
-            account_id: accounts[index] ?? "",
+            source_account_id: walletId,
+            recipient_id: accounts[index] ?? "",
             fee_minor: 0n,
             amount_minor: 500n,
             currency: "MAD",

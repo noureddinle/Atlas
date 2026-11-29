@@ -1,6 +1,6 @@
 import { type Kysely, sql, type Transaction } from "kysely";
 import type { Database } from "../../../client/types.js";
-import { lockAccountById } from "../../accounts/queries.js";
+import { lockRecipientById } from "../../recipients/queries.js";
 import { accountVerificationColumns } from "./columns.js";
 import type {
   AccountVerification,
@@ -59,7 +59,13 @@ export async function lockAccountVerificationById(
   trx: Transaction<Database>,
   input: AccountVerificationTarget,
 ): Promise<AccountVerification | undefined> {
-  if (!(await lockAccountById(trx, input))) return undefined;
+  if (
+    !(await lockRecipientById(trx, {
+      merchant_id: input.merchant_id,
+      recipient_id: input.account_id,
+    }))
+  )
+    return undefined;
   return scopedAccountVerifications(trx, input)
     .where("id", "=", input.verification_id)
     .forUpdate()

@@ -1,5 +1,6 @@
 import type { ApiKeyPermission, CreateApiKeyInput } from "./types.js";
 
+// pots:read and pots:write are withdrawn: account management is session-only.
 export const apiKeyPermissions = [
   "payments:read",
   "payments:write",
@@ -20,8 +21,6 @@ export const apiKeyPermissions = [
   "customers:write",
   "products:read",
   "products:write",
-  "pots:read",
-  "pots:write",
   "prices:read",
   "prices:write",
   "plans:read",

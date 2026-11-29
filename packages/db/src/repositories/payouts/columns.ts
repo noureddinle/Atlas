@@ -4,6 +4,7 @@ export const payoutColumns = [
   "id",
   "merchant_id",
   "wallet_id",
+  "source_pot_id",
   "account_id",
   "currency",
   "status",

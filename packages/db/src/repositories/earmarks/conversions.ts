@@ -2,19 +2,13 @@ import type { Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
 import { lockMerchantById } from "../merchants/queries.js";
 import { potTransferColumns } from "../pot-transfers/columns.js";
-import {
-  PotTransferError,
-  PotTransferIdempotencyConflictError,
-} from "../pot-transfers/errors.js";
+import { PotTransferError, PotTransferIdempotencyConflictError } from "../pot-transfers/errors.js";
 import { requestPotTransfer } from "../pot-transfers/requests.js";
 import { potTransferIdempotencyKey } from "../pot-transfers/validation.js";
 import { billingAuditContext, billingUuid } from "../shared/billing.js";
 import { EarmarkError } from "./errors.js";
 import { findEarmarkById } from "./queries.js";
-import type {
-  ConvertEarmarkToPotInput,
-  ConvertEarmarkToPotResult,
-} from "./types.js";
+import type { ConvertEarmarkToPotInput, ConvertEarmarkToPotResult } from "./types.js";
 import { normalizeEarmarkTarget } from "./validation.js";
 
 export async function convertEarmarkToPot(
@@ -39,9 +33,9 @@ export async function convertEarmarkToPot(
 
   if (
     previous &&
-    (previous.pot_id !== potId ||
-      previous.source_earmark_id !== target.earmark_id ||
-      previous.direction !== "in")
+    (previous.destination_pot_id !== potId ||
+      previous.source_pot_id !== null ||
+      previous.source_earmark_id !== target.earmark_id)
   ) {
     throw new PotTransferIdempotencyConflictError();
   }
@@ -59,11 +53,12 @@ export async function convertEarmarkToPot(
     }
   }
 
+  // An earmark is a soft allocation of its Main account; conversion moves it to a pot.
   const result = await requestPotTransfer(trx, {
     merchant_id: target.merchant_id,
-    pot_id: potId,
+    source_account_id: current.wallet_id,
+    destination_account_id: potId,
     source_earmark_id: target.earmark_id,
-    direction: "in",
     amount_minor: previous?.amount_minor ?? current.amount_minor,
     idempotency_key: input.idempotency_key,
     actor: input.actor,

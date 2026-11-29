@@ -1,19 +1,19 @@
 import { createAccountsReadService } from "./reads.js";
-import type { AccountsServiceOptions } from "./types.js";
-import { createAccountsWriteService } from "./writes.js";
+import { type AccountsWriteServiceOptions, createAccountsWriteService } from "./writes.js";
 
-export type { AccountsServiceOptions } from "./types.js";
+export type AccountsServiceOptions = AccountsWriteServiceOptions;
 
-export function createAccountsService({ db, encryptor }: AccountsServiceOptions) {
-  const reads = createAccountsReadService({ db });
-  const writes = createAccountsWriteService({ db, encryptor });
+export function createAccountsService(options: AccountsServiceOptions) {
+  const reads = createAccountsReadService({ db: options.db });
+  const writes = createAccountsWriteService(options);
 
   return {
-    create: writes.create,
     list: reads.list,
     get: reads.get,
-    setDefault: writes.setDefault,
-    disable: writes.disable,
+    balance: reads.balance,
+    createPot: writes.createPotAccount,
+    updatePot: writes.updatePotAccount,
+    closePot: writes.closePotAccount,
   };
 }
 

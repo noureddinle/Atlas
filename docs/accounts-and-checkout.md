@@ -27,48 +27,65 @@ The public projection reads recurring terms from the invoice's pinned price.
 Public GET and SSE use the same mapper and return `recurring: null` or a
 `{ billingInterval, intervalCount }` object.
 
-## Accounts rename
+## Accounts, recipients and business accounts
 
-`accounts` means merchant bank payout destinations. Ledger, safeguarding,
-receivable, and payment-provider accounts retain their separate domain names.
-The new names apply to contracts, SQL tables, repositories, API services, gateway
-interfaces, workers, chat tools, and external API consumers.
+Public names:
 
-| Previous                                            | Current                              |
-| --------------------------------------------------- | ------------------------------------ |
-| `bank_accounts`                                     | `accounts`                           |
-| `bank_account_verifications`                        | `account_verifications`              |
-| `bank_account_id` / `bankAccountId`                 | `account_id` / `accountId`           |
-| payout `bank_verification_id`                       | `account_verification_id`            |
-| `BankAccountSchema` / `bankAccountsContract`        | `AccountSchema` / `accountsContract` |
-| `bankVerificationsContract`                         | `accountVerificationsContract`       |
-| `/v1/merchants/:merchantId/bank-accounts`           | `/v1/merchants/:merchantId/accounts` |
-| `/:mode/bank-accounts/:bankAccountId/verifications` | `/accounts/:accountId/verifications` |
-| `{ bankAccount: ... }`                              | `{ account: ... }`                   |
+| Concept | Public resource | Private storage |
+| ------- | --------------- | --------------- |
+| Main account (one per business relationship) | `accounts`, `kind: "main"`, id = wallet id | `wallets` + `business_accounts` |
+| Pot account (separate partner-backed account) | `accounts`, `kind: "pot"`, id = pot id | `pots` (`merchant_pot` ledger account) |
+| Outgoing destination | `recipients` | `accounts` (legacy table name) |
+| Onboarding attempt | `account-applications` | `account_applications` |
 
-Verification paths are nested under `/v1/merchants/:merchantId` without the former
-`/:mode` segment.
+Migration `0062_account_operations` retires the former destination operations
+(`accountsCreate`, `accountsList`, `accountsGet`, `accountsSetDefault`,
+`accountsDisable`) and the pot routes. `/v1/merchants/:merchantId/accounts` now
+returns Main and pot accounts; destinations are managed under
+`/v1/merchants/:merchantId/recipients` with their existing ids. Ownership
+verification moved to `/recipients/:recipientId/verifications`; it is
+informational and never activates a recipient. Account, transfer, application and
+recipient endpoints are session-only; the `pots:read` and `pots:write` API-key
+permissions are withdrawn from existing keys.
 
-Payout requests, quotes, responses, and chat payout proposals use `accountId`.
-Banking fields such as `bankName`, `holderName`, and `ribLast4` retain their meaning.
+Each account has its own ledger-backed balance. Reservations for transfers and
+payouts move the amount from the source account to the wallet's reserved bucket
+and are attributed to their source through the transfer or payout row.
 
-Apply migration `0037_accounts_naming` before starting the renamed application:
+- Applications move `draft → submitted → under_review → approved | rejected`, at
+  most one open per merchant. Legal identity is copied from the approved merchant.
+- Approval creates a `business_accounts` opening. The Main account (wallet) is
+  bound only when the partner confirms the opening; it reuses an existing wallet
+  of the same partner, so balances and history are preserved.
+- Transfers (`/transfers`) move money Main→pot, pot→Main and pot→pot through the
+  pot-transfer engine (`pot_transfers.source_pot_id` / `destination_pot_id`,
+  NULL meaning Main). Closing a pot requires zero balance, no unfinished transfers
+  or payouts, and a provider-confirmed closure.
+- A payout names one `sourceAccountId` and one active `recipientId`. Recipients
+  require explicit confirmation through a single-use challenge bound to the
+  confirming user and the recipient details (user approval, not MFA). Moroccan
+  RIBs are validated with the Bank Al-Maghrib key (Décision 321/W/2018).
+- `account_reconciliations` compares one account's ledger position (own balance
+  plus holds reserved but not completed at the cutoff) with the partner statement
+  for that account's recorded partner reference.
+
+Partner work runs in the worker. Without `BUSINESS_ACCOUNT_PROVIDER_CODE` the API
+refuses applications; without injected partner callbacks the worker does not
+register the application, opening, pot, transfer or account-reconciliation
+processors, so requests wait and are never treated as accepted.
+
+Apply the migrations and regenerate types before starting the new API and worker:
 
 ```sh
 pnpm db:migrate
 pnpm db:codegen
 ```
 
-This is a coordinated database/API/worker/web/chat deployment: old binaries
-query the previous SQL names, and existing API clients must adopt the new paths
-and fields. Earlier migration files remain unchanged so existing and fresh
-databases advance through the same history. The migration renames tables,
-columns, constraints, indexes, trigger functions, triggers, and the verification
-method enum in place; it refreshes PL/pgSQL guard bodies after column renames.
-
 ## Request identity
 
-Payout fingerprints use the current `account_id` field. Account-verification
+Payout fingerprints keep their historical keys: the source account id under
+`wallet_id` (a Main account id is its wallet id) and the recipient under
+`account_id`, so earlier requests stay replayable. Account-verification
 retries derive `software:account-verification:<id>` from the verification UUID.
 Workers accept only the current payload with `version: 1` and `accountId`.
 Account ciphertext binds to its merchant and account identity.

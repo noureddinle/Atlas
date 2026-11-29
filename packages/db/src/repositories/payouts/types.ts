@@ -15,8 +15,9 @@ export interface PayoutTarget extends PayoutScope {
 }
 
 export interface RequestPayoutInput extends PayoutScope {
-  wallet_id: string;
-  account_id: string;
+  /** Main (wallet) or pot account id funding the payout. */
+  source_account_id: string;
+  recipient_id: string;
   currency: "MAD";
   amount_minor: bigint;
   fee_minor: bigint;

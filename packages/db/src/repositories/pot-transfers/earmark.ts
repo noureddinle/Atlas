@@ -5,10 +5,7 @@ import { earmarkColumns } from "../earmarks/columns.js";
 import { appendEarmarkEvent } from "../earmarks/history.js";
 import { lockEarmarkById } from "../earmarks/queries.js";
 import type { Earmark } from "../earmarks/types.js";
-import {
-  billingAuditContext,
-  type BillingAuditInput,
-} from "../shared/billing.js";
+import { type BillingAuditInput, billingAuditContext } from "../shared/billing.js";
 import type { Wallet } from "../wallets/types.js";
 import { PotTransferError } from "./errors.js";
 import type { preparePotTransferIntent } from "./intent.js";
@@ -50,10 +47,7 @@ export async function lockPotTransferSourceEarmark(
     throw new PotTransferError("source_earmark_in_use");
   }
 
-  if (
-    source.archived_at !== null ||
-    source.amount_minor !== intent.amount_minor
-  ) {
+  if (source.archived_at !== null || source.amount_minor !== intent.amount_minor) {
     throw new PotTransferError("source_earmark_not_eligible");
   }
 
@@ -69,7 +63,8 @@ export async function archivePotTransferSourceEarmark(
 
   if (
     transfer.status !== "succeeded" ||
-    transfer.direction !== "in" ||
+    transfer.source_pot_id !== null ||
+    transfer.destination_pot_id === null ||
     transfer.reservation_transaction_id === null ||
     transfer.completion_transaction_id === null
   ) {

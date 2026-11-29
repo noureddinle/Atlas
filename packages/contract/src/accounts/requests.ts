@@ -1,20 +1,34 @@
 import { z } from "zod";
+import { BillingPositiveMinorAmountSchema } from "../common/billing.js";
 import { UuidSchema } from "../common/identifiers.js";
 import { PaginationQuerySchema } from "../common/pagination.js";
 import { MerchantParamsSchema } from "../common/params.js";
-import { DisplayNameSchema } from "../common/text.js";
+import { AccountKindSchema } from "./lifecycle.js";
+import { AccountNameSchema } from "./schemas.js";
 
 export const AccountParamsSchema = MerchantParamsSchema.extend({ accountId: UuidSchema });
 export type AccountParams = z.infer<typeof AccountParamsSchema>;
 
-export const CreateAccountBodySchema = z.strictObject({
-  holderName: DisplayNameSchema,
-  rib: z.string().regex(/^[0-9]{24}$/),
-  bankName: z.string().min(1).max(200).optional(),
-});
-export type CreateAccountBody = z.infer<typeof CreateAccountBodySchema>;
-
 export const ListAccountsQuerySchema = PaginationQuerySchema.extend({
-  includeDisabled: z.enum(["true", "false"]).optional(),
+  cursor: UuidSchema.optional(),
+  kind: AccountKindSchema.optional(),
 });
 export type ListAccountsQuery = z.infer<typeof ListAccountsQuerySchema>;
+
+export const CreatePotAccountBodySchema = z.strictObject({
+  mainAccountId: UuidSchema,
+  name: AccountNameSchema,
+  targetAmountMinor: BillingPositiveMinorAmountSchema.nullable().optional(),
+});
+export type CreatePotAccountBody = z.infer<typeof CreatePotAccountBodySchema>;
+
+export const UpdatePotAccountBodySchema = z
+  .strictObject({
+    name: AccountNameSchema.optional(),
+    targetAmountMinor: BillingPositiveMinorAmountSchema.nullable().optional(),
+  })
+  .refine(
+    (value) => Object.values(value).some((field) => field !== undefined),
+    "Provide at least one pot account field",
+  );
+export type UpdatePotAccountBody = z.infer<typeof UpdatePotAccountBodySchema>;

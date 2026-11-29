@@ -1,12 +1,11 @@
 import type { Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
 import { appendAuditLog } from "../audit-logs/commands.js";
+import { normalizeLedgerActor } from "../ledger/validation.js";
 import { lockMerchantById } from "../merchants/queries.js";
+import { billingUuid } from "../shared/billing.js";
 import { lockWalletById } from "../wallets/queries.js";
 import { potColumns } from "./columns.js";
-import { normalizeLedgerActor } from "../ledger/validation.js";
-import { billingUuid } from "../shared/billing.js";
-import { normalizePotTarget } from "./validation.js";
 import { PotError, PotOutcomeConflictError } from "./errors.js";
 import {
   assertPotOpeningResult,
@@ -21,11 +20,9 @@ import type {
   PotOpeningInput,
   PotTarget,
 } from "./types.js";
+import { normalizePotTarget } from "./validation.js";
 
-async function lockPotOpeningOutcome(
-  trx: Transaction<Database>,
-  target: PotTarget,
-) {
+async function lockPotOpeningOutcome(trx: Transaction<Database>, target: PotTarget) {
   if (!(await lockMerchantById(trx, target.merchant_id))) {
     throw new PotError("merchant_not_found");
   }
@@ -52,6 +49,12 @@ export async function confirmPotOpeningSucceeded(
   input: ConfirmPotOpeningSucceededInput,
 ): Promise<PotCommandResult> {
   const command = preparePotOpeningSubmission(input);
+  const ribLast4 = input.rib_last4;
+
+  if (typeof ribLast4 !== "string" || !/^[0-9]{4}$/.test(ribLast4)) {
+    throw new RangeError("Pot account identifier suffix must contain four digits");
+  }
+
   const current = await lockPotOpeningOutcome(trx, command);
 
   assertPotOpeningResult(current, command);
@@ -60,6 +63,9 @@ export async function confirmPotOpeningSucceeded(
     throw new PotError("not_confirmable");
   }
   if (current.status === "active") {
+    if (current.rib_last4 !== null && current.rib_last4 !== ribLast4) {
+      throw new PotOutcomeConflictError();
+    }
     return { pot: current, replayed: true };
   }
   if (current.status === "failed") {
@@ -74,6 +80,7 @@ export async function confirmPotOpeningSucceeded(
     .set({
       status: "active",
       provider_pot_reference: command.provider_pot_reference,
+      rib_last4: ribLast4,
     })
     .where("id", "=", current.id)
     .where("merchant_id", "=", command.merchant_id)
@@ -87,8 +94,7 @@ export async function confirmPotOpeningSucceeded(
     actor: command.actor,
     action: "pot.activated",
     target: { kind: "pot", id: pot.id },
-    metadata:
-      command.request_id === undefined ? {} : { request_id: command.request_id },
+    metadata: command.request_id === undefined ? {} : { request_id: command.request_id },
   });
 
   return { pot, replayed: false };
@@ -135,8 +141,7 @@ export async function confirmPotOpeningFailed(
     actor: command.actor,
     action: "pot.failed",
     target: { kind: "pot", id: pot.id },
-    metadata:
-      command.request_id === undefined ? {} : { request_id: command.request_id },
+    metadata: command.request_id === undefined ? {} : { request_id: command.request_id },
   });
 
   return { pot, replayed: false };
@@ -148,14 +153,10 @@ export async function rejectPotOpeningBeforeDispatch(
 ): Promise<PotCommandResult> {
   const target = normalizePotTarget(input);
   const actor = normalizeLedgerActor(input.actor);
-  const requestId =
-    input.request_id === undefined ? undefined : billingUuid(input.request_id);
+  const requestId = input.request_id === undefined ? undefined : billingUuid(input.request_id);
   const current = await lockPotOpeningOutcome(trx, target);
 
-  if (
-    current.opening_started_at !== null ||
-    current.provider_pot_reference !== null
-  ) {
+  if (current.opening_started_at !== null || current.provider_pot_reference !== null) {
     throw new PotError("not_confirmable");
   }
 

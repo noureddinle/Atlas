@@ -1,0 +1,26 @@
+import type { Database } from "../../client/types.js";
+
+export const accountApplicationColumns = [
+  "id",
+  "merchant_id",
+  "payment_provider_id",
+  "currency",
+  "status",
+  "business_type",
+  "legal_name",
+  "registration_number",
+  "tax_identifier",
+  "activity",
+  "address_line",
+  "city",
+  "expected_monthly_volume_minor",
+  "provider_application_reference",
+  "created_by",
+  "submitted_by",
+  "submitted_at",
+  "submission_started_at",
+  "under_review_at",
+  "decided_at",
+  "created_at",
+  "updated_at",
+] as const satisfies readonly (keyof Database["account_applications"])[];

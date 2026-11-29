@@ -48,6 +48,29 @@ it.each(EventTypeSchema.options)("validates the public payload for %s", (type) =
         paidAt: status === "paid" ? timestamp : null,
       },
     };
+  else if (type.startsWith("account_application."))
+    data = {
+      accountApplication: {
+        id,
+        merchantId: id,
+        status,
+        businessType: "company",
+        legalName: "Synthetic SARL",
+        registrationNumber: "RC-1",
+        taxIdentifier: null,
+        activity: "Retail",
+        addressLine: "1 Synthetic street",
+        city: "Rabat",
+        expectedMonthlyVolumeMinor: "100000",
+        businessAccount:
+          status === "approved" ? { id, status: "opening", mainAccountId: null } : null,
+        submittedAt: timestamp,
+        underReviewAt: status === "submitted" ? null : timestamp,
+        decidedAt: status === "approved" || status === "rejected" ? timestamp : null,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      },
+    };
   else if (type.startsWith("subscription."))
     data = {
       subscription: {

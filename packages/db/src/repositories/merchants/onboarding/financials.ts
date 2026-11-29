@@ -1,8 +1,6 @@
 import type { DatabaseTransaction } from "../../../client/types.js";
-import { findPreferredEligibleAccountForPayout } from "../../accounts/eligibility.js";
 import { findPaymentProviderById } from "../../payment-providers/queries.js";
 import { findActiveProviderAccount } from "../../provider-accounts/queries.js";
-import { findLatestAccountVerification } from "../../verifications/accounts/queries.js";
 import { findLatestMerchantVerification } from "../../verifications/identity/queries.js";
 import { findWalletTierLimits } from "../../wallets/limits.js";
 import { findWalletByScope } from "../../wallets/queries.js";
@@ -13,14 +11,15 @@ export async function findMerchantOnboardingFinancialContext(
   scope: WalletScope,
 ) {
   const walletScope = { ...scope };
-  const [wallet, candidateAccount] = await Promise.all([
+  const [wallet, recipient] = await Promise.all([
     findWalletByScope(trx, walletScope),
+    // Prefer an active recipient; otherwise the newest one awaiting confirmation.
     trx
       .selectFrom("accounts")
-      .select(["id", "is_default"])
+      .select(["id", "recipient_status"])
       .where("merchant_id", "=", walletScope.merchant_id)
-      .where("disabled_at", "is", null)
-      .orderBy("is_default", "desc")
+      .where("recipient_status", "in", ["active", "pending_confirmation"])
+      .orderBy("recipient_status", "desc")
       .orderBy("created_at", "desc")
       .orderBy("id", "desc")
       .limit(1)
@@ -35,22 +34,12 @@ export async function findMerchantOnboardingFinancialContext(
         }
       : undefined;
 
-  const [provider, providerAccount, verification, eligibleAccount, limits] = await Promise.all([
+  const [provider, providerAccount, verification, limits] = await Promise.all([
     providerScope ? findPaymentProviderById(trx, providerScope.payment_provider_id) : undefined,
     providerScope ? findActiveProviderAccount(trx, providerScope) : undefined,
     providerScope ? findLatestMerchantVerification(trx, providerScope) : undefined,
-    providerScope ? findPreferredEligibleAccountForPayout(trx, providerScope) : undefined,
     wallet ? findWalletTierLimits(trx, wallet.tier) : undefined,
   ]);
-
-  const account = eligibleAccount ?? candidateAccount;
-  const accountVerification =
-    providerScope && account
-      ? await findLatestAccountVerification(trx, {
-          ...providerScope,
-          account_id: account.id,
-        })
-      : undefined;
 
   return {
     wallet: wallet && { id: wallet.id, status: wallet.status, tier: wallet.tier },
@@ -67,15 +56,7 @@ export async function findMerchantOnboardingFinancialContext(
       max_single_txn_minor: limits.max_single_txn_minor,
       requires_verified_rib: limits.requires_verified_rib,
     },
-    account: account && {
-      id: account.id,
-      is_default: account.is_default,
-      eligible_for_payout: eligibleAccount !== undefined,
-      verification: accountVerification && {
-        id: accountVerification.id,
-        status: accountVerification.status,
-      },
-    },
+    recipient: recipient && { id: recipient.id, status: recipient.recipient_status },
   };
 }
 

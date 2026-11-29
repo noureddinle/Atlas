@@ -26,10 +26,7 @@ const access = {
   roles: ["owner", "admin"],
 } satisfies AccessPolicy;
 
-const security: Record<string, string[]>[] = [
-  { sessionBearer: [] },
-  { sessionCookie: [] },
-];
+const security: Record<string, string[]>[] = [{ sessionBearer: [] }, { sessionCookie: [] }];
 
 const mutationErrors = {
   ...authenticatedErrorResponses,
@@ -90,7 +87,7 @@ export const recipientsContract = {
     },
   },
 
-  // Encrypt stored idempotency responses containing challenge tokens.
+  // The token is returned once; stored idempotent responses are encrypted.
   startConfirmation: {
     method: "POST",
     url: "/v1/merchants/:merchantId/recipients/:recipientId/confirmation-challenges",
@@ -117,7 +114,7 @@ export const recipientsContract = {
     schema: {
       operationId: "recipientsConfirm",
       tags: ["recipients"],
-      summary: "Confirm recipient with MFA",
+      summary: "Confirm recipient with its single-use challenge",
       security,
       headers: AuthenticatedMutationHeadersSchema,
       params: RecipientParamsSchema,

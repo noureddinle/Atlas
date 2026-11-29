@@ -1,3 +1,8 @@
+-- The recipient lifecycle guard below supersedes the destination identity guard.
+DROP TRIGGER accounts_preserve_identity ON public.accounts;
+DROP FUNCTION public.accounts_preserve_identity();
+
+-- Legacy inserts without a display name default to the holder name.
 ALTER TABLE public.accounts
   ALTER COLUMN display_name SET DEFAULT '';
 

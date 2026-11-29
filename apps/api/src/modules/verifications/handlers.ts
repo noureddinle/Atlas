@@ -1,12 +1,12 @@
 import {
-  type AccountVerificationCollectionParams,
-  type AccountVerificationListResponse,
-  type AccountVerificationParams,
-  type AccountVerificationResponse,
   type AuthenticatedMutationHeaders,
   IDEMPOTENCY_KEY_HEADER,
   type PaginationQuery,
-  type StartAccountVerificationBody,
+  type RecipientVerificationCollectionParams,
+  type RecipientVerificationListResponse,
+  type RecipientVerificationParams,
+  type RecipientVerificationResponse,
+  type StartRecipientVerificationBody,
 } from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { VerificationsService } from "./service.js";
@@ -14,15 +14,15 @@ import type { VerificationsService } from "./service.js";
 export function createVerificationsHandlers(service: VerificationsService) {
   async function start(
     request: FastifyRequest<{
-      Params: AccountVerificationCollectionParams;
-      Body: StartAccountVerificationBody;
+      Params: RecipientVerificationCollectionParams;
+      Body: StartRecipientVerificationBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
     reply: FastifyReply,
-  ): Promise<AccountVerificationResponse> {
+  ): Promise<RecipientVerificationResponse> {
     const response = await service.start(
       request.auth,
-      request.params.accountId,
+      request.params.recipientId,
       request.body,
       request.headers[IDEMPOTENCY_KEY_HEADER],
     );
@@ -33,19 +33,19 @@ export function createVerificationsHandlers(service: VerificationsService) {
 
   async function list(
     request: FastifyRequest<{
-      Params: AccountVerificationCollectionParams;
+      Params: RecipientVerificationCollectionParams;
       Querystring: PaginationQuery;
     }>,
-  ): Promise<AccountVerificationListResponse> {
-    return service.list(request.auth, request.params.accountId, request.query);
+  ): Promise<RecipientVerificationListResponse> {
+    return service.list(request.auth, request.params.recipientId, request.query);
   }
 
   async function get(
     request: FastifyRequest<{
-      Params: AccountVerificationParams;
+      Params: RecipientVerificationParams;
     }>,
-  ): Promise<AccountVerificationResponse> {
-    return service.get(request.auth, request.params.accountId, request.params.verificationId);
+  ): Promise<RecipientVerificationResponse> {
+    return service.get(request.auth, request.params.recipientId, request.params.verificationId);
   }
 
   return { start, list, get };

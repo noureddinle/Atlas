@@ -1,16 +1,33 @@
-import { type Account as AccountDto, AccountSchema } from "@atlas/contract";
-import type { Account } from "@atlas/db";
+import {
+  type AccountBalance as AccountBalanceDto,
+  AccountBalanceSchema,
+  type Account as AccountDto,
+  AccountSchema,
+} from "@atlas/contract";
+import type { Account, AccountBalance } from "@atlas/db";
 
 export function toAccountDto(account: Account): AccountDto {
   return AccountSchema.parse({
     id: account.id,
     merchantId: account.merchant_id,
-    holderName: account.holder_name,
-    bankName: account.bank_name,
+    mainAccountId: account.wallet_id,
+    businessAccountId: account.business_account_id,
+    kind: account.kind,
+    name: account.name,
+    status: account.status,
+    currency: account.currency,
+    targetAmountMinor: account.target_amount_minor?.toString() ?? null,
     ribLast4: account.rib_last4,
-    isDefault: account.is_default,
-    disabledAt: account.disabled_at?.toISOString() ?? null,
+    closedAt: account.closed_at?.toISOString() ?? null,
     createdAt: account.created_at.toISOString(),
     updatedAt: account.updated_at.toISOString(),
+  });
+}
+
+export function toAccountBalanceDto(balance: AccountBalance): AccountBalanceDto {
+  return AccountBalanceSchema.parse({
+    availableMinor: balance.available_minor.toString(),
+    pendingMinor: balance.pending_minor.toString(),
+    reservedMinor: balance.reserved_minor.toString(),
   });
 }

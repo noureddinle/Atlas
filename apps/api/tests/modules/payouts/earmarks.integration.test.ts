@@ -16,6 +16,7 @@ import type { AuthContext } from "../../../src/modules/auth/identity/index.js";
 import type { PayoutsServiceOptions } from "../../../src/modules/payouts/service.js";
 import { createPayoutsWriteService } from "../../../src/modules/payouts/writes.js";
 import { createIsolatedPostgres } from "../../support/postgres.js";
+import { confirmFixtureRecipient } from "../../support/recipients.js";
 
 const adminUrl = process.env.PAYOUTS_TEST_ADMIN_DATABASE_URL;
 const actor = { kind: "system", name: "api" } as const;
@@ -99,17 +100,8 @@ describe.skipIf(!adminUrl)("payout earmarks with PostgreSQL and service authoriz
         })
         .returning("id")
         .executeTakeFirstOrThrow();
-      await trx
-        .insertInto("account_verifications")
-        .values({
-          ...scope,
-          account_id: account.id,
-          payment_provider_id: providerId,
-          method: "name_check",
-          status: "verified",
-          provider_reference: randomUUID(),
-        })
-        .execute();
+      // Payouts require a recipient explicitly confirmed by a merchant user.
+      await confirmFixtureRecipient(trx, { ...scope, recipient_id: account.id });
       await postLedgerTransaction(trx, {
         ...scope,
         type: "adjustment",
@@ -173,8 +165,8 @@ describe.skipIf(!adminUrl)("payout earmarks with PostgreSQL and service authoriz
       enqueuePublication,
     });
     const body: RequestPayoutBody = {
-      walletId: target.wallet_id,
-      accountId: provisioned.account_id,
+      sourceAccountId: target.wallet_id,
+      recipientId: provisioned.account_id,
       amountMinor: "4000",
       expectedFeeMinor: "20",
       currency: "MAD",
@@ -264,8 +256,8 @@ describe.skipIf(!adminUrl)("payout earmarks with PostgreSQL and service authoriz
     const value = await fixture();
     const before = await snapshot(value);
     const quote = await value.service.quote(value.context, {
-      walletId: value.body.walletId,
-      accountId: value.body.accountId,
+      sourceAccountId: value.body.sourceAccountId,
+      recipientId: value.body.recipientId,
       amountMinor: "4000",
       currency: "MAD",
     });
@@ -288,7 +280,8 @@ describe.skipIf(!adminUrl)("payout earmarks with PostgreSQL and service authoriz
     const body = mode === "false" ? { ...value.body, releaseEarmarks: false } : value.body;
     await expect(value.service.request(value.context, body, randomUUID())).rejects.toMatchObject({
       code: "conflict",
-      message: "The payout amount plus Atlas fee exceeds the balance available after earmarks.",
+      message:
+        "The payout amount plus Atlas fee exceeds the Main account balance available after earmarks.",
     });
     expect(await snapshot(value)).toEqual(before);
     expect(value.enqueueProcessing).not.toHaveBeenCalled();
@@ -376,7 +369,7 @@ describe.skipIf(!adminUrl)("payout earmarks with PostgreSQL and service authoriz
       ),
     ).rejects.toMatchObject({
       code: "conflict",
-      message: "Insufficient available wallet balance.",
+      message: "Insufficient available balance in the source account.",
     });
     expect(await snapshot(value)).toEqual(before);
   });

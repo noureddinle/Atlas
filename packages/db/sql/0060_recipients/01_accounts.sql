@@ -84,4 +84,4 @@ COMMENT ON COLUMN public.accounts.recipient_status IS
   'Recipient confirmation lifecycle; legacy ownership verification does not activate a recipient.';
 
 COMMENT ON COLUMN public.accounts.recipient_confirmed_by IS
-  'User who completed recipient MFA confirmation; legacy verified flags are unrelated.';
+  'Owner or admin who explicitly confirmed the recipient; legacy verified flags are unrelated.';

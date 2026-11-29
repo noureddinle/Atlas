@@ -13,28 +13,10 @@ export const accountsRoutes: FastifyPluginAsyncZod<AccountsRoutesOptions> = asyn
 ) => {
   const handlers = createAccountsHandlers(service);
 
-  app.route({
-    ...accountsContract.create,
-    handler: handlers.create,
-  });
-
-  app.route({
-    ...accountsContract.list,
-    handler: handlers.list,
-  });
-
-  app.route({
-    ...accountsContract.get,
-    handler: handlers.get,
-  });
-
-  app.route({
-    ...accountsContract.setDefault,
-    handler: handlers.setDefault,
-  });
-
-  app.route({
-    ...accountsContract.disable,
-    handler: handlers.disable,
-  });
+  app.route({ ...accountsContract.list, handler: handlers.list });
+  app.route({ ...accountsContract.get, handler: handlers.get });
+  app.route({ ...accountsContract.balance, handler: handlers.balance });
+  app.route({ ...accountsContract.createPot, handler: handlers.createPot });
+  app.route({ ...accountsContract.updatePot, handler: handlers.updatePot });
+  app.route({ ...accountsContract.closePot, handler: handlers.closePot });
 };

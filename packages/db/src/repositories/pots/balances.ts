@@ -13,16 +13,8 @@ export async function findPotBalance(
 
   const row = await db
     .selectFrom("pots")
-    .leftJoin(
-      "ledger_accounts as accounts",
-      "accounts.id",
-      "pots.ledger_account_id",
-    )
-    .leftJoin(
-      "account_balances as balances",
-      "balances.account_id",
-      "accounts.id",
-    )
+    .leftJoin("ledger_accounts as accounts", "accounts.id", "pots.ledger_account_id")
+    .leftJoin("account_balances as balances", "balances.account_id", "accounts.id")
     .select(qualifiedPotColumns)
     .select("balances.balance_minor as available_minor")
     .select(
@@ -36,26 +28,25 @@ export async function findPotBalance(
         AND accounts.payment_provider_id IS NULL
       `.as("account_valid"),
     )
-    .select((eb) =>
-      eb
-        .selectFrom("pot_transfers")
-        .select(
-          sql<string>`
-            coalesce(sum(pot_transfers.amount_minor), 0)::text
-          `.as("amount"),
-        )
-        .whereRef("pot_transfers.pot_id", "=", "pots.id")
-        .whereRef("pot_transfers.merchant_id", "=", "pots.merchant_id")
-        .whereRef("pot_transfers.wallet_id", "=", "pots.wallet_id")
-        .whereRef("pot_transfers.currency", "=", "pots.currency")
-        .whereRef(
-          "pot_transfers.payment_provider_id",
-          "=",
-          "pots.payment_provider_id",
-        )
-        .where("pot_transfers.direction", "=", "out")
-        .where("pot_transfers.status", "in", ["pending", "processing"])
-        .as("reserved_minor_text"),
+    .select(
+      sql<string>`(
+        coalesce((
+          SELECT sum(transfer.amount_minor)
+          FROM public.pot_transfers AS transfer
+          WHERE transfer.merchant_id = pots.merchant_id
+            AND transfer.wallet_id = pots.wallet_id
+            AND transfer.source_pot_id = pots.id
+            AND transfer.status IN ('pending', 'processing')
+        ), 0)
+        + coalesce((
+          SELECT sum(payout.amount_minor::numeric + payout.fee_minor::numeric)
+          FROM public.payouts AS payout
+          WHERE payout.merchant_id = pots.merchant_id
+            AND payout.wallet_id = pots.wallet_id
+            AND payout.source_pot_id = pots.id
+            AND payout.status IN ('requested', 'processing')
+        ), 0)
+      )::text`.as("reserved_minor_text"),
     )
     .where("pots.id", "=", target.pot_id)
     .where("pots.merchant_id", "=", target.merchant_id)
@@ -63,12 +54,7 @@ export async function findPotBalance(
 
   if (row === undefined) return undefined;
 
-  const {
-    account_valid,
-    available_minor,
-    reserved_minor_text,
-    ...pot
-  } = row;
+  const { account_valid, available_minor, reserved_minor_text, ...pot } = row;
 
   if (
     account_valid !== true ||

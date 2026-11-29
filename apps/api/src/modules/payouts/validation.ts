@@ -29,8 +29,8 @@ export function parsePayoutQuote(query: PayoutQuoteQuery): PayoutQuoteQuery {
   assertAmount(parsed.data.amountMinor);
   return {
     ...parsed.data,
-    walletId: parsed.data.walletId.toLowerCase(),
-    accountId: parsed.data.accountId.toLowerCase(),
+    sourceAccountId: parsed.data.sourceAccountId.toLowerCase(),
+    recipientId: parsed.data.recipientId.toLowerCase(),
   };
 }
 
@@ -41,8 +41,8 @@ export function parsePayoutRequest(body: RequestPayoutBody): RequestPayoutBody {
   if (parsed.data.expectedFeeMinor !== undefined) assertAmount(parsed.data.expectedFeeMinor);
   return {
     ...parsed.data,
-    walletId: parsed.data.walletId.toLowerCase(),
-    accountId: parsed.data.accountId.toLowerCase(),
+    sourceAccountId: parsed.data.sourceAccountId.toLowerCase(),
+    recipientId: parsed.data.recipientId.toLowerCase(),
   };
 }
 

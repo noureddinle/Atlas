@@ -33,8 +33,6 @@ export const ApiKeyPermissionSchema = z.enum([
   "subscriptions:write",
   "tax_rates:read",
   "tax_rates:write",
-  "pots:read",
-  "pots:write",
 ]);
 
 export type ApiKeyPermission = z.infer<typeof ApiKeyPermissionSchema>;

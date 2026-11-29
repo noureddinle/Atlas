@@ -1,4 +1,10 @@
 import type { z } from "zod";
+import {
+  ProcessAccountApplicationPayloadSchema,
+  ProcessBusinessAccountOpeningPayloadSchema,
+  RecoverAccountApplicationsPayloadSchema,
+  RecoverBusinessAccountOpeningsPayloadSchema,
+} from "./business-accounts/payload.js";
 import { ProcessPaymentCallbacksPayloadSchema } from "./callbacks/payload.js";
 import { ProcessChatRunPayloadSchema, RecoverChatRunsPayloadSchema } from "./chat/payload.js";
 import { ExpireCheckoutSessionsPayloadSchema } from "./checkout/payload.js";
@@ -8,9 +14,21 @@ import { JOB_NAMES, type JobName } from "./names.js";
 import { PublishOutboxPayloadSchema } from "./outbox/payload.js";
 import { ProcessPaymentPayloadSchema, RecoverPaymentsPayloadSchema } from "./payments/payload.js";
 import { ProcessPayoutPayloadSchema, RecoverPayoutsPayloadSchema } from "./payouts/payload.js";
-import { ReconcileProviderPayloadSchema } from "./reconciliation/payload.js";
+import {
+  ProcessPotClosurePayloadSchema,
+  ProcessPotOpeningPayloadSchema,
+  ProcessPotTransferPayloadSchema,
+  RecoverPotClosuresPayloadSchema,
+  RecoverPotOpeningsPayloadSchema,
+  RecoverPotTransfersPayloadSchema,
+} from "./pots/payload.js";
+import {
+  ReconcileAccountPayloadSchema,
+  ReconcileProviderPayloadSchema,
+} from "./reconciliation/payload.js";
 import { ProcessRefundPayloadSchema, RecoverRefundsPayloadSchema } from "./refunds/payload.js";
 import { ImportSettlementPayloadSchema } from "./settlements/payload.js";
+import { DeleteStorageObjectPayloadSchema } from "./storage/payload.js";
 import { ProcessSubscriptionsPayloadSchema } from "./subscriptions/payload.js";
 import {
   ProcessAccountVerificationPayloadSchema,
@@ -18,13 +36,6 @@ import {
   RecoverVerificationCasesPayloadSchema,
 } from "./verifications/payload.js";
 import { DeliverWebhooksPayloadSchema } from "./webhooks/payload.js";
-import { DeleteStorageObjectPayloadSchema } from "./storage/payload.js";
-import {
-  ProcessPotOpeningPayloadSchema,
-  ProcessPotTransferPayloadSchema,
-  RecoverPotOpeningsPayloadSchema,
-  RecoverPotTransfersPayloadSchema,
-} from "./pots/payload.js";
 
 export const JobPayloadSchemas = {
   [JOB_NAMES.pruneIdempotencyKeys]: PruneIdempotencyKeysPayloadSchema,
@@ -52,6 +63,13 @@ export const JobPayloadSchemas = {
   [JOB_NAMES.recoverPotOpenings]: RecoverPotOpeningsPayloadSchema,
   [JOB_NAMES.processPotTransfer]: ProcessPotTransferPayloadSchema,
   [JOB_NAMES.recoverPotTransfers]: RecoverPotTransfersPayloadSchema,
+  [JOB_NAMES.processPotClosure]: ProcessPotClosurePayloadSchema,
+  [JOB_NAMES.recoverPotClosures]: RecoverPotClosuresPayloadSchema,
+  [JOB_NAMES.processAccountApplication]: ProcessAccountApplicationPayloadSchema,
+  [JOB_NAMES.recoverAccountApplications]: RecoverAccountApplicationsPayloadSchema,
+  [JOB_NAMES.processBusinessAccountOpening]: ProcessBusinessAccountOpeningPayloadSchema,
+  [JOB_NAMES.recoverBusinessAccountOpenings]: RecoverBusinessAccountOpeningsPayloadSchema,
+  [JOB_NAMES.reconcileAccount]: ReconcileAccountPayloadSchema,
 } as const satisfies Record<JobName, z.ZodType<object>>;
 
 export type JobPayloadByName = {

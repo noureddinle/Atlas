@@ -16,3 +16,18 @@ export const reconcileProviderJob = defineJob<JobPayload<typeof JOB_NAMES.reconc
     deadLetter: true,
   },
 });
+
+export const reconcileAccountJob = defineJob<JobPayload<typeof JOB_NAMES.reconcileAccount>>({
+  name: JOB_NAMES.reconcileAccount,
+  parse: (value) => JobPayloadSchemas[JOB_NAMES.reconcileAccount].parse(value),
+  queue: {
+    retryLimit: 5,
+    retryDelaySeconds: 5,
+    retryBackoff: true,
+    retryDelayMaxSeconds: 60,
+    expireInSeconds: 120,
+    retentionSeconds: 1_209_600,
+    deleteAfterSeconds: 604_800,
+    deadLetter: true,
+  },
+});

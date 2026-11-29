@@ -30,8 +30,8 @@ const payoutRule = {
   },
   action: {
     type: "request_payout",
-    walletId,
-    accountId,
+    sourceAccountId: walletId,
+    recipientId: accountId,
     amountMinor: "10000",
     minimumBalanceMinor: "5000",
   },
@@ -141,7 +141,13 @@ describe("internal money rule contracts", () => {
       evaluatedAt: at,
       sourceEventId: null,
       outcome: "would_execute",
-      plan: { type: "request_payout", walletId, accountId, amountMinor: "10000", feeMinor: "250" },
+      plan: {
+        type: "request_payout",
+        sourceAccountId: walletId,
+        recipientId: accountId,
+        amountMinor: "10000",
+        feeMinor: "250",
+      },
       skipReason: null,
     };
     expect(MoneyRulePreviewSchema.parse(preview)).toEqual(preview);

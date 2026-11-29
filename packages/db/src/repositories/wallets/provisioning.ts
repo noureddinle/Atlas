@@ -1,6 +1,5 @@
 import { sql, type Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
-import { findEligibleDefaultAccountForPayout } from "../accounts/eligibility.js";
 import { ensureWalletLedgerAccounts } from "../ledger-accounts/provisioning.js";
 import { lockActiveProviderAccount } from "../provider-accounts/queries.js";
 import { findLatestMerchantVerification } from "../verifications/identity/queries.js";
@@ -32,8 +31,7 @@ export async function provisionWallet(
   }
 
   const verification = await findLatestMerchantVerification(trx, input);
-  if (!verification || verification.status !== "verified" || verification.level === null)
-    return undefined;
+  if (verification?.status !== "verified" || verification.level === null) return undefined;
   const limits = await findWalletTierLimits(trx, verification.level);
   if (
     !limits ||
@@ -43,8 +41,17 @@ export async function provisionWallet(
   ) {
     throw new WalletLimitConfigurationError();
   }
-  if (limits.requires_verified_rib && !(await findEligibleDefaultAccountForPayout(trx, input)))
-    return undefined;
+  // Tiers requiring a verified RIB need a confirmed, active recipient.
+  if (limits.requires_verified_rib) {
+    const recipient = await trx
+      .selectFrom("accounts")
+      .select("id")
+      .where("merchant_id", "=", input.merchant_id)
+      .where("recipient_status", "=", "active")
+      .limit(1)
+      .executeTakeFirst();
+    if (!recipient) return undefined;
+  }
 
   const wallet = await trx
     .insertInto("wallets")

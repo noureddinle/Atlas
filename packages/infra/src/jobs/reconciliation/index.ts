@@ -1,1 +1,1 @@
-export { reconcileProviderJob } from "./job.js";
+export { reconcileAccountJob, reconcileProviderJob } from "./job.js";

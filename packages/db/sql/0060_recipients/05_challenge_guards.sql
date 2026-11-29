@@ -13,12 +13,10 @@ BEGIN
 
     IF ROW(
       NEW.id, NEW.merchant_id, NEW.recipient_id, NEW.user_id,
-      NEW.token_hash, NEW.recipient_hash, NEW.max_attempts,
-      NEW.created_at, NEW.expires_at
+      NEW.token_hash, NEW.recipient_hash, NEW.created_at, NEW.expires_at
     ) IS DISTINCT FROM ROW(
       OLD.id, OLD.merchant_id, OLD.recipient_id, OLD.user_id,
-      OLD.token_hash, OLD.recipient_hash, OLD.max_attempts,
-      OLD.created_at, OLD.expires_at
+      OLD.token_hash, OLD.recipient_hash, OLD.created_at, OLD.expires_at
     ) THEN
       RAISE EXCEPTION 'Recipient challenge identity and binding are immutable'
         USING ERRCODE = '23514';
@@ -30,27 +28,23 @@ BEGIN
     END IF;
 
     IF NEW.revoked_at IS NOT NULL THEN
-      IF ROW(
-        NEW.attempt_count, NEW.consumed_at, NEW.mfa_method
-      ) IS DISTINCT FROM ROW(
-        OLD.attempt_count, OLD.consumed_at, OLD.mfa_method
-      ) THEN
-        RAISE EXCEPTION 'Challenge revocation cannot change other state'
+      IF NEW.consumed_at IS NOT NULL THEN
+        RAISE EXCEPTION 'A recipient challenge cannot be both revoked and consumed'
           USING ERRCODE = '23514';
       END IF;
 
+      -- Revocation is always allowed, including after expiry or disabling.
       NEW.revoked_at := clock_timestamp();
       RETURN NEW;
     END IF;
-  ELSE
-    IF NEW.attempt_count IS DISTINCT FROM 0
-      OR NEW.consumed_at IS NOT NULL
-      OR NEW.revoked_at IS NOT NULL
-      OR NEW.mfa_method IS NOT NULL
-    THEN
-      RAISE EXCEPTION 'New recipient challenges must be unused'
+
+    IF NEW.consumed_at IS NULL THEN
+      RAISE EXCEPTION 'Recipient challenges can only be consumed or revoked'
         USING ERRCODE = '23514';
     END IF;
+  ELSIF NEW.consumed_at IS NOT NULL OR NEW.revoked_at IS NOT NULL THEN
+    RAISE EXCEPTION 'New recipient challenges must be unused'
+      USING ERRCODE = '23514';
   END IF;
 
   -- Repositories lock merchant, recipient, then challenge before this write.
@@ -79,11 +73,6 @@ BEGIN
       USING ERRCODE = '23514';
   END IF;
 
-  IF TG_OP = 'UPDATE' AND OLD.attempt_count >= OLD.max_attempts THEN
-    RAISE EXCEPTION 'Recipient challenge attempts are exhausted'
-      USING ERRCODE = '23514';
-  END IF;
-
   IF NEW.recipient_hash IS DISTINCT FROM
     public.recipient_confirmation_hash(recipient)
   THEN
@@ -92,19 +81,8 @@ BEGIN
   END IF;
 
   IF TG_OP = 'UPDATE' THEN
-    IF NEW.consumed_at IS NOT NULL THEN
-      IF NEW.attempt_count IS DISTINCT FROM OLD.attempt_count THEN
-        RAISE EXCEPTION 'Consumption cannot change failed attempts'
-          USING ERRCODE = '23514';
-      END IF;
-
-      NEW.consumed_at := checked_at;
-    ELSIF NEW.attempt_count IS DISTINCT FROM OLD.attempt_count + 1
-      OR NEW.mfa_method IS NOT NULL
-    THEN
-      RAISE EXCEPTION 'A failed attempt must increment the counter by one'
-        USING ERRCODE = '23514';
-    END IF;
+    -- Record the database time of the explicit confirmation.
+    NEW.consumed_at := checked_at;
   END IF;
 
   RETURN NEW;

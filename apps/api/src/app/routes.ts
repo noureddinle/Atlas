@@ -2,6 +2,7 @@ import type { DatabaseClient } from "@atlas/db";
 import type { FastifyInstance } from "fastify";
 import type { SessionCookies } from "../http/index.js";
 import type { RateLimitMiddleware } from "../middleware/index.js";
+import { accountApplicationsRoutes } from "../modules/account-applications/index.js";
 import { accountsRoutes } from "../modules/accounts/index.js";
 import { apiKeysRoutes } from "../modules/api-keys/index.js";
 import { auditLogsRoutes } from "../modules/audit-logs/index.js";
@@ -10,6 +11,7 @@ import { paymentCallbacksRoutes } from "../modules/callbacks/index.js";
 import { chatRoutes } from "../modules/chat/index.js";
 import { checkoutRoutes } from "../modules/checkout/index.js";
 import { customersRoutes } from "../modules/customers/index.js";
+import { earmarksRoutes } from "../modules/earmarks/index.js";
 import { echoRoutes } from "../modules/echo/index.js";
 import { type HealthService, healthRoutes } from "../modules/health/index.js";
 import { invoicesRoutes } from "../modules/invoices/index.js";
@@ -22,12 +24,15 @@ import { payoutsRoutes } from "../modules/payouts/index.js";
 import { plansRoutes } from "../modules/plans/index.js";
 import { pricesRoutes } from "../modules/prices/index.js";
 import { productsRoutes } from "../modules/products/index.js";
+import { recipientsRoutes } from "../modules/recipients/index.js";
 import { refundsRoutes } from "../modules/refunds/index.js";
 import { sessionsRoutes } from "../modules/sessions/index.js";
 import { settlementsRoutes } from "../modules/settlements/index.js";
+import { storageRoutes } from "../modules/storage/index.js";
 import { subscriptionsRoutes } from "../modules/subscriptions/index.js";
 import { taxRatesRoutes } from "../modules/tax-rates/index.js";
 import { transactionsRoutes } from "../modules/transactions/index.js";
+import { transfersRoutes } from "../modules/transfers/index.js";
 import { usersRoutes } from "../modules/users/index.js";
 import {
   verificationCasesRoutes,
@@ -36,10 +41,7 @@ import {
 } from "../modules/verifications/index.js";
 import { walletsRoutes } from "../modules/wallets/index.js";
 import { webhooksRoutes } from "../modules/webhooks/index.js";
-import { storageRoutes } from "../modules/storage/index.js";
-import { earmarksRoutes } from "../modules/earmarks/index.js";
 import type { AppServices } from "./services.js";
-import { potsRoutes } from "../modules/pots/index.js";
 
 export async function registerBaseRoutes(
   app: FastifyInstance,
@@ -86,6 +88,9 @@ export async function registerAppRoutes(
   await app.register(webhooksRoutes, { service: services.webhooksService });
   await app.register(refundsRoutes, { service: services.refundsService });
   await app.register(accountsRoutes, { service: services.accountsService });
+  await app.register(transfersRoutes, { service: services.transfersService });
+  await app.register(accountApplicationsRoutes, { service: services.accountApplicationsService });
+  await app.register(recipientsRoutes, { service: services.recipientsService });
   await app.register(paymentsRoutes, { service: services.paymentsService });
   await app.register(payoutsRoutes, { service: services.payoutsService });
   await app.register(verificationsRoutes, { service: services.verificationsService });
@@ -102,8 +107,5 @@ export async function registerAppRoutes(
   });
   await app.register(earmarksRoutes, {
     service: services.earmarksService,
-  });
-  await app.register(potsRoutes, {
-    service: services.potsService,
   });
 }

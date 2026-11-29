@@ -1,0 +1,104 @@
+import {
+  type CreateTransferBody,
+  type TransferResponse,
+  TransferResponseSchema,
+  transfersContract,
+} from "@atlas/contract";
+import { cancelPotTransferRequest, type DatabaseClient, requestPotTransfer } from "@atlas/db";
+import { executeIdempotently } from "../../idempotency/index.js";
+import type { AuthContext } from "../auth/identity/index.js";
+import { authorizeTransferWrite, requireTransferActor } from "./access.js";
+import { throwTransferError } from "./errors.js";
+import { toTransferDto } from "./mappers.js";
+import { type EnqueueTransferProcessing, transferJobTarget } from "./processing.js";
+import { parseCreateTransfer, parseTransferUuid } from "./validation.js";
+
+export interface TransfersWriteServiceOptions {
+  db: DatabaseClient;
+  enqueueProcessing: EnqueueTransferProcessing;
+}
+
+export function createTransfersWriteService({
+  db,
+  enqueueProcessing,
+}: TransfersWriteServiceOptions) {
+  async function create(
+    context: AuthContext | null,
+    body: CreateTransferBody,
+    key: string,
+  ): Promise<TransferResponse> {
+    const access = requireTransferActor(context);
+    const input = parseCreateTransfer(body);
+    const route = transfersContract.create;
+
+    try {
+      return await executeIdempotently<TransferResponse>({
+        db,
+        scope: access.scope,
+        key,
+        method: route.method,
+        path: route.url.replace(":merchantId", access.scope.merchant_id),
+        body: input,
+        responseCode: 201,
+        responseSchema: TransferResponseSchema,
+        authorize: (trx) => authorizeTransferWrite(trx, access, "create"),
+        execute: async (trx) => {
+          // The source reservation and the processing wakeup commit together.
+          const result = await requestPotTransfer(trx, {
+            ...access.scope,
+            actor: access.actor,
+            source_account_id: input.sourceAccountId,
+            destination_account_id: input.destinationAccountId,
+            amount_minor: BigInt(input.amountMinor),
+            idempotency_key: key,
+          });
+
+          if (!result.replayed) {
+            await enqueueProcessing(trx, transferJobTarget(result.transfer));
+          }
+
+          return { transfer: toTransferDto(result.transfer) };
+        },
+      });
+    } catch (error) {
+      throwTransferError(error);
+    }
+  }
+
+  async function cancel(
+    context: AuthContext | null,
+    transferId: string,
+    key: string,
+  ): Promise<TransferResponse> {
+    const access = requireTransferActor(context);
+    const target = {
+      ...access.scope,
+      pot_transfer_id: parseTransferUuid(transferId, "Invalid transfer identifier."),
+    };
+    const route = transfersContract.cancel;
+
+    try {
+      return await executeIdempotently<TransferResponse>({
+        db,
+        scope: access.scope,
+        key,
+        method: route.method,
+        path: route.url
+          .replace(":merchantId", target.merchant_id)
+          .replace(":transferId", target.pot_transfer_id),
+        body: {},
+        responseCode: 200,
+        responseSchema: TransferResponseSchema,
+        authorize: (trx) => authorizeTransferWrite(trx, access, "cancel"),
+        execute: async (trx) => {
+          const result = await cancelPotTransferRequest(trx, { ...target, actor: access.actor });
+          return { transfer: toTransferDto(result.transfer) };
+        },
+      });
+    } catch (error) {
+      throwTransferError(error);
+    }
+  }
+
+  return { create, cancel };
+}

@@ -2,6 +2,7 @@ import { CurrencySchema } from "@atlas/contract";
 import type { PotTransferProcessingResult } from "@atlas/db";
 import type {
   PotGateway,
+  PotTransferEndpoint,
   PotTransferGatewayInput,
   PotTransferGatewayResult,
 } from "@atlas/gateways";
@@ -11,25 +12,42 @@ import type {
   PotTransfersServiceOptions,
 } from "../../modules/pots/index.js";
 
+function endpoint(potId: string | null, reference: string | null): PotTransferEndpoint {
+  if (potId === null) return { kind: "main" };
+  if (reference === null) throw new PotTransferProcessingError("result_binding_mismatch");
+  return { kind: "pot", potId, providerPotReference: reference };
+}
+
+function endpointReference(value: PotTransferEndpoint, potId: string | null): string | null {
+  if (value.kind === "main") {
+    if (potId !== null) throw new PotTransferProcessingError("result_binding_mismatch");
+    return null;
+  }
+  if (value.potId !== potId) throw new PotTransferProcessingError("result_binding_mismatch");
+  return value.providerPotReference;
+}
+
 function toProviderResult(
   result: PotTransferGatewayResult,
-  walletId: string,
+  claim: PotTransferProcessingResult,
 ): PotTransferProviderResult {
   if (
     result === null ||
     typeof result !== "object" ||
-    result.walletId !== walletId
+    result.walletId !== claim.transfer.wallet_id
   ) {
     throw new PotTransferProcessingError("result_binding_mismatch");
   }
 
   const binding = {
     merchant_id: result.merchantId,
-    pot_id: result.potId,
     pot_transfer_id: result.potTransferId,
     payment_provider_id: result.paymentProviderId,
-    provider_pot_reference: result.providerPotReference,
-    direction: result.direction,
+    source_provider_pot_reference: endpointReference(result.source, claim.transfer.source_pot_id),
+    destination_provider_pot_reference: endpointReference(
+      result.destination,
+      claim.transfer.destination_pot_id,
+    ),
     amount_minor: result.amountMinor,
     currency: result.currency,
   };
@@ -63,14 +81,9 @@ function toProviderResult(
 }
 
 export function createPotTransferGatewayCallbacks(
-  resolveGateway: (
-    paymentProviderId: number,
-  ) => PotGateway | Promise<PotGateway>,
+  resolveGateway: (paymentProviderId: number) => PotGateway | Promise<PotGateway>,
 ): Omit<PotTransfersServiceOptions, "db"> {
-  async function prepare(
-    claim: PotTransferProcessingResult,
-    signal?: AbortSignal,
-  ) {
+  async function prepare(claim: PotTransferProcessingResult, signal?: AbortSignal) {
     signal?.throwIfAborted();
 
     const { transfer } = claim;
@@ -78,13 +91,12 @@ export function createPotTransferGatewayCallbacks(
     const input: PotTransferGatewayInput = {
       merchantId: transfer.merchant_id,
       walletId: transfer.wallet_id,
-      potId: transfer.pot_id,
       potTransferId: transfer.id,
       paymentProviderId: transfer.payment_provider_id,
       currency: CurrencySchema.parse(transfer.currency),
-      providerPotReference: claim.provider_pot_reference,
+      source: endpoint(transfer.source_pot_id, claim.source_provider_pot_reference),
+      destination: endpoint(transfer.destination_pot_id, claim.destination_provider_pot_reference),
       providerTransferReference: transfer.provider_transfer_reference,
-      direction: transfer.direction,
       amountMinor: transfer.amount_minor,
       idempotencyKey: claim.provider_idempotency_key,
     };
@@ -98,24 +110,22 @@ export function createPotTransferGatewayCallbacks(
   return {
     async submitPotTransfer(claim, signal) {
       const { gateway, input } = await prepare(claim, signal);
-      const walletId = input.walletId;
       signal?.throwIfAborted();
 
       const result = await gateway.submitPotTransfer(input, signal);
       signal?.throwIfAborted();
 
-      return toProviderResult(result, walletId);
+      return toProviderResult(result, claim);
     },
 
     async recoverPotTransfer(claim, signal) {
       const { gateway, input } = await prepare(claim, signal);
-      const walletId = input.walletId;
       signal?.throwIfAborted();
 
       const result = await gateway.recoverPotTransfer(input, signal);
       signal?.throwIfAborted();
 
-      return result === null ? null : toProviderResult(result, walletId);
+      return result === null ? null : toProviderResult(result, claim);
     },
   };
 }

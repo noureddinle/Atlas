@@ -3,6 +3,10 @@ import type { DatabaseClient } from "@atlas/db";
 import { createChatRunEncryption } from "@atlas/infra";
 import { describe, expect, it, vi } from "vitest";
 import type { ChatClient } from "../../src/clients/index.js";
+import {
+  accountApplicationsRoutes,
+  createAccountApplicationsService,
+} from "../../src/modules/account-applications/index.js";
 import { accountsRoutes, createAccountsService } from "../../src/modules/accounts/index.js";
 import { apiKeysRoutes, createApiKeysService } from "../../src/modules/api-keys/index.js";
 import { auditLogsRoutes, createAuditLogsService } from "../../src/modules/audit-logs/index.js";
@@ -34,12 +38,14 @@ import {
   paymentsRoutes,
 } from "../../src/modules/payments/index.js";
 import { createPayoutsService, payoutsRoutes } from "../../src/modules/payouts/index.js";
+import { createRecipientsService, recipientsRoutes } from "../../src/modules/recipients/index.js";
 import { createRefundsService, refundsRoutes } from "../../src/modules/refunds/index.js";
 import { createSessionsService, sessionsRoutes } from "../../src/modules/sessions/index.js";
 import {
   createSettlementsService,
   settlementsRoutes,
 } from "../../src/modules/settlements/index.js";
+import { createTransfersService, transfersRoutes } from "../../src/modules/transfers/index.js";
 import { createUsersService, usersRoutes } from "../../src/modules/users/index.js";
 import {
   createVerificationsService,
@@ -60,8 +66,37 @@ const services = [
   {
     module: "accounts",
     routes: accountsRoutes,
-    build: () => createAccountsService({ db, encryptor: crypto.fieldEncryptor }),
-    methods: ["create", "list", "get", "setDefault", "disable"],
+    build: () => createAccountsService({ db, enqueueOpening: vi.fn(), enqueueClosure: vi.fn() }),
+    methods: ["list", "get", "balance", "createPot", "updatePot", "closePot"],
+  },
+  {
+    module: "account-applications",
+    routes: accountApplicationsRoutes,
+    build: () =>
+      createAccountApplicationsService({
+        db,
+        enqueueProcessing: vi.fn(),
+        enqueuePublication: vi.fn(),
+      }),
+    methods: ["create", "list", "get", "update", "submit"],
+  },
+  {
+    module: "recipients",
+    routes: recipientsRoutes,
+    build: () =>
+      createRecipientsService({
+        db,
+        encryptor: crypto.fieldEncryptor,
+        responseEncryption: crypto.fieldEncryptor,
+        notifyRecipientAdded: vi.fn(),
+      }),
+    methods: ["create", "list", "get", "startConfirmation", "confirm", "disable"],
+  },
+  {
+    module: "transfers",
+    routes: transfersRoutes,
+    build: () => createTransfersService({ db, enqueueProcessing: vi.fn() }),
+    methods: ["create", "list", "get", "cancel"],
   },
   {
     module: "api-keys",

@@ -1,35 +1,30 @@
 import { createHash } from "node:crypto";
 import { normalizeLedgerActor } from "../ledger/validation.js";
-import { billingUuid } from "../shared/billing.js";
+import { billingScope, billingUuid } from "../shared/billing.js";
 import type { RequestPotTransferInput } from "./types.js";
-import {
-  assertPotTransferAmount,
-  normalizePotTransferDirection,
-  normalizePotTransferScope,
-  potTransferIdempotencyKey,
-} from "./validation.js";
+import { assertPotTransferAmount, potTransferIdempotencyKey } from "./validation.js";
 
 export function preparePotTransferIntent(input: RequestPotTransferInput) {
-  const scope = normalizePotTransferScope(input);
+  const scope = billingScope(input);
   const amountMinor = input.amount_minor;
   assertPotTransferAmount(amountMinor);
 
-  const direction = normalizePotTransferDirection(input.direction);
-  const sourceEarmarkId =
-    input.source_earmark_id == null
-      ? null
-      : billingUuid(input.source_earmark_id);
+  const sourceAccountId = billingUuid(input.source_account_id);
+  const destinationAccountId = billingUuid(input.destination_account_id);
 
-  if (sourceEarmarkId !== null && direction !== "in") {
-    throw new RangeError("Earmark conversions must fund a pot");
+  if (sourceAccountId === destinationAccountId) {
+    throw new RangeError("Transfer source and destination must differ");
   }
 
-  const requestId =
-    input.request_id === undefined ? undefined : billingUuid(input.request_id);
+  const sourceEarmarkId =
+    input.source_earmark_id == null ? null : billingUuid(input.source_earmark_id);
+
+  const requestId = input.request_id === undefined ? undefined : billingUuid(input.request_id);
 
   const intent = {
     ...scope,
-    direction,
+    source_account_id: sourceAccountId,
+    destination_account_id: destinationAccountId,
     amount_minor: amountMinor,
     source_earmark_id: sourceEarmarkId,
     idempotency_key: potTransferIdempotencyKey(scope, input.idempotency_key),
@@ -41,8 +36,8 @@ export function preparePotTransferIntent(input: RequestPotTransferInput) {
     .update(
       JSON.stringify({
         merchant_id: intent.merchant_id,
-        pot_id: intent.pot_id,
-        direction: intent.direction,
+        source_account_id: intent.source_account_id,
+        destination_account_id: intent.destination_account_id,
         amount_minor: intent.amount_minor.toString(),
         ...(intent.source_earmark_id === null
           ? {}

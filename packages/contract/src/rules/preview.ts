@@ -27,8 +27,8 @@ export const MoneyRuleActionPreviewSchema = z.discriminatedUnion("type", [
   }),
   z.strictObject({
     type: MoneyRuleActionTypeSchema.extract(["request_payout"]),
-    walletId: UuidSchema,
-    accountId: UuidSchema,
+    sourceAccountId: UuidSchema,
+    recipientId: UuidSchema,
     amountMinor: BillingPositiveMinorAmountSchema,
     feeMinor: BillingMinorAmountSchema,
   }),

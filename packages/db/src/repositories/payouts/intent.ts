@@ -28,16 +28,13 @@ export function preparePayoutIntent(input: RequestPayoutInput) {
   ) {
     throw new RangeError("Payout amount and fee must be valid BIGINT centimes");
   }
-  if (
-    input.release_earmarks !== undefined &&
-    typeof input.release_earmarks !== "boolean"
-  ) {
+  if (input.release_earmarks !== undefined && typeof input.release_earmarks !== "boolean") {
     throw new RangeError("Payout earmark release flag must be a boolean");
   }
   const intent = {
     ...scope,
-    wallet_id: normalizeLedgerUuid(input.wallet_id),
-    account_id: normalizeLedgerUuid(input.account_id),
+    source_account_id: normalizeLedgerUuid(input.source_account_id),
+    recipient_id: normalizeLedgerUuid(input.recipient_id),
     currency: input.currency,
     amount_minor: input.amount_minor,
     fee_minor: input.fee_minor,
@@ -50,8 +47,10 @@ export function preparePayoutIntent(input: RequestPayoutInput) {
     .update(
       JSON.stringify({
         merchant_id: intent.merchant_id,
-        wallet_id: intent.wallet_id,
-        account_id: intent.account_id,
+        // Historical fingerprint keys: a Main account id is its wallet id and
+        // recipients are stored as accounts, so earlier requests stay replayable.
+        wallet_id: intent.source_account_id,
+        account_id: intent.recipient_id,
         currency: intent.currency,
         amount_minor: intent.amount_minor.toString(),
         fee_minor: intent.fee_minor.toString(),

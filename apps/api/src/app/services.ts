@@ -1,14 +1,16 @@
 import { PasswordHasher } from "@atlas/crypto";
 import {
+  deleteStorageObjectJob,
   processPaymentCallbacksJob,
   processVerificationCaseJob,
   publishOutboxJob,
-  deleteStorageObjectJob,
 } from "@atlas/infra";
 import { AppError } from "@atlas/shared";
 import {
   type ApiIntegrationOptions,
   createCallbackGatewayResolver,
+  createConfiguredAccountApplicationsService,
+  createConfiguredAccountsService,
   createConfiguredChatService,
   createConfiguredCheckoutService,
   createConfiguredPaymentLinkReturnUrls,
@@ -16,17 +18,18 @@ import {
   createConfiguredPaymentsService,
   createConfiguredPayoutsService,
   createConfiguredRefundsService,
+  createConfiguredTransfersService,
   createConfiguredVerificationsService,
-  createConfiguredPotsService,
-  createPotTransferProcessing,
+  createRecipientAddedNotifier,
+  createTransferProcessing,
 } from "../bootstrap/index.js";
 import { createConfiguredVerificationProvider } from "../clients/index.js";
-import { createAccountsService } from "../modules/accounts/index.js";
 import { createApiKeysService } from "../modules/api-keys/index.js";
 import { createAuditLogsService } from "../modules/audit-logs/index.js";
 import { createAuthService } from "../modules/auth/index.js";
 import { createPaymentCallbacksService } from "../modules/callbacks/index.js";
 import { createCustomersService } from "../modules/customers/index.js";
+import { createEarmarksService } from "../modules/earmarks/index.js";
 import { createHealthService } from "../modules/health/index.js";
 import { createInvoicesService } from "../modules/invoices/index.js";
 import { createLedgerService } from "../modules/ledger/index.js";
@@ -35,8 +38,10 @@ import { createMerchantsService } from "../modules/merchants/index.js";
 import { createPlansService } from "../modules/plans/index.js";
 import { createPricesService } from "../modules/prices/index.js";
 import { createProductsService } from "../modules/products/index.js";
+import { createRecipientsService } from "../modules/recipients/index.js";
 import { createSessionsService } from "../modules/sessions/index.js";
 import { createSettlementsService } from "../modules/settlements/index.js";
+import { createStorageService } from "../modules/storage/index.js";
 import { createSubscriptionsService } from "../modules/subscriptions/index.js";
 import { createTaxRatesService } from "../modules/tax-rates/index.js";
 import { createTransactionsService } from "../modules/transactions/index.js";
@@ -44,8 +49,6 @@ import { createUsersService } from "../modules/users/index.js";
 import { createVerificationCasesService } from "../modules/verifications/index.js";
 import { createWalletsService } from "../modules/wallets/index.js";
 import { createWebhooksService } from "../modules/webhooks/index.js";
-import { createStorageService } from "../modules/storage/index.js";
-import { createEarmarksService } from "../modules/earmarks/index.js";
 import type { AppRuntime } from "./runtime.js";
 
 export async function createAppAccessServices(
@@ -103,6 +106,7 @@ export function createAppServices(
     resourceChanges,
     readinessState,
     storage,
+    emailPublisher,
   }: AppRuntime,
   integrations: ApiIntegrationOptions,
   { authService, checkoutService }: AppAccessServices,
@@ -113,9 +117,6 @@ export function createAppServices(
   const merchantsService = createMerchantsService({
     db,
     ...(verificationProvider ? { verificationProvider } : {}),
-    ...(integrations.verifications
-      ? { resolveAccountVerificationProvider: integrations.verifications.resolveProvider }
-      : {}),
   });
   const membershipsService = createMembershipsService({ db });
   const apiKeysService = createApiKeysService({ db, crypto });
@@ -188,7 +189,19 @@ export function createAppServices(
     queue: jobs,
     changes: resourceChanges.source,
   });
-  const accountsService = createAccountsService({ db, encryptor: crypto.fieldEncryptor });
+  const recipientsService = createRecipientsService({
+    db,
+    encryptor: crypto.fieldEncryptor,
+    responseEncryption: crypto.fieldEncryptor,
+    notifyRecipientAdded: createRecipientAddedNotifier({ config, publisher: emailPublisher }),
+  });
+  const accountsService = createConfiguredAccountsService({ db, queue: jobs });
+  const transfersService = createConfiguredTransfersService({ db, queue: jobs });
+  const accountApplicationsService = createConfiguredAccountApplicationsService({
+    db,
+    queue: jobs,
+    config,
+  });
   const paymentsService = createConfiguredPaymentsService({
     db,
     queue: jobs,
@@ -243,20 +256,13 @@ export function createAppServices(
       });
 
       if (id === null) {
-        throw new AppError(
-          "service_unavailable",
-          "File cleanup could not be scheduled.",
-        );
+        throw new AppError("service_unavailable", "File cleanup could not be scheduled.");
       }
     },
   });
   const earmarksService = createEarmarksService({
-     db,
-     ...createPotTransferProcessing({ queue: jobs }),
-    });
-  const potsService = createConfiguredPotsService({
     db,
-    queue: jobs,
+    ...createTransferProcessing({ queue: jobs }),
   });
 
   return {
@@ -284,6 +290,9 @@ export function createAppServices(
     webhooksService,
     refundsService,
     accountsService,
+    transfersService,
+    accountApplicationsService,
+    recipientsService,
     paymentsService,
     payoutsService,
     verificationsService,
@@ -292,7 +301,6 @@ export function createAppServices(
     healthService,
     storageService,
     earmarksService,
-    potsService,
   };
 }
 

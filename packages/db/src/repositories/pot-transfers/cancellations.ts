@@ -3,58 +3,25 @@ import type { Database } from "../../client/types.js";
 import { appendAuditLog } from "../audit-logs/commands.js";
 import { reverseLedgerTransaction } from "../ledger/reversals.js";
 import { normalizeLedgerActor } from "../ledger/validation.js";
-import { lockMerchantById } from "../merchants/queries.js";
-import { lockPotById } from "../pots/queries.js";
 import { billingUuid } from "../shared/billing.js";
-import { lockWalletById } from "../wallets/queries.js";
 import { potTransferColumns } from "./columns.js";
+import { lockTransferContext } from "./context.js";
 import { PotTransferError } from "./errors.js";
-import { findPotTransferById, lockPotTransferById } from "./queries.js";
-import type {
-  CancelPotTransferInput,
-  PotTransferCommandResult,
-} from "./types.js";
+import type { CancelPotTransferInput, PotTransferCommandResult } from "./types.js";
 import { normalizePotTransferTarget } from "./validation.js";
 
+// Unsent requests only: the hold is released exactly once by reversing it.
 export async function cancelPotTransferRequest(
   trx: Transaction<Database>,
   input: CancelPotTransferInput,
 ): Promise<PotTransferCommandResult> {
   const target = normalizePotTransferTarget(input);
   const actor = normalizeLedgerActor(input.actor);
-  const requestId =
-    input.request_id === undefined ? undefined : billingUuid(input.request_id);
+  const requestId = input.request_id === undefined ? undefined : billingUuid(input.request_id);
 
-  if (!(await lockMerchantById(trx, target.merchant_id))) {
-    throw new PotTransferError("merchant_not_found");
-  }
+  const { transfer: current } = await lockTransferContext(trx, target);
 
-  const preview = await findPotTransferById(trx, target);
-  if (!preview) throw new PotTransferError("pot_transfer_not_found");
-
-  const wallet = await lockWalletById(trx, {
-    merchant_id: target.merchant_id,
-    wallet_id: preview.wallet_id,
-    currency: preview.currency,
-  });
-
-  if (!wallet) throw new PotTransferError("account_configuration");
-
-  if (!(await lockPotById(trx, target))) {
-    throw new PotTransferError("pot_not_found");
-  }
-
-  const current = await lockPotTransferById(trx, target);
-
-  if (!current) throw new PotTransferError("pot_transfer_not_found");
-  if (current.reservation_transaction_id === null) {
-    throw new PotTransferError("account_configuration");
-  }
-
-  if (
-    current.status === "canceled" &&
-    current.completion_transaction_id !== null
-  ) {
+  if (current.status === "canceled" && current.completion_transaction_id !== null) {
     return { transfer: current, replayed: true };
   }
 
@@ -79,7 +46,6 @@ export async function cancelPotTransferRequest(
     })
     .where("id", "=", current.id)
     .where("merchant_id", "=", target.merchant_id)
-    .where("pot_id", "=", target.pot_id)
     .where("status", "=", "pending")
     .where("started_at", "is", null)
     .returning(potTransferColumns)

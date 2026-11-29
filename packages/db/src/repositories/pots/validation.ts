@@ -1,14 +1,12 @@
-import { PotNameSchema, PotStatusSchema } from "@atlas/contract";
+import { AccountNameSchema } from "@atlas/contract";
 import {
   assertBillingAmount,
   billingAuditContext,
   billingScope,
   billingUuid,
 } from "../shared/billing.js";
-import { pageLimit } from "../shared/validation.js";
 import type {
   CreatePotInput,
-  ListPotsInput,
   PotScope,
   PotTarget,
   PotWalletTarget,
@@ -26,9 +24,7 @@ export function normalizePotTarget(input: PotTarget): PotTarget {
   };
 }
 
-export function normalizePotWalletTarget(
-  input: PotWalletTarget,
-): PotWalletTarget {
+export function normalizePotWalletTarget(input: PotWalletTarget): PotWalletTarget {
   return {
     ...normalizePotScope(input),
     wallet_id: billingUuid(input.wallet_id),
@@ -36,12 +32,10 @@ export function normalizePotWalletTarget(
 }
 
 function normalizePotName(value: string): string {
-  const parsed = PotNameSchema.safeParse(value);
+  const parsed = AccountNameSchema.safeParse(value);
 
   if (!parsed.success) {
-    throw new RangeError(
-      "Pot name must contain 1-200 characters without controls",
-    );
+    throw new RangeError("Pot name must contain 1-200 characters without controls");
   }
 
   return parsed.data.trim();
@@ -66,9 +60,7 @@ export function normalizeCreatePot(input: CreatePotInput) {
   return {
     ...target,
     name: normalizePotName(input.name),
-    target_amount_minor: normalizeTargetAmount(
-      input.target_amount_minor ?? null,
-    ),
+    target_amount_minor: normalizeTargetAmount(input.target_amount_minor ?? null),
   };
 }
 
@@ -77,19 +69,14 @@ export function normalizePotChanges(
 ): Pick<UpdatePotInput, "name" | "target_amount_minor"> {
   billingAuditContext(input);
 
-  const changes: Pick<
-    UpdatePotInput,
-    "name" | "target_amount_minor"
-  > = {};
+  const changes: Pick<UpdatePotInput, "name" | "target_amount_minor"> = {};
 
   if (input.name !== undefined) {
     changes.name = normalizePotName(input.name);
   }
 
   if (input.target_amount_minor !== undefined) {
-    changes.target_amount_minor = normalizeTargetAmount(
-      input.target_amount_minor,
-    );
+    changes.target_amount_minor = normalizeTargetAmount(input.target_amount_minor);
   }
 
   if (Object.keys(changes).length === 0) {
@@ -97,27 +84,4 @@ export function normalizePotChanges(
   }
 
   return changes;
-}
-
-export function normalizePotListInput(input: ListPotsInput) {
-  const scope = normalizePotScope(input);
-
-  if (
-    input.status !== undefined &&
-    !PotStatusSchema.safeParse(input.status).success
-  ) {
-    throw new RangeError("Unknown pot status");
-  }
-
-  return {
-    ...scope,
-    limit: pageLimit(input.limit, "Pots"),
-    ...(input.status === undefined ? {} : { status: input.status }),
-    ...(input.wallet_id === undefined
-      ? {}
-      : { wallet_id: billingUuid(input.wallet_id) }),
-    ...(input.after_pot_id === undefined
-      ? {}
-      : { after_pot_id: billingUuid(input.after_pot_id) }),
-  };
 }

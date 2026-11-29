@@ -7,8 +7,8 @@ export const PayoutParamsSchema = MerchantParamsSchema.extend({ payoutId: UuidSc
 export type PayoutParams = z.infer<typeof PayoutParamsSchema>;
 
 export const PayoutQuoteQuerySchema = z.strictObject({
-  walletId: UuidSchema,
-  accountId: UuidSchema,
+  sourceAccountId: UuidSchema,
+  recipientId: UuidSchema,
   amountMinor: PositiveMinorAmountSchema,
   currency: CurrencySchema,
 });
@@ -16,6 +16,7 @@ export type PayoutQuoteQuery = z.infer<typeof PayoutQuoteQuerySchema>;
 
 export const RequestPayoutBodySchema = PayoutQuoteQuerySchema.extend({
   expectedFeeMinor: MinorAmountSchema.optional(),
+  /** Reduce Main account earmarks by the shortfall; never draws on another account. */
   releaseEarmarks: z.boolean().optional(),
 });
 export type RequestPayoutBody = z.infer<typeof RequestPayoutBodySchema>;

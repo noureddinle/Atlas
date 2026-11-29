@@ -1,4 +1,4 @@
-import { accountVerificationsContract } from "@atlas/contract";
+import { recipientVerificationsContract } from "@atlas/contract";
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import { createVerificationsHandlers } from "./handlers.js";
 import type { VerificationsService } from "./service.js";
@@ -14,17 +14,17 @@ export const verificationsRoutes: FastifyPluginAsyncZod<VerificationsRoutesOptio
   const handlers = createVerificationsHandlers(service);
 
   app.route({
-    ...accountVerificationsContract.start,
+    ...recipientVerificationsContract.start,
     handler: handlers.start,
   });
 
   app.route({
-    ...accountVerificationsContract.list,
+    ...recipientVerificationsContract.list,
     handler: handlers.list,
   });
 
   app.route({
-    ...accountVerificationsContract.get,
+    ...recipientVerificationsContract.get,
     handler: handlers.get,
   });
 };

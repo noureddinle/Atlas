@@ -1,7 +1,7 @@
 import { sql, type Transaction } from "kysely";
 import type { Database } from "../../../client/types.js";
-import { lockAccountById } from "../../accounts/queries.js";
 import { lockActiveProviderAccount } from "../../provider-accounts/queries.js";
+import { lockRecipientById } from "../../recipients/queries.js";
 import { accountVerificationColumns } from "./columns.js";
 import type { AccountVerification, CreateAccountVerificationRequestInput } from "./types.js";
 
@@ -16,7 +16,10 @@ export async function createAccountVerificationRequest(
   const providerAccount = await lockActiveProviderAccount(trx, input);
   if (!providerAccount) return undefined;
 
-  const account = await lockAccountById(trx, input);
+  const account = await lockRecipientById(trx, {
+    merchant_id: input.merchant_id,
+    recipient_id: input.account_id,
+  });
   if (!account || account.disabled_at !== null) return undefined;
 
   return trx

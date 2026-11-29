@@ -1,3 +1,9 @@
+export { createConfiguredAccountApplicationsService } from "./account-applications.js";
+export {
+  createConfiguredAccountsService,
+  createConfiguredTransfersService,
+  createTransferProcessing,
+} from "./accounts.js";
 export { createConfiguredCache, type ManagedCache } from "./cache.js";
 export { createCallbackGatewayResolver } from "./callbacks.js";
 export * from "./chat/index.js";
@@ -20,11 +26,8 @@ export {
   createConfiguredCallbackRateLimiter,
   createConfiguredMerchantRateLimiter,
 } from "./rate-limit.js";
+export { createRecipientAddedNotifier } from "./recipients.js";
 export { createConfiguredRefundsService } from "./refunds.js";
 export { createConfiguredSseAdmission, type ManagedSseAdmission } from "./sse.js";
 export type { ApiIntegrationOptions, ApiRuntime } from "./types.js";
 export { createConfiguredVerificationsService } from "./verifications.js";
-export {
-  createConfiguredPotsService,
-  createPotTransferProcessing,
-} from "./pots.js";

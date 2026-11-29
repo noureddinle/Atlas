@@ -19,9 +19,7 @@ export async function findWalletBalance(
     .select((eb) =>
       eb
         .selectFrom("earmarks")
-        .select(
-          sql<string>`coalesce(sum(earmarks.amount_minor), 0)::text`.as("amount"),
-        )
+        .select(sql<string>`coalesce(sum(earmarks.amount_minor), 0)::text`.as("amount"))
         .whereRef("earmarks.wallet_id", "=", "wallets.id")
         .whereRef("earmarks.merchant_id", "=", "wallets.merchant_id")
         .whereRef("earmarks.currency", "=", "wallets.currency")
@@ -36,7 +34,6 @@ export async function findWalletBalance(
                 .whereRef("conversion.merchant_id", "=", "earmarks.merchant_id")
                 .whereRef("conversion.wallet_id", "=", "earmarks.wallet_id")
                 .whereRef("conversion.currency", "=", "earmarks.currency")
-                .where("conversion.direction", "=", "in")
                 .where("conversion.status", "in", ["pending", "processing"])
                 .where("conversion.reservation_transaction_id", "is not", null),
             ),
@@ -47,16 +44,8 @@ export async function findWalletBalance(
     .select((eb) =>
       eb
         .selectFrom("pots")
-        .leftJoin(
-          "ledger_accounts as pot_accounts",
-          "pot_accounts.id",
-          "pots.ledger_account_id",
-        )
-        .leftJoin(
-          "account_balances as pot_balances",
-          "pot_balances.account_id",
-          "pot_accounts.id",
-        )
+        .leftJoin("ledger_accounts as pot_accounts", "pot_accounts.id", "pots.ledger_account_id")
+        .leftJoin("account_balances as pot_balances", "pot_balances.account_id", "pot_accounts.id")
         .select(
           sql<string | null>`
             CASE WHEN coalesce(bool_and(

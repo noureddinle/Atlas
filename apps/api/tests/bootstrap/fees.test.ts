@@ -6,8 +6,8 @@ const transaction = {} as DatabaseTransaction;
 
 const input = {
   merchant_id: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
-  wallet_id: "aaaaaaaa-aaaa-4aaa-8aaa-000000000002",
-  account_id: "aaaaaaaa-aaaa-4aaa-8aaa-000000000003",
+  source_account_id: "aaaaaaaa-aaaa-4aaa-8aaa-000000000002",
+  recipient_id: "aaaaaaaa-aaaa-4aaa-8aaa-000000000003",
   currency: "MAD" as const,
 };
 
@@ -20,27 +20,21 @@ describe("Atlas payout fees", () => {
     [75n, 2n],
     [100_000n, 2_000n],
     [9_007_199_254_740_993n, 180_143_985_094_820n],
-  ])(
-    "quotes %s centimes with a fee of %s centimes",
-    async (amountMinor, expectedFee) => {
-      const quoteFee = createPayoutFeePolicy();
+  ])("quotes %s centimes with a fee of %s centimes", async (amountMinor, expectedFee) => {
+    const quoteFee = createPayoutFeePolicy();
 
-      await expect(
-        quoteFee(transaction, {
-          ...input,
-          amount_minor: amountMinor,
-        }),
-      ).resolves.toBe(expectedFee);
-    },
-  );
+    await expect(
+      quoteFee(transaction, {
+        ...input,
+        amount_minor: amountMinor,
+      }),
+    ).resolves.toBe(expectedFee);
+  });
 
   it.each([
     { basisPoints: 300, expectedFee: 3_000n },
     { basisPoints: 0, expectedFee: 0n },
-  ])("honors the configured rate $basisPoints", async ({
-    basisPoints,
-    expectedFee,
-  }) => {
+  ])("honors the configured rate $basisPoints", async ({ basisPoints, expectedFee }) => {
     const quoteFee = createPayoutFeePolicy({
       FEE_BASIS_POINTS: basisPoints,
     });
@@ -53,14 +47,11 @@ describe("Atlas payout fees", () => {
     ).resolves.toBe(expectedFee);
   });
 
-  it.each([-1, 200.5, 10_001, NaN, Infinity])(
-    "rejects an invalid rate %s",
-    (basisPoints) => {
-      expect(() =>
-        createPayoutFeePolicy({
-          FEE_BASIS_POINTS: basisPoints,
-        }),
-      ).toThrow();
-    },
-  );
+  it.each([-1, 200.5, 10_001, NaN, Infinity])("rejects an invalid rate %s", (basisPoints) => {
+    expect(() =>
+      createPayoutFeePolicy({
+        FEE_BASIS_POINTS: basisPoints,
+      }),
+    ).toThrow();
+  });
 });

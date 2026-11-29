@@ -1,15 +1,7 @@
 import { z } from "zod";
-import {
-  DisplayNameSchema,
-  TimestampSchema,
-  UuidSchema,
-} from "../common/index.js";
+import { DisplayNameSchema, TimestampSchema, UuidSchema } from "../common/index.js";
 
-export const RecipientStatusSchema = z.enum([
-  "pending_confirmation",
-  "active",
-  "disabled",
-]);
+export const RecipientStatusSchema = z.enum(["pending_confirmation", "active", "disabled"]);
 export type RecipientStatus = z.infer<typeof RecipientStatusSchema>;
 
 const RecipientBaseSchema = z.strictObject({

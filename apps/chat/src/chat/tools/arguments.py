@@ -45,6 +45,6 @@ class RefundArguments(Contract):
 
 
 class PayoutProposalArguments(Contract):
-    walletId: Identifier
-    accountId: Identifier
+    sourceAccountId: Identifier
+    recipientId: Identifier
     amountMinor: PositiveAmount

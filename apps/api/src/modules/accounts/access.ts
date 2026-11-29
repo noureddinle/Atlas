@@ -1,37 +1,30 @@
-import { type AccessPolicy, MerchantParamsSchema } from "@atlas/contract";
-import { AppError } from "@atlas/shared";
+import { accountsContract } from "@atlas/contract";
+import type { DatabaseClient, DatabaseTransaction } from "@atlas/db";
 import type { AuthContext } from "../auth/identity/index.js";
+import {
+  authorizeMerchantRead,
+  authorizeMerchantWrite,
+  type MerchantActor,
+  requireMerchantActor,
+} from "../merchants/access/index.js";
 
-type MerchantPolicy = Extract<AccessPolicy, { kind: "merchant" }>;
+export { requireMerchantActor as requireAccountActor } from "../merchants/access/index.js";
 
-export function requireActor(context: AuthContext | null, policy: MerchantPolicy) {
-  if (!context) {
-    throw new AppError("unauthorized", "Authentication failed.");
-  }
+/** Session-only: account policies grant no API-key permission. */
+export function authorizeAccountWrite(
+  trx: DatabaseTransaction,
+  access: MerchantActor,
+  operation: "createPot" | "updatePot" | "closePot",
+): Promise<void> {
+  return authorizeMerchantWrite(trx, access, accountsContract[operation].config.access);
+}
 
-  const { principal, merchant } = context;
-
-  if (
-    principal.kind !== "session" ||
-    !merchant ||
-    !policy.roles.some((role) => role === merchant.role)
-  ) {
-    throw new AppError(
-      "forbidden",
-      "An owner or admin session is required to manage bank accounts.",
-    );
-  }
-
-  const parsed = MerchantParamsSchema.safeParse({
-    merchantId: merchant.merchantId,
-  });
-
-  if (!parsed.success) {
-    throw new AppError("forbidden", "Merchant access is required.");
-  }
-
-  return {
-    userId: principal.user.id,
-    merchantId: parsed.data.merchantId.toLowerCase(),
-  };
+export async function authorizeAccountRead(
+  db: DatabaseClient,
+  context: AuthContext | null,
+  operation: "list" | "get" | "balance",
+) {
+  const access = requireMerchantActor(context);
+  await authorizeMerchantRead(db, access, accountsContract[operation].config.access);
+  return access.scope;
 }

@@ -1,3 +1,4 @@
+import { accountApplicationsContract } from "../account-applications/routes.js";
 import { accountsContract } from "../accounts/routes.js";
 import { apiKeysContract } from "../api-keys/routes.js";
 import { auditLogsContract } from "../audit-logs/routes.js";
@@ -7,6 +8,7 @@ import { chatContract } from "../chat/routes.js";
 import { checkoutContract } from "../checkout/routes.js";
 import type { ContractGroup, HttpContract } from "../common/http.js";
 import { customersContract } from "../customers/routes.js";
+import { earmarksContract } from "../earmarks/routes.js";
 import { echoContract } from "../echo/routes.js";
 import { eventsContract } from "../events/routes.js";
 import { healthContract } from "../health/routes.js";
@@ -21,26 +23,25 @@ import { payoutsContract } from "../payouts/routes.js";
 import { plansContract } from "../plans/index.js";
 import { pricesContract } from "../prices/index.js";
 import { productsContract } from "../products/index.js";
+import { recipientsContract } from "../recipients/index.js";
 import { refundsContract } from "../refunds/routes.js";
 import { sessionsContract } from "../sessions/routes.js";
 import { settlementsContract } from "../settlements/routes.js";
+import { storageContract } from "../storage/index.js";
 import { subscriptionsContract } from "../subscriptions/index.js";
 import { taxRatesContract } from "../tax-rates/routes.js";
 import { transactionsContract } from "../transactions/routes.js";
+import { transfersContract } from "../transfers/routes.js";
 import { usersContract } from "../users/routes.js";
-import { accountVerificationsContract } from "../verifications/accounts/routes.js";
 import {
   verificationCallbacksContract,
   verificationCasesContract,
 } from "../verifications/cases/routes.js";
 import { verificationsContract } from "../verifications/identity/routes.js";
+import { recipientVerificationsContract } from "../verifications/recipients/routes.js";
 import { voiceContract } from "../voice/routes.js";
 import { walletsContract } from "../wallets/routes.js";
 import { webhooksContract } from "../webhooks/routes.js";
-import { storageContract } from "../storage/index.js";
-import { earmarksContract } from "../earmarks/routes.js";
-import { potsContract } from "../pots/index.js";
-import { recipientsContract } from "../recipients/index.js";
 
 export const featureContracts: Readonly<Record<string, ContractGroup>> = {
   auth: authContract,
@@ -59,10 +60,11 @@ export const featureContracts: Readonly<Record<string, ContractGroup>> = {
   "verification-cases": verificationCasesContract,
   "verification-callbacks": verificationCallbacksContract,
   accounts: accountsContract,
-  "account-verifications": accountVerificationsContract,
+  "recipient-verifications": recipientVerificationsContract,
   wallets: walletsContract,
   earmarks: earmarksContract,
-  pots: potsContract,
+  transfers: transfersContract,
+  "account-applications": accountApplicationsContract,
   ledger: ledgerContract,
   transactions: transactionsContract,
   payments: paymentsContract,
@@ -101,10 +103,11 @@ export const apiContracts: readonly (
   ...Object.values(verificationCasesContract),
   ...Object.values(verificationCallbacksContract),
   ...Object.values(accountsContract),
-  ...Object.values(accountVerificationsContract),
+  ...Object.values(recipientVerificationsContract),
   ...Object.values(walletsContract),
   ...Object.values(earmarksContract),
-  ...Object.values(potsContract),
+  ...Object.values(transfersContract),
+  ...Object.values(accountApplicationsContract),
   ...Object.values(ledgerContract),
   ...Object.values(transactionsContract),
   ...Object.values(paymentsContract),

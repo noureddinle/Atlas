@@ -58,6 +58,11 @@ import * as earmarks from "./0056_earmarks.js";
 import * as pots from "./0057_pots.js";
 import * as potTransferIdempotency from "./0058_pot_transfer_idempotency.js";
 import * as earmarkPotConversion from "./0059_earmark_pot_conversion.js";
+import * as recipients from "./0060_recipients.js";
+import * as businessAccounts from "./0061_business_accounts.js";
+import * as accountOperations from "./0062_account_operations.js";
+import * as accountReconciliations from "./0063_account_reconciliations.js";
+import * as accountLifecycleFixes from "./0064_account_lifecycle_fixes.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -121,6 +126,11 @@ export const migrationProvider: MigrationProvider = {
       "0057_pots": pots,
       "0058_pot_transfer_idempotency": potTransferIdempotency,
       "0059_earmark_pot_conversion": earmarkPotConversion,
+      "0060_recipients": recipients,
+      "0061_business_accounts": businessAccounts,
+      "0062_account_operations": accountOperations,
+      "0063_account_reconciliations": accountReconciliations,
+      "0064_account_lifecycle_fixes": accountLifecycleFixes,
     };
   },
 };

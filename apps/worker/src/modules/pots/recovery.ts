@@ -1,17 +1,21 @@
 import type {
+  RecoverPotClosuresPayload,
   RecoverPotOpeningsPayload,
   RecoverPotTransfersPayload,
 } from "@atlas/contract";
 import {
   type DatabaseClient,
+  listRecoverablePotClosures,
   listRecoverablePotOpenings,
   listRecoverablePotTransfers,
 } from "@atlas/db";
 import {
   type JobHandler,
   type JobQueue,
+  processPotClosureJob,
   processPotOpeningJob,
   processPotTransferJob,
+  recoverPotClosuresJob,
   recoverPotOpeningsJob,
   recoverPotTransfersJob,
 } from "@atlas/infra";
@@ -38,15 +42,12 @@ export function createPotOpeningRecoveryHandler({
     context.signal.throwIfAborted();
 
     const staleBefore =
-      payload.cursor?.staleBefore ??
-      new Date(Date.now() - STALE_AFTER_MS).toISOString();
+      payload.cursor?.staleBefore ?? new Date(Date.now() - STALE_AFTER_MS).toISOString();
 
     const pots = await listRecoverablePotOpenings(db, {
       stale_before: new Date(staleBefore),
       limit: PAGE_SIZE,
-      ...(payload.cursor
-        ? { after_pot_id: payload.cursor.afterPotId }
-        : {}),
+      ...(payload.cursor ? { after_pot_id: payload.cursor.afterPotId } : {}),
     });
 
     let enqueued = 0;
@@ -113,15 +114,12 @@ export function createPotTransferRecoveryHandler({
     context.signal.throwIfAborted();
 
     const staleBefore =
-      payload.cursor?.staleBefore ??
-      new Date(Date.now() - STALE_AFTER_MS).toISOString();
+      payload.cursor?.staleBefore ?? new Date(Date.now() - STALE_AFTER_MS).toISOString();
 
     const transfers = await listRecoverablePotTransfers(db, {
       stale_before: new Date(staleBefore),
       limit: PAGE_SIZE,
-      ...(payload.cursor
-        ? { after_pot_transfer_id: payload.cursor.afterPotTransferId }
-        : {}),
+      ...(payload.cursor ? { after_pot_transfer_id: payload.cursor.afterPotTransferId } : {}),
     });
 
     let enqueued = 0;
@@ -177,6 +175,58 @@ export function createPotTransferRecoveryHandler({
         deduplicated: transfers.length - enqueued,
       },
       "Pot transfer recovery page queued",
+    );
+  };
+}
+export interface PotClosureRecoveryHandlerOptions {
+  db: DatabaseClient;
+  queue: Pick<JobQueue, "send">;
+}
+
+export function createPotClosureRecoveryHandler({
+  db,
+  queue,
+}: PotClosureRecoveryHandlerOptions): JobHandler<RecoverPotClosuresPayload> {
+  return async (payload, context) => {
+    context.signal.throwIfAborted();
+
+    const staleBefore =
+      payload.cursor?.staleBefore ?? new Date(Date.now() - STALE_AFTER_MS).toISOString();
+
+    const pots = await listRecoverablePotClosures(db, {
+      stale_before: new Date(staleBefore),
+      limit: PAGE_SIZE,
+      ...(payload.cursor ? { after_pot_id: payload.cursor.afterPotId } : {}),
+    });
+
+    let enqueued = 0;
+
+    for (const pot of pots) {
+      context.signal.throwIfAborted();
+      const id = await queue.send(
+        processPotClosureJob,
+        { version: 1, merchantId: pot.merchant_id, potId: pot.pot_id },
+        { singletonKey: `${pot.pot_id}:closure`, singletonSeconds: DEDUP_WINDOW_SECONDS },
+      );
+      if (id !== null) enqueued += 1;
+    }
+
+    const last = pots.at(-1);
+
+    if (pots.length === PAGE_SIZE && last !== undefined) {
+      await queue.send(
+        recoverPotClosuresJob,
+        { version: 1, cursor: { staleBefore, afterPotId: last.pot_id } },
+        {
+          singletonKey: `${staleBefore}:${last.pot_id}:closure`,
+          singletonSeconds: DEDUP_WINDOW_SECONDS,
+        },
+      );
+    }
+
+    context.logger.info(
+      { staleBefore, candidates: pots.length, enqueued, deduplicated: pots.length - enqueued },
+      "Pot closure recovery page queued",
     );
   };
 }

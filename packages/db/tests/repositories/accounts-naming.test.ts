@@ -7,8 +7,8 @@ describe("account naming compatibility", () => {
   it("fingerprints the payout intent without a mode", () => {
     const intent = preparePayoutIntent({
       merchant_id: "10101010-1010-4010-8010-101010101010",
-      wallet_id: "20202020-2020-4020-8020-202020202020",
-      account_id: "30303030-3030-4030-8030-303030303030",
+      source_account_id: "20202020-2020-4020-8020-202020202020",
+      recipient_id: "30303030-3030-4030-8030-303030303030",
       currency: "MAD",
       amount_minor: 1000n,
       fee_minor: 10n,
@@ -18,13 +18,15 @@ describe("account naming compatibility", () => {
     expect(intent.request_hash).toBe(
       "e020fb0887f34ea3c6d1bc71d7c33ca11677ff328bb02583f71c4e84fe42d852",
     );
-    expect(intent.account_id).toBe("30303030-3030-4030-8030-303030303030");
+    expect(intent.recipient_id).toBe("30303030-3030-4030-8030-303030303030");
   });
 
   it.each([
-    ["bank_account.created", "bank_account", "account.created", "account"],
-    ["bank_account.default_changed", "bank_account", "account.default_changed", "account"],
-    ["bank_account.disabled", "bank_account", "account.disabled", "account"],
+    ["bank_account.created", "bank_account", "recipient.created", "recipient"],
+    ["bank_account.default_changed", "bank_account", "recipient.default_changed", "recipient"],
+    ["bank_account.disabled", "bank_account", "recipient.disabled", "recipient"],
+    ["account.created", "account", "recipient.created", "recipient"],
+    ["account.disabled", "account", "recipient.disabled", "recipient"],
     [
       "bank_verification.created",
       "bank_verification",

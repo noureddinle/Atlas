@@ -20,11 +20,12 @@ export {
 export {
   findPotTransferById,
   listPotTransfers,
-  lockPotTransferById,
 } from "./queries.js";
-
+export type {
+  ListRecoverablePotTransfersInput,
+  RecoverablePotTransfer,
+} from "./recovery.js";
 export { listRecoverablePotTransfers } from "./recovery.js";
-export type { ListRecoverablePotTransfersInput } from "./recovery.js";
 
 export { requestPotTransfer } from "./requests.js";
 

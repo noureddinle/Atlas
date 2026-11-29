@@ -6,11 +6,16 @@ import {
   UNKNOWN_KYB_FACTS,
 } from "@atlas/contract";
 import { ApiKeyHasher } from "@atlas/crypto";
-import { createSession, createVerificationCase, provisionWallet } from "@atlas/db";
+import {
+  confirmRecipient,
+  createSession,
+  createVerificationCase,
+  issueRecipientConfirmationChallenge,
+  provisionWallet,
+} from "@atlas/db";
 import { createMockVerificationProvider } from "@atlas/gateways";
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
 import Fastify from "fastify";
-import { sql } from "kysely";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerMiddleware } from "../../../../src/middleware/index.js";
 import type { AuthContext, SessionPrincipal } from "../../../../src/modules/auth/identity/index.js";
@@ -18,7 +23,6 @@ import {
   createMerchantsService,
   merchantsRoutes,
 } from "../../../../src/modules/merchants/index.js";
-import { createMerchantOnboardingReadService } from "../../../../src/modules/merchants/onboarding/reads.js";
 import { apiErrorHandler, configureValidation } from "../../../../src/plugins/index.js";
 import { createIsolatedPostgres } from "../../../support/postgres.js";
 
@@ -31,15 +35,7 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
   );
   const { db } = postgres;
   const provider = createMockVerificationProvider().provider;
-  const resolveRouting = vi.fn(async (_trx: unknown, _scope: { merchantId: string }) => ({
-    paymentProviderCode: "onboarding_bank",
-    supportedMethods: ["name_check" as const],
-  }));
-  const service = createMerchantsService({
-    db,
-    verificationProvider: provider,
-    resolveAccountVerificationProvider: resolveRouting,
-  });
+  const service = createMerchantsService({ db, verificationProvider: provider });
   let context: AuthContext & { principal: SessionPrincipal };
   let merchantId: string;
   let paymentProviderId: number;
@@ -178,7 +174,29 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
     return { scope, wallet: wallet.wallet, account };
   }
 
-  it("returns exactly five typed steps and scopes routing to the authorized merchant", async () => {
+  /** Explicit owner approval through the single-use confirmation challenge. */
+  async function confirm(recipientId: string) {
+    const tokenHash = randomBytes(32);
+    const target = { merchant_id: merchantId, recipient_id: recipientId };
+    const actor = { kind: "user" as const, id: context.principal.user.id };
+    await db.transaction().execute(async (trx) => {
+      await issueRecipientConfirmationChallenge(trx, {
+        ...target,
+        actor,
+        user_id: context.principal.user.id,
+        token_hash: tokenHash,
+        ttl_seconds: 600,
+      });
+      await confirmRecipient(trx, {
+        ...target,
+        actor,
+        user_id: context.principal.user.id,
+        token_hash: tokenHash,
+      });
+    });
+  }
+
+  it("returns exactly five typed steps for the authorized merchant", async () => {
     const response = await service.getOnboarding(context);
     expect(MerchantOnboardingResponseSchema.parse(response)).toEqual(response);
     expect(response.onboarding.steps.map((entry) => entry.key)).toEqual([
@@ -193,24 +211,6 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
       status: "not_started",
       actions: [{ type: "start_verification", kind: "kyc" }],
     });
-    expect(resolveRouting).toHaveBeenCalledExactlyOnceWith(expect.anything(), { merchantId });
-  });
-
-  it("uses a read-only repeatable-read transaction for routing and the snapshot", async () => {
-    const read = createMerchantOnboardingReadService({
-      db,
-      resolveAccountVerificationProvider: async (trx) => {
-        const { rows } = await sql<{
-          isolation: string;
-          read_only: string;
-        }>`SELECT current_setting('transaction_isolation') AS isolation, current_setting('transaction_read_only') AS read_only`.execute(
-          trx,
-        );
-        expect(rows).toEqual([{ isolation: "repeatable read", read_only: "on" }]);
-        return undefined;
-      },
-    });
-    expect((await read.getOnboarding(context)).onboarding.kyb).toBeNull();
   });
 
   it("returns blocked verification steps when no hosted provider is configured", async () => {
@@ -263,7 +263,6 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
         .where("user_id", "=", context.principal.user.id)
         .execute();
       await expect(service.getOnboarding(context)).rejects.toMatchObject({ code: "forbidden" });
-      expect(resolveRouting).not.toHaveBeenCalled();
     },
   );
 
@@ -274,7 +273,6 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
       .where("user_id", "=", context.principal.user.id)
       .execute();
     await expect(service.getOnboarding(context)).rejects.toMatchObject({ code: "not_found" });
-    expect(resolveRouting).not.toHaveBeenCalled();
   });
 
   it.each(["revoked", "expired"])(
@@ -294,7 +292,6 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
         .where("id", "=", context.principal.session.id)
         .execute();
       await expect(service.getOnboarding(context)).rejects.toMatchObject({ code: "unauthorized" });
-      expect(resolveRouting).not.toHaveBeenCalled();
     },
   );
 
@@ -307,7 +304,6 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
     await expect(service.getOnboarding(context)).rejects.toMatchObject({
       code: state === "disabled" ? "unauthorized" : "forbidden",
     });
-    expect(resolveRouting).not.toHaveBeenCalled();
   });
 
   it("rejects absent identities, checkout principals and missing merchant scope", async () => {
@@ -320,7 +316,6 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
     await expect(service.getOnboarding({ principal: context.principal })).rejects.toMatchObject({
       code: "forbidden",
     });
-    expect(resolveRouting).not.toHaveBeenCalled();
   });
 
   it("ignores hosted cases from other provider environments and previous providers", async () => {
@@ -423,16 +418,7 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
 
   it("does not report payout readiness until the merchant is approved", async () => {
     const fixture = await setupFinancials();
-    await db
-      .insertInto("account_verifications")
-      .values({
-        ...fixture.scope,
-        account_id: fixture.account.id,
-        method: "name_check",
-        provider_reference: randomUUID(),
-        status: "verified",
-      })
-      .execute();
+    await confirm(fixture.account.id);
     const approved = await service.getOnboarding(context);
     expect(step(approved, "payout_account").status).toBe("complete");
     expect(step(approved, "payment_setup").status).toBe("complete");
@@ -449,16 +435,13 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
     );
   });
 
-  it("uses the latest scoped bank result and ignores the legacy verified flag", async () => {
+  it("ignores legacy ownership verification until the recipient is confirmed", async () => {
     const fixture = await setupFinancials();
     await db
       .updateTable("accounts")
       .set({ verified: true })
       .where("id", "=", fixture.account.id)
       .execute();
-    expect(step(await service.getOnboarding(context), "payout_account").status).toBe(
-      "action_required",
-    );
     await db
       .insertInto("account_verifications")
       .values({
@@ -467,38 +450,19 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
         method: "name_check",
         provider_reference: randomUUID(),
         status: "verified",
-      })
-      .execute();
-    expect(step(await service.getOnboarding(context), "payout_account").status).toBe("complete");
-    await db
-      .insertInto("account_verifications")
-      .values({
-        ...fixture.scope,
-        account_id: fixture.account.id,
-        method: "name_check",
-        provider_reference: randomUUID(),
-        status: "pending",
-        created_at: new Date(Date.now() + 1000),
       })
       .execute();
     expect(step(await service.getOnboarding(context), "payout_account")).toMatchObject({
-      status: "in_progress",
-      actions: [],
+      status: "action_required",
+      actions: [{ type: "confirm_recipient", recipientId: fixture.account.id }],
     });
+    await confirm(fixture.account.id);
+    expect(step(await service.getOnboarding(context), "payout_account").status).toBe("complete");
   });
 
-  it("does not choose an unverified default over an eligible non-default account", async () => {
+  it("prefers an active recipient over a newer one awaiting confirmation", async () => {
     const fixture = await setupFinancials();
-    await db
-      .insertInto("account_verifications")
-      .values({
-        ...fixture.scope,
-        account_id: fixture.account.id,
-        method: "name_check",
-        provider_reference: randomUUID(),
-        status: "verified",
-      })
-      .execute();
+    await confirm(fixture.account.id);
     await db
       .insertInto("accounts")
       .values({
@@ -507,7 +471,6 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
         bank_name: null,
         rib_encrypted: Buffer.from("other-ciphertext"),
         rib_last4: "5678",
-        is_default: true,
       })
       .execute();
     expect(step(await service.getOnboarding(context), "payout_account").status).toBe("complete");

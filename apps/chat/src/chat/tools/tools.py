@@ -73,7 +73,7 @@ READ_TOOLS: dict[str, ReadTool] = {
         SettlementResult,
     ),
     "list_payout_destinations": ReadTool(
-        "List payout destination identifiers and verification status. Contains no bank details.",
+        "List payout recipient identifiers and whether each is confirmed and active. Contains no bank details.",
         NoArguments,
         PayoutDestinations,
     ),
@@ -88,7 +88,7 @@ LOCAL_TOOLS: dict[str, tuple[str, type[BaseModel]]] = {
         RefundArguments,
     ),
     "propose_payout": (
-        "Prepare a confirmation card only. Requires a wallet balance and verified payout destination read in this turn, plus an explicit user payout request. Executes nothing.",
+        "Prepare a confirmation card only. Requires a Main account wallet balance and an active recipient read in this turn, plus an explicit user payout request. Executes nothing.",
         PayoutProposalArguments,
     ),
 }

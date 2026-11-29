@@ -1,24 +1,24 @@
 import {
-  type AccountVerificationResponse,
-  AccountVerificationResponseSchema,
-  accountVerificationsContract,
-  type StartAccountVerificationBody,
-  StartAccountVerificationBodySchema,
+  type RecipientVerificationResponse,
+  RecipientVerificationResponseSchema,
+  recipientVerificationsContract,
+  type StartRecipientVerificationBody,
+  StartRecipientVerificationBodySchema,
   UuidSchema,
 } from "@atlas/contract";
 import {
   appendAuditLog,
   createAccountVerificationRequest,
-  findAccountById,
   findLatestAccountVerification,
   findPaymentProviderByCode,
+  findRecipientById,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../auth/identity/index.js";
 import { lockMerchantAccess } from "../merchants/access/index.js";
 import { requireActor } from "./access.js";
-import { toAccountVerificationDto } from "./mappers.js";
+import { toRecipientVerificationDto } from "./mappers.js";
 import type { VerificationsServiceOptions } from "./types.js";
 
 export type VerificationsWriteServiceOptions = Pick<
@@ -33,49 +33,53 @@ export function createVerificationsWriteService({
 }: VerificationsWriteServiceOptions) {
   async function start(
     context: AuthContext | null,
-    accountId: string,
-    body: StartAccountVerificationBody,
+    recipientId: string,
+    body: StartRecipientVerificationBody,
     key: string,
-  ): Promise<AccountVerificationResponse> {
+  ): Promise<RecipientVerificationResponse> {
     const actor = requireActor(context);
-    const parsedAccountId = UuidSchema.safeParse(accountId);
-    const parsed = StartAccountVerificationBodySchema.safeParse(body);
+    const parsedRecipientId = UuidSchema.safeParse(recipientId);
+    const parsed = StartRecipientVerificationBodySchema.safeParse(body);
 
-    if (!parsedAccountId.success || !parsed.success) {
+    if (!parsedRecipientId.success || !parsed.success) {
       throw new AppError("validation_error", "Invalid bank verification request.");
     }
 
-    const route = accountVerificationsContract.start;
+    const route = recipientVerificationsContract.start;
     const target = {
       merchant_id: actor.merchantId,
-      account_id: parsedAccountId.data.toLowerCase(),
+      account_id: parsedRecipientId.data.toLowerCase(),
     };
 
-    return executeIdempotently<AccountVerificationResponse>({
+    return executeIdempotently<RecipientVerificationResponse>({
       db,
       scope: { user_id: actor.userId },
       key,
       method: route.method,
       path: route.url
         .replace(":merchantId", actor.merchantId)
-        .replace(":accountId", target.account_id),
+        .replace(":recipientId", target.account_id),
       body: parsed.data,
       responseCode: 201,
-      responseSchema: AccountVerificationResponseSchema,
+      responseSchema: RecipientVerificationResponseSchema,
 
       authorize: async (trx) => {
         await lockMerchantAccess(trx, actor.userId, actor.merchantId, route.config.access.roles);
       },
 
       execute: async (trx) => {
-        const account = await findAccountById(trx, target);
+        // Ownership verification is informational; it never activates a recipient.
+        const recipient = await findRecipientById(trx, {
+          merchant_id: target.merchant_id,
+          recipient_id: target.account_id,
+        });
 
-        if (!account) {
-          throw new AppError("not_found", "Bank account not found.");
+        if (!recipient) {
+          throw new AppError("not_found", "Recipient not found.");
         }
 
-        if (account.disabled_at !== null) {
-          throw new AppError("conflict", "A disabled bank account cannot be verified.");
+        if (recipient.recipient_status === "disabled") {
+          throw new AppError("conflict", "A disabled recipient cannot be verified.");
         }
 
         const routing = await resolveProvider(trx, { merchantId: actor.merchantId });
@@ -122,7 +126,7 @@ export function createVerificationsWriteService({
         if (!verification) {
           throw new AppError(
             "conflict",
-            "The bank account or provider configuration is not eligible for verification.",
+            "The recipient or provider configuration is not eligible for verification.",
           );
         }
 
@@ -139,7 +143,7 @@ export function createVerificationsWriteService({
         });
 
         return {
-          verification: toAccountVerificationDto(verification, provider.code),
+          verification: toRecipientVerificationDto(verification, provider.code),
         };
       },
     });

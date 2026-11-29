@@ -2,74 +2,35 @@ import type { Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
 import { appendAuditLog } from "../audit-logs/commands.js";
 import { postLedgerTransaction } from "../ledger/posting.js";
-import { listWalletLedgerAccounts } from "../ledger-accounts/queries.js";
-import { lockMerchantById } from "../merchants/queries.js";
-import { lockPotById } from "../pots/queries.js";
-import { lockWalletById } from "../wallets/queries.js";
 import { reverseLedgerTransaction } from "../ledger/reversals.js";
 import { normalizeLedgerActor } from "../ledger/validation.js";
+import { listWalletLedgerAccounts } from "../ledger-accounts/queries.js";
 import { billingUuid } from "../shared/billing.js";
-import { normalizePotTransferTarget } from "./validation.js";
 import { potTransferColumns } from "./columns.js";
-import {
-  PotTransferError,
-  PotTransferOutcomeConflictError,
-} from "./errors.js";
+import { lockTransferContext } from "./context.js";
+import { archivePotTransferSourceEarmark } from "./earmark.js";
+import { PotTransferError, PotTransferOutcomeConflictError } from "./errors.js";
 import {
   assertPotTransferResult,
   preparePotTransferFailed,
   preparePotTransferSubmission,
 } from "./lifecycle.js";
-import { archivePotTransferSourceEarmark } from "./earmark.js";
-import { findPotTransferById, lockPotTransferById } from "./queries.js";
 import type {
   ConfirmPotTransferFailedInput,
   ConfirmPotTransferSucceededInput,
   PotTransferCommandResult,
-  PotTransferTarget,
   RejectPendingPotTransferInput,
 } from "./types.js";
-
-async function lockPotTransferOutcome(
-  trx: Transaction<Database>,
-  target: PotTransferTarget,
-) {
-  if (!(await lockMerchantById(trx, target.merchant_id))) {
-    throw new PotTransferError("merchant_not_found");
-  }
-
-  const preview = await findPotTransferById(trx, target);
-  if (!preview) throw new PotTransferError("pot_transfer_not_found");
-
-  const wallet = await lockWalletById(trx, {
-    merchant_id: target.merchant_id,
-    wallet_id: preview.wallet_id,
-    currency: preview.currency,
-  });
-
-  if (!wallet) throw new PotTransferError("account_configuration");
-
-  const pot = await lockPotById(trx, target);
-  if (!pot) throw new PotTransferError("pot_not_found");
-
-  const transfer = await lockPotTransferById(trx, target);
-  if (!transfer) throw new PotTransferError("pot_transfer_not_found");
-
-  return { pot, transfer };
-}
+import { normalizePotTransferTarget } from "./validation.js";
 
 export async function confirmPotTransferSucceeded(
   trx: Transaction<Database>,
   input: ConfirmPotTransferSucceededInput,
 ): Promise<PotTransferCommandResult> {
   const command = preparePotTransferSubmission(input);
-  const { pot, transfer: current } = await lockPotTransferOutcome(trx, command);
+  const { transfer: current, ...context } = await lockTransferContext(trx, command);
 
-  assertPotTransferResult(current, pot, command);
-
-  if (current.reservation_transaction_id === null) {
-    throw new PotTransferError("account_configuration");
-  }
+  assertPotTransferResult(current, context, command);
 
   if (current.status === "succeeded") {
     if (current.completion_transaction_id === null) {
@@ -91,12 +52,8 @@ export async function confirmPotTransferSucceeded(
     wallet_id: current.wallet_id,
     currency: current.currency,
   });
-  const available = accounts.find(
-    (account) => account.type === "merchant_available",
-  );
-  const reserved = accounts.find(
-    (account) => account.type === "merchant_reserved",
-  );
+  const available = accounts.find((account) => account.type === "merchant_available");
+  const reserved = accounts.find((account) => account.type === "merchant_reserved");
 
   if (!available || !reserved) {
     throw new PotTransferError("account_configuration");
@@ -118,8 +75,7 @@ export async function confirmPotTransferSucceeded(
         currency: current.currency,
       },
       {
-        account_id:
-          current.direction === "in" ? pot.ledger_account_id : available.id,
+        account_id: context.destination?.ledger_account_id ?? available.id,
         direction: "credit",
         amount_minor: current.amount_minor,
         currency: current.currency,
@@ -136,7 +92,6 @@ export async function confirmPotTransferSucceeded(
     })
     .where("id", "=", current.id)
     .where("merchant_id", "=", command.merchant_id)
-    .where("pot_id", "=", command.pot_id)
     .where("status", "=", "processing")
     .where("started_at", "is not", null)
     .returning(potTransferColumns)
@@ -149,8 +104,7 @@ export async function confirmPotTransferSucceeded(
     actor: command.actor,
     action: "pot_transfer.succeeded",
     target: { kind: "pot_transfer", id: transfer.id },
-    metadata:
-      command.request_id === undefined ? {} : { request_id: command.request_id },
+    metadata: command.request_id === undefined ? {} : { request_id: command.request_id },
   });
 
   return { transfer, replayed: false };
@@ -161,13 +115,9 @@ export async function confirmPotTransferFailed(
   input: ConfirmPotTransferFailedInput,
 ): Promise<PotTransferCommandResult> {
   const command = preparePotTransferFailed(input);
-  const { pot, transfer: current } = await lockPotTransferOutcome(trx, command);
+  const { transfer: current, ...context } = await lockTransferContext(trx, command);
 
-  assertPotTransferResult(current, pot, command);
-
-  if (current.reservation_transaction_id === null) {
-    throw new PotTransferError("account_configuration");
-  }
+  assertPotTransferResult(current, context, command);
 
   if (current.status === "failed") {
     if (current.failure_code !== command.failure_code) {
@@ -206,7 +156,6 @@ export async function confirmPotTransferFailed(
     })
     .where("id", "=", current.id)
     .where("merchant_id", "=", command.merchant_id)
-    .where("pot_id", "=", command.pot_id)
     .where("status", "=", "processing")
     .where("started_at", "is not", null)
     .returning(potTransferColumns)
@@ -232,8 +181,7 @@ export async function rejectPendingPotTransfer(
 ): Promise<PotTransferCommandResult> {
   const target = normalizePotTransferTarget(input);
   const actor = normalizeLedgerActor(input.actor);
-  const requestId =
-    input.request_id === undefined ? undefined : billingUuid(input.request_id);
+  const requestId = input.request_id === undefined ? undefined : billingUuid(input.request_id);
   const failureCode = input.failure_code;
 
   if (
@@ -244,11 +192,7 @@ export async function rejectPendingPotTransfer(
     throw new RangeError("Unknown pending pot transfer rejection code");
   }
 
-  const { transfer: current } = await lockPotTransferOutcome(trx, target);
-
-  if (current.reservation_transaction_id === null) {
-    throw new PotTransferError("account_configuration");
-  }
+  const { transfer: current } = await lockTransferContext(trx, target);
 
   if (current.status === "failed") {
     if (current.started_at !== null || current.failure_code !== failureCode) {
@@ -290,7 +234,6 @@ export async function rejectPendingPotTransfer(
     })
     .where("id", "=", current.id)
     .where("merchant_id", "=", target.merchant_id)
-    .where("pot_id", "=", target.pot_id)
     .where("status", "=", "pending")
     .where("started_at", "is", null)
     .where("provider_transfer_reference", "is", null)

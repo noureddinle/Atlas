@@ -26,6 +26,13 @@ export const JOB_NAMES = {
   recoverPotOpenings: "recover-pot-openings",
   processPotTransfer: "process-pot-transfer",
   recoverPotTransfers: "recover-pot-transfers",
+  processPotClosure: "process-pot-closure",
+  recoverPotClosures: "recover-pot-closures",
+  processAccountApplication: "process-account-application",
+  recoverAccountApplications: "recover-account-applications",
+  processBusinessAccountOpening: "process-business-account-opening",
+  recoverBusinessAccountOpenings: "recover-business-account-openings",
+  reconcileAccount: "reconcile-account",
 } as const;
 
 export const JobNameSchema = z.enum(JOB_NAMES);

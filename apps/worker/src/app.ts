@@ -5,11 +5,14 @@ import type { EmailTransport, Logger, ObjectStorage } from "@atlas/infra";
 import {
   errorFields,
   JobQueue,
+  recoverAccountApplicationsJob,
+  recoverBusinessAccountOpeningsJob,
   recoverPaymentsJob,
   recoverPayoutsJob,
-  recoverRefundsJob,
+  recoverPotClosuresJob,
   recoverPotOpeningsJob,
   recoverPotTransfersJob,
+  recoverRefundsJob,
 } from "@atlas/infra";
 import {
   createConfiguredChatProgress,
@@ -17,10 +20,7 @@ import {
 } from "./bootstrap/chat/progress.js";
 import type { WorkerProcessingOptions, WorkerRuntime } from "./bootstrap/index.js";
 import { createWorkerModules, recoveryJobs, waitForWorkerDatabase } from "./bootstrap/index.js";
-import {
-  createConfiguredEmailTransport,
-  createConfiguredStorage,
-} from "./clients/index.js";
+import { createConfiguredEmailTransport, createConfiguredStorage } from "./clients/index.js";
 
 export interface WorkerAppOptions {
   config: Config;
@@ -118,6 +118,9 @@ export function createWorkerApp({
       ...(processing.refunds ? [recoverRefundsJob] : []),
       ...(processing.potOpenings ? [recoverPotOpeningsJob] : []),
       ...(processing.potTransfers ? [recoverPotTransfersJob] : []),
+      ...(processing.potClosures ? [recoverPotClosuresJob] : []),
+      ...(processing.accountApplications ? [recoverAccountApplicationsJob] : []),
+      ...(processing.businessAccountOpenings ? [recoverBusinessAccountOpeningsJob] : []),
     ];
 
     for (const job of scheduledRecoveryJobs) {

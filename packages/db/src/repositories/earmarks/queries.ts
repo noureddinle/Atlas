@@ -16,9 +16,7 @@ import {
 } from "./validation.js";
 
 function scopedEarmarks(db: Kysely<Database>, scope: EarmarkScope) {
-  return db
-    .selectFrom("earmarks")
-    .where("earmarks.merchant_id", "=", scope.merchant_id);
+  return db.selectFrom("earmarks").where("earmarks.merchant_id", "=", scope.merchant_id);
 }
 
 function earmarkByIdQuery(db: Kysely<Database>, input: EarmarkTarget) {
@@ -60,17 +58,11 @@ export async function listEarmarks(
     .limit(scope.limit + 1);
 
   if (scope.archived !== undefined) {
-    query = query.where(
-      "earmarks.archived_at",
-      scope.archived ? "is not" : "is",
-      null,
-    );
+    query = query.where("earmarks.archived_at", scope.archived ? "is not" : "is", null);
   }
 
   if (scope.after_earmark_id !== undefined) {
-    const cursor = base
-      .select("earmarks.id")
-      .where("earmarks.id", "=", scope.after_earmark_id);
+    const cursor = base.select("earmarks.id").where("earmarks.id", "=", scope.after_earmark_id);
 
     query = query.where(sql<boolean>`earmarks.id < (${cursor})`);
   }
@@ -108,18 +100,13 @@ export async function findWalletEarmarkedAmount(
                 .whereRef("conversion.merchant_id", "=", "earmarks.merchant_id")
                 .whereRef("conversion.wallet_id", "=", "earmarks.wallet_id")
                 .whereRef("conversion.currency", "=", "earmarks.currency")
-                .where("conversion.direction", "=", "in")
                 .where("conversion.status", "in", ["pending", "processing"])
                 .where("conversion.reservation_transaction_id", "is not", null),
             ),
           ),
         ),
     )
-    .select(
-      sql<string>`coalesce(sum(earmarks.amount_minor), 0)::text`.as(
-        "earmarked_minor",
-      ),
-    )
+    .select(sql<string>`coalesce(sum(earmarks.amount_minor), 0)::text`.as("earmarked_minor"))
     .where("wallets.id", "=", target.wallet_id)
     .where("wallets.merchant_id", "=", target.merchant_id)
     .where("wallets.currency", "=", "MAD")

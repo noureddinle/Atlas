@@ -12,10 +12,7 @@ import {
 import type { VerificationProvider } from "@atlas/gateways";
 import { AppError } from "@atlas/shared";
 import { type AuthContext, requireSessionPrincipal } from "../../auth/identity/index.js";
-import {
-  readMerchantKybSnapshot,
-  type VerificationsServiceOptions,
-} from "../../verifications/index.js";
+import { readMerchantKybSnapshot } from "../../verifications/index.js";
 import { requireMerchantAccess, requireMerchantActor } from "../access/index.js";
 import {
   type FinancialOnboardingContext,
@@ -29,14 +26,11 @@ import { getBusinessProfileStep } from "./profile.js";
 export interface MerchantOnboardingReadServiceOptions {
   db: DatabaseClient;
   verificationProvider?: Pick<VerificationProvider, "code" | "environment" | "supportsLinkRenewal">;
-  /** Resolve stored routing metadata without provider calls or database writes. */
-  resolveAccountVerificationProvider?: VerificationsServiceOptions["resolveProvider"];
 }
 
 export function createMerchantOnboardingReadService({
   db,
   verificationProvider,
-  resolveAccountVerificationProvider,
 }: MerchantOnboardingReadServiceOptions) {
   async function getOnboarding(context: AuthContext | null): Promise<MerchantOnboardingResponse> {
     const principal = requireSessionPrincipal(context);
@@ -62,7 +56,7 @@ export function createMerchantOnboardingReadService({
           merchantsContract.getOnboarding.config.access.roles,
         );
 
-        const [business, personal, financials, accountVerificationProvider] = await Promise.all([
+        const [business, personal, financials] = await Promise.all([
           readMerchantKybSnapshot(trx, { merchant, provider: verificationProvider }),
           verificationProvider && merchant.membership_role === "owner"
             ? findLatestVerificationCase(trx, {
@@ -73,7 +67,6 @@ export function createMerchantOnboardingReadService({
               })
             : undefined,
           findMerchantOnboardingFinancialContext(trx, { ...scope, currency: "MAD" }),
-          resolveAccountVerificationProvider?.(trx, { merchantId: merchant.id }),
         ]);
 
         const now = new Date();
@@ -81,7 +74,6 @@ export function createMerchantOnboardingReadService({
         const financialContext: FinancialOnboardingContext = {
           merchantStatus: merchant.status,
           financials,
-          accountVerificationProvider,
         };
 
         return MerchantOnboardingResponseSchema.parse({

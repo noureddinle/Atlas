@@ -44,6 +44,7 @@ const storedPayout = {
   id: payoutId,
   merchant_id: merchantId,
   wallet_id: walletId,
+  source_pot_id: null,
   account_id: walletId,
   status: "requested",
   amount_minor: 9_007_199_254_740_993n,

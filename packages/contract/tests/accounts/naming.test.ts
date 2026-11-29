@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  AccountResponseSchema,
   accountsContract,
-  accountVerificationsContract,
   apiContracts,
   checkoutContract,
   featureContracts,
@@ -10,9 +8,12 @@ import {
   JobPayloadSchemas,
   MerchantEventSchema,
   PayoutSchema,
+  RecipientResponseSchema,
   RequestPayoutBodySchema,
+  recipientsContract,
+  recipientVerificationsContract,
 } from "../../src/index.js";
-import { account, id, payout, timestamp } from "../support/fixtures.js";
+import { id, payout, recipient, timestamp } from "../support/fixtures.js";
 
 describe("accounts and checkout ownership", () => {
   it("publishes one checkout group with unchanged origin paths and access policies", () => {
@@ -32,21 +33,30 @@ describe("accounts and checkout ownership", () => {
     expect(checkoutContract.create.config.access.apiKeyPermission).toBe("checkout:write");
   });
 
-  it("uses account names throughout URLs, responses and payout inputs", () => {
+  it("keeps accounts for Main and pot accounts and recipients for destinations", () => {
     expect(featureContracts.accounts).toBe(accountsContract);
+    expect(featureContracts.recipients).toBe(recipientsContract);
     expect(featureContracts).not.toHaveProperty("bank-accounts");
-    expect(accountsContract.get.url).toBe("/v1/merchants/:merchantId/accounts/:accountId");
-    expect(accountVerificationsContract.start.url).toBe(
-      "/v1/merchants/:merchantId/accounts/:accountId/verifications",
+    expect(featureContracts).not.toHaveProperty("pots");
+    expect(Object.keys(accountsContract).sort()).toEqual(
+      ["balance", "closePot", "createPot", "get", "list", "updatePot"].sort(),
     );
-    expect(AccountResponseSchema.parse({ account })).toEqual({ account });
-    expect(AccountResponseSchema.safeParse({ bankAccount: account }).success).toBe(false);
-    const request = { walletId: id, accountId: id, amountMinor: "100", currency: "MAD" };
+    expect(recipientVerificationsContract.start.url).toBe(
+      "/v1/merchants/:merchantId/recipients/:recipientId/verifications",
+    );
+    for (const route of [
+      ...Object.values(accountsContract),
+      ...Object.values(recipientsContract),
+    ]) {
+      expect(route.config.access).not.toHaveProperty("apiKeyPermission");
+    }
+    expect(RecipientResponseSchema.parse({ recipient })).toEqual({ recipient });
+    const request = { sourceAccountId: id, recipientId: id, amountMinor: "100", currency: "MAD" };
     expect(RequestPayoutBodySchema.safeParse(request).success).toBe(true);
-    const { accountId, ...previous } = request;
-    expect(
-      RequestPayoutBodySchema.safeParse({ ...previous, bankAccountId: accountId }).success,
-    ).toBe(false);
+    const { recipientId, ...previous } = request;
+    expect(RequestPayoutBodySchema.safeParse({ ...previous, accountId: recipientId }).success).toBe(
+      false,
+    );
   });
 });
 
@@ -70,9 +80,15 @@ describe("durable account payloads", () => {
     }
   });
 
-  it("publishes payout snapshots using the current account field", () => {
-    const { accountId, id: payoutId, merchantId, walletId, ...state } = payout;
-    const previous = { id: payoutId, merchantId, walletId, bankAccountId: accountId, ...state };
+  it("publishes payout snapshots with their source account and recipient", () => {
+    const { recipientId, id: payoutId, merchantId, sourceAccountId, ...state } = payout;
+    const previous = {
+      id: payoutId,
+      merchantId,
+      walletId: sourceAccountId,
+      accountId: recipientId,
+      ...state,
+    };
     const event = {
       id,
       merchantId: id,
@@ -89,7 +105,7 @@ describe("durable account payloads", () => {
     expect(
       MerchantEventSchema.safeParse({
         ...event,
-        data: { payout: { ...previous, accountId } },
+        data: { payout: { ...previous, recipientId } },
       }).success,
     ).toBe(false);
   });

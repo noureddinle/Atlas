@@ -1,3 +1,4 @@
+import { sql } from "kysely";
 import type { DatabaseClient } from "../../client/types.js";
 import { billingUuid } from "../shared/billing.js";
 import { assertValidDate, batchLimit } from "../shared/validation.js";
@@ -9,10 +10,13 @@ export interface ListRecoverablePotTransfersInput {
   limit?: number;
 }
 
+/** pot_id is the transfer's pot endpoint, preferring the source pot. */
+export type RecoverablePotTransfer = PotTransferTarget & { pot_id: string };
+
 export async function listRecoverablePotTransfers(
   db: DatabaseClient,
   input: ListRecoverablePotTransfersInput,
-): Promise<PotTransferTarget[]> {
+): Promise<RecoverablePotTransfer[]> {
   const staleBefore = input.stale_before;
   assertValidDate(staleBefore, "Pot transfer recovery cutoff");
 
@@ -25,18 +29,16 @@ export async function listRecoverablePotTransfers(
 
   let query = db
     .selectFrom("pot_transfers")
-    .select(["id as pot_transfer_id", "merchant_id", "pot_id"])
+    .select([
+      "id as pot_transfer_id",
+      "merchant_id",
+      sql<string>`coalesce(source_pot_id, destination_pot_id)`.as("pot_id"),
+    ])
     .where("reservation_transaction_id", "is not", null)
     .where((eb) =>
       eb.or([
-        eb.and([
-          eb("status", "=", "pending"),
-          eb("created_at", "<", cutoff),
-        ]),
-        eb.and([
-          eb("status", "=", "processing"),
-          eb("started_at", "<", cutoff),
-        ]),
+        eb.and([eb("status", "=", "pending"), eb("created_at", "<", cutoff)]),
+        eb.and([eb("status", "=", "processing"), eb("started_at", "<", cutoff)]),
       ]),
     );
 

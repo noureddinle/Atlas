@@ -11,8 +11,8 @@ const requested = PayoutResponseSchema.parse({
   payout: {
     id,
     merchantId: id,
-    walletId: id,
-    accountId: id,
+    sourceAccountId: id,
+    recipientId: id,
     status: "requested",
     amountMinor: "9007199254740993",
     feeMinor: "1",

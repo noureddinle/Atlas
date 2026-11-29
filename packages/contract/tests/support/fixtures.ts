@@ -48,13 +48,15 @@ export const verification = {
   createdAt: timestamp,
   updatedAt: timestamp,
 };
-export const account = {
+export const recipient = {
   id,
   merchantId: id,
+  status: "pending_confirmation",
+  displayName: "Synthetic supplier",
   holderName: "Synthetic Seller",
   bankName: null,
-  ribLast4: "0000",
-  isDefault: false,
+  ribLast4: "0221",
+  confirmedAt: null,
   disabledAt: null,
   createdAt: timestamp,
   updatedAt: timestamp,
@@ -97,8 +99,8 @@ export const refund = {
 export const payout = {
   id,
   merchantId: id,
-  walletId: id,
-  accountId: id,
+  sourceAccountId: id,
+  recipientId: id,
   status: "requested",
   amountMinor: "1",
   feeMinor: "0",

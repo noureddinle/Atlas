@@ -32,7 +32,6 @@ export async function listRecoverablePayouts(
     .where("payment_provider_id", "is not", null)
     .where("reservation_transaction_id", "is not", null)
     .where("provider_account_id", "is not", null)
-    .where("account_verification_id", "is not", null)
     .where((eb) =>
       eb.or([
         eb.and([eb("status", "=", "requested"), eb("requested_at", "<", cutoff)]),

@@ -1,5 +1,6 @@
+import { isValidMoroccanRib } from "@atlas/shared";
 import { z } from "zod";
-import { MfaProofSchema, SecretTokenSchema } from "../auth/index.js";
+import { SecretTokenSchema } from "../auth/schemas.js";
 import {
   DisplayNameSchema,
   MerchantParamsSchema,
@@ -16,14 +17,17 @@ export type RecipientParams = z.infer<typeof RecipientParamsSchema>;
 export const CreateRecipientBodySchema = z.strictObject({
   displayName: DisplayNameSchema,
   holderName: DisplayNameSchema,
-  rib: z.string().regex(/^[0-9]{24}$/),
+  rib: z
+    .string()
+    .regex(/^[0-9]{24}$/)
+    .refine(isValidMoroccanRib, "RIB control key does not match"),
   bankName: DisplayNameSchema.optional(),
 });
 export type CreateRecipientBody = z.infer<typeof CreateRecipientBodySchema>;
 
+/** Explicit approval by the session that requested the challenge. */
 export const ConfirmRecipientBodySchema = z.strictObject({
   challengeToken: SecretTokenSchema,
-  proof: MfaProofSchema,
 });
 export type ConfirmRecipientBody = z.infer<typeof ConfirmRecipientBodySchema>;
 

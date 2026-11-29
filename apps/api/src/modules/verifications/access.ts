@@ -1,4 +1,4 @@
-import { accountVerificationsContract, MerchantParamsSchema } from "@atlas/contract";
+import { MerchantParamsSchema, recipientVerificationsContract } from "@atlas/contract";
 import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../auth/identity/index.js";
 
@@ -8,7 +8,7 @@ export function requireActor(context: AuthContext | null) {
   }
 
   const { principal, merchant } = context;
-  const policy = accountVerificationsContract.start.config.access;
+  const policy = recipientVerificationsContract.start.config.access;
 
   if (
     principal.kind !== "session" ||
@@ -17,7 +17,7 @@ export function requireActor(context: AuthContext | null) {
   ) {
     throw new AppError(
       "forbidden",
-      "An owner or admin session is required to manage bank verifications.",
+      "An owner or admin session is required to manage recipient verifications.",
     );
   }
 

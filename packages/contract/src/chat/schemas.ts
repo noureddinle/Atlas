@@ -21,8 +21,8 @@ export const ChatActionCardSchema = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("payout_proposal"),
     requiresConfirmation: z.literal(true),
-    walletId: UuidSchema,
-    accountId: UuidSchema,
+    sourceAccountId: UuidSchema,
+    recipientId: UuidSchema,
     amountMinor: PositiveMinorAmountSchema,
   }),
 ]);

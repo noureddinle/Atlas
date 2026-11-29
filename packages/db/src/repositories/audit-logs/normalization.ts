@@ -4,9 +4,13 @@ const actionRenames = new Map<string, string>([
   ["merchant_payment_provider_account.created", "provider_account.created"],
   ["merchant_payment_provider_account.status_changed", "provider_account.status_changed"],
   ["merchant_payment_provider_account.credentials_rotated", "provider_account.credentials_rotated"],
-  ["bank_account.created", "account.created"],
-  ["bank_account.default_changed", "account.default_changed"],
-  ["bank_account.disabled", "account.disabled"],
+  // Payout destinations are recipients; Main and pot accounts reuse "account".
+  ["bank_account.created", "recipient.created"],
+  ["bank_account.default_changed", "recipient.default_changed"],
+  ["bank_account.disabled", "recipient.disabled"],
+  ["account.created", "recipient.created"],
+  ["account.default_changed", "recipient.default_changed"],
+  ["account.disabled", "recipient.disabled"],
   ["bank_verification.created", "account_verification.created"],
   ["bank_verification.result_applied", "account_verification.result_applied"],
   ["product_plan.created", "plan.created"],
@@ -20,7 +24,8 @@ const actionRenames = new Map<string, string>([
 
 const targetPrefixes = [
   ["merchant_payment_provider_account:", "provider_account:"],
-  ["bank_account:", "account:"],
+  ["bank_account:", "recipient:"],
+  ["account:", "recipient:"],
   ["bank_verification:", "account_verification:"],
   ["product_plan:", "plan:"],
   ["merchant_checkout_origin:", "checkout_origin:"],

@@ -6,16 +6,13 @@ import {
   findPotTransferById,
   lockMerchantById,
   PotTransferError,
+  type RejectPendingPotTransferInput,
   recordPotTransferSubmission,
   rejectPendingPotTransfer,
-  type RejectPendingPotTransferInput,
   withTransaction,
 } from "@atlas/db";
 import { PotTransferProcessingError } from "./errors.js";
-import type {
-  PotTransferProcessingOutcome,
-  PotTransfersServiceOptions,
-} from "./types.js";
+import type { PotTransferProcessingOutcome, PotTransfersServiceOptions } from "./types.js";
 
 const localFailureCodes: Partial<
   Record<PotTransferError["code"], RejectPendingPotTransferInput["failure_code"]>
@@ -37,10 +34,7 @@ export function createPotTransfersProcessor({
   submitPotTransfer,
   recoverPotTransfer,
 }: PotTransfersServiceOptions) {
-  if (
-    typeof submitPotTransfer !== "function" ||
-    typeof recoverPotTransfer !== "function"
-  ) {
+  if (typeof submitPotTransfer !== "function" || typeof recoverPotTransfer !== "function") {
     throw new Error("Pot transfer submission and recovery must be configured.");
   }
 
@@ -52,9 +46,9 @@ export function createPotTransfersProcessor({
 
     const target = {
       merchant_id: payload.merchantId.toLowerCase(),
-      pot_id: payload.potId.toLowerCase(),
       pot_transfer_id: payload.potTransferId.toLowerCase(),
     };
+    const potId = payload.potId.toLowerCase();
 
     const prepared = await withTransaction(db, async (trx) => {
       signal?.throwIfAborted();
@@ -64,7 +58,9 @@ export function createPotTransfersProcessor({
       }
 
       const current = await findPotTransferById(trx, target);
-      if (!current) throw new PotTransferError("pot_transfer_not_found");
+      if (!current || (current.source_pot_id !== potId && current.destination_pot_id !== potId)) {
+        throw new PotTransferError("pot_transfer_not_found");
+      }
 
       signal?.throwIfAborted();
 
@@ -86,9 +82,7 @@ export function createPotTransfersProcessor({
         return { kind: "dispatch" as const, claim };
       } catch (error) {
         const failureCode =
-          error instanceof PotTransferError
-            ? localFailureCodes[error.code]
-            : undefined;
+          error instanceof PotTransferError ? localFailureCodes[error.code] : undefined;
 
         if (
           failureCode === undefined ||
@@ -121,7 +115,6 @@ export function createPotTransfersProcessor({
 
     const { claim } = prepared;
     const expected = { ...claim.transfer };
-    const expectedPotReference = claim.provider_pot_reference;
     const result = claim.claimed
       ? await submitPotTransfer(claim, signal)
       : await recoverPotTransfer(claim, signal);
@@ -136,10 +129,9 @@ export function createPotTransfersProcessor({
       typeof result !== "object" ||
       result.pot_transfer_id !== expected.id ||
       result.merchant_id !== expected.merchant_id ||
-      result.pot_id !== expected.pot_id ||
       result.payment_provider_id !== expected.payment_provider_id ||
-      result.provider_pot_reference !== expectedPotReference ||
-      result.direction !== expected.direction ||
+      result.source_provider_pot_reference !== claim.source_provider_pot_reference ||
+      result.destination_provider_pot_reference !== claim.destination_provider_pot_reference ||
       result.amount_minor !== expected.amount_minor ||
       result.currency !== expected.currency ||
       !["pending", "succeeded", "failed"].includes(result.status)
@@ -153,9 +145,9 @@ export function createPotTransfersProcessor({
       const input = {
         ...target,
         payment_provider_id: result.payment_provider_id,
-        provider_pot_reference: result.provider_pot_reference,
+        source_provider_pot_reference: result.source_provider_pot_reference,
+        destination_provider_pot_reference: result.destination_provider_pot_reference,
         provider_transfer_reference: result.provider_transfer_reference,
-        direction: result.direction,
         amount_minor: result.amount_minor,
         currency: result.currency,
         actor,

@@ -4,8 +4,8 @@ import type { RequestPayoutInput } from "../../src/repositories/payouts/types.js
 
 const input: RequestPayoutInput = {
   merchant_id: "10101010-1010-4010-8010-101010101010",
-  wallet_id: "20202020-2020-4020-8020-202020202020",
-  account_id: "30303030-3030-4030-8030-303030303030",
+  source_account_id: "20202020-2020-4020-8020-202020202020",
+  recipient_id: "30303030-3030-4030-8030-303030303030",
   currency: "MAD",
   amount_minor: 1000n,
   fee_minor: 10n,

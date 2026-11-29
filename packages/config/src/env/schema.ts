@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { authEnvSchema } from "./auth.js";
+import { businessAccountsEnvSchema } from "./business-accounts.js";
 import { cryptoEnvSchema } from "./crypto.js";
 import { emailEnvSchema } from "./email.js";
+import { feesEnvSchema } from "./fees.js";
 import { httpEnvSchema } from "./http.js";
 import { redisEnvSchema } from "./redis.js";
-import { feesEnvSchema } from "./fees.js";
 
 const httpUrl = z
   .url()
@@ -58,6 +59,7 @@ export const envSchema = z
   .and(redisEnvSchema)
   .and(authEnvSchema)
   .and(httpEnvSchema)
-  .and(feesEnvSchema);
+  .and(feesEnvSchema)
+  .and(businessAccountsEnvSchema);
 
 export type Config = z.infer<typeof envSchema>;

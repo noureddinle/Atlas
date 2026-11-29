@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { pageSchema } from "../common/index.js";
+import { TransferSchema } from "../transfers/schemas.js";
 import { EarmarkSchema } from "./schemas.js";
-import { PotTransferSchema } from "../pots/transfers.js";
 
 export const EarmarkResponseSchema = z.strictObject({
   earmark: EarmarkSchema,
@@ -14,23 +14,21 @@ export type EarmarkListResponse = z.infer<typeof EarmarkListResponseSchema>;
 export const ConvertEarmarkToPotResponseSchema = z
   .strictObject({
     earmark: EarmarkSchema,
-    transfer: PotTransferSchema,
+    transfer: TransferSchema,
   })
   .superRefine(({ earmark, transfer }, ctx) => {
+    // Earmarks allocate the Main account; conversion moves the allocation to a pot.
     if (
-      transfer.direction !== "in" ||
       transfer.merchantId !== earmark.merchantId ||
-      transfer.walletId !== earmark.walletId
+      transfer.mainAccountId !== earmark.walletId ||
+      transfer.sourceAccountId !== earmark.walletId
     ) {
       ctx.addIssue({
         code: "custom",
         path: ["transfer"],
-        message:
-          "Conversion must fund a pot belonging to the earmark's merchant and wallet.",
+        message: "Conversion must move money from the earmark's Main account to one of its pots.",
       });
     }
   });
 
-export type ConvertEarmarkToPotResponse = z.infer<
-  typeof ConvertEarmarkToPotResponseSchema
->;
+export type ConvertEarmarkToPotResponse = z.infer<typeof ConvertEarmarkToPotResponseSchema>;

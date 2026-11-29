@@ -7,29 +7,26 @@ import {
 import {
   convertEarmarkToPot,
   type DatabaseClient,
-  type DatabaseTransaction,
   EarmarkError,
   type EarmarkTarget,
-  type PotTransferTarget,
 } from "@atlas/db";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../auth/identity/index.js";
 import { authorizeMerchantWrite } from "../merchants/access/index.js";
-import { throwPotError, toPotTransferDto } from "../pots/index.js";
+import {
+  type EnqueueTransferProcessing,
+  throwTransferError,
+  toTransferDto,
+  transferJobTarget,
+} from "../transfers/index.js";
 import { authorizeEarmarkWrite, requireEarmarkActor } from "./access.js";
 import { throwEarmarkError } from "./errors.js";
 import { toEarmarkDto } from "./mappers.js";
-import {
-  parseConvertEarmarkToPot,
-  parseEarmarkUuid,
-} from "./validation.js";
+import { parseConvertEarmarkToPot, parseEarmarkUuid } from "./validation.js";
 
 export interface EarmarkConversionsServiceOptions {
   db: DatabaseClient;
-  enqueueProcessing(
-    trx: DatabaseTransaction,
-    target: PotTransferTarget,
-  ): Promise<void>;
+  enqueueProcessing: EnqueueTransferProcessing;
 }
 
 export function createEarmarkConversionsService({
@@ -75,16 +72,12 @@ export function createEarmarkConversionsService({
           });
 
           if (!result.replayed) {
-            await enqueueProcessing(trx, {
-              merchant_id: result.transfer.merchant_id,
-              pot_id: result.transfer.pot_id,
-              pot_transfer_id: result.transfer.id,
-            });
+            await enqueueProcessing(trx, transferJobTarget(result.transfer));
           }
 
           return {
             earmark: toEarmarkDto(result.earmark),
-            transfer: toPotTransferDto(result.transfer),
+            transfer: toTransferDto(result.transfer),
           };
         },
       });
@@ -93,12 +86,11 @@ export function createEarmarkConversionsService({
         throwEarmarkError(error);
       }
 
-      throwPotError(error);
+      throwTransferError(error);
     }
   }
 
   return { convertToPot };
 }
 
-export type EarmarkConversionsService =
-  ReturnType<typeof createEarmarkConversionsService>;
+export type EarmarkConversionsService = ReturnType<typeof createEarmarkConversionsService>;

@@ -4,16 +4,24 @@ import type { FieldEncryptor } from "@atlas/crypto";
 import type { DatabaseClient } from "@atlas/db";
 import type { VerificationProvider } from "@atlas/gateways";
 import type { ChatProgressStore, Logger, ObjectStorage } from "@atlas/infra";
+import type {
+  AccountApplicationsServiceOptions,
+  BusinessAccountOpeningsServiceOptions,
+} from "../modules/business-accounts/index.js";
 import type { PaymentsServiceOptions } from "../modules/payments/index.js";
 import type { PayoutsServiceOptions } from "../modules/payouts/index.js";
-import type { ReconciliationServiceOptions } from "../modules/reconciliation/index.js";
-import type { RefundsServiceOptions } from "../modules/refunds/index.js";
-import type { SettlementsServiceOptions } from "../modules/settlements/index.js";
-import type { VerificationsServiceOptions } from "../modules/verifications/index.js";
 import type {
+  PotClosuresServiceOptions,
   PotOpeningsServiceOptions,
   PotTransfersServiceOptions,
 } from "../modules/pots/index.js";
+import type {
+  AccountReconciliationServiceOptions,
+  ReconciliationServiceOptions,
+} from "../modules/reconciliation/index.js";
+import type { RefundsServiceOptions } from "../modules/refunds/index.js";
+import type { SettlementsServiceOptions } from "../modules/settlements/index.js";
+import type { VerificationsServiceOptions } from "../modules/verifications/index.js";
 
 export interface WorkerRuntime {
   config: Config;
@@ -35,4 +43,8 @@ export interface WorkerProcessingOptions {
   reconciliation?: Omit<ReconciliationServiceOptions, "db">;
   potOpenings?: Omit<PotOpeningsServiceOptions, "db">;
   potTransfers?: Omit<PotTransfersServiceOptions, "db">;
+  potClosures?: Omit<PotClosuresServiceOptions, "db">;
+  accountApplications?: Omit<AccountApplicationsServiceOptions, "db">;
+  businessAccountOpenings?: Omit<BusinessAccountOpeningsServiceOptions, "db">;
+  accountReconciliation?: Omit<AccountReconciliationServiceOptions, "db">;
 }

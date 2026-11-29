@@ -1,8 +1,4 @@
-import {
-  PotTransferDirectionSchema,
-  PotTransferStatusSchema,
-} from "@atlas/contract";
-import type { PotTarget } from "../pots/types.js";
+import { TransferStatusSchema } from "@atlas/contract";
 import {
   assertBillingAmount,
   type BillingScope,
@@ -10,24 +6,11 @@ import {
   billingUuid,
 } from "../shared/billing.js";
 import { assertPrintableKey, pageLimit } from "../shared/validation.js";
-import type {
-  ListPotTransfersInput,
-  PotTransfer,
-  PotTransferTarget,
-} from "./types.js";
+import type { ListPotTransfersInput, PotTransferTarget } from "./types.js";
 
-export function normalizePotTransferScope(input: PotTarget): PotTarget {
+export function normalizePotTransferTarget(input: PotTransferTarget): PotTransferTarget {
   return {
     ...billingScope(input),
-    pot_id: billingUuid(input.pot_id),
-  };
-}
-
-export function normalizePotTransferTarget(
-  input: PotTransferTarget,
-): PotTransferTarget {
-  return {
-    ...normalizePotTransferScope(input),
     pot_transfer_id: billingUuid(input.pot_transfer_id),
   };
 }
@@ -40,48 +23,25 @@ export function assertPotTransferAmount(value: bigint): void {
   }
 }
 
-export function normalizePotTransferDirection(
-  value: PotTransfer["direction"],
-): PotTransfer["direction"] {
-  const parsed = PotTransferDirectionSchema.safeParse(value);
-
-  if (!parsed.success) {
-    throw new RangeError("Unknown pot transfer direction");
-  }
-
-  return parsed.data;
-}
-
-export function potTransferIdempotencyKey(
-  scope: BillingScope,
-  key: string,
-): string {
+export function potTransferIdempotencyKey(scope: BillingScope, key: string): string {
   assertPrintableKey(key, "Pot transfer idempotency key");
 
   return `pot_transfer:${billingUuid(scope.merchant_id)}:${key}`;
 }
 
 export function normalizePotTransferListInput(input: ListPotTransfersInput) {
-  const scope = normalizePotTransferScope(input);
+  const scope = billingScope(input);
   const status = input.status;
 
-  if (
-    status !== undefined &&
-    !PotTransferStatusSchema.safeParse(status).success
-  ) {
+  if (status !== undefined && !TransferStatusSchema.safeParse(status).success) {
     throw new RangeError("Unknown pot transfer status");
   }
-
-  const direction =
-    input.direction === undefined
-      ? undefined
-      : normalizePotTransferDirection(input.direction);
 
   return {
     ...scope,
     limit: pageLimit(input.limit, "Pot transfers"),
     ...(status === undefined ? {} : { status }),
-    ...(direction === undefined ? {} : { direction }),
+    ...(input.account_id === undefined ? {} : { account_id: billingUuid(input.account_id) }),
     ...(input.after_pot_transfer_id === undefined
       ? {}
       : {

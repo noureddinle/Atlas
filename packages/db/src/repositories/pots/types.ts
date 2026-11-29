@@ -22,18 +22,6 @@ export interface PotWalletTarget extends PotScope {
   wallet_id: string;
 }
 
-export interface ListPotsInput extends PotScope {
-  wallet_id?: string;
-  status?: Pot["status"];
-  limit?: number;
-  after_pot_id?: string;
-}
-
-export interface PotPage {
-  items: Pot[];
-  next_cursor: string | null;
-}
-
 interface Audited {
   actor: AuditActor;
   request_id?: string;
@@ -51,6 +39,26 @@ export interface UpdatePotInput extends PotTarget, Audited {
 
 export type ClosePotInput = PotTarget & Audited;
 
+export interface ClosePotResult extends PotCommandResult {
+  /** True when an active pot now awaits a provider-confirmed closure. */
+  closure_requested: boolean;
+}
+
+export type PotClosureInput = PotTarget & Audited;
+
+export interface PotClosureClaim {
+  pot: Pot & { provider_pot_reference: string };
+  claimed: boolean;
+  provider_idempotency_key: string;
+}
+
+export interface PaymentProviderPotClosureResultInput extends PotClosureInput {
+  payment_provider_id: number;
+  provider_pot_reference: string;
+  /** Identifies the closure whose result is being recorded; NULL for pre-migration attempts. */
+  closure_attempt_id: string | null;
+}
+
 export type PotOpeningInput = PotTarget & Audited;
 
 export interface PotOpeningResult {
@@ -59,24 +67,23 @@ export interface PotOpeningResult {
   provider_idempotency_key: string;
 }
 
-export interface PaymentProviderPotOpeningResultInput
-  extends PotOpeningInput {
+export interface PaymentProviderPotOpeningResultInput extends PotOpeningInput {
   wallet_id: string;
   payment_provider_id: number;
   currency: string;
   provider_pot_reference: string | null;
 }
 
-export interface RecordPotOpeningSubmissionInput
-  extends PaymentProviderPotOpeningResultInput {
+export interface RecordPotOpeningSubmissionInput extends PaymentProviderPotOpeningResultInput {
   provider_pot_reference: string;
 }
 
-export type ConfirmPotOpeningSucceededInput =
-  RecordPotOpeningSubmissionInput;
+export interface ConfirmPotOpeningSucceededInput extends RecordPotOpeningSubmissionInput {
+  /** Last four digits of the partner account identifier. */
+  rib_last4: string;
+}
 
-export type ConfirmPotOpeningFailedInput =
-  PaymentProviderPotOpeningResultInput;
+export type ConfirmPotOpeningFailedInput = PaymentProviderPotOpeningResultInput;
 
 export interface PotCommandResult {
   pot: Pot;

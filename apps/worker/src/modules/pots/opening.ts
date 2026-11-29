@@ -11,10 +11,7 @@ import {
   withTransaction,
 } from "@atlas/db";
 import { PotOpeningProcessingError } from "./errors.js";
-import type {
-  PotOpeningProcessingOutcome,
-  PotOpeningsServiceOptions,
-} from "./types.js";
+import type { PotOpeningProcessingOutcome, PotOpeningsServiceOptions } from "./types.js";
 
 const localRejectionCodes = new Set<PotError["code"]>([
   "merchant_not_eligible",
@@ -32,10 +29,7 @@ export function createPotOpeningsProcessor({
   submitPotOpening,
   recoverPotOpening,
 }: PotOpeningsServiceOptions) {
-  if (
-    typeof submitPotOpening !== "function" ||
-    typeof recoverPotOpening !== "function"
-  ) {
+  if (typeof submitPotOpening !== "function" || typeof recoverPotOpening !== "function") {
     throw new Error("Pot opening submission and recovery must be configured.");
   }
 
@@ -145,6 +139,7 @@ export function createPotOpeningsProcessor({
             ? await confirmPotOpeningSucceeded(trx, {
                 ...input,
                 provider_pot_reference: result.provider_pot_reference,
+                rib_last4: result.rib_last4,
               })
             : await confirmPotOpeningFailed(trx, input);
 
@@ -157,9 +152,9 @@ export function createPotOpeningsProcessor({
       status:
         recorded.status === "opening"
           ? "pending"
-          : recorded.status === "closed"
-            ? "already_final"
-            : recorded.status,
+          : recorded.status === "active" || recorded.status === "failed"
+            ? recorded.status
+            : "already_final",
     };
   }
 

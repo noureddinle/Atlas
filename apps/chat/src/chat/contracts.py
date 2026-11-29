@@ -108,8 +108,8 @@ class RefundProposal(Contract):
 class PayoutProposal(Contract):
     type: Literal["payout_proposal"] = "payout_proposal"
     requiresConfirmation: Literal[True] = True
-    walletId: Identifier
-    accountId: Identifier
+    sourceAccountId: Identifier
+    recipientId: Identifier
     amountMinor: PositiveAmount
 
 

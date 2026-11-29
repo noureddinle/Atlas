@@ -71,10 +71,6 @@ function business(): BusinessVerificationContext {
 function financial(): FinancialOnboardingContext {
   return {
     merchantStatus: "approved",
-    accountVerificationProvider: {
-      paymentProviderCode: "bank",
-      supportedMethods: ["name_check"],
-    },
     financials: {
       wallet: { id: caseId, tier: "level_2", status: "active" },
       provider: { id: 1, code: "bank", active: true },
@@ -86,12 +82,7 @@ function financial(): FinancialOnboardingContext {
         max_single_txn_minor: 1000n,
         requires_verified_rib: true,
       },
-      account: {
-        id: otherId,
-        is_default: false,
-        eligible_for_payout: true,
-        verification: { id: caseId, status: "verified" },
-      },
+      recipient: { id: otherId, status: "active" },
     },
   };
 }
@@ -234,53 +225,30 @@ describe("onboarding checklist policies", () => {
     ).toMatchObject({ status: "blocked", actions: [{ type: "contact_support" }] });
   });
 
-  it("uses eligible non-default accounts without a legacy default prerequisite", () => {
+  it("completes the payout step only with an active recipient", () => {
     expect(MerchantOnboardingStepSchema.parse(getPayoutAccountStep(financial()))).toMatchObject({
       status: "complete",
     });
   });
 
-  it.each(["missing", "wrong_provider", "no_methods"])(
-    "does not advertise bank verification with %s routing",
-    (kind) => {
-      const input = financial();
-      const account = input.financials.account;
-      if (!account) throw new Error("Missing account fixture");
-      const routing = input.accountVerificationProvider;
-      if (!routing) throw new Error("Missing routing fixture");
-      const altered =
-        kind === "missing"
-          ? undefined
-          : {
-              ...routing,
-              paymentProviderCode:
-                kind === "wrong_provider" ? "other" : routing.paymentProviderCode,
-              supportedMethods: kind === "no_methods" ? [] : routing.supportedMethods,
-            };
-      expect(
-        getPayoutAccountStep({
-          ...input,
-          accountVerificationProvider: altered,
-          financials: {
-            ...input.financials,
-            account: { ...account, eligible_for_payout: false, verification: undefined },
-          },
-        }),
-      ).toMatchObject({ status: "blocked", actions: [{ type: "contact_support" }] });
-    },
-  );
-
-  it("does not turn a pending bank request into another verification action", () => {
+  it("asks for explicit confirmation of a pending recipient, not ownership verification", () => {
     const input = financial();
-    if (!input.financials.account) throw new Error("Missing account fixture");
-    const account = {
-      ...input.financials.account,
-      eligible_for_payout: false,
-      verification: { id: caseId, status: "pending" as const },
-    };
     expect(
-      getPayoutAccountStep({ ...input, financials: { ...input.financials, account } }),
-    ).toMatchObject({ status: "in_progress", actions: [] });
+      getPayoutAccountStep({
+        ...input,
+        financials: {
+          ...input.financials,
+          recipient: { id: otherId, status: "pending_confirmation" },
+        },
+      }),
+    ).toEqual({
+      key: "payout_account",
+      status: "action_required",
+      actions: [{ type: "confirm_recipient", recipientId: otherId }],
+    });
+    expect(
+      getPayoutAccountStep({ ...input, financials: { ...input.financials, recipient: undefined } }),
+    ).toMatchObject({ status: "action_required", actions: [{ type: "add_recipient" }] });
   });
 
   it("keeps financial setup blocked until the merchant is approved", () => {
@@ -309,10 +277,10 @@ describe("onboarding checklist policies", () => {
     ).toMatchObject({ status: "blocked" });
   });
 
-  it("does not add a bank-account prerequisite to existing payment acceptance", () => {
+  it("does not add a recipient prerequisite to existing payment acceptance", () => {
     const input = financial();
     expect(
-      getPaymentSetupStep({ ...input, financials: { ...input.financials, account: undefined } }),
+      getPaymentSetupStep({ ...input, financials: { ...input.financials, recipient: undefined } }),
     ).toMatchObject({ status: "complete" });
   });
 });

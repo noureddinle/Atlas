@@ -25,11 +25,7 @@ export async function cancelPayoutRequest(
     input.request_id === undefined ? undefined : normalizeLedgerUuid(input.request_id);
   const existing = await lockPayoutById(trx, { ...scope, payout_id: payoutId });
   if (!existing) throw new PayoutError("payout_not_found");
-  if (
-    existing.reservation_transaction_id === null ||
-    existing.payment_provider_id === null ||
-    existing.account_verification_id === null
-  ) {
+  if (existing.reservation_transaction_id === null || existing.payment_provider_id === null) {
     throw new PayoutError("legacy_metadata_missing");
   }
   if (existing.status === "canceled" && existing.completion_transaction_id !== null)

@@ -9,8 +9,10 @@ import {
 import {
   cancelPayoutRequest,
   type DatabaseTransaction,
-  findEligibleAccountForPayout,
+  findAccountRoute,
   findPayoutByIdempotencyKey,
+  findPotBalance,
+  findRecipientById,
   findWalletBalance,
   findWalletById,
   PayoutError,
@@ -42,29 +44,40 @@ export function createPayoutsWriteService({
   enqueueProcessing,
   enqueuePublication,
 }: PayoutsWriteServiceOptions) {
+  /** Resolves the source account and checks the destination is an active recipient. */
+  async function sourceRoute(
+    trx: DatabaseTransaction,
+    scope: PayoutScope,
+    input: PayoutQuoteQuery,
+  ) {
+    const route = await findAccountRoute(trx, { ...scope, account_id: input.sourceAccountId });
+    if (!route) throw new PayoutError("source_account_not_found");
+    const wallet = await findWalletById(trx, {
+      ...scope,
+      wallet_id: route.wallet_id,
+      currency: input.currency,
+    });
+    if (wallet?.status !== "active" || wallet.payment_provider_id === null)
+      throw new PayoutError("wallet_not_eligible");
+    const recipient = await findRecipientById(trx, {
+      ...scope,
+      recipient_id: input.recipientId,
+    });
+    if (!recipient) throw new PayoutError("recipient_not_found");
+    if (recipient.recipient_status !== "active") throw new PayoutError("recipient_not_eligible");
+    return route;
+  }
+
   async function currentFee(
     trx: DatabaseTransaction,
     scope: PayoutScope,
     input: PayoutQuoteQuery,
   ): Promise<bigint> {
-    const wallet = await findWalletById(trx, {
-      ...scope,
-      wallet_id: input.walletId,
-      currency: input.currency,
-    });
-    if (wallet?.status !== "active" || wallet.payment_provider_id === null)
-      throw new PayoutError("wallet_not_eligible");
-    const bank = await findEligibleAccountForPayout(trx, {
-      ...scope,
-      payment_provider_id: wallet.payment_provider_id,
-      account_id: input.accountId,
-    });
-    if (!bank) throw new PayoutError("account_not_eligible");
     const amount = BigInt(input.amountMinor);
     const fee = await quoteFee(trx, {
       ...scope,
-      wallet_id: wallet.id,
-      account_id: bank.id,
+      source_account_id: input.sourceAccountId,
+      recipient_id: input.recipientId,
       amount_minor: amount,
       currency: input.currency,
     });
@@ -83,14 +96,29 @@ export function createPayoutsWriteService({
       return await withTransaction(db, async (trx) => {
         await authorizePayoutWrite(trx, access, "quote");
 
+        const route = await sourceRoute(trx, access.scope, input);
         const fee = await currentFee(trx, access.scope, input);
-        const balance = await findWalletBalance(trx, {
-          ...access.scope,
-          wallet_id: input.walletId,
-          currency: input.currency,
-        });
 
-        if (!balance) throw new PayoutError("account_configuration");
+        let earmarked = 0n;
+        let free: bigint;
+        let overallocated = false;
+
+        // Earmarks allocate the Main account only; a pot's own balance is free to pay out.
+        if (route.pot_id === null) {
+          const balance = await findWalletBalance(trx, {
+            ...access.scope,
+            wallet_id: route.wallet_id,
+            currency: input.currency,
+          });
+          if (!balance) throw new PayoutError("account_configuration");
+          earmarked = balance.earmarked_minor;
+          free = balance.free_to_pay_out_minor;
+          overallocated = balance.earmarks_overallocated;
+        } else {
+          const balance = await findPotBalance(trx, { ...access.scope, pot_id: route.pot_id });
+          if (!balance) throw new PayoutError("account_configuration");
+          free = balance.available_minor;
+        }
 
         return {
           quote: {
@@ -98,9 +126,9 @@ export function createPayoutsWriteService({
             feeMinor: fee.toString(),
             totalMinor: (BigInt(input.amountMinor) + fee).toString(),
             currency: input.currency,
-            earmarkedMinor: balance.earmarked_minor.toString(),
-            freeToPayOutMinor: balance.free_to_pay_out_minor.toString(),
-            earmarksOverallocated: balance.earmarks_overallocated,
+            earmarkedMinor: earmarked.toString(),
+            freeToPayOutMinor: free.toString(),
+            earmarksOverallocated: overallocated,
           },
         };
       });
@@ -134,6 +162,7 @@ export function createPayoutsWriteService({
             ...scope,
             idempotency_key: key,
           });
+          if (!previous) await sourceRoute(trx, scope, input);
           const fee = previous?.fee_minor ?? (await currentFee(trx, scope, input));
           assertPayoutFee(BigInt(input.amountMinor), fee);
           if (fee !== BigInt(input.expectedFeeMinor ?? "0")) {
@@ -143,8 +172,8 @@ export function createPayoutsWriteService({
           const result = await requestPayout(trx, {
             ...scope,
             actor,
-            wallet_id: input.walletId,
-            account_id: input.accountId,
+            source_account_id: input.sourceAccountId,
+            recipient_id: input.recipientId,
             currency: input.currency,
             amount_minor: BigInt(input.amountMinor),
             fee_minor: fee,

@@ -1,75 +1,76 @@
-import {
-  type AccountListResponse,
-  type AccountResponse,
-  accountsContract,
-  type ListAccountsQuery,
-  ListAccountsQuerySchema,
+import type {
+  AccountBalanceResponse,
+  AccountListResponse,
+  AccountResponse,
+  ListAccountsQuery,
 } from "@atlas/contract";
-import { type DatabaseClient, findAccountById, listMerchantAccounts } from "@atlas/db";
+import { type DatabaseClient, findAccount, findAccountBalance, listAccounts } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../auth/identity/index.js";
-import { requireActor } from "./access.js";
-import { toAccountDto } from "./mappers.js";
-import { loadAccount } from "./resources.js";
-import { parseAccountId } from "./validation.js";
+import { authorizeAccountRead } from "./access.js";
+import { throwAccountError } from "./errors.js";
+import { toAccountBalanceDto, toAccountDto } from "./mappers.js";
+import { parseAccountQuery, parseAccountUuid } from "./validation.js";
 
-export interface AccountsReadServiceOptions {
-  db: DatabaseClient;
-}
-
-export function createAccountsReadService({ db }: AccountsReadServiceOptions) {
+export function createAccountsReadService({ db }: { db: DatabaseClient }) {
   async function list(
     context: AuthContext | null,
     query: ListAccountsQuery,
   ): Promise<AccountListResponse> {
-    const actor = requireActor(context, accountsContract.list.config.access);
-
-    const parsed = ListAccountsQuerySchema.safeParse(query);
-
-    if (!parsed.success) {
-      throw new AppError("validation_error", "Invalid bank account filters.");
-    }
-
-    const cursor =
-      parsed.data.cursor === undefined
-        ? undefined
-        : parseAccountId(parsed.data.cursor, "Invalid bank account cursor.");
+    const scope = await authorizeAccountRead(db, context, "list");
+    const input = parseAccountQuery(query);
 
     if (
-      cursor !== undefined &&
-      !(await findAccountById(db, {
-        merchant_id: actor.merchantId,
-        account_id: cursor,
-      }))
+      input.cursor !== undefined &&
+      !(await findAccount(db, { ...scope, account_id: input.cursor }))
     ) {
-      throw new AppError("validation_error", "Invalid bank account cursor.");
+      throw new AppError("validation_error", "Invalid account cursor.");
     }
 
-    const page = await listMerchantAccounts(db, {
-      merchant_id: actor.merchantId,
-      include_disabled: parsed.data.includeDisabled === "true",
-      limit: Number(parsed.data.limit ?? "50"),
-      ...(cursor === undefined ? {} : { after_account_id: cursor }),
+    const page = await listAccounts(db, {
+      ...scope,
+      limit: input.limit,
+      ...(input.kind === undefined ? {} : { kind: input.kind }),
+      ...(input.cursor === undefined ? {} : { after_account_id: input.cursor }),
     });
 
-    return {
-      items: page.items.map(toAccountDto),
-      nextCursor: page.next_cursor,
-    };
+    return { items: page.items.map(toAccountDto), nextCursor: page.next_cursor };
   }
 
   async function get(context: AuthContext | null, accountId: string): Promise<AccountResponse> {
-    const actor = requireActor(context, accountsContract.get.config.access);
-
-    const account = await loadAccount(db, {
-      merchant_id: actor.merchantId,
-      account_id: parseAccountId(accountId, "Invalid bank account identifier."),
+    const scope = await authorizeAccountRead(db, context, "get");
+    const account = await findAccount(db, {
+      ...scope,
+      account_id: parseAccountUuid(accountId, "Invalid account identifier."),
     });
+
+    if (!account) throw new AppError("not_found", "Account not found.");
 
     return { account: toAccountDto(account) };
   }
 
-  return { list, get };
-}
+  async function balance(
+    context: AuthContext | null,
+    accountId: string,
+  ): Promise<AccountBalanceResponse> {
+    const scope = await authorizeAccountRead(db, context, "balance");
 
-export type AccountsReadService = ReturnType<typeof createAccountsReadService>;
+    try {
+      const snapshot = await findAccountBalance(db, {
+        ...scope,
+        account_id: parseAccountUuid(accountId, "Invalid account identifier."),
+      });
+
+      if (!snapshot) throw new AppError("not_found", "Account not found.");
+
+      return {
+        account: toAccountDto(snapshot.account),
+        balance: toAccountBalanceDto(snapshot),
+      };
+    } catch (error) {
+      throwAccountError(error);
+    }
+  }
+
+  return { list, get, balance };
+}

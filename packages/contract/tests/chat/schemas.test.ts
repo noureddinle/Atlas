@@ -24,8 +24,8 @@ it("requires user confirmation on every proposed money action", () => {
   const card = {
     type: "payout_proposal",
     requiresConfirmation: true,
-    walletId: id,
-    accountId: id,
+    sourceAccountId: id,
+    recipientId: id,
     amountMinor: "100",
   };
   expect(ChatActionCardSchema.parse(card)).toEqual(card);

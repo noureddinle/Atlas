@@ -1,32 +1,20 @@
 import type { Kysely, Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
-import type { PotTarget } from "../pots/types.js";
 import { potTransferColumns } from "./columns.js";
 import type {
   ListPotTransfersInput,
   PotTransfer,
   PotTransferPage,
+  PotTransferScope,
   PotTransferTarget,
 } from "./types.js";
-import {
-  normalizePotTransferListInput,
-  normalizePotTransferScope,
-  normalizePotTransferTarget,
-} from "./validation.js";
+import { normalizePotTransferListInput, normalizePotTransferTarget } from "./validation.js";
 
-function scopedPotTransfers(db: Kysely<Database>, input: PotTarget) {
-  const scope = normalizePotTransferScope(input);
-
-  return db
-    .selectFrom("pot_transfers")
-    .where("pot_transfers.merchant_id", "=", scope.merchant_id)
-    .where("pot_transfers.pot_id", "=", scope.pot_id);
+function scopedPotTransfers(db: Kysely<Database>, scope: PotTransferScope) {
+  return db.selectFrom("pot_transfers").where("pot_transfers.merchant_id", "=", scope.merchant_id);
 }
 
-function potTransferByIdQuery(
-  db: Kysely<Database>,
-  input: PotTransferTarget,
-) {
+function potTransferByIdQuery(db: Kysely<Database>, input: PotTransferTarget) {
   const target = normalizePotTransferTarget(input);
 
   return scopedPotTransfers(db, target)
@@ -46,9 +34,7 @@ export function lockPotTransferById(
   input: PotTransferTarget,
 ): Promise<PotTransfer | undefined> {
   // Call after acquiring the merchant, wallet, and pot locks.
-  return potTransferByIdQuery(trx, input)
-    .forNoKeyUpdate()
-    .executeTakeFirst();
+  return potTransferByIdQuery(trx, input).forNoKeyUpdate().executeTakeFirst();
 }
 
 export async function listPotTransfers(
@@ -56,7 +42,26 @@ export async function listPotTransfers(
   input: ListPotTransfersInput,
 ): Promise<PotTransferPage> {
   const scope = normalizePotTransferListInput(input);
-  const base = scopedPotTransfers(db, scope);
+  let base = scopedPotTransfers(db, scope);
+
+  if (scope.account_id !== undefined) {
+    const accountId = scope.account_id;
+
+    // Main account ids are wallet ids; Main is the endpoint whose pot is NULL.
+    base = base.where((eb) =>
+      eb.or([
+        eb("pot_transfers.source_pot_id", "=", accountId),
+        eb("pot_transfers.destination_pot_id", "=", accountId),
+        eb.and([
+          eb("pot_transfers.wallet_id", "=", accountId),
+          eb.or([
+            eb("pot_transfers.source_pot_id", "is", null),
+            eb("pot_transfers.destination_pot_id", "is", null),
+          ]),
+        ]),
+      ]),
+    );
+  }
 
   let query = base
     .select(potTransferColumns)
@@ -67,12 +72,8 @@ export async function listPotTransfers(
     query = query.where("pot_transfers.status", "=", scope.status);
   }
 
-  if (scope.direction !== undefined) {
-    query = query.where("pot_transfers.direction", "=", scope.direction);
-  }
-
   if (scope.after_pot_transfer_id !== undefined) {
-    const cursor = base
+    const cursor = scopedPotTransfers(db, scope)
       .select("pot_transfers.id")
       .where("pot_transfers.id", "=", scope.after_pot_transfer_id);
 

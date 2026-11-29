@@ -8,6 +8,7 @@ export {
   findMerchantMember,
   findMerchantMemberDetails,
   listMerchantMembers,
+  listMerchantOwnerEmails,
 } from "./queries.js";
 export type {
   AddMerchantMemberInput,

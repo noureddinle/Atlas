@@ -5,6 +5,8 @@
 
 import type { ColumnType } from "kysely";
 
+export type AccountApplicationStatus = "approved" | "draft" | "rejected" | "submitted" | "under_review";
+
 export type AccountVerificationMethod = "name_check" | "test_transfer";
 
 export type AlertStatus = "dismissed" | "escalated" | "open" | "reviewing";
@@ -20,6 +22,8 @@ export type ArrayTypeImpl<T> = T extends ColumnType<infer S, infer I, infer U>
   : T[];
 
 export type AuthTokenPurpose = "email_verification" | "password_reset";
+
+export type BusinessAccountStatus = "active" | "failed" | "opening";
 
 export type CheckoutStatus = "canceled" | "complete" | "expired" | "open" | "redirected";
 
@@ -61,13 +65,13 @@ export type PaymentStatus = "canceled" | "created" | "failed" | "partially_refun
 
 export type PayoutStatus = "canceled" | "failed" | "paid" | "processing" | "requested";
 
-export type PotStatus = "active" | "closed" | "failed" | "opening";
-
-export type PotTransferDirection = "in" | "out";
+export type PotStatus = "active" | "closed" | "closing" | "failed" | "opening";
 
 export type PotTransferFailureCode = "limits_exceeded" | "pot_not_eligible" | "provider_rejected" | "transfer_failed" | "wallet_not_eligible";
 
 export type PotTransferStatus = "canceled" | "failed" | "pending" | "processing" | "succeeded";
+
+export type RecipientStatus = "active" | "disabled" | "pending_confirmation";
 
 export type RefundStatus = "canceled" | "failed" | "pending" | "processing" | "requested" | "succeeded";
 
@@ -81,20 +85,81 @@ export type WalletStatus = "active" | "closed" | "frozen";
 
 export type WalletTier = "level_1" | "level_2" | "level_3";
 
+export interface AccountApplications {
+  activity: string;
+  address_line: string;
+  business_type: MerchantType;
+  city: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  currency: Generated<string>;
+  decided_at: Timestamp | null;
+  expected_monthly_volume_minor: bigint;
+  id: Generated<string>;
+  legal_name: string;
+  merchant_id: string;
+  payment_provider_id: number;
+  provider_application_reference: string | null;
+  registration_number: string;
+  status: Generated<AccountApplicationStatus>;
+  submission_started_at: Timestamp | null;
+  submitted_at: Timestamp | null;
+  submitted_by: string | null;
+  tax_identifier: string | null;
+  under_review_at: Timestamp | null;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface AccountBalances {
   account_id: string;
   balance_minor: Generated<bigint>;
   updated_at: Generated<Timestamp>;
 }
 
+export interface AccountReconciliations {
+  created_at: Generated<Timestamp>;
+  currency: string;
+  difference_minor: Generated<Numeric | null>;
+  high_water_entry_id: bigint;
+  id: Generated<string>;
+  in_flight_minor: bigint;
+  ledger_balance_minor: bigint;
+  merchant_id: string;
+  payment_provider_id: number;
+  pot_id: string | null;
+  provider_account_reference: string;
+  provider_reported_minor: bigint;
+  request_hash: string;
+  run_key: string;
+  snapshot_at: Timestamp;
+  statement_as_of: Timestamp;
+  statement_reference: string;
+  status: Generated<string | null>;
+  wallet_id: string;
+}
+
 export interface Accounts {
   bank_name: string | null;
   created_at: Generated<Timestamp>;
   disabled_at: Timestamp | null;
+  display_name: Generated<string>;
   holder_name: string;
   id: Generated<string>;
   is_default: Generated<boolean>;
   merchant_id: string;
+  /**
+   * Consumed challenge matching this recipient, merchant, confirming user and exact confirmation timestamp.
+   */
+  recipient_confirmation_id: string | null;
+  recipient_confirmed_at: Timestamp | null;
+  /**
+   * Owner or admin who explicitly confirmed the recipient; legacy verified flags are unrelated.
+   */
+  recipient_confirmed_by: string | null;
+  /**
+   * Recipient confirmation lifecycle; legacy ownership verification does not activate a recipient.
+   */
+  recipient_status: Generated<RecipientStatus>;
   rib_encrypted: Buffer;
   rib_last4: string;
   updated_at: Generated<Timestamp>;
@@ -169,6 +234,22 @@ export interface AuthTokens {
   revoked_at: Timestamp | null;
   token_hash: Buffer;
   user_id: string;
+}
+
+export interface BusinessAccounts {
+  activated_at: Timestamp | null;
+  application_id: string;
+  created_at: Generated<Timestamp>;
+  currency: Generated<string>;
+  id: Generated<string>;
+  merchant_id: string;
+  opening_started_at: Timestamp | null;
+  payment_provider_id: number;
+  provider_account_reference: string | null;
+  rib_last4: string | null;
+  status: Generated<BusinessAccountStatus>;
+  updated_at: Generated<Timestamp>;
+  wallet_id: string | null;
 }
 
 export interface ChatRuns {
@@ -727,6 +808,9 @@ export interface Payments {
 
 export interface Payouts {
   account_id: string;
+  /**
+   * Historical ownership verification pinned by payouts requested before recipient confirmation. New payouts require an active recipient instead.
+   */
   account_verification_id: string | null;
   amount_minor: bigint;
   completion_transaction_id: string | null;
@@ -744,6 +828,10 @@ export interface Payouts {
   request_hash: string | null;
   requested_at: Generated<Timestamp>;
   reservation_transaction_id: string | null;
+  /**
+   * Pot account funding the payout; NULL means the wallet's Main account.
+   */
+  source_pot_id: string | null;
   status: Generated<PayoutStatus>;
   updated_at: Generated<Timestamp>;
   wallet_id: string;
@@ -763,6 +851,14 @@ export interface Plans {
 
 export interface Pots {
   closed_at: Timestamp | null;
+  /**
+   * Claim time of the provider closure request; cleared only when the partner definitively refuses closure.
+   */
+  closing_started_at: Timestamp | null;
+  /**
+   * Identity of the latest closure attempt. NULL preserves the original provider retry key for closures already in flight.
+   */
+  closure_attempt_id: string | null;
   created_at: Generated<Timestamp>;
   currency: Generated<string>;
   id: Generated<string>;
@@ -772,6 +868,10 @@ export interface Pots {
   opening_started_at: Timestamp | null;
   payment_provider_id: number;
   provider_pot_reference: string | null;
+  /**
+   * Last four digits of the partner account identifier; recorded with a provider-confirmed activation.
+   */
+  rib_last4: string | null;
   status: Generated<PotStatus>;
   target_amount_minor: bigint | null;
   updated_at: Generated<Timestamp>;
@@ -784,13 +884,15 @@ export interface PotTransfers {
   completion_transaction_id: string | null;
   created_at: Generated<Timestamp>;
   currency: Generated<string>;
-  direction: PotTransferDirection;
+  /**
+   * Destination pot account; NULL means the wallet's Main account.
+   */
+  destination_pot_id: string | null;
   failure_code: PotTransferFailureCode | null;
   id: Generated<string>;
   idempotency_key: string;
   merchant_id: string;
   payment_provider_id: number;
-  pot_id: string;
   provider_transfer_reference: string | null;
   request_hash: string;
   reservation_transaction_id: string | null;
@@ -798,6 +900,10 @@ export interface PotTransfers {
    * Source bookkeeping allocation for a full earmark-to-pot conversion.
    */
   source_earmark_id: string | null;
+  /**
+   * Source pot account; NULL means the wallet's Main account.
+   */
+  source_pot_id: string | null;
   started_at: Timestamp | null;
   status: Generated<PotTransferStatus>;
   updated_at: Generated<Timestamp>;
@@ -852,6 +958,25 @@ export interface ProviderAccounts {
   id: Generated<string>;
   merchant_id: string;
   payment_provider_id: number;
+}
+
+export interface RecipientConfirmationChallenges {
+  consumed_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  expires_at: Timestamp;
+  id: Generated<string>;
+  merchant_id: string;
+  /**
+   * SHA-256 fingerprint binding the challenge to the current recipient details and encrypted destination.
+   */
+  recipient_hash: Buffer;
+  recipient_id: string;
+  revoked_at: Timestamp | null;
+  /**
+   * 32-byte SHA-256 digest of a high-entropy challenge token; never store the raw token.
+   */
+  token_hash: Buffer;
+  user_id: string;
 }
 
 export interface ReconciliationRuns {
@@ -1115,13 +1240,16 @@ export interface WebhookEndpoints {
 }
 
 export interface DB {
+  account_applications: AccountApplications;
   account_balances: AccountBalances;
+  account_reconciliations: AccountReconciliations;
   account_verifications: AccountVerifications;
   accounts: Accounts;
   api_keys: ApiKeys;
   audit_logs: AuditLogs;
   auth_sessions: AuthSessions;
   auth_tokens: AuthTokens;
+  business_accounts: BusinessAccounts;
   chat_runs: ChatRuns;
   checkout_line_item_taxes: CheckoutLineItemTaxes;
   checkout_line_items: CheckoutLineItems;
@@ -1159,6 +1287,7 @@ export interface DB {
   product_prices: ProductPrices;
   products: Products;
   provider_accounts: ProviderAccounts;
+  recipient_confirmation_challenges: RecipientConfirmationChallenges;
   reconciliation_runs: ReconciliationRuns;
   refunds: Refunds;
   settlement_lines: SettlementLines;

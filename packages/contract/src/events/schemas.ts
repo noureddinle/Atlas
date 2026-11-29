@@ -1,4 +1,5 @@
 import {
+  accountApplicationEventTypes,
   checkoutEventTypes,
   invoiceEventTypes,
   merchantEventTypes,
@@ -10,6 +11,7 @@ import {
   subscriptionEventTypes,
 } from "@atlas/shared";
 import { z } from "zod";
+import { AccountApplicationSchema } from "../account-applications/schemas.js";
 import { CheckoutSessionSchema } from "../checkout/schemas.js";
 import { TimestampSchema } from "../common/dates.js";
 import { UuidSchema } from "../common/identifiers.js";
@@ -73,6 +75,11 @@ export const MerchantEventSchema = z
       type: z.enum(settlementEventTypes),
       data: z.strictObject({ settlement: SettlementSchema }),
     }),
+    z.strictObject({
+      ...eventFields,
+      type: z.enum(accountApplicationEventTypes),
+      data: z.strictObject({ accountApplication: AccountApplicationSchema }),
+    }),
   ])
   .refine((event) => {
     const status = event.type.slice(event.type.indexOf(".") + 1);
@@ -107,6 +114,10 @@ export const MerchantEventSchema = z
 
     if ("subscription" in event.data) {
       return event.data.subscription.status === (status === "activated" ? "active" : status);
+    }
+
+    if ("accountApplication" in event.data) {
+      return event.data.accountApplication.status === status;
     }
 
     if ("paymentLink" in event.data && event.type === "payment_link.deactivated") {

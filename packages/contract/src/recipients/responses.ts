@@ -1,10 +1,6 @@
 import { z } from "zod";
-import { SecretTokenSchema } from "../auth/index.js";
-import {
-  pageSchema,
-  TimestampSchema,
-  UuidSchema,
-} from "../common/index.js";
+import { SecretTokenSchema } from "../auth/schemas.js";
+import { pageSchema, TimestampSchema, UuidSchema } from "../common/index.js";
 import { RecipientSchema } from "./schemas.js";
 
 export const RecipientResponseSchema = z.strictObject({

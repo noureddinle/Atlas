@@ -37,11 +37,7 @@ export const earmarksContract = {
       operationId: "earmarksCreate",
       tags: ["earmarks"],
       summary: "Create earmark",
-      security: [
-        { sessionBearer: [] },
-        { sessionCookie: [] },
-        { merchantApiKey: [] },
-      ],
+      security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthenticatedMutationHeadersSchema,
       params: MerchantParamsSchema,
       body: CreateEarmarkBodySchema,
@@ -68,11 +64,7 @@ export const earmarksContract = {
       operationId: "earmarksList",
       tags: ["earmarks"],
       summary: "List earmarks",
-      security: [
-        { sessionBearer: [] },
-        { sessionCookie: [] },
-        { merchantApiKey: [] },
-      ],
+      security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthorizationHeadersSchema,
       params: MerchantParamsSchema,
       querystring: ListEarmarksQuerySchema,
@@ -98,11 +90,7 @@ export const earmarksContract = {
       operationId: "earmarksGet",
       tags: ["earmarks"],
       summary: "Get earmark",
-      security: [
-        { sessionBearer: [] },
-        { sessionCookie: [] },
-        { merchantApiKey: [] },
-      ],
+      security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthorizationHeadersSchema,
       params: EarmarkParamsSchema,
       response: {
@@ -127,11 +115,7 @@ export const earmarksContract = {
       operationId: "earmarksUpdate",
       tags: ["earmarks"],
       summary: "Update earmark",
-      security: [
-        { sessionBearer: [] },
-        { sessionCookie: [] },
-        { merchantApiKey: [] },
-      ],
+      security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthenticatedMutationHeadersSchema,
       params: EarmarkParamsSchema,
       body: UpdateEarmarkBodySchema,
@@ -158,11 +142,7 @@ export const earmarksContract = {
       operationId: "earmarksArchive",
       tags: ["earmarks"],
       summary: "Archive earmark",
-      security: [
-        { sessionBearer: [] },
-        { sessionCookie: [] },
-        { merchantApiKey: [] },
-      ],
+      security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthenticatedMutationHeadersSchema,
       params: EarmarkParamsSchema,
       body: EmptyBodySchema,
@@ -177,24 +157,19 @@ export const earmarksContract = {
   convertToPot: {
     method: "POST",
     url: "/v1/merchants/:merchantId/earmarks/:earmarkId/convert-to-pot",
+    // An internal transfer: session-only like other account money movements.
     config: {
       access: {
         kind: "merchant",
         verifiedEmail: true,
         roles: ["owner", "admin"],
-        // The service also requires earmarks:write before execution or replay.
-        apiKeyPermission: "pots:write",
       },
     },
     schema: {
       operationId: "earmarksConvertToPot",
-      tags: ["earmarks", "pots"],
-      summary: "Convert the full earmark allocation into an existing pot",
-      security: [
-        { sessionBearer: [] },
-        { sessionCookie: [] },
-        { merchantApiKey: [] },
-      ],
+      tags: ["earmarks", "transfers"],
+      summary: "Convert the full earmark allocation into an existing pot account",
+      security: [{ sessionBearer: [] }, { sessionCookie: [] }],
       headers: AuthenticatedMutationHeadersSchema,
       params: EarmarkParamsSchema,
       body: ConvertEarmarkToPotBodySchema,

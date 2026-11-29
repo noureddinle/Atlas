@@ -59,11 +59,12 @@ export const MoneyRuleActionSchema = z.discriminatedUnion("type", [
   }),
   z.strictObject({
     type: MoneyRuleActionTypeSchema.extract(["request_payout"]),
-    walletId: UuidSchema,
-    /** Use a verified payout account for the same merchant. The action preserves earmarks. */
-    accountId: UuidSchema,
+    /** Main or pot account funding the payout. */
+    sourceAccountId: UuidSchema,
+    /** An active recipient of the same merchant. The action preserves earmarks. */
+    recipientId: UuidSchema,
     amountMinor: BillingPositiveMinorAmountSchema,
-    /** Minimum wallet available balance to keep after the payout principal and Atlas fee. */
+    /** Minimum source account balance to keep after the payout principal and Atlas fee. */
     minimumBalanceMinor: BillingMinorAmountSchema,
   }),
   z.strictObject({

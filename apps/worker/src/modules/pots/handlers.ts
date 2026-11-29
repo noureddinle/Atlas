@@ -1,4 +1,5 @@
 import type {
+  ProcessPotClosurePayload,
   ProcessPotOpeningPayload,
   ProcessPotTransferPayload,
 } from "@atlas/contract";
@@ -6,10 +7,13 @@ import {
   type JobHandler,
   type JobQueue,
   PermanentJobError,
+  processPotClosureJob,
   processPotOpeningJob,
   processPotTransferJob,
 } from "@atlas/infra";
+import type { PotClosuresProcessor } from "./closure.js";
 import {
+  describePotClosureFailure,
   describePotOpeningFailure,
   describePotTransferFailure,
 } from "./errors.js";
@@ -20,7 +24,6 @@ export interface PotOpeningsHandlerOptions {
   processor: PotOpeningsProcessor;
   queue: Pick<JobQueue, "send">;
 }
-
 
 export interface PotTransfersHandlerOptions {
   processor: PotTransfersProcessor;
@@ -74,10 +77,7 @@ export function createPotOpeningsHandler({
         );
 
         if (failure.permanent) {
-          throw new PermanentJobError(
-            "Pot opening requires review.",
-            { cause: error },
-          );
+          throw new PermanentJobError("Pot opening requires review.", { cause: error });
         }
       }
 
@@ -135,10 +135,60 @@ export function createPotTransfersHandler({
         );
 
         if (failure.permanent) {
-          throw new PermanentJobError(
-            "Pot transfer requires review.",
-            { cause: error },
-          );
+          throw new PermanentJobError("Pot transfer requires review.", { cause: error });
+        }
+      }
+
+      throw error;
+    }
+  };
+}
+export interface PotClosuresHandlerOptions {
+  processor: PotClosuresProcessor;
+  queue: Pick<JobQueue, "send">;
+}
+
+export function createPotClosuresHandler({
+  processor,
+  queue,
+}: PotClosuresHandlerOptions): JobHandler<ProcessPotClosurePayload> {
+  return async (payload, context) => {
+    context.signal.throwIfAborted();
+
+    try {
+      const result = await processor.process(payload, context.signal);
+      context.signal.throwIfAborted();
+
+      if (result.status === "pending") {
+        await queue.send(processPotClosureJob, payload, {
+          singletonKey: `${payload.potId.toLowerCase()}:closure`,
+          singletonSeconds: 60,
+          singletonNextSlot: true,
+          startAfter: 30,
+        });
+      }
+
+      context.logger.info(
+        { merchantId: payload.merchantId, potId: result.potId, status: result.status },
+        "Pot closure job processed",
+      );
+    } catch (error) {
+      context.signal.throwIfAborted();
+      const failure = describePotClosureFailure(error);
+
+      if (failure) {
+        context.logger.warn(
+          {
+            merchantId: payload.merchantId,
+            potId: payload.potId,
+            code: failure.code,
+            permanent: failure.permanent,
+          },
+          "Pot closure job could not be processed",
+        );
+
+        if (failure.permanent) {
+          throw new PermanentJobError("Pot closure requires review.", { cause: error });
         }
       }
 

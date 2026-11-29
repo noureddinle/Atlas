@@ -1,19 +1,13 @@
 import { CurrencySchema } from "@atlas/contract";
 import type { PotOpeningResult } from "@atlas/db";
-import type {
-  PotGateway,
-  PotOpeningGatewayInput,
-  PotOpeningGatewayResult,
-} from "@atlas/gateways";
+import type { PotGateway, PotOpeningGatewayInput, PotOpeningGatewayResult } from "@atlas/gateways";
 import { PotOpeningProcessingError } from "../../modules/pots/errors.js";
 import type {
   PotOpeningProviderResult,
   PotOpeningsServiceOptions,
 } from "../../modules/pots/index.js";
 
-function toProviderResult(
-  result: PotOpeningGatewayResult,
-): PotOpeningProviderResult {
+function toProviderResult(result: PotOpeningGatewayResult): PotOpeningProviderResult {
   if (result === null || typeof result !== "object") {
     throw new PotOpeningProcessingError("result_binding_mismatch");
   }
@@ -39,6 +33,7 @@ function toProviderResult(
         ...binding,
         status: "active",
         provider_pot_reference: result.providerPotReference,
+        rib_last4: result.ribLast4,
       };
 
     case "failed":
@@ -54,14 +49,9 @@ function toProviderResult(
 }
 
 export function createPotOpeningGatewayCallbacks(
-  resolveGateway: (
-    paymentProviderId: number,
-  ) => PotGateway | Promise<PotGateway>,
+  resolveGateway: (paymentProviderId: number) => PotGateway | Promise<PotGateway>,
 ): Omit<PotOpeningsServiceOptions, "db"> {
-  async function prepare(
-    claim: PotOpeningResult,
-    signal?: AbortSignal,
-  ) {
+  async function prepare(claim: PotOpeningResult, signal?: AbortSignal) {
     signal?.throwIfAborted();
 
     const input: PotOpeningGatewayInput = {

@@ -1,18 +1,20 @@
 import type { Config } from "@atlas/config";
 import {
+  deleteStorageObjectJob,
   emailJob,
   type JobQueue,
+  processAccountApplicationJob,
   processAccountVerificationJob,
   processChatRunJob,
   processPaymentCallbacksJob,
   processPaymentJob,
   processPayoutJob,
+  processPotClosureJob,
+  processPotOpeningJob,
+  processPotTransferJob,
   processRefundJob,
   processVerificationCaseJob,
   publishOutboxJob,
-  deleteStorageObjectJob,
-  processPotOpeningJob,
-  processPotTransferJob,
 } from "@atlas/infra";
 import { createApiQueueClient } from "../clients/index.js";
 
@@ -32,5 +34,7 @@ export function createApiJobQueue(
     deleteStorageObjectJob,
     processPotOpeningJob,
     processPotTransferJob,
+    processPotClosureJob,
+    processAccountApplicationJob,
   ]);
 }

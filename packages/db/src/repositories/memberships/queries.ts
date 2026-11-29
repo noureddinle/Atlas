@@ -73,3 +73,21 @@ export function findMerchantMemberDetails(
     .where("merchant_members.user_id", "=", userId)
     .executeTakeFirst();
 }
+
+/** Contact addresses for merchant notifications that must reach every enabled owner. */
+export async function listMerchantOwnerEmails(
+  db: Kysely<Database>,
+  merchantId: string,
+): Promise<string[]> {
+  const rows = await db
+    .selectFrom("merchant_members")
+    .innerJoin("users", "users.id", "merchant_members.user_id")
+    .select("users.email")
+    .where("merchant_members.merchant_id", "=", merchantId)
+    .where("merchant_members.role", "=", "owner")
+    .where("users.disabled_at", "is", null)
+    .orderBy("users.email")
+    .execute();
+
+  return rows.map((row) => row.email);
+}

@@ -1,78 +1,94 @@
 import {
+  type AccountBalanceResponse,
   type AccountListResponse,
   type AccountParams,
   type AccountResponse,
   type AuthenticatedMutationHeaders,
-  type CreateAccountBody,
+  type CreatePotAccountBody,
   type EmptyBody,
   IDEMPOTENCY_KEY_HEADER,
   type ListAccountsQuery,
   type MerchantParams,
+  type UpdatePotAccountBody,
 } from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { AccountsService } from "./service.js";
 
 export function createAccountsHandlers(service: AccountsService) {
-  async function create(
+  async function list(
+    request: FastifyRequest<{ Params: MerchantParams; Querystring: ListAccountsQuery }>,
+    reply: FastifyReply,
+  ): Promise<AccountListResponse> {
+    reply.header("Cache-Control", "no-store");
+    return service.list(request.auth ?? null, request.query);
+  }
+
+  async function get(
+    request: FastifyRequest<{ Params: AccountParams }>,
+    reply: FastifyReply,
+  ): Promise<AccountResponse> {
+    reply.header("Cache-Control", "no-store");
+    return service.get(request.auth ?? null, request.params.accountId);
+  }
+
+  async function balance(
+    request: FastifyRequest<{ Params: AccountParams }>,
+    reply: FastifyReply,
+  ): Promise<AccountBalanceResponse> {
+    reply.header("Cache-Control", "no-store");
+    return service.balance(request.auth ?? null, request.params.accountId);
+  }
+
+  async function createPot(
     request: FastifyRequest<{
       Params: MerchantParams;
-      Body: CreateAccountBody;
+      Body: CreatePotAccountBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
     reply: FastifyReply,
   ): Promise<AccountResponse> {
-    const response = await service.create(
-      request.auth,
+    reply.header("Cache-Control", "no-store");
+    const response = await service.createPot(
+      request.auth ?? null,
       request.body,
       request.headers[IDEMPOTENCY_KEY_HEADER],
     );
-
     reply.code(201);
     return response;
   }
 
-  async function list(
+  async function updatePot(
     request: FastifyRequest<{
-      Params: MerchantParams;
-      Querystring: ListAccountsQuery;
+      Params: AccountParams;
+      Body: UpdatePotAccountBody;
+      Headers: AuthenticatedMutationHeaders;
     }>,
-  ): Promise<AccountListResponse> {
-    return service.list(request.auth, request.query);
+    reply: FastifyReply,
+  ): Promise<AccountResponse> {
+    reply.header("Cache-Control", "no-store");
+    return service.updatePot(
+      request.auth ?? null,
+      request.params.accountId,
+      request.body,
+      request.headers[IDEMPOTENCY_KEY_HEADER],
+    );
   }
 
-  async function get(request: FastifyRequest<{ Params: AccountParams }>): Promise<AccountResponse> {
-    return service.get(request.auth, request.params.accountId);
-  }
-
-  async function setDefault(
+  async function closePot(
     request: FastifyRequest<{
       Params: AccountParams;
       Body: EmptyBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
+    reply: FastifyReply,
   ): Promise<AccountResponse> {
-    return service.setDefault(
-      request.auth,
+    reply.header("Cache-Control", "no-store");
+    return service.closePot(
+      request.auth ?? null,
       request.params.accountId,
       request.headers[IDEMPOTENCY_KEY_HEADER],
     );
   }
 
-  async function disable(
-    request: FastifyRequest<{
-      Params: AccountParams;
-      Body: EmptyBody;
-      Headers: AuthenticatedMutationHeaders;
-    }>,
-  ): Promise<AccountResponse> {
-    return service.disable(
-      request.auth,
-      request.params.accountId,
-      request.headers[IDEMPOTENCY_KEY_HEADER],
-    );
-  }
-
-  return { create, list, get, setDefault, disable };
+  return { list, get, balance, createPot, updatePot, closePot };
 }
-
-export type AccountsHandlers = ReturnType<typeof createAccountsHandlers>;

@@ -116,11 +116,12 @@ class ToolSession:
                 return self._add_action(action)
             if name == "propose_payout":
                 parsed_payout = PayoutProposalArguments.model_validate(arguments)
-                balance = self._balances.get(parsed_payout.walletId.lower())
+                # Proposals draw on a Main account, whose id is its wallet id.
+                balance = self._balances.get(parsed_payout.sourceAccountId.lower())
                 if balance is None or balance.wallet.status != "active":
                     raise ToolFailure("read_active_wallet_balance_first")
-                if parsed_payout.accountId.lower() not in self._destinations:
-                    raise ToolFailure("read_verified_payout_destination_first")
+                if parsed_payout.recipientId.lower() not in self._destinations:
+                    raise ToolFailure("read_active_recipient_first")
                 if int(parsed_payout.amountMinor) > int(balance.balance.availableMinor):
                     raise ToolFailure("amount_exceeds_available_balance")
                 action = PayoutProposal(**parsed_payout.model_dump())
@@ -174,7 +175,7 @@ class ToolSession:
             if result.merchantId.lower() != self._scope.merchant_id.lower():
                 raise ToolFailure("invalid_response")
             self._destinations = {
-                item.accountId.lower() for item in result.items if item.verified
+                item.recipientId.lower() for item in result.items if item.active
             }
 
     def _add_action(self, action: Action) -> dict[str, Any]:

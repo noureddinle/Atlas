@@ -53,12 +53,11 @@ export const MerchantOnboardingActionSchema = z.discriminatedUnion("type", [
     verificationId: UuidSchema,
   }),
   z.strictObject({
-    type: z.literal("add_account"),
+    type: z.literal("add_recipient"),
   }),
   z.strictObject({
-    type: z.literal("verify_account"),
-    accountId: UuidSchema,
-    paymentProviderCode: z.string().min(1).max(64),
+    type: z.literal("confirm_recipient"),
+    recipientId: UuidSchema,
   }),
   z.strictObject({
     type: z.literal("contact_support"),

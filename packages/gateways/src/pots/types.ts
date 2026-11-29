@@ -1,8 +1,4 @@
-import type {
-  Currency,
-  PotTransferDirection,
-  PotTransferFailureCode,
-} from "@atlas/contract";
+import type { Currency, TransferFailureCode } from "@atlas/contract";
 import type { Minor } from "@atlas/shared";
 
 export interface PotGatewayContext {
@@ -22,8 +18,14 @@ export interface PotOpeningGatewayInput extends PotGatewayContext {
 export type PotOpeningGatewayResult = PotGatewayContext &
   (
     | {
-        status: "pending" | "active";
+        status: "pending";
         providerPotReference: string;
+      }
+    | {
+        status: "active";
+        providerPotReference: string;
+        /** Last four digits of the partner account identifier. */
+        ribLast4: string;
       }
     /** Definitive rejection: this opening cannot later become active. */
     | {
@@ -32,10 +34,30 @@ export type PotOpeningGatewayResult = PotGatewayContext &
       }
   );
 
-export interface PotTransferGatewayContext extends PotGatewayContext {
-  potTransferId: string;
+export interface PotClosureGatewayInput extends PotGatewayContext {
+  idempotencyKey: string;
   providerPotReference: string;
-  direction: PotTransferDirection;
+}
+
+export type PotClosureGatewayResult = PotGatewayContext & {
+  providerPotReference: string;
+  /** "refused" is definitive: the partner keeps the pot open. */
+  status: "pending" | "closed" | "refused";
+};
+
+/** A transfer endpoint: the relationship's Main account or one of its pots. */
+export type PotTransferEndpoint =
+  | { kind: "main" }
+  | { kind: "pot"; potId: string; providerPotReference: string };
+
+export interface PotTransferGatewayContext {
+  merchantId: string;
+  walletId: string;
+  potTransferId: string;
+  paymentProviderId: number;
+  currency: Currency;
+  source: PotTransferEndpoint;
+  destination: PotTransferEndpoint;
   amountMinor: Minor;
 }
 
@@ -44,7 +66,7 @@ export interface PotTransferGatewayInput extends PotTransferGatewayContext {
   providerTransferReference: string | null;
 }
 
-/** Verify the actual pot, direction, amount and currency before returning. */
+/** Verify the actual endpoints, amount and currency before returning. */
 export type PotTransferGatewayResult = PotTransferGatewayContext &
   (
     | {
@@ -55,10 +77,7 @@ export type PotTransferGatewayResult = PotTransferGatewayContext &
     | {
         status: "failed";
         providerTransferReference: string | null;
-        failureCode: Extract<
-          PotTransferFailureCode,
-          "provider_rejected" | "transfer_failed"
-        >;
+        failureCode: Extract<TransferFailureCode, "provider_rejected" | "transfer_failed">;
       }
   );
 
@@ -76,6 +95,18 @@ export interface PotGateway {
     input: PotOpeningGatewayInput,
     signal?: AbortSignal,
   ): Promise<PotOpeningGatewayResult | null>;
+
+  /** Forward idempotencyKey to the provider. Timeouts must throw. */
+  submitPotClosure(
+    input: PotClosureGatewayInput,
+    signal?: AbortSignal,
+  ): Promise<PotClosureGatewayResult>;
+
+  /** Look up the same closure request; null means the outcome is unknown. */
+  recoverPotClosure(
+    input: PotClosureGatewayInput,
+    signal?: AbortSignal,
+  ): Promise<PotClosureGatewayResult | null>;
 
   /** Forward idempotencyKey to the provider. Timeouts must throw. */
   submitPotTransfer(

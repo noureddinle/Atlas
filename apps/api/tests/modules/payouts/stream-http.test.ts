@@ -21,8 +21,8 @@ const completed = PayoutResponseSchema.parse({
   payout: {
     id,
     merchantId: id,
-    walletId: id,
-    accountId: id,
+    sourceAccountId: id,
+    recipientId: id,
     status: "paid",
     amountMinor: "9007199254740993",
     feeMinor: "0",

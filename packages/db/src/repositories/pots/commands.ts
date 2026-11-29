@@ -7,26 +7,20 @@ import { lockActiveProviderAccount } from "../provider-accounts/queries.js";
 import { billingAuditContext } from "../shared/billing.js";
 import { merchantMayOperate } from "../shared/validation.js";
 import { findWalletById, lockWalletById } from "../wallets/queries.js";
+import { findPotBalance } from "./balances.js";
 import { potColumns } from "./columns.js";
 import { PotError } from "./errors.js";
 import { findPotById, lockPotById } from "./queries.js";
-import { findPotBalance } from "./balances.js";
 import type {
   ClosePotInput,
+  ClosePotResult,
   CreatePotInput,
   Pot,
   UpdatePotInput,
 } from "./types.js";
-import {
-  normalizeCreatePot,
-  normalizePotChanges,
-  normalizePotTarget,
-} from "./validation.js";
+import { normalizeCreatePot, normalizePotChanges, normalizePotTarget } from "./validation.js";
 
-export async function createPot(
-  trx: Transaction<Database>,
-  input: CreatePotInput,
-): Promise<Pot> {
+export async function createPot(trx: Transaction<Database>, input: CreatePotInput): Promise<Pot> {
   const values = normalizeCreatePot(input);
   const audit = billingAuditContext(input);
 
@@ -117,10 +111,7 @@ export async function createPot(
   return pot;
 }
 
-export async function updatePot(
-  trx: Transaction<Database>,
-  input: UpdatePotInput,
-): Promise<Pot> {
+export async function updatePot(trx: Transaction<Database>, input: UpdatePotInput): Promise<Pot> {
   const target = normalizePotTarget(input);
   const changes = normalizePotChanges(input);
   const audit = billingAuditContext(input);
@@ -179,10 +170,15 @@ export async function updatePot(
   return pot;
 }
 
+/**
+ * Closing needs a zero balance and no unfinished transfers or payouts. An
+ * active pot then waits for a provider-confirmed closure; a pot whose opening
+ * failed never existed at the partner and closes immediately.
+ */
 export async function closePot(
   trx: Transaction<Database>,
   input: ClosePotInput,
-): Promise<Pot> {
+): Promise<ClosePotResult> {
   const target = normalizePotTarget(input);
   const audit = billingAuditContext(input);
 
@@ -207,33 +203,19 @@ export async function closePot(
   const current = await lockPotById(trx, target);
 
   if (!current) throw new PotError("pot_not_found");
-  if (current.status === "closed") return current;
+  if (current.status === "closed" || current.status === "closing") {
+    return { pot: current, replayed: true, closure_requested: false };
+  }
 
   if (current.status !== "active" && current.status !== "failed") {
     throw new PotError("pot_not_closable");
   }
 
-  const unfinished = await trx
-    .selectFrom("pot_transfers")
-    .select("id")
-    .where("merchant_id", "=", target.merchant_id)
-    .where("pot_id", "=", target.pot_id)
-    .where("status", "in", ["pending", "processing"])
-    .limit(1)
-    .executeTakeFirst();
-
-  if (unfinished) throw new PotError("unfinished_transfers");
-
-  const balance = await findPotBalance(trx, target);
-
-  if (!balance) throw new PotError("pot_not_found");
-  if (balance.available_minor !== 0n || balance.reserved_minor !== 0n) {
-    throw new PotError("pot_not_empty");
-  }
+  await assertPotSettled(trx, current);
 
   const pot = await trx
     .updateTable("pots")
-    .set({ status: "closed" })
+    .set({ status: current.status === "active" ? "closing" : "closed" })
     .where("merchant_id", "=", target.merchant_id)
     .where("id", "=", target.pot_id)
     .returning(potColumns)
@@ -242,10 +224,44 @@ export async function closePot(
   await appendAuditLog(trx, {
     merchant_id: pot.merchant_id,
     actor: audit.actor,
-    action: "pot.closed",
+    action: pot.status === "closed" ? "pot.closed" : "pot.closing",
     target: { kind: "pot", id: pot.id },
     metadata: audit.metadata,
   });
 
-  return pot;
+  return { pot, replayed: false, closure_requested: pot.status === "closing" };
+}
+
+/** Rejects closure while money is held for, or sits in, the pot. */
+export async function assertPotSettled(trx: Transaction<Database>, pot: Pot): Promise<void> {
+  const target = { merchant_id: pot.merchant_id, pot_id: pot.id };
+
+  const unfinishedTransfer = await trx
+    .selectFrom("pot_transfers")
+    .select("id")
+    .where("merchant_id", "=", pot.merchant_id)
+    .where((eb) => eb.or([eb("source_pot_id", "=", pot.id), eb("destination_pot_id", "=", pot.id)]))
+    .where("status", "in", ["pending", "processing"])
+    .limit(1)
+    .executeTakeFirst();
+
+  const unfinishedPayout = await trx
+    .selectFrom("payouts")
+    .select("id")
+    .where("merchant_id", "=", pot.merchant_id)
+    .where("source_pot_id", "=", pot.id)
+    .where("status", "in", ["requested", "processing"])
+    .limit(1)
+    .executeTakeFirst();
+
+  if (unfinishedTransfer || unfinishedPayout) {
+    throw new PotError("unfinished_transfers");
+  }
+
+  const balance = await findPotBalance(trx, target);
+
+  if (!balance) throw new PotError("pot_not_found");
+  if (balance.available_minor !== 0n || balance.reserved_minor !== 0n) {
+    throw new PotError("pot_not_empty");
+  }
 }

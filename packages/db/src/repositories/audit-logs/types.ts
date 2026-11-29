@@ -18,7 +18,11 @@ export type AuditActor =
         | "publish-outbox"
         | "reconcile-payment-provider"
         | "process-pot-opening"
-        | "process-pot-transfer";
+        | "process-pot-closure"
+        | "process-pot-transfer"
+        | "process-account-application"
+        | "process-business-account-opening"
+        | "reconcile-account";
     };
 
 export type AuditTarget =
@@ -26,8 +30,11 @@ export type AuditTarget =
   | {
       kind:
         | "provider_account"
-        | "account"
+        | "recipient"
         | "account_verification"
+        | "account_application"
+        | "business_account"
+        | "account_reconciliation"
         | "api_key"
         | "merchant"
         | "customer"

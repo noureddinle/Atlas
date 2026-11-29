@@ -42,6 +42,13 @@ export const paymentLinkEventTypes = ["payment_link.created", "payment_link.deac
 
 export const settlementEventTypes = ["settlement.confirmed"] as const;
 
+export const accountApplicationEventTypes = [
+  "account_application.submitted",
+  "account_application.under_review",
+  "account_application.approved",
+  "account_application.rejected",
+] as const;
+
 export const merchantEventTypes = [
   ...paymentEventTypes,
   ...refundEventTypes,
@@ -51,6 +58,7 @@ export const merchantEventTypes = [
   ...subscriptionEventTypes,
   ...paymentLinkEventTypes,
   ...settlementEventTypes,
+  ...accountApplicationEventTypes,
 ] as const;
 
 export type MerchantEventType = (typeof merchantEventTypes)[number];

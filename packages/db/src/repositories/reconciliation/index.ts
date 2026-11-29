@@ -1,3 +1,9 @@
+export type {
+  AccountReconciliation,
+  AccountReconciliationResult,
+  RecordAccountReconciliationInput,
+} from "./accounts.js";
+export { recordAccountReconciliation } from "./accounts.js";
 export { recordReconciliationRun } from "./commands.js";
 export { ReconciliationConflictError, ReconciliationError } from "./errors.js";
 export {

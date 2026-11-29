@@ -10,8 +10,8 @@ export interface PayoutsServiceOptions {
   quoteFee(
     trx: DatabaseTransaction,
     input: PayoutScope & {
-      wallet_id: string;
-      account_id: string;
+      source_account_id: string;
+      recipient_id: string;
       amount_minor: bigint;
       currency: "MAD";
     },
