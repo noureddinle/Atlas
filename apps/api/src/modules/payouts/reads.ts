@@ -5,6 +5,7 @@ import {
   findPayoutById,
   listMerchantPayouts,
   findPayoutReturnByPayoutId,
+  listPayoutReturnsByPayoutIds,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../auth/identity/index.js";
@@ -41,8 +42,24 @@ export function createPayoutsReadService({ db }: PayoutsReadServiceOptions) {
       ...(input.cursor === undefined ? {} : { after_payout_id: input.cursor }),
     });
 
+    const payoutReturns = await listPayoutReturnsByPayoutIds(db, {
+      ...scope,
+      payout_ids: page.items
+        .filter((payout) => payout.status === "paid")
+        .map((payout) => payout.id),
+    });
+
+    const returnsByPayoutId = new Map(
+      payoutReturns.map((payoutReturn) => [
+        payoutReturn.payout_id,
+        payoutReturn,
+      ]),
+    );
+
     return {
-      items: page.items.map((payout) => toPayoutDto(payout)),
+      items: page.items.map((payout) =>
+        toPayoutDto(payout, returnsByPayoutId.get(payout.id) ?? null),
+      ),
       nextCursor: page.next_cursor,
     };
   }

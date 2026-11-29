@@ -1,11 +1,30 @@
 import { PayoutSchema } from "@atlas/contract";
-import type { DatabaseTransaction, Payout } from "@atlas/db";
-import { appendOutboxEvent } from "@atlas/db";
+import {
+  appendOutboxEvent,
+  type DatabaseTransaction,
+  type Payout,
+  type PayoutReturn,
+} from "@atlas/db";
 
-export async function appendPayoutEvent(trx: DatabaseTransaction, payout: Payout): Promise<void> {
+export async function appendPayoutEvent(
+  trx: DatabaseTransaction,
+  payout: Payout,
+  payoutReturn: PayoutReturn | null = null,
+): Promise<void> {
+  if (
+    payoutReturn !== null &&
+    (payoutReturn.payout_id !== payout.id ||
+      payoutReturn.merchant_id !== payout.merchant_id ||
+      payoutReturn.wallet_id !== payout.wallet_id ||
+      payoutReturn.payment_provider_id !== payout.payment_provider_id ||
+      payoutReturn.currency !== payout.currency)
+  ) {
+    throw new Error("Payout return does not match its payout");
+  }
+
   await appendOutboxEvent(trx, {
     merchant_id: payout.merchant_id,
-    type: `payout.${payout.status}`,
+    type: payoutReturn === null ? `payout.${payout.status}` : "payout.returned",
     data: {
       payout: PayoutSchema.parse({
         id: payout.id,
@@ -19,6 +38,16 @@ export async function appendPayoutEvent(trx: DatabaseTransaction, payout: Payout
         requestedAt: payout.requested_at.toISOString(),
         paidAt: payout.paid_at?.toISOString() ?? null,
         updatedAt: payout.updated_at.toISOString(),
+        return:
+          payoutReturn === null
+            ? null
+            : {
+                amountMinor: payoutReturn.amount_minor.toString(),
+                creditedAccountId:
+                  payoutReturn.credited_pot_id ?? payoutReturn.wallet_id,
+                reasonCode: payoutReturn.reason_code,
+                returnedAt: payoutReturn.returned_at.toISOString(),
+              },
       }),
     },
   });

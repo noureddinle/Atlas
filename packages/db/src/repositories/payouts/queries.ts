@@ -30,10 +30,7 @@ export function findPayoutById(
     .executeTakeFirst();
 }
 
-export function findPayoutReturnByPayoutId(
-  db: Kysely<Database>,
-  input: PayoutTarget,
-): Promise<PayoutReturn | undefined> {
+function scopedPayoutReturns(db: Kysely<Database>, input: PayoutScope) {
   const scope = normalizeLedgerScope(input);
 
   return db
@@ -52,9 +49,30 @@ export function findPayoutReturnByPayoutId(
       "returned_at",
       "created_at",
     ])
-    .where("merchant_id", "=", scope.merchant_id)
+    .where("merchant_id", "=", scope.merchant_id);
+}
+
+export function findPayoutReturnByPayoutId(
+  db: Kysely<Database>,
+  input: PayoutTarget,
+): Promise<PayoutReturn | undefined> {
+  return scopedPayoutReturns(db, input)
     .where("payout_id", "=", normalizeLedgerUuid(input.payout_id))
     .executeTakeFirst();
+}
+
+export async function listPayoutReturnsByPayoutIds(
+  db: Kysely<Database>,
+  input: PayoutScope & { payout_ids: readonly string[] },
+): Promise<PayoutReturn[]> {
+  const query = scopedPayoutReturns(db, input);
+  const payoutIds = input.payout_ids.map(normalizeLedgerUuid);
+
+  if (payoutIds.length === 0) return [];
+
+  return query
+    .where("payout_id", "in", payoutIds)
+    .execute();
 }
 
 export function findPayoutByIdempotencyKey(

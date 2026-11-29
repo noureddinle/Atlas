@@ -11,6 +11,7 @@ export {
   findPayoutByIdempotencyKey,
   findPayoutReturnByPayoutId,
   listMerchantPayouts,
+  listPayoutReturnsByPayoutIds,
   lockPayoutById,
 } from "./queries.js";
 export type { ListRecoverablePayoutsInput } from "./recovery.js";

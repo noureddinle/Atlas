@@ -93,7 +93,13 @@ export const MerchantEventSchema = z
     }
 
     if ("payout" in event.data) {
-      return event.data.payout.status === status;
+      const payout = event.data.payout;
+
+      if (event.type === "payout.returned") {
+        return payout.status === "paid" && payout.return !== null;
+      }
+
+      return payout.status === status && payout.return === null;
     }
 
     if ("checkoutSession" in event.data) {
@@ -125,6 +131,6 @@ export const MerchantEventSchema = z
     }
 
     return true;
-  }, "Event type must match the resource status");
+  }, "Event type must match the resource state");
 
 export type MerchantEvent = z.infer<typeof MerchantEventSchema>;

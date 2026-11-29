@@ -20,6 +20,7 @@ export const payoutEventTypes = [
   "payout.requested",
   "payout.processing",
   "payout.paid",
+  "payout.returned",
   "payout.failed",
   "payout.canceled",
 ] as const;
