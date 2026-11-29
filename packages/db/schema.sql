@@ -776,6 +776,11 @@ DECLARE
   wallet public.wallets%ROWTYPE;
 BEGIN
   IF TG_OP = 'INSERT' THEN
+    IF NEW.limit_profile_id IS NULL THEN
+      RAISE EXCEPTION 'Business accounts require a configured limit profile'
+        USING ERRCODE = '23514';
+    END IF;
+
     IF NEW.status <> 'opening'
       OR NEW.wallet_id IS NOT NULL
       OR NEW.provider_account_reference IS NOT NULL
@@ -802,6 +807,20 @@ BEGIN
     NEW.created_at := statement_timestamp();
     NEW.updated_at := NEW.created_at;
     RETURN NEW;
+  END IF;
+
+  -- Backfill an existing account without changing its lifecycle or timestamps.
+  IF OLD.limit_profile_id IS NULL
+    AND NEW.limit_profile_id IS NOT NULL
+    AND (to_jsonb(NEW) - 'limit_profile_id')
+      IS NOT DISTINCT FROM (to_jsonb(OLD) - 'limit_profile_id')
+  THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.limit_profile_id IS DISTINCT FROM OLD.limit_profile_id THEN
+    RAISE EXCEPTION 'Business account limit profile is immutable'
+      USING ERRCODE = '23514';
   END IF;
 
   IF ROW(
@@ -3013,9 +3032,7 @@ BEGIN
   END IF;
 
   SELECT * INTO limits
-  FROM public.wallet_tier_limits
-  WHERE tier = wallet.tier
-  FOR SHARE;
+  FROM public.wallet_effective_limits(wallet.id);
 
   IF NOT FOUND
     OR limits.max_balance_minor <= 0
@@ -3985,6 +4002,7 @@ DECLARE
   wallet_status public.wallet_status;
   pot_status_text TEXT;
   recipient_status public.recipient_status;
+  limits public.wallet_tier_limits%ROWTYPE;
 BEGIN
   IF TG_OP = 'UPDATE' AND NOT (
     OLD.status = 'requested' AND NEW.status = 'processing'
@@ -4032,6 +4050,21 @@ BEGIN
 
   IF recipient_status IS DISTINCT FROM 'active' THEN
     RAISE EXCEPTION 'Payouts require an active confirmed recipient'
+      USING ERRCODE = '23514';
+  END IF;
+
+  SELECT * INTO limits
+  FROM public.wallet_effective_limits(NEW.wallet_id);
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Payout limits are missing or invalid'
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF NEW.amount_minor::NUMERIC + NEW.fee_minor::NUMERIC
+    > limits.max_single_txn_minor
+  THEN
+    RAISE EXCEPTION 'Payout exceeds the single-transaction limit'
       USING ERRCODE = '23514';
   END IF;
 
@@ -4642,7 +4675,26 @@ $$;
 CREATE FUNCTION public.pot_transfers_preserve_intent() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
+DECLARE
+  limits public.wallet_tier_limits%ROWTYPE;
 BEGIN
+  IF TG_OP = 'INSERT' OR (
+    TG_OP = 'UPDATE' AND OLD.status = 'pending' AND NEW.status = 'processing'
+  ) THEN
+    SELECT * INTO limits
+    FROM public.wallet_effective_limits(NEW.wallet_id);
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Pot transfer limits are missing or invalid'
+        USING ERRCODE = '23514';
+    END IF;
+
+    IF NEW.amount_minor > limits.max_single_txn_minor THEN
+      RAISE EXCEPTION 'Pot transfer exceeds the single-transaction limit'
+        USING ERRCODE = '23514';
+    END IF;
+  END IF;
+
   IF TG_OP = 'INSERT' THEN
     IF NEW.status <> 'pending'
       OR NEW.provider_transfer_reference IS NOT NULL
@@ -6266,30 +6318,58 @@ CREATE FUNCTION public.review_payment_capture(payment_key uuid) RETURNS void
     LANGUAGE plpgsql
     AS $$
 DECLARE
-    payment public.payments%ROWTYPE;
-    review_reason TEXT;
-    wallet_key UUID;
+  payment public.payments%ROWTYPE;
+  limits public.wallet_tier_limits%ROWTYPE;
+  review_reason TEXT;
+  wallet_key UUID;
 BEGIN
-    SELECT * INTO payment FROM public.payments WHERE id = payment_key;
-    IF NOT FOUND OR payment.request_hash IS NULL OR payment.status <> 'succeeded' THEN RETURN; END IF;
-    -- Record confirmed funds even after a limit/tier change; pending funds stay
-    -- non-withdrawable and an active wallet freezes for review. Never erase money.
-    review_reason := public.payment_capacity_error(payment.wallet_id, NULL, 0, FALSE);
-    IF review_reason IS NULL AND EXISTS (SELECT 1 FROM public.wallets w
-      JOIN public.wallet_tier_limits l ON l.tier = w.tier
-      WHERE w.id = payment.wallet_id AND payment.amount_minor > l.max_single_txn_minor) THEN
-        review_reason := 'single_transaction_limit';
+  SELECT * INTO payment
+  FROM public.payments
+  WHERE id = payment_key;
+
+  IF NOT FOUND
+    OR payment.request_hash IS NULL
+    OR payment.status <> 'succeeded'
+  THEN
+    RETURN;
+  END IF;
+
+  -- Confirmed funds remain recorded; a limit breach freezes the wallet for review.
+  review_reason := public.payment_capacity_error(payment.wallet_id, NULL, 0, FALSE);
+
+  IF review_reason IS NULL THEN
+    SELECT * INTO limits
+    FROM public.wallet_effective_limits(payment.wallet_id);
+
+    IF NOT FOUND THEN
+      review_reason := 'limits_invalid';
+    ELSIF payment.amount_minor > limits.max_single_txn_minor THEN
+      review_reason := 'single_transaction_limit';
     END IF;
-    IF review_reason IS NOT NULL THEN
-      UPDATE public.wallets SET status = 'frozen', frozen_reason = 'payment_limit_review', updated_at = statement_timestamp()
-        WHERE id = payment.wallet_id AND status = 'active' RETURNING id INTO wallet_key;
-      IF FOUND THEN
-        INSERT INTO public.audit_logs(merchant_id, actor, action, target, data)
-          VALUES(payment.merchant_id, 'system:api', 'wallet.limit_review_required', 'wallet:' || wallet_key::text,
-            jsonb_build_object());
-      END IF;
+  END IF;
+
+  IF review_reason IS NOT NULL THEN
+    UPDATE public.wallets
+    SET status = 'frozen',
+      frozen_reason = 'payment_limit_review',
+      updated_at = statement_timestamp()
+    WHERE id = payment.wallet_id
+      AND status = 'active'
+    RETURNING id INTO wallet_key;
+
+    IF FOUND THEN
+      INSERT INTO public.audit_logs (merchant_id, actor, action, target, data)
+      VALUES (
+        payment.merchant_id,
+        'system:api',
+        'wallet.limit_review_required',
+        'wallet:' || wallet_key::TEXT,
+        jsonb_build_object()
+      );
     END IF;
-END $$;
+  END IF;
+END;
+$$;
 
 
 --
@@ -6893,6 +6973,94 @@ $$;
 
 
 --
+-- Name: wallet_effective_limits(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.wallet_effective_limits(wallet_key uuid) RETURNS TABLE(tier public.wallet_tier, max_balance_minor bigint, max_monthly_in_minor bigint, max_single_txn_minor bigint, requires_verified_rib boolean, description text)
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+  wallet public.wallets%ROWTYPE;
+  business public.business_accounts%ROWTYPE;
+  lock_policy BOOLEAN := NOT current_setting('transaction_read_only')::BOOLEAN;
+BEGIN
+  SELECT * INTO wallet
+  FROM public.wallets
+  WHERE id = wallet_key;
+
+  IF NOT FOUND THEN
+    RETURN;
+  END IF;
+
+  SELECT * INTO business
+  FROM public.business_accounts
+  WHERE wallet_id = wallet.id;
+
+  IF FOUND THEN
+    -- Money writes hold the policy until commit; read-only transactions use
+    -- their snapshot and cannot modify money.
+    IF lock_policy THEN
+      PERFORM 1
+      FROM public.account_limit_profiles AS profile
+      WHERE profile.id = business.limit_profile_id
+      FOR SHARE OF profile;
+    END IF;
+
+    RETURN QUERY
+    SELECT
+      wallet.tier,
+      profile.max_balance_minor,
+      profile.max_monthly_in_minor,
+      profile.max_single_txn_minor,
+      FALSE,
+      'Business account limits'::TEXT
+    FROM public.account_limit_profiles AS profile
+    WHERE profile.id = business.limit_profile_id
+      AND profile.payment_provider_id = wallet.payment_provider_id
+      AND profile.currency = wallet.currency
+      AND business.merchant_id = wallet.merchant_id
+      AND business.payment_provider_id = wallet.payment_provider_id
+      AND business.currency = wallet.currency
+      AND business.status = 'active'
+      AND profile.max_balance_minor > 0
+      AND profile.max_monthly_in_minor > 0
+      AND profile.max_single_txn_minor > 0;
+
+    RETURN;
+  END IF;
+
+  IF lock_policy THEN
+    PERFORM 1
+    FROM public.wallet_tier_limits AS limits
+    WHERE limits.tier = wallet.tier
+    FOR SHARE OF limits;
+  END IF;
+
+  RETURN QUERY
+  SELECT
+    limits.tier,
+    limits.max_balance_minor,
+    limits.max_monthly_in_minor,
+    limits.max_single_txn_minor,
+    limits.requires_verified_rib,
+    limits.description
+  FROM public.wallet_tier_limits AS limits
+  WHERE limits.tier = wallet.tier
+    AND limits.max_balance_minor > 0
+    AND limits.max_monthly_in_minor > 0
+    AND limits.max_single_txn_minor > 0;
+END;
+$$;
+
+
+--
+-- Name: FUNCTION wallet_effective_limits(wallet_key uuid); Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON FUNCTION public.wallet_effective_limits(wallet_key uuid) IS 'Resolves business-profile or legacy wallet-tier limits; locks the policy row in read-write transactions and supports read-only snapshots.';
+
+
+--
 -- Name: wallet_preserve_identity(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -6979,6 +7147,38 @@ CREATE TABLE public.account_balances (
     balance_minor bigint DEFAULT 0 NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
+
+
+--
+-- Name: account_limit_profiles; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.account_limit_profiles (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    payment_provider_id smallint NOT NULL,
+    currency character(3) DEFAULT 'MAD'::bpchar NOT NULL,
+    max_balance_minor bigint NOT NULL,
+    max_monthly_in_minor bigint NOT NULL,
+    max_single_txn_minor bigint NOT NULL,
+    CONSTRAINT account_limit_profiles_balance_positive CHECK ((max_balance_minor > 0)),
+    CONSTRAINT account_limit_profiles_currency_check CHECK ((currency = 'MAD'::bpchar)),
+    CONSTRAINT account_limit_profiles_monthly_incoming_positive CHECK ((max_monthly_in_minor > 0)),
+    CONSTRAINT account_limit_profiles_single_transaction_positive CHECK ((max_single_txn_minor > 0))
+);
+
+
+--
+-- Name: TABLE account_limit_profiles; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.account_limit_profiles IS 'Provider-specific limits for a business account, covering Main and pots together.';
+
+
+--
+-- Name: COLUMN account_limit_profiles.max_monthly_in_minor; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.account_limit_profiles.max_monthly_in_minor IS 'Maximum incoming volume per UTC calendar month; internal account transfers do not count.';
 
 
 --
@@ -7216,6 +7416,7 @@ CREATE TABLE public.business_accounts (
     activated_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL,
     updated_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL,
+    limit_profile_id uuid NOT NULL,
     CONSTRAINT business_accounts_currency_check CHECK ((currency = 'MAD'::bpchar)),
     CONSTRAINT business_accounts_provider_reference_check CHECK (((provider_account_reference IS NULL) OR ((provider_account_reference ~ '^[!-~]{1,255}$'::text) AND (opening_started_at IS NOT NULL)))),
     CONSTRAINT business_accounts_rib_suffix_check CHECK (((rib_last4 IS NULL) OR (rib_last4 ~ '^[0-9]{4}$'::text))),
@@ -7229,6 +7430,13 @@ CREATE TABLE public.business_accounts (
 --
 
 COMMENT ON TABLE public.business_accounts IS 'Merchant relationship with the partner opened from an approved application; its Main account is the bound wallet.';
+
+
+--
+-- Name: COLUMN business_accounts.limit_profile_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.business_accounts.limit_profile_id IS 'Provider and currency-scoped limit profile shared by Main and its pots.';
 
 
 --
@@ -9294,6 +9502,30 @@ ALTER TABLE ONLY public.account_applications
 
 ALTER TABLE ONLY public.account_balances
     ADD CONSTRAINT account_balances_pkey PRIMARY KEY (account_id);
+
+
+--
+-- Name: account_limit_profiles account_limit_profiles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.account_limit_profiles
+    ADD CONSTRAINT account_limit_profiles_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: account_limit_profiles account_limit_profiles_provider_currency_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.account_limit_profiles
+    ADD CONSTRAINT account_limit_profiles_provider_currency_key UNIQUE (payment_provider_id, currency);
+
+
+--
+-- Name: account_limit_profiles account_limit_profiles_scope_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.account_limit_profiles
+    ADD CONSTRAINT account_limit_profiles_scope_key UNIQUE (id, payment_provider_id, currency);
 
 
 --
@@ -12438,6 +12670,14 @@ ALTER TABLE ONLY public.account_balances
 
 
 --
+-- Name: account_limit_profiles account_limit_profiles_payment_provider_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.account_limit_profiles
+    ADD CONSTRAINT account_limit_profiles_payment_provider_id_fkey FOREIGN KEY (payment_provider_id) REFERENCES public.payment_providers(id) ON DELETE RESTRICT;
+
+
+--
 -- Name: account_reconciliations account_reconciliations_merchant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -12499,6 +12739,14 @@ ALTER TABLE ONLY public.auth_tokens
 
 ALTER TABLE ONLY public.business_accounts
     ADD CONSTRAINT business_accounts_application_fk FOREIGN KEY (application_id, merchant_id, payment_provider_id, currency) REFERENCES public.account_applications(id, merchant_id, payment_provider_id, currency) ON DELETE RESTRICT;
+
+
+--
+-- Name: business_accounts business_accounts_limit_profile_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.business_accounts
+    ADD CONSTRAINT business_accounts_limit_profile_fk FOREIGN KEY (limit_profile_id, payment_provider_id, currency) REFERENCES public.account_limit_profiles(id, payment_provider_id, currency) ON DELETE RESTRICT;
 
 
 --

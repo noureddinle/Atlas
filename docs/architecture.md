@@ -94,6 +94,49 @@ Migration `0054_remove_env_mode` establishes this schema for a rebuilt developme
 database. API and workers use one set of contracts and encryption bindings, with
 no old-mode adapters. See the [database guide](../packages/db/README.md#single-merchant-dataset).
 
+## Business account limits
+
+`account_limit_profiles` holds one policy per payment provider and currency.
+An approved application must have a configured policy before its account opening
+can be created. `business_accounts.limit_profile_id` binds that policy to the
+business account and is immutable. The policy's amounts can change; its provider
+and currency must match the account. Main and its pots share these limits.
+The wallet's verification tier still determines identity eligibility.
+
+Migration `0067_business_account_limits` seeds these experimental defaults for
+providers registered at migration time and binds existing business accounts
+without changing their lifecycle, timestamps or financial history:
+
+| Limit | MAD | Stored centimes |
+| --- | ---: | ---: |
+| Combined Main and pots balance | 10,000,000 | `1000000000` |
+| Monthly incoming payments | 50,000,000 | `5000000000` |
+| Single payment, payout or account transfer | 1,000,000 | `100000000` |
+
+Providers added afterward need an explicit profile before business account
+opening. Missing or invalid business policies block the operation; they never
+fall back to wallet-tier caps. Wallets without a business account continue to use
+`wallet_tier_limits`, including legacy wallet provisioning.
+
+Payment admission counts Main pending, available and reserved balances plus all
+pot balances once. Pending payment admissions also consume balance and incoming
+capacity. Monthly incoming volume uses the UTC calendar month and excludes
+internal account transfers. The single-operation cap applies to a payment or
+transfer's amount, and to payout principal plus fee.
+
+SQL guards and repository checks resolve the same policy through
+`wallet_effective_limits`; repository consumers use `findWalletLimits` with the
+merchant, wallet and currency. Wallet limits reads and merchant onboarding use
+this lookup too. Migration `0068_wallet_limits_read_only` retains policy row
+locks until commit in read-write transactions while allowing read-only callers
+to use their transaction snapshot.
+
+Current limits are checked before the first provider dispatch. Recovery of an
+already-dispatched instruction retains its provider idempotency key, and tighter
+limits do not prevent recording its actual outcome. A confirmed payment capture
+that breaches the current policy remains recorded and freezes the wallet with
+`payment_limit_review` for review.
+
 ## Transactions and external I/O
 
 A command authorizes current access, claims its idempotency key, and commits
