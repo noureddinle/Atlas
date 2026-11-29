@@ -40,6 +40,7 @@ import { webhooksContract } from "../webhooks/routes.js";
 import { storageContract } from "../storage/index.js";
 import { earmarksContract } from "../earmarks/routes.js";
 import { potsContract } from "../pots/index.js";
+import { recipientsContract } from "../recipients/index.js";
 
 export const featureContracts: Readonly<Record<string, ContractGroup>> = {
   auth: authContract,
@@ -79,6 +80,7 @@ export const featureContracts: Readonly<Record<string, ContractGroup>> = {
   voice: voiceContract,
   invitations: invitationsContract,
   "payment-callbacks": paymentCallbacksContract,
+  recipients: recipientsContract,
 };
 export const apiContracts: readonly (
   | HttpContract
@@ -126,4 +128,5 @@ export const apiContracts: readonly (
   ...Object.values(invoicesContract),
   ...Object.values(subscriptionsContract),
   ...Object.values(taxRatesContract),
+  ...Object.values(recipientsContract),
 ];
