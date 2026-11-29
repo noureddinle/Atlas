@@ -2,7 +2,7 @@ import type { BusinessAccountsConfig } from "@atlas/config";
 import type { DatabaseClient } from "@atlas/db";
 import { type JobQueue, processAccountApplicationJob, publishOutboxJob } from "@atlas/infra";
 import { AppError } from "@atlas/shared";
-import { createAccountApplicationsService } from "../modules/account-applications/index.js";
+import { createAccountApplicationsService } from "../modules/applications/index.js";
 
 export function createConfiguredAccountApplicationsService({
   db,

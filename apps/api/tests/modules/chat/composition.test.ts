@@ -86,7 +86,15 @@ function compose() {
     config,
     db: {} as DatabaseClient,
     crypto,
-    jobs: { send: vi.fn() },
+    jobs: {
+      send: vi.fn(),
+      healthCheck: () => ({
+        name: "jobs",
+        critical: true,
+        check: vi.fn().mockResolvedValue(undefined),
+      }),
+    },
+    readinessState: { acceptingWork: true },
     cache: new Cache({ store: new MemoryCacheStore(), namespace: "test", defaultTtlMs: 1000 }),
     paymentLinksConfig: { PAYMENT_LINK_PUBLIC_BASE_URL: "https://pay.example.invalid/l/" },
     chatProgress: { read: mocks.readProgress },

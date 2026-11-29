@@ -2,7 +2,7 @@ import type { DatabaseClient } from "@atlas/db";
 import type { FastifyInstance } from "fastify";
 import type { SessionCookies } from "../http/index.js";
 import type { RateLimitMiddleware } from "../middleware/index.js";
-import { accountApplicationsRoutes } from "../modules/account-applications/index.js";
+import { accountApplicationsRoutes } from "../modules/applications/index.js";
 import { accountsRoutes } from "../modules/accounts/index.js";
 import { apiKeysRoutes } from "../modules/api-keys/index.js";
 import { auditLogsRoutes } from "../modules/audit-logs/index.js";
