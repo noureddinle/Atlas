@@ -2,7 +2,7 @@ import { sql, type Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
 import { lockActiveProviderAccount } from "../provider-accounts/queries.js";
 import { findLatestMerchantVerification } from "../verifications/identity/queries.js";
-import { findWalletTierLimits } from "../wallets/limits.js";
+import { findWalletLimits } from "../wallets/limits.js";
 import { lockWalletById } from "../wallets/queries.js";
 import { PaymentError } from "./errors.js";
 import type { PaymentScope } from "./types.js";
@@ -25,7 +25,7 @@ export async function lockPaymentAcceptanceContext(
     tierRank[identity.level] < tierRank[wallet.tier]
   )
     throw new PaymentError("verification_required");
-  const limits = await findWalletTierLimits(trx, wallet.tier);
+  const limits = await findWalletLimits(trx, input);
   if (!limits || limits.max_single_txn_minor <= 0n) throw new PaymentError("limits_invalid");
   if (input.amount_minor > limits.max_single_txn_minor)
     throw new PaymentError("single_transaction_limit");

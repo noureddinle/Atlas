@@ -14,7 +14,6 @@ export interface AccountRoute {
 
 export type AccountKind = "main" | "pot";
 
-/** Main reuses the wallet lifecycle; pots keep their opening and closing lifecycle. */
 export type AccountStatus = "opening" | "active" | "frozen" | "closing" | "closed" | "failed";
 
 export interface Account {

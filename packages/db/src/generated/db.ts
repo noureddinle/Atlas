@@ -116,6 +116,18 @@ export interface AccountBalances {
   updated_at: Generated<Timestamp>;
 }
 
+export interface AccountLimitProfiles {
+  currency: Generated<string>;
+  id: Generated<string>;
+  max_balance_minor: bigint;
+  /**
+   * Maximum incoming volume per UTC calendar month; internal account transfers do not count.
+   */
+  max_monthly_in_minor: bigint;
+  max_single_txn_minor: bigint;
+  payment_provider_id: number;
+}
+
 export interface AccountReconciliations {
   created_at: Generated<Timestamp>;
   currency: string;
@@ -197,6 +209,10 @@ export interface BusinessAccounts {
   created_at: Generated<Timestamp>;
   currency: Generated<string>;
   id: Generated<string>;
+  /**
+   * Provider and currency-scoped limit profile shared by Main and its pots.
+   */
+  limit_profile_id: string;
   merchant_id: string;
   opening_started_at: Timestamp | null;
   payment_provider_id: number;
@@ -1242,6 +1258,7 @@ export interface WebhookEndpoints {
 export interface DB {
   account_applications: AccountApplications;
   account_balances: AccountBalances;
+  account_limit_profiles: AccountLimitProfiles;
   account_reconciliations: AccountReconciliations;
   api_keys: ApiKeys;
   audit_logs: AuditLogs;

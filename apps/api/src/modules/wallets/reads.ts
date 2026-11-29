@@ -10,7 +10,7 @@ import {
   type DatabaseClient,
   findWalletBalance,
   findWalletById,
-  findWalletTierLimits,
+  findWalletLimits,
   listMerchantWallets,
   type Wallet,
   type WalletTarget,
@@ -107,9 +107,10 @@ export function createWalletsReadService({ db }: WalletsReadServiceOptions) {
     context: AuthContext | null,
     walletId: string,
   ): Promise<WalletLimitsResponse> {
-    const wallet = await loadWallet(walletTarget(context, walletId));
+    const target = walletTarget(context, walletId);
+    await loadWallet(target);
 
-    const limits = await findWalletTierLimits(db, wallet.tier);
+    const limits = await findWalletLimits(db, target);
 
     if (!limits) {
       throw new AppError("service_unavailable", "Wallet limits are unavailable.");

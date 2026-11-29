@@ -1,5 +1,5 @@
 export * from "./client/index.js";
-export * from "./repositories/account-applications/index.js";
+export * from "./repositories/applications/index.js";
 export * from "./repositories/accounts/index.js";
 export * from "./repositories/api-keys/index.js";
 export * from "./repositories/audit-logs/index.js";

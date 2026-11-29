@@ -14,7 +14,7 @@ import { lockRecipientById } from "../recipients/queries.js";
 import { merchantMayOperate } from "../shared/validation.js";
 import { findLatestMerchantVerification } from "../verifications/identity/queries.js";
 import { findWalletBalance } from "../wallets/balances.js";
-import { findWalletTierLimits } from "../wallets/limits.js";
+import { findWalletLimits } from "../wallets/limits.js";
 import { findWalletById, lockWalletById } from "../wallets/queries.js";
 import { payoutColumns } from "./columns.js";
 import { PayoutError, PayoutIdempotencyConflictError } from "./errors.js";
@@ -108,7 +108,7 @@ export async function requestPayout(
   ) {
     throw new PayoutError("verification_required");
   }
-  const limits = await findWalletTierLimits(trx, wallet.tier);
+  const limits = await findWalletLimits(trx, walletTarget);
   if (!limits || limits.max_single_txn_minor <= 0n) throw new PayoutError("limits_invalid");
   const total = intent.amount_minor + intent.fee_minor;
   if (total > limits.max_single_txn_minor) throw new PayoutError("single_transaction_limit");

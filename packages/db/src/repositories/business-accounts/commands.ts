@@ -9,10 +9,10 @@ import { billingAuditContext, billingScope, billingUuid } from "../shared/billin
 import { assertPrintableKey, merchantMayOperate } from "../shared/validation.js";
 import { findLatestMerchantVerification } from "../verifications/identity/queries.js";
 import { walletColumns } from "../wallets/columns.js";
-import { findWalletTierLimits } from "../wallets/limits.js";
 import type { Wallet } from "../wallets/types.js";
 import { businessAccountColumns } from "./columns.js";
 import { BusinessAccountError, BusinessAccountOutcomeConflictError } from "./errors.js";
+import { findAccountLimitProfile } from "./limits.js";
 import { lockBusinessAccountById } from "./queries.js";
 import type {
   BusinessAccount,
@@ -48,12 +48,16 @@ export async function createBusinessAccountOpening(
     throw new BusinessAccountError("not_openable");
   }
 
+  const profile = await findAccountLimitProfile(trx, application);
+  if (!profile) throw new BusinessAccountError("limits_invalid");
+
   const businessAccount = await trx
     .insertInto("business_accounts")
     .values({
       merchant_id: application.merchant_id,
       application_id: application.id,
       payment_provider_id: application.payment_provider_id,
+      limit_profile_id: profile.id,
       currency: application.currency,
     })
     .returning(businessAccountColumns)
@@ -211,6 +215,17 @@ async function bindMainWallet(
   trx: Transaction<Database>,
   current: BusinessAccount,
 ): Promise<Wallet> {
+  const profile = await findAccountLimitProfile(trx, current);
+  if (
+    !profile ||
+    profile.id !== current.limit_profile_id ||
+    profile.max_balance_minor <= 0n ||
+    profile.max_monthly_in_minor <= 0n ||
+    profile.max_single_txn_minor <= 0n
+  ) {
+    throw new BusinessAccountError("limits_invalid");
+  }
+
   const existing = await trx
     .selectFrom("wallets")
     .select(walletColumns)
@@ -244,16 +259,6 @@ async function bindMainWallet(
   });
   if (identity?.status !== "verified" || identity.level === null) {
     throw new BusinessAccountError("verification_required");
-  }
-
-  const limits = await findWalletTierLimits(trx, identity.level);
-  if (
-    !limits ||
-    limits.max_balance_minor <= 0n ||
-    limits.max_monthly_in_minor <= 0n ||
-    limits.max_single_txn_minor <= 0n
-  ) {
-    throw new BusinessAccountError("limits_invalid");
   }
 
   const wallet = await trx

@@ -5,7 +5,7 @@ const messages = {
   not_openable: "Only an opening business account can be claimed or confirmed",
   wallet_conflict: "An existing wallet cannot become this business account's Main account",
   verification_required: "A verified merchant identity with the partner is required",
-  limits_invalid: "Wallet tier limits are missing or invalid",
+  limits_invalid: "Business account limit profile is missing or invalid",
 } as const;
 
 export class BusinessAccountError extends Error {

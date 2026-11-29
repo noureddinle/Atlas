@@ -10,7 +10,7 @@ import { findPotBalance } from "../pots/balances.js";
 import { lockActiveProviderAccount } from "../provider-accounts/queries.js";
 import { merchantMayOperate } from "../shared/validation.js";
 import { findWalletBalance } from "../wallets/balances.js";
-import { findWalletTierLimits } from "../wallets/limits.js";
+import { findWalletLimits } from "../wallets/limits.js";
 import { findWalletById, lockWalletById } from "../wallets/queries.js";
 import { potTransferColumns } from "./columns.js";
 import { lockTransferPots, potIsTransferable } from "./context.js";
@@ -122,7 +122,7 @@ export async function requestPotTransfer(
     }
   }
 
-  const limits = await findWalletTierLimits(trx, wallet.tier);
+  const limits = await findWalletLimits(trx, walletScope);
 
   if (!limits || limits.max_single_txn_minor <= 0n) {
     throw new PotTransferError("limits_invalid");
@@ -153,7 +153,6 @@ export async function requestPotTransfer(
       throw new LedgerPostingError("insufficient_balance");
     }
 
-    // Earmarks are soft allocations of the Main account only.
     const otherEarmarkedMinor = walletBalance.earmarked_minor - (sourceEarmark?.amount_minor ?? 0n);
 
     if (otherEarmarkedMinor < 0n) {

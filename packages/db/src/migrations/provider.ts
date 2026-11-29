@@ -66,6 +66,7 @@ import * as accountLifecycleFixes from "./0064_account_lifecycle_fixes.js";
 import * as ledgerReferenceIndexes from "./0065_ledger_reference_indexes.js";
 import * as recipientNaming from "./0066_recipient_naming.js";
 import * as businessAccountLimits from "./0067_business_account_limits.js";
+import * as walletLimitsReadOnly from "./0068_wallet_limits_read_only.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -137,6 +138,7 @@ export const migrationProvider: MigrationProvider = {
       "0065_ledger_reference_indexes": ledgerReferenceIndexes,
       "0066_recipient_naming": recipientNaming,
       "0067_business_account_limits": businessAccountLimits,
+      "0068_wallet_limits_read_only": walletLimitsReadOnly,
     };
   },
 };

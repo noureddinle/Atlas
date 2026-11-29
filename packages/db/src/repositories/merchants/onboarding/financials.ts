@@ -2,7 +2,7 @@ import type { DatabaseTransaction } from "../../../client/types.js";
 import { findPaymentProviderById } from "../../payment-providers/queries.js";
 import { findActiveProviderAccount } from "../../provider-accounts/queries.js";
 import { findLatestMerchantVerification } from "../../verifications/identity/queries.js";
-import { findWalletTierLimits } from "../../wallets/limits.js";
+import { findWalletLimits } from "../../wallets/limits.js";
 import { findWalletByScope } from "../../wallets/queries.js";
 import type { WalletScope } from "../../wallets/types.js";
 
@@ -13,7 +13,6 @@ export async function findMerchantOnboardingFinancialContext(
   const walletScope = { ...scope };
   const [wallet, recipient] = await Promise.all([
     findWalletByScope(trx, walletScope),
-    // Prefer an active recipient; otherwise the newest one awaiting confirmation.
     trx
       .selectFrom("recipients")
       .select(["id", "recipient_status"])
@@ -38,7 +37,9 @@ export async function findMerchantOnboardingFinancialContext(
     providerScope ? findPaymentProviderById(trx, providerScope.payment_provider_id) : undefined,
     providerScope ? findActiveProviderAccount(trx, providerScope) : undefined,
     providerScope ? findLatestMerchantVerification(trx, providerScope) : undefined,
-    wallet ? findWalletTierLimits(trx, wallet.tier) : undefined,
+    wallet
+      ? findWalletLimits(trx, { ...walletScope, wallet_id: wallet.id })
+      : undefined,
   ]);
 
   return {

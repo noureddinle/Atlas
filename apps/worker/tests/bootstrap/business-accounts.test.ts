@@ -32,6 +32,7 @@ const claim: BusinessAccountOpeningClaim = {
     merchant_id: id(11),
     application_id: id(12),
     payment_provider_id: 7,
+    limit_profile_id: id(13),
     currency: "MAD",
     status: "opening",
     wallet_id: null,

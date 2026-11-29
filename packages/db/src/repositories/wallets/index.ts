@@ -1,6 +1,6 @@
 export { findWalletBalance } from "./balances.js";
 export { WalletLimitConfigurationError, WalletPaymentProviderConflictError } from "./errors.js";
-export { findWalletTierLimits } from "./limits.js";
+export { findWalletLimits, findWalletTierLimits } from "./limits.js";
 export { provisionWallet } from "./provisioning.js";
 export {
   findWalletById,

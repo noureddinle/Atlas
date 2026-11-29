@@ -1,14 +1,16 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { sql } from "kysely";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createDatabase, withTransaction } from "../../src/client/index.js";
 import {
   AccountApplicationError,
   AccountApplicationOutcomeConflictError,
   applyRecipientVerificationResult,
+  BusinessAccountError,
   cancelPotTransferRequest,
   claimAccountApplicationSubmission,
   claimBusinessAccountOpening,
+  claimPaymentForProcessing,
   claimPayoutForProcessing,
   claimPotForClosing,
   claimPotForOpening,
@@ -16,13 +18,16 @@ import {
   claimRecipientVerificationDispatch,
   closePot,
   confirmBusinessAccountActivated,
+  confirmPaymentSucceeded,
   confirmPayoutFailed,
+  confirmPayoutPaid,
   confirmPotClosed,
   confirmPotClosureRefused,
   confirmPotOpeningSucceeded,
   confirmPotTransferSucceeded,
   confirmRecipient,
   createAccountApplication,
+  createPayment,
   createPot,
   createRecipient,
   createRecipientVerificationRequest,
@@ -33,6 +38,7 @@ import {
   findRecipientCredentialsById,
   findWalletBalance,
   findWalletByScope,
+  findWalletLimits,
   issueRecipientConfirmationChallenge,
   LedgerPostingError,
   listAccounts,
@@ -42,7 +48,9 @@ import {
   PotError,
   PotTransferError,
   postLedgerTransaction,
+  provisionPaymentProviderReceivableAccount,
   provisionPaymentProviderSafeguardAccount,
+  provisionWallet,
   RecipientError,
   RecipientVerificationConflictError,
   recordAccountApplicationResult,
@@ -56,6 +64,11 @@ import {
 
 const url = process.env.DATABASE_URL;
 const system = { kind: "system", name: "api" } as const;
+const businessLimits = {
+  max_balance_minor: 1_000_000_000n,
+  max_monthly_in_minor: 5_000_000_000n,
+  max_single_txn_minor: 100_000_000n,
+};
 
 /**
  * Repository and SQL-guard acceptance for business accounts with synthetic
@@ -64,6 +77,7 @@ const system = { kind: "system", name: "api" } as const;
 describe.skipIf(!url)("business accounts, transfers and recipients PostgreSQL", () => {
   const db = createDatabase({ DATABASE_URL: url ?? "" });
   let providerId: number;
+  let profileId: string;
   let safeguardId: string;
 
   beforeAll(async () => {
@@ -73,6 +87,16 @@ describe.skipIf(!url)("business accounts, transfers and recipients PostgreSQL", 
       .returning("id")
       .executeTakeFirstOrThrow();
     providerId = provider.id;
+    const profile = await db
+      .insertInto("account_limit_profiles")
+      .values({
+        payment_provider_id: providerId,
+        currency: "MAD",
+        ...businessLimits,
+      })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    profileId = profile.id;
     const safeguard = await withTransaction(db, (trx) =>
       provisionPaymentProviderSafeguardAccount(trx, {
         payment_provider_id: providerId,
@@ -81,11 +105,18 @@ describe.skipIf(!url)("business accounts, transfers and recipients PostgreSQL", 
       }),
     );
     safeguardId = safeguard.account.id;
+    await withTransaction(db, (trx) =>
+      provisionPaymentProviderReceivableAccount(trx, {
+        payment_provider_id: providerId,
+        currency: "MAD",
+        actor: system,
+      }),
+    );
   });
 
   afterAll(() => db.destroy());
 
-  async function merchant() {
+  async function merchant(paymentProviderId = providerId) {
     const merchantId = randomUUID();
     const user = await db
       .insertInto("users")
@@ -119,7 +150,7 @@ describe.skipIf(!url)("business accounts, transfers and recipients PostgreSQL", 
       .insertInto("provider_accounts")
       .values({
         merchant_id: merchantId,
-        payment_provider_id: providerId,
+        payment_provider_id: paymentProviderId,
         external_merchant_id: randomUUID(),
       })
       .execute();
@@ -127,7 +158,7 @@ describe.skipIf(!url)("business accounts, transfers and recipients PostgreSQL", 
       .insertInto("merchant_verifications")
       .values({
         merchant_id: merchantId,
-        payment_provider_id: providerId,
+        payment_provider_id: paymentProviderId,
         method: "provider_kyc",
         provider_reference: randomUUID(),
         status: "verified",
@@ -137,11 +168,15 @@ describe.skipIf(!url)("business accounts, transfers and recipients PostgreSQL", 
     return { merchantId, userId: user.id };
   }
 
-  async function approvedApplication(merchantId: string, userId: string) {
+  async function approvedApplication(
+    merchantId: string,
+    userId: string,
+    paymentProviderId = providerId,
+  ) {
     const application = await withTransaction(db, (trx) =>
       createAccountApplication(trx, {
         merchant_id: merchantId,
-        payment_provider_id: providerId,
+        payment_provider_id: paymentProviderId,
         created_by: userId,
         activity: "Retail",
         address_line: "1 Synthetic street",
@@ -364,6 +399,7 @@ describe.skipIf(!url)("business accounts, transfers and recipients PostgreSQL", 
           merchant_id: merchantId,
           application_id: application.id,
           payment_provider_id: providerId,
+          limit_profile_id: profileId,
         })
         .execute(),
     ).rejects.toThrow("Business accounts require an approved application");
@@ -1018,5 +1054,476 @@ describe.skipIf(!url)("business accounts, transfers and recipients PostgreSQL", 
         }),
       ),
     ).rejects.toMatchObject({ code: "account_reference_mismatch" });
+  });
+
+  describe("business account limits", () => {
+    const setLimits = (limits: Partial<typeof businessLimits>) =>
+      db.updateTable("account_limit_profiles").set(limits).where("id", "=", profileId).execute();
+
+    beforeEach(() => setLimits(businessLimits));
+
+    const payment = (fixture: { merchantId: string; mainId: string }, amount: bigint) =>
+      withTransaction(db, (trx) =>
+        createPayment(trx, {
+          merchant_id: fixture.merchantId,
+          wallet_id: fixture.mainId,
+          currency: "MAD",
+          amount_minor: amount,
+          idempotency_key: randomUUID(),
+          actor: system,
+        }),
+      );
+
+    it("rolls approval back without a configured profile and binds it when retried", async () => {
+      const provider = await db
+        .insertInto("payment_providers")
+        .values({ code: `limits_${randomUUID().slice(0, 8)}`, name: "Unconfigured partner" })
+        .returning("id")
+        .executeTakeFirstOrThrow();
+      const owner = await merchant(provider.id);
+      const { target } = await approvedApplication(owner.merchantId, owner.userId, provider.id);
+      const result = {
+        ...target,
+        payment_provider_id: provider.id,
+        provider_application_reference: `app-${randomUUID()}`,
+        status: "approved" as const,
+      };
+      await expect(
+        withTransaction(db, (trx) => recordAccountApplicationResult(trx, result)),
+      ).rejects.toBeInstanceOf(BusinessAccountError);
+      expect(
+        await db
+          .selectFrom("account_applications")
+          .select("status")
+          .where("id", "=", target.application_id)
+          .executeTakeFirstOrThrow(),
+      ).toEqual({ status: "submitted" });
+      expect(
+        await db
+          .selectFrom("business_accounts")
+          .select("id")
+          .where("application_id", "=", target.application_id)
+          .executeTakeFirst(),
+      ).toBeUndefined();
+      const profile = await db
+        .insertInto("account_limit_profiles")
+        .values({ payment_provider_id: provider.id, currency: "MAD", ...businessLimits })
+        .returning("id")
+        .executeTakeFirstOrThrow();
+      const approved = await withTransaction(db, (trx) =>
+        recordAccountApplicationResult(trx, result),
+      );
+      const opening = approved.business_account;
+      if (!opening) throw new Error("Missing opening");
+      expect(opening).toMatchObject({ limit_profile_id: profile.id });
+      await expect(
+        db
+          .updateTable("business_accounts")
+          .set({ limit_profile_id: profileId })
+          .where("id", "=", opening.id)
+          .execute(),
+      ).rejects.toMatchObject({ code: "23514" });
+    });
+
+    it("reads business and legacy limits in a read-only snapshot without leaking another merchant", async () => {
+      const business = await businessAccount();
+      const owner = await merchant();
+      const legacy = await withTransaction(db, (trx) =>
+        provisionWallet(trx, {
+          merchant_id: owner.merchantId,
+          payment_provider_id: providerId,
+          currency: "MAD",
+        }),
+      );
+      if (!legacy) throw new Error("Missing legacy wallet");
+      const tier = await db
+        .selectFrom("wallet_tier_limits")
+        .selectAll()
+        .where("tier", "=", legacy.wallet.tier)
+        .executeTakeFirstOrThrow();
+      const scope = {
+        merchant_id: business.merchantId,
+        wallet_id: business.mainId,
+        currency: "MAD",
+      };
+      await db
+        .transaction()
+        .setIsolationLevel("repeatable read")
+        .setAccessMode("read only")
+        .execute(async (trx) => {
+          expect(await findWalletLimits(trx, scope)).toMatchObject(businessLimits);
+          expect(
+            await findWalletLimits(trx, { ...scope, merchant_id: owner.merchantId }),
+          ).toBeUndefined();
+          expect(
+            await findWalletLimits(trx, {
+              ...scope,
+              merchant_id: owner.merchantId,
+              wallet_id: legacy.wallet.id,
+            }),
+          ).toEqual(tier);
+          // Read-only callers must not block a policy update or change their snapshot.
+          await setLimits({ max_single_txn_minor: 90_000_000n });
+          expect(await findWalletLimits(trx, scope)).toMatchObject(businessLimits);
+        });
+      expect(await findWalletLimits(db, scope)).toMatchObject({
+        max_single_txn_minor: 90_000_000n,
+      });
+    });
+
+    it("holds the business policy lock until a money transaction commits", async () => {
+      const business = await businessAccount();
+      const contender = createDatabase({ DATABASE_URL: url ?? "" });
+      try {
+        await withTransaction(db, async (trx) => {
+          await findWalletLimits(trx, {
+            merchant_id: business.merchantId,
+            wallet_id: business.mainId,
+            currency: "MAD",
+          });
+          await expect(
+            contender.transaction().execute(async (other) => {
+              await sql`SET LOCAL lock_timeout = '100ms'`.execute(other);
+              await other
+                .updateTable("account_limit_profiles")
+                .set({ max_single_txn_minor: 1n })
+                .where("id", "=", profileId)
+                .execute();
+            }),
+          ).rejects.toMatchObject({ code: "55P03" });
+        });
+        await setLimits({ max_single_txn_minor: 1n });
+      } finally {
+        await contender.destroy();
+      }
+    });
+
+    it("rejects over-limit direct SQL payouts and transfers before any reservation is created", async () => {
+      const fixture = await businessAccount();
+      const potId = await activePot(fixture.merchantId, fixture.mainId);
+      const recipientId = await recipient(fixture.merchantId, fixture.userId);
+      const provider = await db
+        .selectFrom("provider_accounts")
+        .select("id")
+        .where("merchant_id", "=", fixture.merchantId)
+        .executeTakeFirstOrThrow();
+      await setLimits({ max_single_txn_minor: 1_000n });
+      await expect(
+        db
+          .insertInto("payouts")
+          .values({
+            merchant_id: fixture.merchantId,
+            wallet_id: fixture.mainId,
+            payment_provider_id: providerId,
+            provider_account_id: provider.id,
+            recipient_id: recipientId,
+            currency: "MAD",
+            amount_minor: 981n,
+            fee_minor: 20n,
+            idempotency_key: randomUUID(),
+            request_hash: "a".repeat(64),
+          })
+          .execute(),
+      ).rejects.toMatchObject({
+        code: "23514",
+        message: "Payout exceeds the single-transaction limit",
+      });
+      await expect(
+        db
+          .insertInto("pot_transfers")
+          .values({
+            merchant_id: fixture.merchantId,
+            wallet_id: fixture.mainId,
+            payment_provider_id: providerId,
+            source_pot_id: null,
+            destination_pot_id: potId,
+            currency: "MAD",
+            amount_minor: 1_001n,
+            idempotency_key: randomUUID(),
+            request_hash: "b".repeat(64),
+          })
+          .execute(),
+      ).rejects.toMatchObject({
+        code: "23514",
+        message: "Pot transfer exceeds the single-transaction limit",
+      });
+      expect(await totals(fixture.merchantId, fixture.mainId)).toEqual({
+        accounts: 0n,
+        ledger: 0n,
+      });
+    });
+
+    it("uses profile payment caps before dispatch and preserves recovery after they tighten", async () => {
+      const fixture = await businessAccount();
+      const requested = await payment(fixture, 600_000n);
+      const target = {
+        merchant_id: fixture.merchantId,
+        payment_id: requested.payment.id,
+        actor: system,
+      };
+      await setLimits({ max_single_txn_minor: 599_999n });
+      await expect(payment(fixture, 600_000n)).rejects.toMatchObject({
+        code: "single_transaction_limit",
+      });
+      await expect(
+        withTransaction(db, (trx) => claimPaymentForProcessing(trx, target)),
+      ).rejects.toMatchObject({ code: "single_transaction_limit" });
+      await setLimits({ max_single_txn_minor: 600_000n });
+      const claimed = await withTransaction(db, (trx) => claimPaymentForProcessing(trx, target));
+      expect(claimed.claimed).toBe(true);
+      await setLimits({ max_single_txn_minor: 1n });
+      expect(
+        await withTransaction(db, (trx) => claimPaymentForProcessing(trx, target)),
+      ).toMatchObject({
+        claimed: false,
+        provider_idempotency_key: claimed.provider_idempotency_key,
+      });
+    });
+
+    it("counts Main, pots and pending admissions together at the balance boundary", async () => {
+      const fixture = await businessAccount();
+      const potId = await activePot(fixture.merchantId, fixture.mainId);
+      await fundMain(fixture.merchantId, fixture.mainId, 1_000n);
+      const moved = await transfer(fixture.merchantId, fixture.mainId, potId, 800n);
+      await completeTransfer(fixture.merchantId, moved.id);
+      await setLimits({ max_balance_minor: 1_500n });
+      const over = await payment(fixture, 501n);
+      const claim = (paymentId: string) =>
+        withTransaction(db, (trx) =>
+          claimPaymentForProcessing(trx, {
+            merchant_id: fixture.merchantId,
+            payment_id: paymentId,
+            actor: system,
+          }),
+        );
+      await expect(claim(over.payment.id)).rejects.toMatchObject({ code: "wallet_balance_limit" });
+      const boundary = await payment(fixture, 500n);
+      expect((await claim(boundary.payment.id)).claimed).toBe(true);
+      const extra = await payment(fixture, 1n);
+      await expect(claim(extra.payment.id)).rejects.toMatchObject({ code: "wallet_balance_limit" });
+      expect(await totals(fixture.merchantId, fixture.mainId)).toEqual({
+        accounts: 1_000n,
+        ledger: 1_000n,
+      });
+    });
+
+    it("counts captured payments toward monthly incoming and excludes internal transfers", async () => {
+      const fixture = await businessAccount();
+      const potId = await activePot(fixture.merchantId, fixture.mainId);
+      await fundMain(fixture.merchantId, fixture.mainId, 10_000n);
+      const moved = await transfer(fixture.merchantId, fixture.mainId, potId, 6_000n);
+      await completeTransfer(fixture.merchantId, moved.id);
+      await setLimits({ max_monthly_in_minor: 1_000n });
+      const captured = await payment(fixture, 900n);
+      const target = {
+        merchant_id: fixture.merchantId,
+        payment_id: captured.payment.id,
+        actor: system,
+      };
+      await withTransaction(db, (trx) => claimPaymentForProcessing(trx, target));
+      await withTransaction(db, (trx) =>
+        confirmPaymentSucceeded(trx, {
+          ...target,
+          payment_provider_id: providerId,
+          order_ref: captured.payment.order_ref,
+          provider_transaction_reference: `capture-${captured.payment.id}`,
+          amount_minor: 900n,
+          currency: "MAD",
+          source: "payment_provider_callback",
+          succeeded_at: new Date(),
+        }),
+      );
+      const over = await payment(fixture, 101n);
+      await expect(
+        withTransaction(db, (trx) =>
+          claimPaymentForProcessing(trx, {
+            ...target,
+            payment_id: over.payment.id,
+          }),
+        ),
+      ).rejects.toMatchObject({ code: "monthly_incoming_limit" });
+      const boundary = await payment(fixture, 100n);
+      expect(
+        (
+          await withTransaction(db, (trx) =>
+            claimPaymentForProcessing(trx, {
+              ...target,
+              payment_id: boundary.payment.id,
+            }),
+          )
+        ).claimed,
+      ).toBe(true);
+    });
+
+    it("records an actual capture after caps tighten and freezes the wallet once for review", async () => {
+      const fixture = await businessAccount();
+      const requested = await payment(fixture, 600_000n);
+      const target = {
+        merchant_id: fixture.merchantId,
+        payment_id: requested.payment.id,
+        actor: system,
+      };
+      await withTransaction(db, (trx) => claimPaymentForProcessing(trx, target));
+      await setLimits({ max_single_txn_minor: 1n });
+      const outcome = {
+        ...target,
+        payment_provider_id: providerId,
+        order_ref: requested.payment.order_ref,
+        provider_transaction_reference: `capture-${requested.payment.id}`,
+        amount_minor: 600_000n,
+        currency: "MAD",
+        source: "payment_provider_callback" as const,
+        succeeded_at: new Date(),
+      };
+      expect(
+        (await withTransaction(db, (trx) => confirmPaymentSucceeded(trx, outcome))).payment.status,
+      ).toBe("succeeded");
+      expect(
+        (await withTransaction(db, (trx) => confirmPaymentSucceeded(trx, outcome))).replayed,
+      ).toBe(true);
+      expect(
+        await db
+          .selectFrom("wallets")
+          .select(["status", "frozen_reason"])
+          .where("id", "=", fixture.mainId)
+          .executeTakeFirstOrThrow(),
+      ).toEqual({ status: "frozen", frozen_reason: "payment_limit_review" });
+      expect(
+        await db
+          .selectFrom("audit_logs")
+          .select("id")
+          .where("merchant_id", "=", fixture.merchantId)
+          .where("action", "=", "wallet.limit_review_required")
+          .execute(),
+      ).toHaveLength(1);
+      expect(
+        await findWalletBalance(db, {
+          merchant_id: fixture.merchantId,
+          wallet_id: fixture.mainId,
+          currency: "MAD",
+        }),
+      ).toMatchObject({ pending_minor: 600_000n });
+    });
+
+    it.each(["Main", "pot"])(
+      "checks %s payout principal plus fee before dispatch and completes after caps tighten",
+      async (source) => {
+        const fixture = await businessAccount();
+        const recipientId = await recipient(fixture.merchantId, fixture.userId);
+        await fundMain(fixture.merchantId, fixture.mainId, 1_000_000n);
+        let sourceId = fixture.mainId;
+        if (source === "pot") {
+          sourceId = await activePot(fixture.merchantId, fixture.mainId);
+          const moved = await transfer(fixture.merchantId, fixture.mainId, sourceId, 700_000n);
+          await completeTransfer(fixture.merchantId, moved.id);
+        }
+        const input = {
+          merchant_id: fixture.merchantId,
+          source_account_id: sourceId,
+          recipient_id: recipientId,
+          currency: "MAD" as const,
+          amount_minor: 600_000n,
+          fee_minor: 12_000n,
+          idempotency_key: randomUUID(),
+          actor: system,
+        };
+        const requested = await withTransaction(db, (trx) => requestPayout(trx, input));
+        const target = {
+          merchant_id: fixture.merchantId,
+          payout_id: requested.payout.id,
+          actor: system,
+        };
+        await setLimits({ max_single_txn_minor: 611_999n });
+        await expect(
+          withTransaction(db, (trx) =>
+            requestPayout(trx, { ...input, idempotency_key: randomUUID() }),
+          ),
+        ).rejects.toMatchObject({ code: "single_transaction_limit" });
+        expect((await withTransaction(db, (trx) => requestPayout(trx, input))).replayed).toBe(true);
+        await expect(
+          withTransaction(db, (trx) => claimPayoutForProcessing(trx, target)),
+        ).rejects.toMatchObject({ code: "single_transaction_limit" });
+        await setLimits({ max_single_txn_minor: 612_000n });
+        const claimed = await withTransaction(db, (trx) => claimPayoutForProcessing(trx, target));
+        expect(claimed.claimed).toBe(true);
+        await setLimits({ max_single_txn_minor: 1n });
+        expect(
+          await withTransaction(db, (trx) => claimPayoutForProcessing(trx, target)),
+        ).toMatchObject({
+          claimed: false,
+          provider_idempotency_key: claimed.provider_idempotency_key,
+        });
+        const outcome = {
+          ...target,
+          payment_provider_id: providerId,
+          provider_transfer_reference: `payout-${requested.payout.id}`,
+          amount_minor: input.amount_minor,
+          currency: "MAD",
+          paid_at: new Date(),
+        };
+        expect(
+          (await withTransaction(db, (trx) => confirmPayoutPaid(trx, outcome))).payout.status,
+        ).toBe("paid");
+        expect((await withTransaction(db, (trx) => confirmPayoutPaid(trx, outcome))).replayed).toBe(
+          true,
+        );
+        expect(await totals(fixture.merchantId, fixture.mainId)).toEqual({
+          accounts: 388_000n,
+          ledger: 388_000n,
+        });
+      },
+    );
+
+    it.each(["Main to pot", "pot to Main", "pot to pot"])(
+      "checks %s transfer caps and recovers after dispatch",
+      async (route) => {
+        const fixture = await businessAccount();
+        const potId = await activePot(fixture.merchantId, fixture.mainId);
+        await fundMain(fixture.merchantId, fixture.mainId, 1_000_000n);
+        let from = fixture.mainId;
+        let to = potId;
+        if (route !== "Main to pot") {
+          const funded = await transfer(fixture.merchantId, fixture.mainId, potId, 700_000n);
+          await completeTransfer(fixture.merchantId, funded.id);
+          from = potId;
+          to =
+            route === "pot to Main"
+              ? fixture.mainId
+              : await activePot(fixture.merchantId, fixture.mainId, "Payroll");
+        }
+        const key = randomUUID();
+        const requested = await transfer(fixture.merchantId, from, to, 600_000n, key);
+        const target = {
+          merchant_id: fixture.merchantId,
+          pot_transfer_id: requested.id,
+          actor: system,
+        };
+        await setLimits({ max_single_txn_minor: 599_999n });
+        await expect(transfer(fixture.merchantId, from, to, 600_000n)).rejects.toMatchObject({
+          code: "single_transaction_limit",
+        });
+        expect((await transfer(fixture.merchantId, from, to, 600_000n, key)).id).toBe(requested.id);
+        await expect(
+          withTransaction(db, (trx) => claimPotTransferForProcessing(trx, target)),
+        ).rejects.toMatchObject({ code: "single_transaction_limit" });
+        await setLimits({ max_single_txn_minor: 600_000n });
+        const claimed = await withTransaction(db, (trx) =>
+          claimPotTransferForProcessing(trx, target),
+        );
+        expect(claimed.claimed).toBe(true);
+        await setLimits({ max_single_txn_minor: 1n });
+        expect(
+          await withTransaction(db, (trx) => claimPotTransferForProcessing(trx, target)),
+        ).toMatchObject({
+          claimed: false,
+          provider_idempotency_key: claimed.provider_idempotency_key,
+        });
+        await completeTransfer(fixture.merchantId, requested.id);
+        expect(await totals(fixture.merchantId, fixture.mainId)).toEqual({
+          accounts: 1_000_000n,
+          ledger: 1_000_000n,
+        });
+      },
+    );
   });
 });

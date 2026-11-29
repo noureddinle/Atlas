@@ -4,14 +4,21 @@ import {
   MerchantOnboardingResponseSchema,
   type MerchantOnboardingStepKey,
   UNKNOWN_KYB_FACTS,
+  WalletLimitsResponseSchema,
 } from "@atlas/contract";
 import { ApiKeyHasher } from "@atlas/crypto";
 import {
+  claimAccountApplicationSubmission,
+  claimBusinessAccountOpening,
+  confirmBusinessAccountActivated,
   confirmRecipient,
+  createAccountApplication,
   createSession,
   createVerificationCase,
   issueRecipientConfirmationChallenge,
   provisionWallet,
+  recordAccountApplicationResult,
+  submitAccountApplication,
 } from "@atlas/db";
 import { createMockVerificationProvider } from "@atlas/gateways";
 import type { ZodTypeProvider } from "@fastify/type-provider-zod";
@@ -23,6 +30,7 @@ import {
   createMerchantsService,
   merchantsRoutes,
 } from "../../../../src/modules/merchants/index.js";
+import { createWalletsReadService } from "../../../../src/modules/wallets/reads.js";
 import { apiErrorHandler, configureValidation } from "../../../../src/plugins/index.js";
 import { createIsolatedPostgres } from "../../../support/postgres.js";
 
@@ -48,6 +56,16 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
       .returning("id")
       .executeTakeFirstOrThrow();
     paymentProviderId = paymentProvider.id;
+    await db
+      .insertInto("account_limit_profiles")
+      .values({
+        payment_provider_id: paymentProviderId,
+        currency: "MAD",
+        max_balance_minor: 1_000_000_000n,
+        max_monthly_in_minor: 5_000_000_000n,
+        max_single_txn_minor: 100_000_000n,
+      })
+      .execute();
   }, 30_000);
   afterAll(() => postgres.close());
 
@@ -433,6 +451,84 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
     expect(JSON.stringify(approved)).not.toMatch(
       /private-provider-credentials|private-rib-ciphertext|provider_reference|rib_last4|wallet_limits/,
     );
+  });
+
+  it("returns business profile limits and reads onboarding in a read-only transaction", async () => {
+    const fixture = await setupFinancials();
+    const actor = { kind: "system", name: "api" } as const;
+    const application = await db.transaction().execute((trx) =>
+      createAccountApplication(trx, {
+        merchant_id: merchantId,
+        payment_provider_id: paymentProviderId,
+        created_by: context.principal.user.id,
+        activity: "Retail",
+        address_line: "1 Fixture street",
+        city: "Rabat",
+        expected_monthly_volume_minor: 100_000n,
+        actor,
+      }),
+    );
+    const target = { merchant_id: merchantId, application_id: application.id, actor };
+    await db.transaction().execute((trx) =>
+      submitAccountApplication(trx, {
+        ...target,
+        submitted_by: context.principal.user.id,
+      }),
+    );
+    await db.transaction().execute((trx) => claimAccountApplicationSubmission(trx, target));
+    const approved = await db.transaction().execute((trx) =>
+      recordAccountApplicationResult(trx, {
+        ...target,
+        payment_provider_id: paymentProviderId,
+        provider_application_reference: `app-${application.id}`,
+        status: "approved",
+      }),
+    );
+    if (!approved.business_account) throw new Error("Missing opening");
+    const opening = {
+      merchant_id: merchantId,
+      business_account_id: approved.business_account.id,
+      actor,
+    };
+    await db.transaction().execute((trx) => claimBusinessAccountOpening(trx, opening));
+    await db.transaction().execute((trx) =>
+      confirmBusinessAccountActivated(trx, {
+        ...opening,
+        payment_provider_id: paymentProviderId,
+        provider_account_reference: `main-${application.id}`,
+        rib_last4: "1234",
+      }),
+    );
+
+    const response = await createWalletsReadService({ db }).limits(context, fixture.wallet.id);
+    expect(WalletLimitsResponseSchema.parse(response)).toEqual({
+      limits: {
+        tier: fixture.wallet.tier,
+        maxBalanceMinor: "1000000000",
+        maxMonthlyInMinor: "5000000000",
+        maxSingleTxnMinor: "100000000",
+        requiresVerifiedRib: false,
+      },
+    });
+    expect(step(await service.getOnboarding(context), "payment_setup").status).toBe("complete");
+  });
+
+  it("keeps legacy wallet limits scoped to the requested merchant", async () => {
+    const fixture = await setupFinancials();
+    const wallets = createWalletsReadService({ db });
+    const response = await wallets.limits(context, fixture.wallet.id);
+    const tier = await db
+      .selectFrom("wallet_tier_limits")
+      .selectAll()
+      .where("tier", "=", fixture.wallet.tier)
+      .executeTakeFirstOrThrow();
+    expect(response.limits.maxSingleTxnMinor).toBe(tier.max_single_txn_minor.toString());
+    await expect(
+      wallets.limits({ ...context, merchant: { merchantId: randomUUID() } }, fixture.wallet.id),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(wallets.limits(null, fixture.wallet.id)).rejects.toMatchObject({
+      code: "unauthorized",
+    });
   });
 
   it("ignores legacy ownership verification until the recipient is confirmed", async () => {

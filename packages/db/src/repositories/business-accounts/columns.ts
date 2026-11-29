@@ -5,6 +5,7 @@ export const businessAccountColumns = [
   "merchant_id",
   "application_id",
   "payment_provider_id",
+  "limit_profile_id",
   "currency",
   "status",
   "wallet_id",

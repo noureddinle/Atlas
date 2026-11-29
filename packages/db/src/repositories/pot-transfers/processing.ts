@@ -6,7 +6,7 @@ import { lockMerchantById } from "../merchants/queries.js";
 import { lockActiveProviderAccount } from "../provider-accounts/queries.js";
 import { billingUuid } from "../shared/billing.js";
 import { merchantMayOperate } from "../shared/validation.js";
-import { findWalletTierLimits } from "../wallets/limits.js";
+import { findWalletLimits } from "../wallets/limits.js";
 import { lockWalletById } from "../wallets/queries.js";
 import { potTransferColumns } from "./columns.js";
 import { lockTransferContext, lockTransferPots, potIsTransferable } from "./context.js";
@@ -106,7 +106,11 @@ export async function claimPotTransferForProcessing(
     throw new PotTransferError("not_processable");
   }
 
-  const limits = await findWalletTierLimits(trx, wallet.tier);
+  const limits = await findWalletLimits(trx, {
+    merchant_id: target.merchant_id,
+    wallet_id: wallet.id,
+    currency: wallet.currency,
+  });
 
   if (!limits || limits.max_single_txn_minor <= 0n) {
     throw new PotTransferError("limits_invalid");
