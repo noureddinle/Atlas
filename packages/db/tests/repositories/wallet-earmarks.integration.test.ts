@@ -94,7 +94,6 @@ describe.skipIf(!adminUrl)("wallet earmark projection PostgreSQL", () => {
       ];
       const total = available + pending + reserved;
       if (total > 0n) {
-        // Synthetic fixture funding uses the normal balanced posting path.
         await postLedgerTransaction(trx, {
           merchant_id: target.merchant_id,
           type: "adjustment",

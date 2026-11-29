@@ -37,6 +37,34 @@ lifespan and has no direct PostgreSQL connection.
 Import package roots under `@atlas/*`. Internal source paths and implementation
 files are private; see [package imports](package-imports.md).
 
+## Database schema
+
+SQL migrations in `packages/db/sql/`, their TypeScript wrappers and the migration
+provider define schema changes. `packages/db/schema.sql` is a generated reference.
+
+After adding a migration, regenerate the snapshot:
+
+```bash
+pnpm db:schema-snapshot
+```
+
+Review and commit the snapshot alongside the migration. Make schema changes
+through migrations rather than editing the snapshot directly.
+
+Generation requires PostgreSQL 16 `pg_dump` and a connection with permission to
+create databases. The command uses `DB_TEST_ADMIN_DATABASE_URL` when provided,
+otherwise `DATABASE_URL`. It creates a disposable database, applies all registered
+migrations, exports the schema and removes that database.
+
+Check the committed snapshot with:
+
+```bash
+pnpm db:schema-snapshot:check
+```
+
+The PostgreSQL CI job runs this check and fails if the snapshot is missing or
+outdated.
+
 ## Money and state
 
 Amounts use integer minor units (`bigint`), with decimal integer strings at JSON

@@ -63,6 +63,7 @@ import * as businessAccounts from "./0061_business_accounts.js";
 import * as accountOperations from "./0062_account_operations.js";
 import * as accountReconciliations from "./0063_account_reconciliations.js";
 import * as accountLifecycleFixes from "./0064_account_lifecycle_fixes.js";
+import * as ledgerReferenceIndexes from "./0065_ledger_reference_indexes.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -131,6 +132,7 @@ export const migrationProvider: MigrationProvider = {
       "0062_account_operations": accountOperations,
       "0063_account_reconciliations": accountReconciliations,
       "0064_account_lifecycle_fixes": accountLifecycleFixes,
+      "0065_ledger_reference_indexes": ledgerReferenceIndexes,
     };
   },
 };

@@ -183,6 +183,15 @@ jobs:
       - name: Build workspace
         run: pnpm build
 
+      - name: Install PostgreSQL 16 client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client-16
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+
+      - name: Check database schema snapshot
+        run: pnpm db:schema-snapshot:check
+
       - name: Migrate application test database
         run: node packages/db/dist/cli/migrate.js up
 

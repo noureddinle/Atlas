@@ -17,7 +17,9 @@
     "typecheck": "turbo run typecheck",
     "db:migrate": "pnpm --filter @atlas/db... build && pnpm --filter @atlas/db db:migrate",
     "db:rollback": "pnpm --filter @atlas/db... build && pnpm --filter @atlas/db db:rollback",
-    "db:codegen": "pnpm --filter @atlas/db... build && pnpm --filter @atlas/db db:codegen"
+    "db:codegen": "pnpm --filter @atlas/db... build && pnpm --filter @atlas/db db:codegen",
+    "db:schema-snapshot": "pnpm --filter @atlas/db... build && pnpm --filter @atlas/db db:schema-snapshot",
+    "db:schema-snapshot:check": "pnpm --filter @atlas/db... build && pnpm --filter @atlas/db db:schema-snapshot:check"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.6",

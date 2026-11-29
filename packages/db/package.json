@@ -14,7 +14,9 @@
     "test": "vitest run",
     "db:migrate": "node --env-file-if-exists=../../.env dist/cli/migrate.js up",
     "db:rollback": "node --env-file-if-exists=../../.env dist/cli/migrate.js down",
-    "db:codegen": "node --env-file-if-exists=../../.env dist/cli/codegen.js"
+    "db:codegen": "node --env-file-if-exists=../../.env dist/cli/codegen.js",
+    "db:schema-snapshot": "node --env-file-if-exists=../../.env dist/cli/schema-snapshot.js",
+    "db:schema-snapshot:check": "node --env-file-if-exists=../../.env dist/cli/schema-snapshot.js --check"
   },
   "dependencies": {
     "@atlas/config": "workspace:*",
