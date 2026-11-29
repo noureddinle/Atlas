@@ -7,8 +7,6 @@ import type { ColumnType } from "kysely";
 
 export type AccountApplicationStatus = "approved" | "draft" | "rejected" | "submitted" | "under_review";
 
-export type AccountVerificationMethod = "name_check" | "test_transfer";
-
 export type AlertStatus = "dismissed" | "escalated" | "open" | "reviewing";
 
 export type ApiKeyPermission = "checkout:read" | "checkout:write" | "customers:read" | "customers:write" | "earmarks:read" | "earmarks:write" | "invoices:read" | "invoices:write" | "payment_links:read" | "payment_links:write" | "payments:read" | "payments:write" | "payouts:read" | "payouts:write" | "plans:read" | "plans:write" | "pots:read" | "pots:write" | "prices:read" | "prices:write" | "products:read" | "products:write" | "refunds:read" | "refunds:write" | "subscriptions:read" | "subscriptions:write" | "tax_rates:read" | "tax_rates:write" | "wallets:read" | "webhooks:read" | "webhooks:write";
@@ -73,6 +71,8 @@ export type PotTransferStatus = "canceled" | "failed" | "pending" | "processing"
 
 export type RecipientStatus = "active" | "disabled" | "pending_confirmation";
 
+export type RecipientVerificationMethod = "name_check" | "test_transfer";
+
 export type RefundStatus = "canceled" | "failed" | "pending" | "processing" | "requested" | "succeeded";
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
@@ -136,51 +136,6 @@ export interface AccountReconciliations {
   statement_reference: string;
   status: Generated<string | null>;
   wallet_id: string;
-}
-
-export interface Accounts {
-  bank_name: string | null;
-  created_at: Generated<Timestamp>;
-  disabled_at: Timestamp | null;
-  display_name: Generated<string>;
-  holder_name: string;
-  id: Generated<string>;
-  is_default: Generated<boolean>;
-  merchant_id: string;
-  /**
-   * Consumed challenge matching this recipient, merchant, confirming user and exact confirmation timestamp.
-   */
-  recipient_confirmation_id: string | null;
-  recipient_confirmed_at: Timestamp | null;
-  /**
-   * Owner or admin who explicitly confirmed the recipient; legacy verified flags are unrelated.
-   */
-  recipient_confirmed_by: string | null;
-  /**
-   * Recipient confirmation lifecycle; legacy ownership verification does not activate a recipient.
-   */
-  recipient_status: Generated<RecipientStatus>;
-  rib_encrypted: Buffer;
-  rib_last4: string;
-  updated_at: Generated<Timestamp>;
-  /**
-   * @deprecated Legacy flag only. Payout eligibility requires a matching payment provider account_verifications result and an active account.
-   */
-  verified: Generated<boolean>;
-}
-
-export interface AccountVerifications {
-  account_id: string;
-  created_at: Generated<Timestamp>;
-  dispatch_started_at: Timestamp | null;
-  id: Generated<string>;
-  merchant_id: string;
-  method: AccountVerificationMethod;
-  payment_provider_id: number;
-  provider_account_id: string | null;
-  provider_reference: string | null;
-  status: Generated<VerificationStatus>;
-  updated_at: Generated<Timestamp>;
 }
 
 export interface ApiKeys {
@@ -807,11 +762,6 @@ export interface Payments {
 }
 
 export interface Payouts {
-  account_id: string;
-  /**
-   * Historical ownership verification pinned by payouts requested before recipient confirmation. New payouts require an active recipient instead.
-   */
-  account_verification_id: string | null;
   amount_minor: bigint;
   completion_transaction_id: string | null;
   currency: Generated<string>;
@@ -825,6 +775,11 @@ export interface Payouts {
   processing_started_at: Timestamp | null;
   provider_account_id: string | null;
   provider_transfer_reference: string | null;
+  recipient_id: string;
+  /**
+   * Historical ownership verification pinned by payouts requested before recipient confirmation. New payouts require an active recipient instead.
+   */
+  recipient_verification_id: string | null;
   request_hash: string | null;
   requested_at: Generated<Timestamp>;
   reservation_transaction_id: string | null;
@@ -977,6 +932,51 @@ export interface RecipientConfirmationChallenges {
    */
   token_hash: Buffer;
   user_id: string;
+}
+
+export interface Recipients {
+  bank_name: string | null;
+  created_at: Generated<Timestamp>;
+  disabled_at: Timestamp | null;
+  display_name: Generated<string>;
+  holder_name: string;
+  id: Generated<string>;
+  is_default: Generated<boolean>;
+  merchant_id: string;
+  /**
+   * Consumed challenge matching this recipient, merchant, confirming user and exact confirmation timestamp.
+   */
+  recipient_confirmation_id: string | null;
+  recipient_confirmed_at: Timestamp | null;
+  /**
+   * Owner or admin who explicitly confirmed the recipient; legacy verified flags are unrelated.
+   */
+  recipient_confirmed_by: string | null;
+  /**
+   * Recipient confirmation lifecycle; legacy ownership verification does not activate a recipient.
+   */
+  recipient_status: Generated<RecipientStatus>;
+  rib_encrypted: Buffer;
+  rib_last4: string;
+  updated_at: Generated<Timestamp>;
+  /**
+   * @deprecated Legacy flag only. Payout eligibility requires a matching payment provider account_verifications result and an active account.
+   */
+  verified: Generated<boolean>;
+}
+
+export interface RecipientVerifications {
+  created_at: Generated<Timestamp>;
+  dispatch_started_at: Timestamp | null;
+  id: Generated<string>;
+  merchant_id: string;
+  method: RecipientVerificationMethod;
+  payment_provider_id: number;
+  provider_account_id: string | null;
+  provider_reference: string | null;
+  recipient_id: string;
+  status: Generated<VerificationStatus>;
+  updated_at: Generated<Timestamp>;
 }
 
 export interface ReconciliationRuns {
@@ -1243,8 +1243,6 @@ export interface DB {
   account_applications: AccountApplications;
   account_balances: AccountBalances;
   account_reconciliations: AccountReconciliations;
-  account_verifications: AccountVerifications;
-  accounts: Accounts;
   api_keys: ApiKeys;
   audit_logs: AuditLogs;
   auth_sessions: AuthSessions;
@@ -1288,6 +1286,8 @@ export interface DB {
   products: Products;
   provider_accounts: ProviderAccounts;
   recipient_confirmation_challenges: RecipientConfirmationChallenges;
+  recipient_verifications: RecipientVerifications;
+  recipients: Recipients;
   reconciliation_runs: ReconciliationRuns;
   refunds: Refunds;
   settlement_lines: SettlementLines;
