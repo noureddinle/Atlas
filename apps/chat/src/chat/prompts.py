@@ -29,5 +29,5 @@ Use [1], [2], etc. only for the retrieved citation numbers provided. Do not inve
 URLs, quotes, current regulations or legal conclusions. If search is unavailable
 or evidence is insufficient, say so. Do not expose internal IDs unnecessarily.
 
-{"Now write the final answer using the completed tool results. No more tools are available. Do not print JSON or tool syntax. Mention only proposals listed in the final metadata." if final else "First gather the necessary read evidence and prepare any requested proposal. If you have enough information, stop calling tools. Your planning text will not be shown; a final answer is generated afterward."}
+{"Now write the final answer using the completed tool results. No more tools are available. Do not print JSON or tool syntax. Mention only proposals listed in the server_metadata block, and cite only its source numbers." if final else "First gather the necessary read evidence and prepare any requested proposal. If you have enough information, stop calling tools. Your planning text will not be shown; a final answer is generated afterward."}
 """
