@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import Field
 
 from src.chat.contracts import (
@@ -49,8 +51,23 @@ class PayoutProposalArguments(Contract):
     recipientId: Identifier
     amountMinor: PositiveAmount
 
+class AccountListArguments(PageArguments):
+    kind: Literal["main", "pot"] | None = None
+
+
+class AccountArguments(Contract):
+    accountId: Identifier
+
+
+class TransferArguments(Contract):
+    transferId: Identifier
+
+
 class PayoutQuoteArguments(Contract):
+    """Fastify adds currency "MAD"; the model cannot choose it."""
+
     sourceAccountId: Identifier
+    recipientId: Identifier
     amountMinor: PositiveAmount
 
 

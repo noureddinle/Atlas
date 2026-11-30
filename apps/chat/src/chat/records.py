@@ -24,9 +24,15 @@ class Wallet(MerchantRecord):
 
 
 class Balance(Contract):
+    """Mirror of the contract's WalletBalanceSchema."""
+
     pendingMinor: MinorAmount
     availableMinor: MinorAmount
     reservedMinor: MinorAmount
+    potsMinor: MinorAmount
+    earmarkedMinor: MinorAmount
+    freeToPayOutMinor: MinorAmount
+    earmarksOverallocated: bool
 
 
 class WalletBalance(Contract):
@@ -36,7 +42,9 @@ class WalletBalance(Contract):
 
 class Payment(MerchantRecord):
     walletId: Identifier
+    customerId: Identifier | None = None
     paymentLinkId: Identifier | None
+    invoiceId: Identifier | None = None
     status: Literal[
         "created",
         "pending",
@@ -61,6 +69,15 @@ class PaymentResult(Contract):
     payment: Payment
 
 
+class PayoutReturn(Contract):
+    amountMinor: PositiveAmount
+    creditedAccountId: Identifier
+    reasonCode: Literal[
+        "account_closed", "invalid_destination", "compliance_rejected", "bank_returned"
+    ]
+    returnedAt: str
+
+
 class Payout(MerchantRecord):
     sourceAccountId: Identifier
     recipientId: Identifier
@@ -71,6 +88,7 @@ class Payout(MerchantRecord):
     requestedAt: str
     paidAt: str | None
     updatedAt: str
+    payout_return: PayoutReturn | None = Field(default=None, alias="return")
 
 
 class PayoutResult(Contract):
@@ -93,54 +111,92 @@ class SettlementResult(Contract):
     settlement: Settlement
 
 
-class Recipient(Contract):
-    recipientId: Identifier
-    label: str = Field(min_length=1, max_length=120)
-    currency: Literal["MAD"]
-    active: bool
+class ChatRecipient(MerchantRecord):
+    """Mirror of ChatRecipientSchema: no holder name, bank or RIB digits."""
+
+    displayName: str = Field(min_length=1, max_length=200)
+    status: Literal["pending_confirmation", "active", "disabled"]
 
 
-class Recipients(Contract):
+class ChatRecipients(Contract):
     merchantId: Identifier
-    items: list[Recipient] = Field(max_length=50)
+    items: list[ChatRecipient] = Field(max_length=50)
 
 
-AccountStatus = Literal["opening", "active", "frozen", "closing", "failed", "closed"]
+class Account(MerchantRecord):
+    """Mirror of the contract's AccountSchema (Main or pot)."""
+
+    mainAccountId: Identifier
+    businessAccountId: Identifier | None
+    currency: Literal["MAD"]
+    ribLast4: str | None = Field(pattern=r"^[0-9]{4}$")
+    createdAt: str
+    updatedAt: str
+    kind: Literal["main", "pot"]
+    status: Literal["opening", "active", "frozen", "closing", "closed", "failed"]
+    name: str | None = Field(max_length=200)
+    targetAmountMinor: PositiveAmount | None
+    closedAt: str | None
 
 
 class AccountBalance(Contract):
     availableMinor: MinorAmount
+    pendingMinor: MinorAmount
     reservedMinor: MinorAmount
 
 
-class Account(MerchantRecord):
-    """Main account or a pot. For Main, id is its wallet id."""
-
-    kind: Literal["main", "pot"]
-    label: str = Field(min_length=1, max_length=120)
-    status: AccountStatus
-    currency: Literal["MAD"]
+class AccountBalanceResult(Contract):
+    account: Account
     balance: AccountBalance
 
 
-class Accounts(Contract):
-    merchantId: Identifier
-    items: list[Account] = Field(max_length=50)
-
-
 class PayoutQuote(Contract):
-    """Fee computed by Fastify with the same rule the payout service uses."""
-
-    merchantId: Identifier
-    sourceAccountId: Identifier
     amountMinor: PositiveAmount
     feeMinor: MinorAmount
     totalMinor: PositiveAmount
+    currency: Literal["MAD"]
+    earmarkedMinor: MinorAmount
+    freeToPayOutMinor: MinorAmount
+    earmarksOverallocated: bool
+
+
+class PayoutQuoteResult(Contract):
+    """Mirror of PayoutQuoteResponseSchema. It does not echo the request, so the
+    session binds it to the arguments that produced it."""
+
+    quote: PayoutQuote
+
+
+class Transfer(MerchantRecord):
+    mainAccountId: Identifier
+    sourceAccountId: Identifier
+    destinationAccountId: Identifier
+    amountMinor: PositiveAmount
+    currency: Literal["MAD"]
+    status: Literal["pending", "processing", "succeeded", "failed", "canceled"]
+    failureCode: (
+        Literal[
+            "wallet_not_eligible",
+            "pot_not_eligible",
+            "limits_exceeded",
+            "provider_rejected",
+            "transfer_failed",
+        ]
+        | None
+    )
+    startedAt: str | None
+    completedAt: str | None
+    createdAt: str
+    updatedAt: str
+
+
+class TransferResult(Contract):
+    transfer: Transfer
 
 
 Item = TypeVar("Item")
 
 
 class Page(Contract, Generic[Item]):
-    items: list[Item] = Field(max_length=50)
+    items: list[Item] = Field(max_length=100)
     nextCursor: str | None = Field(max_length=512)

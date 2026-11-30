@@ -3,6 +3,7 @@ import { UuidSchema } from "../common/identifiers.js";
 import { PositiveMinorAmountSchema } from "../common/money.js";
 import { HttpsUrlSchema } from "../common/text.js";
 import { RefundReasonSchema } from "../refunds/schemas.js";
+import { BillingPositiveMinorAmountSchema } from "../common/billing.js";
 
 export const ChatCitationSchema = z.strictObject({
   title: z.string().min(1).max(300),
@@ -25,7 +26,19 @@ export const ChatActionCardSchema = z.discriminatedUnion("type", [
     recipientId: UuidSchema,
     amountMinor: PositiveMinorAmountSchema,
   }),
-]);
+  z.strictObject({
+    type: z.literal("transfer_proposal"),
+    requiresConfirmation: z.literal(true),
+    sourceAccountId: UuidSchema,
+    destinationAccountId: UuidSchema,
+    amountMinor: BillingPositiveMinorAmountSchema,
+  }),
+]).refine(
+  (card) =>
+    card.type !== "transfer_proposal" ||
+    card.sourceAccountId.toLowerCase() !== card.destinationAccountId.toLowerCase(),
+  { path: ["destinationAccountId"], message: "Source and destination accounts must differ" },
+);
 export type ChatActionCard = z.infer<typeof ChatActionCardSchema>;
 
 export const ChatRunStatusSchema = z.enum(["queued", "running", "succeeded", "failed"]);

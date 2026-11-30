@@ -5,21 +5,26 @@ from openai.types.chat import ChatCompletionToolParam
 from pydantic import BaseModel
 
 from src.chat.records import (
-    Accounts,
+    Account,
+    AccountBalanceResult,
+    ChatRecipients,
     Page,
     Payment,
     PaymentResult,
     Payout,
-    PayoutQuote,
+    PayoutQuoteResult,
     PayoutResult,
-    Recipients,
     Settlement,
     SettlementResult,
+    Transfer,
+    TransferResult,
     Wallet,
     WalletBalance,
 )
 
 from .arguments import (
+    AccountArguments,
+    AccountListArguments,
     NoArguments,
     PageArguments,
     PaymentArguments,
@@ -29,6 +34,7 @@ from .arguments import (
     RefundArguments,
     SearchArguments,
     SettlementArguments,
+    TransferArguments,
     TransferProposalArguments,
     WalletArguments,
 )
@@ -42,19 +48,34 @@ class ReadTool:
 
 READ_TOOLS: dict[str, ReadTool] = {
     "list_accounts": ReadTool(
-        "List the Main account and pots with status and available/reserved balances in integer centimes.",
-        NoArguments,
-        Accounts,
+        "List the Main account and pots with their status. Balances need get_account_balance.",
+        AccountListArguments,
+        Page[Account],
+    ),
+    "get_account_balance": ReadTool(
+        "Read one account (Main or pot) and its available, pending and reserved balance in integer centimes.",
+        AccountArguments,
+        AccountBalanceResult,
     ),
     "list_recipients": ReadTool(
-        "List saved payout recipients and whether each is confirmed and active. Contains no bank details.",
+        "List saved payout recipients with display name and status. Contains no bank details.",
         NoArguments,
-        Recipients,
+        ChatRecipients,
     ),
     "quote_payout": ReadTool(
-        "Get the server-computed fee and total for a payout of an amount from one account. Moves no money.",
+        "Get the server-computed fee, total and amount free to pay out for a payout of an amount from one account to one recipient. Moves no money.",
         PayoutQuoteArguments,
-        PayoutQuote,
+        PayoutQuoteResult,
+    ),
+    "list_transfers": ReadTool(
+        "List transfers between the merchant's own accounts, newest first.",
+        PageArguments,
+        Page[Transfer],
+    ),
+    "get_transfer": ReadTool(
+        "Read one transfer between the merchant's own accounts.",
+        TransferArguments,
+        TransferResult,
     ),
     "list_wallets": ReadTool(
         "List wallets for the authorized merchant.",
@@ -102,11 +123,11 @@ LOCAL_TOOLS: dict[str, tuple[str, type[BaseModel]]] = {
         RefundArguments,
     ),
     "propose_payout": (
-        "Prepare a confirmation card only. Requires list_accounts, list_recipients and a quote_payout for the same account and amount in this turn, plus an explicit user payout request. Executes nothing.",
+        "Prepare a confirmation card only. Requires the source account (list_accounts or get_account_balance), an active recipient (list_recipients) and a quote_payout for the same account, recipient and amount in this turn, plus an explicit user payout request. Executes nothing.",
         PayoutProposalArguments,
     ),
     "propose_transfer": (
-        "Prepare a confirmation card to move money between the merchant's own accounts (Main and pots). Requires list_accounts in this turn and an explicit user request. Executes nothing.",
+        "Prepare a confirmation card to move money between the merchant's own accounts (Main and pots). Requires both accounts read and get_account_balance for the source in this turn, plus an explicit user request. Executes nothing.",
         TransferProposalArguments,
     ),
 }

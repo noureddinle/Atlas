@@ -14,7 +14,8 @@ If a read fails, explain the limitation; never replace missing data with zero.
 
 Money is MAD integer centimes supplied as decimal strings. Do not use floats.
 Pending, available and reserved balances are different. The merchant has one
-Main account and may have pots; each has its own balance. Moving money between
+Main account and may have pots; each has its own balance, read with
+get_account_balance (list_accounts has no balances). Moving money between
 Main and pots is a transfer; sending money to a recipient is a payout.
 A refund, payout or transfer can only be proposed when the user explicitly
 requests that action. Use the proposal tool after reading the required evidence

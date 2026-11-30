@@ -16,20 +16,24 @@ from src.chat.contracts import (
 from src.chat.errors import ToolFailure
 from src.chat.records import (
     Account,
-    Accounts,
+    AccountBalance,
+    AccountBalanceResult,
+    ChatRecipients,
     MerchantRecord,
     Page,
     Payment,
     PaymentResult,
     PayoutQuote,
+    PayoutQuoteResult,
     PayoutResult,
-    Recipients,
     SettlementResult,
+    TransferResult,
     WalletBalance,
 )
 from src.chat.search import PublicSearchClient
 
 from .arguments import (
+    AccountArguments,
     PaymentArguments,
     PayoutArguments,
     PayoutProposalArguments,
@@ -37,10 +41,14 @@ from .arguments import (
     RefundArguments,
     SearchArguments,
     SettlementArguments,
+    TransferArguments,
     TransferProposalArguments,
     WalletArguments,
 )
 from .tools import READ_TOOLS
+
+QuoteKey = tuple[str, str, str]  # (source account, recipient, amount)
+
 
 class ToolSession:
     """Evidence and proposed cards belong to one turn, never to a shared client."""
@@ -60,8 +68,9 @@ class ToolSession:
         self._payments: dict[str, Payment] = {}
         self._balances: dict[str, WalletBalance] = {}
         self._accounts: dict[str, Account] = {}
+        self._account_balances: dict[str, AccountBalance] = {}
         self._recipients: set[str] = set()
-        self._quotes: dict[tuple[str, str], PayoutQuote] = {}
+        self._quotes: dict[QuoteKey, PayoutQuote] = {}
         self._actions: list[Action] = []
         self._citations: list[Citation] = []
 
@@ -88,7 +97,7 @@ class ToolSession:
                     result_type=tool.result,
                 )
                 self._remember(parsed, result)
-                return result.model_dump(mode="json")
+                return result.model_dump(mode="json", by_alias=True)
             if name == "search_public_information" and self._search is not None:
                 parsed_search = SearchArguments.model_validate(arguments)
                 hits = await self._search.search(
@@ -124,30 +133,35 @@ class ToolSession:
                 return self._add_action(action)
             if name == "propose_payout":
                 parsed_payout = PayoutProposalArguments.model_validate(arguments)
-                source = self._active_account(parsed_payout.sourceAccountId)
+                self._active_account(parsed_payout.sourceAccountId)
                 if parsed_payout.recipientId.lower() not in self._recipients:
                     raise ToolFailure("read_active_recipient_first")
                 quote = self._quotes.get(
-                    (parsed_payout.sourceAccountId.lower(), parsed_payout.amountMinor)
+                    (
+                        parsed_payout.sourceAccountId.lower(),
+                        parsed_payout.recipientId.lower(),
+                        parsed_payout.amountMinor,
+                    )
                 )
                 if quote is None:
                     raise ToolFailure("quote_payout_first")
-                if int(quote.totalMinor) > int(source.balance.availableMinor):
-                    raise ToolFailure("amount_and_fee_exceed_available_balance")
+                # The quote is the server's own answer: fee included, earmarks applied.
+                if int(quote.totalMinor) > int(quote.freeToPayOutMinor):
+                    raise ToolFailure("amount_and_fee_exceed_free_to_pay_out")
                 action = PayoutProposal(**parsed_payout.model_dump())
                 return self._add_action(action)
             if name == "propose_transfer":
                 parsed_transfer = TransferProposalArguments.model_validate(arguments)
                 source = self._active_account(parsed_transfer.sourceAccountId)
-                self._active_account(parsed_transfer.destinationAccountId)
-                if (
-                    parsed_transfer.sourceAccountId.lower()
-                    == parsed_transfer.destinationAccountId.lower()
-                ):
+                destination = self._active_account(parsed_transfer.destinationAccountId)
+                if source.id.lower() == destination.id.lower():
                     raise ToolFailure("same_source_and_destination")
-                if int(parsed_transfer.amountMinor) > int(
-                    source.balance.availableMinor
-                ):
+                if source.mainAccountId.lower() != destination.mainAccountId.lower():
+                    raise ToolFailure("accounts_not_under_same_main_account")
+                balance = self._account_balances.get(source.id.lower())
+                if balance is None:
+                    raise ToolFailure("read_source_account_balance_first")
+                if int(parsed_transfer.amountMinor) > int(balance.availableMinor):
                     raise ToolFailure("amount_exceeds_available_balance")
                 action = TransferProposal(**parsed_transfer.model_dump())
                 return self._add_action(action)
@@ -163,61 +177,72 @@ class ToolSession:
             records.extend(result.items)
         elif isinstance(result, WalletBalance):
             records.append(result.wallet)
-            if (
-                result.wallet.id.lower()
-                != cast(WalletArguments, arguments).walletId.lower()
-            ):
-                raise ToolFailure("invalid_response")
+            self._require_same_id(result.wallet.id, cast(WalletArguments, arguments).walletId)
         elif isinstance(result, PaymentResult):
             records.append(result.payment)
-            if (
-                result.payment.id.lower()
-                != cast(PaymentArguments, arguments).paymentId.lower()
-            ):
-                raise ToolFailure("invalid_response")
+            self._require_same_id(result.payment.id, cast(PaymentArguments, arguments).paymentId)
         elif isinstance(result, PayoutResult):
             records.append(result.payout)
-            if (
-                result.payout.id.lower()
-                != cast(PayoutArguments, arguments).payoutId.lower()
-            ):
-                raise ToolFailure("invalid_response")
+            self._require_same_id(result.payout.id, cast(PayoutArguments, arguments).payoutId)
         elif isinstance(result, SettlementResult):
             records.append(result.settlement)
-            if (
-                result.settlement.id.lower()
-                != cast(SettlementArguments, arguments).settlementId.lower()
-            ):
-                raise ToolFailure("invalid_response")
-        elif isinstance(result, (Accounts, Recipients, PayoutQuote)):
+            self._require_same_id(
+                result.settlement.id, cast(SettlementArguments, arguments).settlementId
+            )
+        elif isinstance(result, AccountBalanceResult):
+            records.append(result.account)
+            self._require_same_id(result.account.id, cast(AccountArguments, arguments).accountId)
+        elif isinstance(result, TransferResult):
+            records.append(result.transfer)
+            self._require_same_id(
+                result.transfer.id, cast(TransferArguments, arguments).transferId
+            )
+        elif isinstance(result, ChatRecipients):
             if result.merchantId.lower() != self._scope.merchant_id.lower():
                 raise ToolFailure("invalid_response")
-            if isinstance(result, Accounts):
-                records.extend(result.items)
+            records.extend(result.items)
+        elif isinstance(result, PayoutQuoteResult):
+            quote_arguments = cast(PayoutQuoteArguments, arguments)
+            quote = result.quote
+            if quote.amountMinor != quote_arguments.amountMinor or int(
+                quote.totalMinor
+            ) != int(quote.amountMinor) + int(quote.feeMinor):
+                raise ToolFailure("invalid_response")
+
         for record in records:
             if record.merchantId.lower() != self._scope.merchant_id.lower():
                 raise ToolFailure("invalid_response")
+
+        # Only now, with every check passed, does the result become evidence.
         if isinstance(result, PaymentResult):
             self._payments[result.payment.id.lower()] = result.payment
         if isinstance(result, WalletBalance):
             self._balances[result.wallet.id.lower()] = result
-        if isinstance(result, Accounts):
-            self._accounts = {item.id.lower(): item for item in result.items}
-        if isinstance(result, Recipients):
+        if isinstance(result, Page):
+            for item in result.items:
+                if isinstance(item, Account):
+                    self._accounts[item.id.lower()] = item
+        if isinstance(result, AccountBalanceResult):
+            self._accounts[result.account.id.lower()] = result.account
+            self._account_balances[result.account.id.lower()] = result.balance
+        if isinstance(result, ChatRecipients):
             self._recipients = {
-                item.recipientId.lower() for item in result.items if item.active
+                item.id.lower() for item in result.items if item.status == "active"
             }
-        if isinstance(result, PayoutQuote):
+        if isinstance(result, PayoutQuoteResult):
             quote_arguments = cast(PayoutQuoteArguments, arguments)
-            if (
-                result.sourceAccountId.lower()
-                != quote_arguments.sourceAccountId.lower()
-                or result.amountMinor != quote_arguments.amountMinor
-                or int(result.totalMinor)
-                != int(result.amountMinor) + int(result.feeMinor)
-            ):
-                raise ToolFailure("invalid_response")
-            self._quotes[(result.sourceAccountId.lower(), result.amountMinor)] = result
+            self._quotes[
+                (
+                    quote_arguments.sourceAccountId.lower(),
+                    quote_arguments.recipientId.lower(),
+                    quote_arguments.amountMinor,
+                )
+            ] = result.quote
+
+    @staticmethod
+    def _require_same_id(returned: str, requested: str) -> None:
+        if returned.lower() != requested.lower():
+            raise ToolFailure("invalid_response")
 
     def _active_account(self, account_id: str) -> Account:
         account = self._accounts.get(account_id.lower())

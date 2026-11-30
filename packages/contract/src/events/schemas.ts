@@ -11,7 +11,7 @@ import {
   subscriptionEventTypes,
 } from "@atlas/shared";
 import { z } from "zod";
-import { AccountApplicationSchema } from "../account-applications/schemas.js";
+import { AccountApplicationSchema } from "../applications/schemas.js";
 import { CheckoutSessionSchema } from "../checkout/schemas.js";
 import { TimestampSchema } from "../common/dates.js";
 import { UuidSchema } from "../common/identifiers.js";

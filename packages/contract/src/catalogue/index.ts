@@ -1,4 +1,4 @@
-import { accountApplicationsContract } from "../account-applications/routes.js";
+import { accountApplicationsContract } from "../applications/routes.js";
 import { accountsContract } from "../accounts/routes.js";
 import { apiKeysContract } from "../api-keys/routes.js";
 import { auditLogsContract } from "../audit-logs/routes.js";
