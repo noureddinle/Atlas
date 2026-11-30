@@ -12,15 +12,19 @@ import {
 } from "../../modules/chat/index.js";
 import type { ApiCrypto } from "../../modules/crypto/index.js";
 import { createPaymentsReadService } from "../../modules/payments/index.js";
-import { createPayoutsReadService } from "../../modules/payouts/index.js";
+import { createPayoutsReadService, type PayoutsService } from "../../modules/payouts/index.js";
 import { createSettlementsService } from "../../modules/settlements/index.js";
 import { createWalletsService } from "../../modules/wallets/index.js";
+import { createAccountsReadService } from "../../modules/accounts/reads.js";
+import { createRecipientsReadService } from "../../modules/recipients/reads.js";
+import { createTransfersReadService } from "../../modules/transfers/reads.js";
 
 export interface ChatBootstrapOptions extends Pick<ChatServiceOptions, "progress" | "changes"> {
   db: DatabaseClient;
   crypto: ApiCrypto;
   queue: Pick<JobQueue, "send">;
   config: Pick<Config, "AI_SERVICE_URL" | "AI_SERVICE_SECRET" | "CHAT_TOOL_SIGNING_KEY">;
+  payoutQuotes: Pick<PayoutsService, "quote">;
 }
 
 export function createConfiguredChatService({
@@ -30,16 +34,21 @@ export function createConfiguredChatService({
   queue,
   progress,
   changes,
+  payoutQuotes,
 }: ChatBootstrapOptions) {
   const client = createChatClient(config);
   const grants = createChatGrants(Buffer.from(config.CHAT_TOOL_SIGNING_KEY, "hex"));
   const access = createChatAccess({ db, grants });
-  const tools = createChatToolsService({
+    const tools = createChatToolsService({
     db,
     wallets: createWalletsService({ db }),
     payments: createPaymentsReadService({ db }),
     payouts: createPayoutsReadService({ db }),
     settlements: createSettlementsService({ db }),
+    accounts: createAccountsReadService({ db }),
+    recipients: createRecipientsReadService({ db }),
+    transfers: createTransfersReadService({ db }),
+    payoutQuotes,
   });
 
   return createChatService({
@@ -58,7 +67,6 @@ export function createConfiguredChatService({
         });
         if (id !== null) return;
       } catch {
-        /* The enclosing transaction must also roll back the request row. */
       }
       throw new AppError("service_unavailable", "Chat processing is unavailable.");
     },

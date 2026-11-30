@@ -136,14 +136,6 @@ export function createAppServices(
       }
     },
   });
-  const chatService = createConfiguredChatService({
-    db,
-    changes: resourceChanges.source,
-    config,
-    crypto,
-    queue: jobs,
-    ...(chatProgress ? { progress: chatProgress } : {}),
-  });
   const customersService = createCustomersService({ db, crypto });
   const productsService = createProductsService({ db, cache });
   const plansService = createPlansService({ db, cache });
@@ -213,6 +205,15 @@ export function createAppServices(
     config,
     ...integrations.payouts,
     changes: resourceChanges.source,
+  });
+  const chatService = createConfiguredChatService({
+    db,
+    changes: resourceChanges.source,
+    config,
+    crypto,
+    queue: jobs,
+    payoutQuotes: payoutsService,
+    ...(chatProgress ? { progress: chatProgress } : {}),
   });
   const verificationsService = createConfiguredVerificationsService({
     db,

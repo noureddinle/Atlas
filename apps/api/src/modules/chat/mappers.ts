@@ -3,7 +3,6 @@ import { ChatRunSchema } from "@atlas/contract";
 import type { StoredChatRun } from "@atlas/db";
 import type { ChatRunBinding, ChatRunEncryption } from "@atlas/infra";
 
-/** Every ciphertext of a run is bound to the encryption version stored on its row. */
 export function toChatRunBinding(run: StoredChatRun): ChatRunBinding {
   return {
     merchantId: run.merchant_id,

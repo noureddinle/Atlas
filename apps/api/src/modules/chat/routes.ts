@@ -3,6 +3,7 @@ import {
   ChatToolCallSchema,
   ChatToolResultSchema,
   chatContract,
+  conflictErrorResponses,
   voiceContract,
 } from "@atlas/contract";
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
@@ -69,6 +70,7 @@ export const chatRoutes: FastifyPluginAsyncZod<ChatRoutesOptions> = async (app, 
       body: ChatToolCallSchema,
       response: {
         ...authenticatedErrorResponses,
+        ...conflictErrorResponses,
         200: ChatToolResultSchema,
       },
     },
