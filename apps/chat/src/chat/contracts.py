@@ -113,7 +113,18 @@ class PayoutProposal(Contract):
     amountMinor: PositiveAmount
 
 
-Action = Annotated[RefundProposal | PayoutProposal, Field(discriminator="type")]
+class TransferProposal(Contract):
+    type: Literal["transfer_proposal"] = "transfer_proposal"
+    requiresConfirmation: Literal[True] = True
+    sourceAccountId: Identifier
+    destinationAccountId: Identifier
+    amountMinor: PositiveAmount
+
+
+Action = Annotated[
+    RefundProposal | PayoutProposal | TransferProposal,
+    Field(discriminator="type"),
+]
 
 
 class ChatResponse(Contract):

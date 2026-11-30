@@ -48,3 +48,13 @@ class PayoutProposalArguments(Contract):
     sourceAccountId: Identifier
     recipientId: Identifier
     amountMinor: PositiveAmount
+
+class PayoutQuoteArguments(Contract):
+    sourceAccountId: Identifier
+    amountMinor: PositiveAmount
+
+
+class TransferProposalArguments(Contract):
+    sourceAccountId: Identifier
+    destinationAccountId: Identifier
+    amountMinor: PositiveAmount

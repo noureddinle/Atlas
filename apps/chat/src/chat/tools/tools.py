@@ -5,12 +5,14 @@ from openai.types.chat import ChatCompletionToolParam
 from pydantic import BaseModel
 
 from src.chat.records import (
+    Accounts,
     Page,
     Payment,
     PaymentResult,
     Payout,
-    PayoutDestinations,
+    PayoutQuote,
     PayoutResult,
+    Recipients,
     Settlement,
     SettlementResult,
     Wallet,
@@ -23,9 +25,11 @@ from .arguments import (
     PaymentArguments,
     PayoutArguments,
     PayoutProposalArguments,
+    PayoutQuoteArguments,
     RefundArguments,
     SearchArguments,
     SettlementArguments,
+    TransferProposalArguments,
     WalletArguments,
 )
 
@@ -36,8 +40,22 @@ class ReadTool:
     arguments: type[BaseModel]
     result: type[BaseModel]
 
-
 READ_TOOLS: dict[str, ReadTool] = {
+    "list_accounts": ReadTool(
+        "List the Main account and pots with status and available/reserved balances in integer centimes.",
+        NoArguments,
+        Accounts,
+    ),
+    "list_recipients": ReadTool(
+        "List saved payout recipients and whether each is confirmed and active. Contains no bank details.",
+        NoArguments,
+        Recipients,
+    ),
+    "quote_payout": ReadTool(
+        "Get the server-computed fee and total for a payout of an amount from one account. Moves no money.",
+        PayoutQuoteArguments,
+        PayoutQuote,
+    ),
     "list_wallets": ReadTool(
         "List wallets for the authorized merchant.",
         PageArguments,
@@ -72,12 +90,8 @@ READ_TOOLS: dict[str, ReadTool] = {
         SettlementArguments,
         SettlementResult,
     ),
-    "list_payout_destinations": ReadTool(
-        "List payout recipient identifiers and whether each is confirmed and active. Contains no bank details.",
-        NoArguments,
-        PayoutDestinations,
-    ),
 }
+
 LOCAL_TOOLS: dict[str, tuple[str, type[BaseModel]]] = {
     "search_public_information": (
         "Search official public information for one supported topic. Never sends merchant or conversation data to search.",
@@ -88,8 +102,12 @@ LOCAL_TOOLS: dict[str, tuple[str, type[BaseModel]]] = {
         RefundArguments,
     ),
     "propose_payout": (
-        "Prepare a confirmation card only. Requires a Main account wallet balance and an active recipient read in this turn, plus an explicit user payout request. Executes nothing.",
+        "Prepare a confirmation card only. Requires list_accounts, list_recipients and a quote_payout for the same account and amount in this turn, plus an explicit user payout request. Executes nothing.",
         PayoutProposalArguments,
+    ),
+    "propose_transfer": (
+        "Prepare a confirmation card to move money between the merchant's own accounts (Main and pots). Requires list_accounts in this turn and an explicit user request. Executes nothing.",
+        TransferProposalArguments,
     ),
 }
 

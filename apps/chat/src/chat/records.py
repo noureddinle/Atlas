@@ -93,16 +93,49 @@ class SettlementResult(Contract):
     settlement: Settlement
 
 
-class PayoutDestination(Contract):
+class Recipient(Contract):
     recipientId: Identifier
     label: str = Field(min_length=1, max_length=120)
     currency: Literal["MAD"]
     active: bool
 
 
-class PayoutDestinations(Contract):
+class Recipients(Contract):
     merchantId: Identifier
-    items: list[PayoutDestination] = Field(max_length=50)
+    items: list[Recipient] = Field(max_length=50)
+
+
+AccountStatus = Literal["opening", "active", "frozen", "closing", "failed", "closed"]
+
+
+class AccountBalance(Contract):
+    availableMinor: MinorAmount
+    reservedMinor: MinorAmount
+
+
+class Account(MerchantRecord):
+    """Main account or a pot. For Main, id is its wallet id."""
+
+    kind: Literal["main", "pot"]
+    label: str = Field(min_length=1, max_length=120)
+    status: AccountStatus
+    currency: Literal["MAD"]
+    balance: AccountBalance
+
+
+class Accounts(Contract):
+    merchantId: Identifier
+    items: list[Account] = Field(max_length=50)
+
+
+class PayoutQuote(Contract):
+    """Fee computed by Fastify with the same rule the payout service uses."""
+
+    merchantId: Identifier
+    sourceAccountId: Identifier
+    amountMinor: PositiveAmount
+    feeMinor: MinorAmount
+    totalMinor: PositiveAmount
 
 
 Item = TypeVar("Item")

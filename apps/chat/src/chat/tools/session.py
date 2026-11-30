@@ -11,15 +11,19 @@ from src.chat.contracts import (
     Locale,
     PayoutProposal,
     RefundProposal,
+    TransferProposal,
 )
 from src.chat.errors import ToolFailure
 from src.chat.records import (
+    Account,
+    Accounts,
     MerchantRecord,
     Page,
     Payment,
     PaymentResult,
-    PayoutDestinations,
+    PayoutQuote,
     PayoutResult,
+    Recipients,
     SettlementResult,
     WalletBalance,
 )
@@ -29,9 +33,11 @@ from .arguments import (
     PaymentArguments,
     PayoutArguments,
     PayoutProposalArguments,
+    PayoutQuoteArguments,
     RefundArguments,
     SearchArguments,
     SettlementArguments,
+    TransferProposalArguments,
     WalletArguments,
 )
 from .tools import READ_TOOLS
@@ -53,7 +59,9 @@ class ToolSession:
         self._locale = locale
         self._payments: dict[str, Payment] = {}
         self._balances: dict[str, WalletBalance] = {}
-        self._destinations: set[str] = set()
+        self._accounts: dict[str, Account] = {}
+        self._recipients: set[str] = set()
+        self._quotes: dict[tuple[str, str], PayoutQuote] = {}
         self._actions: list[Action] = []
         self._citations: list[Citation] = []
 
@@ -116,15 +124,32 @@ class ToolSession:
                 return self._add_action(action)
             if name == "propose_payout":
                 parsed_payout = PayoutProposalArguments.model_validate(arguments)
-                # Proposals draw on a Main account, whose id is its wallet id.
-                balance = self._balances.get(parsed_payout.sourceAccountId.lower())
-                if balance is None or balance.wallet.status != "active":
-                    raise ToolFailure("read_active_wallet_balance_first")
-                if parsed_payout.recipientId.lower() not in self._destinations:
+                source = self._active_account(parsed_payout.sourceAccountId)
+                if parsed_payout.recipientId.lower() not in self._recipients:
                     raise ToolFailure("read_active_recipient_first")
-                if int(parsed_payout.amountMinor) > int(balance.balance.availableMinor):
-                    raise ToolFailure("amount_exceeds_available_balance")
+                quote = self._quotes.get(
+                    (parsed_payout.sourceAccountId.lower(), parsed_payout.amountMinor)
+                )
+                if quote is None:
+                    raise ToolFailure("quote_payout_first")
+                if int(quote.totalMinor) > int(source.balance.availableMinor):
+                    raise ToolFailure("amount_and_fee_exceed_available_balance")
                 action = PayoutProposal(**parsed_payout.model_dump())
+                return self._add_action(action)
+            if name == "propose_transfer":
+                parsed_transfer = TransferProposalArguments.model_validate(arguments)
+                source = self._active_account(parsed_transfer.sourceAccountId)
+                self._active_account(parsed_transfer.destinationAccountId)
+                if (
+                    parsed_transfer.sourceAccountId.lower()
+                    == parsed_transfer.destinationAccountId.lower()
+                ):
+                    raise ToolFailure("same_source_and_destination")
+                if int(parsed_transfer.amountMinor) > int(
+                    source.balance.availableMinor
+                ):
+                    raise ToolFailure("amount_exceeds_available_balance")
+                action = TransferProposal(**parsed_transfer.model_dump())
                 return self._add_action(action)
             return {"error": "unknown_tool"}
         except (ValidationError, ValueError, RecursionError):
@@ -164,6 +189,11 @@ class ToolSession:
                 != cast(SettlementArguments, arguments).settlementId.lower()
             ):
                 raise ToolFailure("invalid_response")
+        elif isinstance(result, (Accounts, Recipients, PayoutQuote)):
+            if result.merchantId.lower() != self._scope.merchant_id.lower():
+                raise ToolFailure("invalid_response")
+            if isinstance(result, Accounts):
+                records.extend(result.items)
         for record in records:
             if record.merchantId.lower() != self._scope.merchant_id.lower():
                 raise ToolFailure("invalid_response")
@@ -171,12 +201,29 @@ class ToolSession:
             self._payments[result.payment.id.lower()] = result.payment
         if isinstance(result, WalletBalance):
             self._balances[result.wallet.id.lower()] = result
-        if isinstance(result, PayoutDestinations):
-            if result.merchantId.lower() != self._scope.merchant_id.lower():
-                raise ToolFailure("invalid_response")
-            self._destinations = {
+        if isinstance(result, Accounts):
+            self._accounts = {item.id.lower(): item for item in result.items}
+        if isinstance(result, Recipients):
+            self._recipients = {
                 item.recipientId.lower() for item in result.items if item.active
             }
+        if isinstance(result, PayoutQuote):
+            quote_arguments = cast(PayoutQuoteArguments, arguments)
+            if (
+                result.sourceAccountId.lower()
+                != quote_arguments.sourceAccountId.lower()
+                or result.amountMinor != quote_arguments.amountMinor
+                or int(result.totalMinor)
+                != int(result.amountMinor) + int(result.feeMinor)
+            ):
+                raise ToolFailure("invalid_response")
+            self._quotes[(result.sourceAccountId.lower(), result.amountMinor)] = result
+
+    def _active_account(self, account_id: str) -> Account:
+        account = self._accounts.get(account_id.lower())
+        if account is None or account.status != "active":
+            raise ToolFailure("read_active_account_first")
+        return account
 
     def _add_action(self, action: Action) -> dict[str, Any]:
         if action not in self._actions:
