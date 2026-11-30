@@ -3,6 +3,7 @@ import type {
   PaymentProviderPayoutResultInput,
   PayoutFailureCode,
   PayoutProcessingResult,
+  ConfirmPayoutReturnedInput,
 } from "@atlas/db";
 
 type PayoutResultBinding = Omit<PaymentProviderPayoutResultInput, "actor" | "request_id"> & {
@@ -18,6 +19,12 @@ export type PayoutProviderResult = PayoutResultBinding &
     | { status: "failed"; failure_code: PayoutFailureCode }
   );
 
+export type PayoutProviderReturnResult = PayoutResultBinding &
+  Pick<
+    ConfirmPayoutReturnedInput,
+    "provider_return_reference" | "reason_code" | "returned_at"
+  >;
+
 export interface PayoutsServiceOptions {
   db: DatabaseClient;
   /** Authenticated, normalized results bound to the stored instruction and recipient. */
@@ -31,5 +38,11 @@ export interface PayoutsServiceOptions {
 export interface PayoutProcessingOutcome {
   payoutId: string;
   status: "pending" | "paid" | "failed" | "already_final";
+  eventsCreated: number;
+}
+
+export interface PayoutReturnOutcome {
+  payoutId: string;
+  replayed: boolean;
   eventsCreated: number;
 }
