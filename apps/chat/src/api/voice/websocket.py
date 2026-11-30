@@ -27,25 +27,27 @@ async def _get_voice_settings(websocket: WebSocket) -> VoiceSettings:
 async def _get_voice_service(websocket: WebSocket) -> VoiceService:
     return websocket.app.state.voice_service
 
+async def _get_voice_tokens(websocket: WebSocket) -> VoiceTokenService:
+    return websocket.app.state.voice_tokens
 
 @router.websocket("/stream")
 async def voice_stream(
     websocket: WebSocket,
     settings: Annotated[VoiceSettings, Depends(_get_voice_settings)],
     service: Annotated[VoiceService, Depends(_get_voice_service)],
+    tokens: Annotated[VoiceTokenService, Depends(_get_voice_tokens)],
 ) -> None:
-    tokens = VoiceTokenService(signing_key=settings.token_signing_key)
-    principal = await authenticate_voice_websocket(
+    admission = await authenticate_voice_websocket(
         websocket,
         settings=settings,
         tokens=tokens,
     )
 
-    if principal is None:
+    if admission is None:
         return
 
-    websocket.state.user_id = principal.sub
-    websocket.state.merchant_id = principal.merchant_id
+    websocket.state.user_id = admission.sub
+    websocket.state.merchant_id = admission.merchant_id
     loop = asyncio.get_running_loop()
     last_activity = loop.time()
     send_failed = asyncio.Event()
@@ -68,8 +70,8 @@ async def voice_stream(
     session = VoiceSession(
         service=service,
         send_event=send_event,
-        scope=principal.scope,
-        locale=principal.locale,
+        scope=admission.scope,
+        locale=admission.locale,
     )
     receive_task = asyncio.create_task(websocket.receive())
     failure_task = asyncio.create_task(send_failed.wait())

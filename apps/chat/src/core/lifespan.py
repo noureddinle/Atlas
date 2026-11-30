@@ -17,6 +17,8 @@ from src.core.logging import LogEvent, configure_logging
 from src.inference.gemma.client import GemmaClient
 from src.inference.whisper.client import WhisperClient
 from src.voice.service import VoiceService
+from src.voice.grants import VoiceGrantStore
+from src.voice.token import VoiceTokenService
 
 
 logger = logging.getLogger(__name__)
@@ -126,9 +128,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
             app.state.whisper = whisper
             app.state.chat = chat
             app.state.voice_service = VoiceService(whisper=whisper, chat=chat)
+            app.state.voice_tokens = VoiceTokenService(
+                signing_key=voice_settings.token_signing_key,
+                grants=VoiceGrantStore(),
+            )
             logger.info(LogEvent.SERVICE_STARTED)
             yield
     finally:
         app.state.voice_service = None
         app.state.chat = None
+        app.state.voice_tokens = None
         logger.info(LogEvent.SERVICE_STOPPED)

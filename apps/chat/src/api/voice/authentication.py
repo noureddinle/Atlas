@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
 from src.config.voice import VoiceSettings
 from src.voice.token import (
     InvalidVoiceToken,
-    VoiceTokenClaims,
+    VoiceAdmission,
     VoiceTokenService,
 )
 
@@ -45,7 +45,7 @@ async def authenticate_voice_websocket(
     *,
     settings: VoiceSettings,
     tokens: VoiceTokenService,
-) -> VoiceTokenClaims | None:
+) -> VoiceAdmission | None:
     """Check origin, accept the socket, and authenticate its first message."""
     origins = websocket.headers.getlist("origin")
 
@@ -75,7 +75,7 @@ async def authenticate_voice_websocket(
             if not token.isascii():
                 raise InvalidVoiceToken()
 
-            return tokens.verify(token)
+            return tokens.redeem(token)
     except WebSocketDisconnect:
         return None
     except (TimeoutError, ValidationError, InvalidVoiceToken):

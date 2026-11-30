@@ -19,6 +19,7 @@ from src.chat.engine import ChatEngine, ChatWorkload
 from src.chat.errors import ChatAccessDenied, ChatUnavailable
 from src.core.authentication import require_internal_secret
 from src.voice.token import VoiceTokenService
+from src.voice.grants import VoiceGrantStoreFull
 from src.chat.contracts import (
     ChatEvent,
     ChatGenerationCompleteEvent,
@@ -166,9 +167,11 @@ async def create_voice_token(
     response: Response,
 ) -> VoiceTokenResponse:
     settings = request.app.state.voice_settings
-    tokens = VoiceTokenService(signing_key=settings.token_signing_key)
-    token = tokens.issue(scope=body.scope, locale=body.locale)
-    claims = tokens.verify(token)
+    tokens: VoiceTokenService = request.app.state.voice_tokens
+    try:
+        token, claims = tokens.issue(scope=body.scope, locale=body.locale)
+    except VoiceGrantStoreFull:
+        raise HTTPException(status_code=503) from None
     response.headers["Cache-Control"] = "no-store"
     return VoiceTokenResponse(
         token=token,
