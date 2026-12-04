@@ -11,6 +11,7 @@ resource "google_project_service" "required" {
     "servicenetworking.googleapis.com",
     "sqladmin.googleapis.com",
     "cloudkms.googleapis.com",
+    "pubsub.googleapis.com",
   ])
 
   project            = var.project_id

@@ -1,1 +1,1 @@
-export { publishOutboxJob } from "./job.js";
+export { publishOutboxJob, relayOutboxJob } from "./job.js";

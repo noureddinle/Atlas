@@ -17,3 +17,21 @@ export const publishOutboxJob = defineJob<JobPayload<typeof JOB_NAMES.publishOut
     deadLetter: true,
   },
 });
+
+export const relayOutboxJob = defineJob<JobPayload<typeof JOB_NAMES.relayOutbox>>({
+  name: JOB_NAMES.relayOutbox,
+
+  parse: (value) => JobPayloadSchemas[JOB_NAMES.relayOutbox].parse(value),
+
+  queue: {
+    policy: "singleton",
+    retryLimit: 5,
+    retryDelaySeconds: 5,
+    retryBackoff: true,
+    retryDelayMaxSeconds: 60,
+    expireInSeconds: 120,
+    retentionSeconds: 86_400,
+    deleteAfterSeconds: 3_600,
+    deadLetter: true,
+  },
+});
