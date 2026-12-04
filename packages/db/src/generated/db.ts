@@ -403,6 +403,10 @@ export interface Events {
   id: Generated<string>;
   merchant_id: string;
   published_at: Timestamp | null;
+  /**
+   * When the event bus accepted this event; NULL = not relayed yet. Independent of published_at (webhook fan-out). Consumers de-duplicate on the event id.
+   */
+  relayed_at: Timestamp | null;
   type: string;
 }
 

@@ -2,6 +2,7 @@ packages:
   - apps/*
   - packages/*
   - sdks/ts
+  - tests/*
 
 onlyBuiltDependencies:
   - "@biomejs/biome"

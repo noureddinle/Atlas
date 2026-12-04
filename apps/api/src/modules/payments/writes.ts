@@ -9,18 +9,16 @@ import {
   createPayment,
   type DatabaseClient,
   type DatabaseTransaction,
-  lockActiveApiKeyByHash,
   PaymentError,
   PaymentIdempotencyConflictError,
   type PaymentTarget,
 } from "@atlas/db";
-import { AppError } from "@atlas/shared";
+import { AppError, MAX_INT64 } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../auth/identity/index.js";
-import { lockMerchantAccess } from "../merchants/access/index.js";
+import { authorizeMerchantWrite } from "../merchants/access/index.js";
 import { requireAccess } from "./access.js";
 import { toPaymentDto } from "./mappers.js";
-import { MAX_INT64 } from "./validation.js";
 
 export interface PaymentsWriteServiceOptions {
   db: DatabaseClient;
@@ -82,7 +80,8 @@ export function createPaymentsWriteService({ db, enqueueProcessing }: PaymentsWr
     body: CreatePaymentBody,
     key: string,
   ): Promise<PaymentResponse> {
-    const { scope, principal } = requireAccess(context, "create");
+    const access = requireAccess(context, "create");
+    const { scope } = access;
     const parsed = CreatePaymentBodySchema.safeParse(body);
 
     if (
@@ -119,30 +118,7 @@ export function createPaymentsWriteService({ db, enqueueProcessing }: PaymentsWr
         responseCode: 201,
         responseSchema: PaymentResponseSchema,
 
-        authorize: async (trx) => {
-          if (principal.kind === "session") {
-            await lockMerchantAccess(
-              trx,
-              principal.user.id,
-              scope.merchant_id,
-              route.config.access.roles,
-            );
-            return;
-          }
-
-          const apiKey = await lockActiveApiKeyByHash(trx, {
-            key_hash: principal.keyHash,
-            required_permission: route.config.access.apiKeyPermission,
-          });
-
-          if (
-            !apiKey ||
-            apiKey.id !== principal.apiKey.id ||
-            apiKey.merchant_id !== scope.merchant_id
-          ) {
-            throw new AppError("unauthorized", "Authentication failed.");
-          }
-        },
+        authorize: (trx) => authorizeMerchantWrite(trx, access, route.config.access),
 
         execute: async (trx) => {
           const result = await createPayment(trx, {
@@ -151,10 +127,7 @@ export function createPaymentsWriteService({ db, enqueueProcessing }: PaymentsWr
             amount_minor: BigInt(input.amountMinor),
             currency: input.currency,
             idempotency_key: key,
-            actor:
-              principal.kind === "session"
-                ? { kind: "user", id: principal.user.id }
-                : { kind: "api_key", id: principal.apiKey.id },
+            actor: access.actor,
             ...(input.paymentLinkId === undefined ? {} : { payment_link_id: input.paymentLinkId }),
             ...(input.customerId === undefined ? {} : { customer_id: input.customerId }),
           });

@@ -1,14 +1,5 @@
-import type {
-  EarmarkListResponse,
-  EarmarkResponse,
-  ListEarmarksQuery,
-} from "@atlas/contract";
-import {
-  type DatabaseClient,
-  findEarmarkById,
-  findWalletById,
-  listEarmarks,
-} from "@atlas/db";
+import type { EarmarkListResponse, EarmarkResponse, ListEarmarksQuery } from "@atlas/contract";
+import { type DatabaseClient, findEarmarkById, findWalletById, listEarmarks } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../auth/identity/index.js";
 import { authorizeEarmarkRead } from "./access.js";
@@ -63,10 +54,7 @@ export function createEarmarksReadService({ db }: EarmarksReadServiceOptions) {
     };
   }
 
-  async function get(
-    context: AuthContext | null,
-    earmarkId: string,
-  ): Promise<EarmarkResponse> {
+  async function get(context: AuthContext | null, earmarkId: string): Promise<EarmarkResponse> {
     const scope = await authorizeEarmarkRead(db, context, "get");
     const earmark = await findEarmarkById(db, {
       ...scope,

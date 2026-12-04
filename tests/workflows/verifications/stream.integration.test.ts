@@ -11,13 +11,13 @@ import {
 } from "@atlas/infra";
 import { sql } from "kysely";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { createVerificationCasesProcessor } from "../../../../../worker/src/modules/verifications/cases/processing.js";
-import { buildApp } from "../../../../src/app/index.js";
-import { createIsolatedPostgres } from "../../../support/postgres.js";
+import { buildApp } from "../../../apps/api/src/app/index.js";
+import { createIsolatedPostgres } from "../../../apps/api/tests/support/postgres.js";
+import { createVerificationCasesProcessor } from "../../../apps/worker/src/modules/verifications/cases/processing.js";
 
 const adminUrl = process.env.DB_TEST_ADMIN_DATABASE_URL;
-vi.mock("../../../../src/bootstrap/index.js", async (original) => {
-  const actual = await original<typeof import("../../../../src/bootstrap/index.js")>();
+vi.mock("../../../apps/api/src/bootstrap/index.js", async (original) => {
+  const actual = await original<typeof import("../../../apps/api/src/bootstrap/index.js")>();
   return {
     ...actual,
     createApiJobQueue: vi.fn((...args: Parameters<typeof actual.createApiJobQueue>) => {

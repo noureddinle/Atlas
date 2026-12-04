@@ -5,12 +5,12 @@ import {
   processPotOpeningJob,
   processPotTransferJob,
 } from "@atlas/infra";
-import { AppError } from "@atlas/shared";
 import { createAccountsService } from "../modules/accounts/index.js";
 import {
   createTransfersService,
   type EnqueueTransferProcessing,
 } from "../modules/transfers/index.js";
+import { sendInTransaction } from "./jobs.js";
 
 interface AccountsBootstrapOptions {
   db: DatabaseClient;
@@ -23,7 +23,9 @@ export function createTransferProcessing({ queue }: Pick<AccountsBootstrapOption
 } {
   return {
     async enqueueProcessing(trx, target) {
-      const id = await queue.send(
+      await sendInTransaction(
+        queue,
+        trx,
         processPotTransferJob,
         {
           version: 1,
@@ -31,12 +33,8 @@ export function createTransferProcessing({ queue }: Pick<AccountsBootstrapOption
           potId: target.pot_id,
           potTransferId: target.pot_transfer_id,
         },
-        { transaction: trx },
+        "Transfer processing is unavailable.",
       );
-
-      if (id === null) {
-        throw new AppError("service_unavailable", "Transfer processing is unavailable.");
-      }
     },
   };
 }
@@ -50,27 +48,23 @@ export function createConfiguredAccountsService({ db, queue }: AccountsBootstrap
     db,
 
     async enqueueOpening(trx, target) {
-      const id = await queue.send(
+      await sendInTransaction(
+        queue,
+        trx,
         processPotOpeningJob,
         { version: 1, merchantId: target.merchant_id, potId: target.pot_id },
-        { transaction: trx },
+        "Pot account opening is unavailable.",
       );
-
-      if (id === null) {
-        throw new AppError("service_unavailable", "Pot account opening is unavailable.");
-      }
     },
 
     async enqueueClosure(trx, target) {
-      const id = await queue.send(
+      await sendInTransaction(
+        queue,
+        trx,
         processPotClosureJob,
         { version: 1, merchantId: target.merchant_id, potId: target.pot_id },
-        { transaction: trx },
+        "Pot account closure is unavailable.",
       );
-
-      if (id === null) {
-        throw new AppError("service_unavailable", "Pot account closure is unavailable.");
-      }
     },
   });
 }

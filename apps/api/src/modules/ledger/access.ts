@@ -1,28 +1,10 @@
-import { MerchantParamsSchema } from "@atlas/contract";
 import type { LedgerScope } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../auth/identity/index.js";
+import { requireMerchantActor } from "../merchants/access/index.js";
 
 export function requireScope(context: AuthContext | null): LedgerScope {
-  if (!context) {
-    throw new AppError("unauthorized", "Authentication failed.");
-  }
-
-  if (!context.merchant || context.principal.kind === "checkout_token") {
-    throw new AppError("forbidden", "Merchant access is required.");
-  }
-
-  const parsed = MerchantParamsSchema.safeParse({
-    merchantId: context.merchant.merchantId,
-  });
-
-  if (!parsed.success) {
-    throw new AppError("forbidden", "Merchant access is required.");
-  }
-
-  return {
-    merchant_id: parsed.data.merchantId.toLowerCase(),
-  };
+  return requireMerchantActor(context).scope;
 }
 
 export function requireSessionScope(context: AuthContext | null): LedgerScope {

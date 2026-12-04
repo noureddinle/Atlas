@@ -5,7 +5,6 @@ import {
   processVerificationCaseJob,
   publishOutboxJob,
 } from "@atlas/infra";
-import { AppError } from "@atlas/shared";
 import {
   type ApiIntegrationOptions,
   createCallbackGatewayResolver,
@@ -22,6 +21,7 @@ import {
   createConfiguredVerificationsService,
   createRecipientAddedNotifier,
   createTransferProcessing,
+  sendInTransaction,
 } from "../bootstrap/index.js";
 import { createConfiguredVerificationProvider } from "../clients/index.js";
 import { createApiKeysService } from "../modules/api-keys/index.js";
@@ -82,10 +82,13 @@ export async function createAppAccessServices(
       integrations.paymentLinks?.resolveReturnUrls ??
       createConfiguredPaymentLinkReturnUrls(paymentLinksConfig),
     async enqueuePublication(trx) {
-      const id = await jobs.send(publishOutboxJob, { version: 1 }, { transaction: trx });
-      if (id === null) {
-        throw new AppError("service_unavailable", "Checkout event publication is unavailable.");
-      }
+      await sendInTransaction(
+        jobs,
+        trx,
+        publishOutboxJob,
+        { version: 1 },
+        "Checkout event publication is unavailable.",
+      );
     },
   });
 
@@ -125,15 +128,13 @@ export function createAppServices(
     resolveGateway: createCallbackGatewayResolver({ db, config }),
 
     enqueueProcessing: async (trx) => {
-      const jobId = await jobs.send(
+      await sendInTransaction(
+        jobs,
+        trx,
         processPaymentCallbacksJob,
         { version: 1 },
-        { transaction: trx },
+        "Callback processing is unavailable.",
       );
-
-      if (jobId === null) {
-        throw new AppError("service_unavailable", "Callback processing is unavailable.");
-      }
     },
   });
   const customersService = createCustomersService({ db, crypto });
@@ -146,11 +147,13 @@ export function createAppServices(
     changes: resourceChanges.source,
 
     async enqueuePublication(trx) {
-      const id = await jobs.send(publishOutboxJob, { version: 1 }, { transaction: trx });
-
-      if (id === null) {
-        throw new AppError("service_unavailable", "Invoice event publication is unavailable.");
-      }
+      await sendInTransaction(
+        jobs,
+        trx,
+        publishOutboxJob,
+        { version: 1 },
+        "Invoice event publication is unavailable.",
+      );
     },
   });
   const subscriptionsService = createSubscriptionsService({
@@ -158,10 +161,13 @@ export function createAppServices(
     changes: resourceChanges.source,
     listInvoices: invoicesService.list,
     async enqueuePublication(trx) {
-      const id = await jobs.send(publishOutboxJob, { version: 1 }, { transaction: trx });
-      if (id === null) {
-        throw new AppError("service_unavailable", "Subscription event publication is unavailable.");
-      }
+      await sendInTransaction(
+        jobs,
+        trx,
+        publishOutboxJob,
+        { version: 1 },
+        "Subscription event publication is unavailable.",
+      );
     },
   });
   const walletsService = createWalletsService({ db });
@@ -232,13 +238,13 @@ export function createAppServices(
     changes: resourceChanges.source,
     ...(verificationProvider ? { provider: verificationProvider } : {}),
     async enqueue(trx, payload) {
-      const id = await jobs.send(processVerificationCaseJob, payload, {
-        transaction: trx,
-      });
-
-      if (!id) {
-        throw new AppError("service_unavailable", "Verification processing is unavailable.");
-      }
+      await sendInTransaction(
+        jobs,
+        trx,
+        processVerificationCaseJob,
+        payload,
+        "Verification processing is unavailable.",
+      );
     },
   });
   const healthService = createHealthService({
@@ -252,13 +258,13 @@ export function createAppServices(
     ...(storage ? { storage } : {}),
 
     async enqueueDeletion(trx, payload) {
-      const id = await jobs.send(deleteStorageObjectJob, payload, {
-        transaction: trx,
-      });
-
-      if (id === null) {
-        throw new AppError("service_unavailable", "File cleanup could not be scheduled.");
-      }
+      await sendInTransaction(
+        jobs,
+        trx,
+        deleteStorageObjectJob,
+        payload,
+        "File cleanup could not be scheduled.",
+      );
     },
   });
   const earmarksService = createEarmarksService({

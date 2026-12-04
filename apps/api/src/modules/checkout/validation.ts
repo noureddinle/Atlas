@@ -5,9 +5,7 @@ import {
   HttpUrlSchema,
   UuidSchema,
 } from "@atlas/contract";
-import { AppError } from "@atlas/shared";
-
-const MAX_INT64 = 9223372036854775807n;
+import { AppError, MAX_INT64 } from "@atlas/shared";
 
 function parseMinor(value: string): bigint {
   if (value.length > 19 || BigInt(value) > MAX_INT64) {

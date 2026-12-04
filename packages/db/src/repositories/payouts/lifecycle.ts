@@ -7,12 +7,12 @@ import {
 import { assertPaymentProviderId } from "../payment-providers/validation.js";
 import { PayoutError, PayoutOutcomeConflictError } from "./errors.js";
 import type {
+  ConfirmPayoutReturnedInput,
   PaymentProviderPayoutResultInput,
   Payout,
   PayoutProcessingInput,
-  RecordPayoutSubmissionInput,
-  ConfirmPayoutReturnedInput,
   PayoutReturnReasonCode,
+  RecordPayoutSubmissionInput,
 } from "./types.js";
 
 export const payoutFailureCodes = [
@@ -78,10 +78,7 @@ export function preparePayoutReturn(input: ConfirmPayoutReturnedInput) {
   const reasonCode = input.reason_code;
   const returnedAt = input.returned_at;
 
-  if (
-    typeof reference !== "string" ||
-    !/^[!-~]{1,255}$/.test(reference)
-  ) {
+  if (typeof reference !== "string" || !/^[!-~]{1,255}$/.test(reference)) {
     throw new RangeError(
       "Payment provider return reference must be 1-255 printable non-space ASCII characters",
     );

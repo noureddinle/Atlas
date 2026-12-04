@@ -1,0 +1,25 @@
+{
+  "name": "@atlas/workflow-tests",
+  "private": true,
+  "description": "Workflows that span the API and worker processes against PostgreSQL and Redis",
+  "type": "module",
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@atlas/api": "workspace:*",
+    "@atlas/config": "workspace:*",
+    "@atlas/contract": "workspace:*",
+    "@atlas/crypto": "workspace:*",
+    "@atlas/db": "workspace:*",
+    "@atlas/gateways": "workspace:*",
+    "@atlas/infra": "workspace:*",
+    "@atlas/worker": "workspace:*",
+    "@fastify/type-provider-zod": "1.0.3",
+    "fastify": "5.12.8",
+    "ioredis": "6.0.0",
+    "kysely": "0.29.8"
+  }
+}

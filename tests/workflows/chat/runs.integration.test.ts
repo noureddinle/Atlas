@@ -27,20 +27,20 @@ import {
 import { Redis } from "ioredis";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { createConfiguredChatProgress } from "../../../../worker/src/bootstrap/chat/progress.js";
+import { buildApp } from "../../../apps/api/src/app/index.js";
+import { createConfiguredChatProgress } from "../../../apps/worker/src/bootstrap/chat/progress.js";
 import {
   createChatHandler,
   createChatRecoveryHandler,
   createChatService as createChatWorkerService,
-} from "../../../../worker/src/modules/chat/index.js";
-import { buildApp } from "../../../src/app/index.js";
+} from "../../../apps/worker/src/modules/chat/index.js";
 
 const state = vi.hoisted(() => ({
   schema: `chat_test_${crypto.randomUUID().replaceAll("-", "")}`,
   queue: undefined as JobQueue | undefined,
 }));
-vi.mock("../../../src/bootstrap/index.js", async (original) => ({
-  ...(await original<typeof import("../../../src/bootstrap/index.js")>()),
+vi.mock("../../../apps/api/src/bootstrap/index.js", async (original) => ({
+  ...(await original<typeof import("../../../apps/api/src/bootstrap/index.js")>()),
   createApiJobQueue(config: { DATABASE_URL: string }) {
     state.queue = new JobQueue({
       connectionString: config.DATABASE_URL,

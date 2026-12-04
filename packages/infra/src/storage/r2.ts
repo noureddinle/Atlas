@@ -148,9 +148,7 @@ export function createR2Storage(options: R2StorageOptions): ObjectStorage {
     const url = await getSignedUrl(client, command, {
       expiresIn: expiresInSeconds,
       signingDate,
-      signableHeaders: new Set(
-        Object.keys(headers).map((header) => header.toLowerCase()),
-      ),
+      signableHeaders: new Set(Object.keys(headers).map((header) => header.toLowerCase())),
     });
 
     return {

@@ -4,8 +4,7 @@ import { defineJob } from "../../queue/definition.js";
 export const deleteStorageObjectJob = defineJob({
   name: JOB_NAMES.deleteStorageObject,
 
-  parse: (value) =>
-    JobPayloadSchemas[JOB_NAMES.deleteStorageObject].parse(value),
+  parse: (value) => JobPayloadSchemas[JOB_NAMES.deleteStorageObject].parse(value),
 
   queue: {
     retryLimit: 8,

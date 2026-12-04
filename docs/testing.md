@@ -43,12 +43,18 @@ refused for merchants that are not approved; there is no test-mode bypass, so
 financial fixtures create approved merchants explicitly. Synthetic `cmi_test`
 gateways resolve only when `NODE_ENV` is not `production` (CI uses `test`).
 
+Workflows that drive both the API and the worker live in `tests/workflows`
+(`@atlas/workflow-tests`). Application test suites do not import another
+application's source.
+
 ## Continuous integration
 
-[The CI workflow](../.github/workflows/ci.yml) has three jobs:
+[The CI workflow](../.github/workflows/ci.yml) has four jobs:
 
 - `typescript`: builds the workspace, checks lint and types, and runs tests without
   external-service settings.
+- `python`: installs the chat service's locked uv environment on Python 3.12 and runs
+  its pytest suite. It needs no model, search or merchant API credentials.
 - `redis`: checks shared adapters, capacity leases, notifications, quotas and
   catalogue caches against a temporary Redis 7 service.
 - `postgres`: applies migrations to a temporary PostgreSQL 16 database, then runs

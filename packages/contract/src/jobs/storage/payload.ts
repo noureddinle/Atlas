@@ -14,21 +14,16 @@ export const DeleteStorageObjectPayloadSchema = z
       .refine(
         (key) =>
           key === key.trim() &&
-          key
-            .split("/")
-            .every((part) => part !== "" && part !== "." && part !== ".."),
+          key.split("/").every((part) => part !== "" && part !== "." && part !== ".."),
         "Invalid storage object key",
       ),
   })
   .refine(
-    ({ merchantId, objectKey }) =>
-      objectKey.startsWith(`merchants/${merchantId.toLowerCase()}/`),
+    ({ merchantId, objectKey }) => objectKey.startsWith(`merchants/${merchantId.toLowerCase()}/`),
     {
       path: ["objectKey"],
       message: "Storage object must belong to the specified merchant",
     },
   );
 
-export type DeleteStorageObjectPayload = z.infer<
-  typeof DeleteStorageObjectPayloadSchema
->;
+export type DeleteStorageObjectPayload = z.infer<typeof DeleteStorageObjectPayloadSchema>;

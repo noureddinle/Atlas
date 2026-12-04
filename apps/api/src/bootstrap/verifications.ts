@@ -1,10 +1,10 @@
 import type { DatabaseClient } from "@atlas/db";
 import { type JobQueue, processAccountVerificationJob } from "@atlas/infra";
-import { AppError } from "@atlas/shared";
 import {
   createVerificationsService,
   type VerificationsServiceOptions,
 } from "../modules/verifications/index.js";
+import { sendInTransaction } from "./jobs.js";
 
 export interface VerificationsBootstrapOptions {
   db: DatabaseClient;
@@ -21,7 +21,9 @@ export function createConfiguredVerificationsService({
     db,
     resolveProvider,
     async enqueueDispatch(trx, target) {
-      const id = await queue.send(
+      await sendInTransaction(
+        queue,
+        trx,
         processAccountVerificationJob,
         {
           version: 1,
@@ -30,11 +32,8 @@ export function createConfiguredVerificationsService({
           paymentProviderId: target.payment_provider_id,
           verificationId: target.verification_id,
         },
-        { transaction: trx },
+        "Bank verification processing is unavailable.",
       );
-      if (id === null) {
-        throw new AppError("service_unavailable", "Bank verification processing is unavailable.");
-      }
     },
   });
 }

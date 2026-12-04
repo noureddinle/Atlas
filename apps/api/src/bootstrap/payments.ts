@@ -1,6 +1,6 @@
 import { type JobQueue, processPaymentJob } from "@atlas/infra";
-import { AppError } from "@atlas/shared";
 import { createPaymentsService, type PaymentsServiceOptions } from "../modules/payments/index.js";
+import { sendInTransaction } from "./jobs.js";
 
 export interface PaymentsBootstrapOptions extends Pick<PaymentsServiceOptions, "db" | "changes"> {
   queue: Pick<JobQueue, "send">;
@@ -12,19 +12,17 @@ export function createConfiguredPaymentsService({ db, queue, changes }: Payments
     ...(changes ? { changes } : {}),
 
     async enqueueProcessing(trx, target) {
-      const id = await queue.send(
+      await sendInTransaction(
+        queue,
+        trx,
         processPaymentJob,
         {
           version: 1,
           merchantId: target.merchant_id,
           paymentId: target.payment_id,
         },
-        { transaction: trx },
+        "Payment processing is unavailable.",
       );
-
-      if (id === null) {
-        throw new AppError("service_unavailable", "Payment processing is unavailable.");
-      }
     },
   });
 }

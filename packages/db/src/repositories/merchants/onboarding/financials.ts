@@ -37,9 +37,7 @@ export async function findMerchantOnboardingFinancialContext(
     providerScope ? findPaymentProviderById(trx, providerScope.payment_provider_id) : undefined,
     providerScope ? findActiveProviderAccount(trx, providerScope) : undefined,
     providerScope ? findLatestMerchantVerification(trx, providerScope) : undefined,
-    wallet
-      ? findWalletLimits(trx, { ...walletScope, wallet_id: wallet.id })
-      : undefined,
+    wallet ? findWalletLimits(trx, { ...walletScope, wallet_id: wallet.id }) : undefined,
   ]);
 
   return {

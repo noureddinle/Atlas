@@ -1,8 +1,9 @@
+import { MAX_INT64 } from "@atlas/shared";
 import type { AuditActor } from "../audit-logs/types.js";
 import { serializeAuditActor } from "../audit-logs/validation.js";
 import type { LedgerEntryInput, LedgerScope, PostLedgerTransactionInput } from "./types.js";
 
-export const MAX_LEDGER_AMOUNT = 9223372036854775807n;
+export const MAX_LEDGER_AMOUNT = MAX_INT64;
 export const MIN_LEDGER_BALANCE = -9223372036854775808n;
 export const MAX_LEDGER_ENTRIES = 200;
 

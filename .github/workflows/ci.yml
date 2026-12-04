@@ -53,6 +53,35 @@ jobs:
       - name: Run tests
         run: pnpm exec turbo run test --concurrency=2
 
+  python:
+    name: Chat service tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: apps/chat
+
+    env:
+      # Use the runner's Python 3.12, as the chat image uses its base image's interpreter.
+      UV_PYTHON_DOWNLOADS: never
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        # Same version as apps/chat/Dockerfile.
+        run: pipx install uv==0.10.4
+
+      - name: Install dependencies
+        run: uv sync --locked --python 3.12
+
+      - name: Run tests
+        run: uv run --locked --python 3.12 pytest
+
   redis:
     name: Redis integration tests
     needs: typescript
@@ -217,7 +246,6 @@ jobs:
           pnpm --filter @atlas/api exec vitest run --no-file-parallelism
           tests/modules/auth/browser.integration.test.ts
           tests/modules/merchants/onboarding/reads.integration.test.ts
-          tests/modules/chat/runs.integration.test.ts
           tests/modules/checkout/taxes.integration.test.ts
           tests/modules/checkout/stream.integration.test.ts
           tests/modules/invoices/taxes.integration.test.ts
@@ -226,8 +254,13 @@ jobs:
           tests/modules/payments/stream.integration.test.ts
           tests/modules/payouts/stream.integration.test.ts
           tests/modules/refunds/stream.integration.test.ts
-          tests/modules/verifications/cases/workflow.integration.test.ts
-          tests/modules/verifications/cases/stream.integration.test.ts
+
+      - name: Test API and worker workflows
+        run: >-
+          pnpm --filter @atlas/workflow-tests exec vitest run --no-file-parallelism
+          chat/runs.integration.test.ts
+          verifications/workflow.integration.test.ts
+          verifications/stream.integration.test.ts
 
       - name: Test worker financial workflows
         run: >-

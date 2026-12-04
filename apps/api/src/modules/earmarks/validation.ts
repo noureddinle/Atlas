@@ -1,4 +1,6 @@
 import {
+  type ConvertEarmarkToPotBody,
+  ConvertEarmarkToPotBodySchema,
   type CreateEarmarkBody,
   CreateEarmarkBodySchema,
   type ListEarmarksQuery,
@@ -6,12 +8,8 @@ import {
   type UpdateEarmarkBody,
   UpdateEarmarkBodySchema,
   UuidSchema,
-  type ConvertEarmarkToPotBody,
-  ConvertEarmarkToPotBodySchema,
 } from "@atlas/contract";
-import { AppError } from "@atlas/shared";
-
-const MAX_INT64 = 9223372036854775807n;
+import { AppError, MAX_INT64 } from "@atlas/shared";
 
 export function parseEarmarkUuid(value: string, message: string): string {
   const parsed = UuidSchema.safeParse(value);
@@ -71,16 +69,11 @@ export function parseEarmarkQuery(query: ListEarmarksQuery) {
   };
 }
 
-export function parseConvertEarmarkToPot(
-  body: ConvertEarmarkToPotBody,
-): ConvertEarmarkToPotBody {
+export function parseConvertEarmarkToPot(body: ConvertEarmarkToPotBody): ConvertEarmarkToPotBody {
   const parsed = ConvertEarmarkToPotBodySchema.safeParse(body);
 
   if (!parsed.success) {
-    throw new AppError(
-      "validation_error",
-      "Invalid earmark conversion details.",
-    );
+    throw new AppError("validation_error", "Invalid earmark conversion details.");
   }
 
   return {

@@ -1,11 +1,10 @@
+import { MAX_INT64 } from "@atlas/shared";
 import { z } from "zod";
 import { TimestampSchema } from "./dates.js";
 import { MinorAmountSchema, PositiveMinorAmountSchema } from "./money.js";
 
-const MAX_AMOUNT = 9223372036854775807n;
-
 function withinBigint(value: string): boolean {
-  return /^(0|[1-9][0-9]{0,18})$/.test(value) && BigInt(value) <= MAX_AMOUNT;
+  return /^(0|[1-9][0-9]{0,18})$/.test(value) && BigInt(value) <= MAX_INT64;
 }
 
 export const BillingMinorAmountSchema = MinorAmountSchema.max(19).refine(

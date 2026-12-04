@@ -46,8 +46,8 @@ async def voice_stream(
     if admission is None:
         return
 
-    websocket.state.user_id = admission.sub
-    websocket.state.merchant_id = admission.merchant_id
+    websocket.state.user_id = admission.scope.user_id
+    websocket.state.merchant_id = admission.scope.merchant_id
     loop = asyncio.get_running_loop()
     last_activity = loop.time()
     send_failed = asyncio.Event()

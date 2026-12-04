@@ -7,9 +7,7 @@ import {
   RequestPayoutBodySchema,
   UuidSchema,
 } from "@atlas/contract";
-import { AppError } from "@atlas/shared";
-
-const MAX_INT64 = 9223372036854775807n;
+import { AppError, MAX_INT64 } from "@atlas/shared";
 
 export function parsePayoutUuid(value: string, message: string): string {
   const parsed = UuidSchema.safeParse(value);

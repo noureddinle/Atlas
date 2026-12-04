@@ -3,12 +3,12 @@ import type { DatabaseClient } from "@atlas/db";
 import { createChatRunEncryption } from "@atlas/infra";
 import { describe, expect, it, vi } from "vitest";
 import type { ChatClient } from "../../src/clients/index.js";
+import { accountsRoutes, createAccountsService } from "../../src/modules/accounts/index.js";
+import { apiKeysRoutes, createApiKeysService } from "../../src/modules/api-keys/index.js";
 import {
   accountApplicationsRoutes,
   createAccountApplicationsService,
 } from "../../src/modules/applications/index.js";
-import { accountsRoutes, createAccountsService } from "../../src/modules/accounts/index.js";
-import { apiKeysRoutes, createApiKeysService } from "../../src/modules/api-keys/index.js";
 import { auditLogsRoutes, createAuditLogsService } from "../../src/modules/audit-logs/index.js";
 import {
   createPaymentCallbacksService,

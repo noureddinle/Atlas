@@ -91,8 +91,7 @@ export type PayoutReturnReasonCode =
   | "compliance_rejected"
   | "bank_returned";
 
-export interface ConfirmPayoutReturnedInput
-  extends PaymentProviderPayoutResultInput {
+export interface ConfirmPayoutReturnedInput extends PaymentProviderPayoutResultInput {
   provider_return_reference: string;
   reason_code: PayoutReturnReasonCode;
   returned_at: Date;

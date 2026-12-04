@@ -1,3 +1,4 @@
+import { MAX_INT64 } from "@atlas/shared";
 import { z } from "zod";
 import {
   BillingMinorAmountSchema,
@@ -44,7 +45,7 @@ export const InvoiceItemInputSchema = z.union([
         value.quantity > 0 &&
         value.quantity <= 2147483647 &&
         /^(0|[1-9][0-9]{0,18})$/.test(value.unitAmountMinor) &&
-        BigInt(value.unitAmountMinor) * BigInt(value.quantity) <= 9223372036854775807n,
+        BigInt(value.unitAmountMinor) * BigInt(value.quantity) <= MAX_INT64,
       "Invoice line total exceeds BIGINT bounds",
     ),
 ]);

@@ -43,8 +43,7 @@ export async function appendPayoutEvent(
             ? null
             : {
                 amountMinor: payoutReturn.amount_minor.toString(),
-                creditedAccountId:
-                  payoutReturn.credited_pot_id ?? payoutReturn.wallet_id,
+                creditedAccountId: payoutReturn.credited_pot_id ?? payoutReturn.wallet_id,
                 reasonCode: payoutReturn.reason_code,
                 returnedAt: payoutReturn.returned_at.toISOString(),
               },

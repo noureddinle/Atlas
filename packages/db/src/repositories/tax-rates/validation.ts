@@ -1,4 +1,9 @@
-import { CreateTaxRateBodySchema, UpdateTaxRateBodySchema } from "@atlas/contract";
+import {
+  TaxRateCountrySchema,
+  TaxRateDescriptionSchema,
+  TaxRateDisplayNameSchema,
+  TaxRatePercentageSchema,
+} from "@atlas/contract";
 import { billingAuditContext, billingScope, billingUuid } from "../shared/billing.js";
 import { pageLimit } from "../shared/validation.js";
 import type {
@@ -7,6 +12,17 @@ import type {
   TaxRateTarget,
   UpdateTaxRateInput,
 } from "./types.js";
+
+/** Structural view of a contract field schema; persistence validates values, not request bodies. */
+interface FieldSchema<T> {
+  safeParse(value: unknown): { success: true; data: T } | { success: false };
+}
+
+function parseField<T>(schema: FieldSchema<T>, value: unknown, message: string): T {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) throw new RangeError(message);
+  return parsed.data;
+}
 
 export function normalizeTaxRateTarget(input: TaxRateTarget): TaxRateTarget {
   return {
@@ -19,27 +35,23 @@ export function normalizeCreateTaxRate(input: CreateTaxRateInput) {
   const scope = billingScope(input);
   billingAuditContext(input);
 
-  const parsed = CreateTaxRateBodySchema.safeParse({
-    displayName: input.display_name,
-    description: input.description,
-    percentage: input.percentage,
-    inclusive: input.inclusive,
-    country: input.country,
-  });
+  const invalid = "Invalid tax rate definition";
 
-  if (!parsed.success) {
-    throw new RangeError("Invalid tax rate definition");
+  if (typeof input.inclusive !== "boolean") {
+    throw new RangeError(invalid);
   }
-
-  const value = parsed.data;
 
   return {
     ...scope,
-    display_name: value.displayName.trim(),
-    description: value.description ?? null,
-    percentage: value.percentage,
-    inclusive: value.inclusive,
-    country: value.country ?? "MA",
+    display_name: parseField(TaxRateDisplayNameSchema, input.display_name, invalid).trim(),
+    description:
+      input.description === undefined || input.description === null
+        ? null
+        : parseField(TaxRateDescriptionSchema, input.description, invalid),
+    percentage: parseField(TaxRatePercentageSchema, input.percentage, invalid),
+    inclusive: input.inclusive,
+    country:
+      input.country === undefined ? "MA" : parseField(TaxRateCountrySchema, input.country, invalid),
   };
 }
 
@@ -48,22 +60,29 @@ export function normalizeTaxRateChanges(
 ): Pick<UpdateTaxRateInput, "display_name" | "description" | "active"> {
   billingAuditContext(input);
 
-  const parsed = UpdateTaxRateBodySchema.safeParse({
-    displayName: input.display_name,
-    description: input.description,
-    active: input.active,
-  });
+  const invalid = "Provide a valid tax rate name, description or active status";
+  const { display_name, description, active } = input;
 
-  if (!parsed.success) {
-    throw new RangeError("Provide a valid tax rate name, description or active status");
+  if (
+    (display_name === undefined && description === undefined && active === undefined) ||
+    (active !== undefined && typeof active !== "boolean")
+  ) {
+    throw new RangeError(invalid);
   }
 
-  const value = parsed.data;
-
   return {
-    ...(value.displayName === undefined ? {} : { display_name: value.displayName.trim() }),
-    ...(value.description === undefined ? {} : { description: value.description }),
-    ...(value.active === undefined ? {} : { active: value.active }),
+    ...(display_name === undefined
+      ? {}
+      : { display_name: parseField(TaxRateDisplayNameSchema, display_name, invalid).trim() }),
+    ...(description === undefined
+      ? {}
+      : {
+          description:
+            description === null
+              ? null
+              : parseField(TaxRateDescriptionSchema, description, invalid),
+        }),
+    ...(active === undefined ? {} : { active }),
   };
 }
 

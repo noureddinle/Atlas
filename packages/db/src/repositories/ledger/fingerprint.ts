@@ -93,11 +93,7 @@ export function prepareLedgerPosting(
       throw new RangeError("Pot transfer references require a hold, transfer, or adjustment");
     }
 
-    if (
-      posting.payment_id !== null ||
-      posting.payout_id !== null ||
-      posting.refund_id !== null
-    ) {
+    if (posting.payment_id !== null || posting.payout_id !== null || posting.refund_id !== null) {
       throw new RangeError("Pot transfer postings cannot reference payments, payouts, or refunds");
     }
   }

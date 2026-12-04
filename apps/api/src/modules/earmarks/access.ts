@@ -8,20 +8,14 @@ import {
   requireMerchantActor,
 } from "../merchants/access/index.js";
 
-export {
-  requireMerchantActor as requireEarmarkActor,
-} from "../merchants/access/index.js";
+export { requireMerchantActor as requireEarmarkActor } from "../merchants/access/index.js";
 
 export function authorizeEarmarkWrite(
   trx: DatabaseTransaction,
   access: MerchantActor,
   operation: "create" | "update" | "archive",
 ): Promise<void> {
-  return authorizeMerchantWrite(
-    trx,
-    access,
-    earmarksContract[operation].config.access,
-  );
+  return authorizeMerchantWrite(trx, access, earmarksContract[operation].config.access);
 }
 
 export async function authorizeEarmarkRead(
@@ -31,11 +25,7 @@ export async function authorizeEarmarkRead(
 ): Promise<EarmarkScope> {
   const access = requireMerchantActor(context);
 
-  await authorizeMerchantRead(
-    db,
-    access,
-    earmarksContract[operation].config.access,
-  );
+  await authorizeMerchantRead(db, access, earmarksContract[operation].config.access);
 
   return access.scope;
 }

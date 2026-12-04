@@ -1,15 +1,8 @@
 import type { Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
-import {
-  type AuditActor,
-  serializeAuditActor,
-} from "../audit-logs/index.js";
+import { type AuditActor, serializeAuditActor } from "../audit-logs/index.js";
 import { earmarkEventColumns } from "./columns.js";
-import type {
-  Earmark,
-  EarmarkEvent,
-  EarmarkEventType,
-} from "./types.js";
+import type { Earmark, EarmarkEvent, EarmarkEventType } from "./types.js";
 
 export function appendEarmarkEvent(
   trx: Transaction<Database>,

@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   findUserById: vi.fn(),
   findMerchantForUser: vi.fn(),
   findPayoutById: vi.fn(),
+  findPayoutReturnByPayoutId: vi.fn(),
 }));
 
 vi.mock("@atlas/db", async (original) => ({
@@ -65,6 +66,7 @@ beforeEach(() => {
   mocks.findUserById.mockResolvedValue(user);
   mocks.findMerchantForUser.mockResolvedValue({ membership_role: "owner" });
   mocks.findPayoutById.mockResolvedValue(storedPayout);
+  mocks.findPayoutReturnByPayoutId.mockResolvedValue(undefined);
 });
 
 describe("payout stream reads", () => {

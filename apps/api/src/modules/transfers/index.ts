@@ -5,6 +5,7 @@ export {
   type TransferJobTarget,
   transferJobTarget,
 } from "./processing.js";
+export { createTransfersReadService } from "./reads.js";
 export { type TransfersRoutesOptions, transfersRoutes } from "./routes.js";
 export {
   createTransfersService,

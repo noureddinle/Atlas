@@ -23,8 +23,7 @@ export function preparePaymentProviderPotOpeningResult(
     assertPrintableKey(reference, "Pot provider reference");
   }
 
-  const requestId =
-    input.request_id === undefined ? undefined : billingUuid(input.request_id);
+  const requestId = input.request_id === undefined ? undefined : billingUuid(input.request_id);
 
   return {
     ...target,
@@ -37,9 +36,7 @@ export function preparePaymentProviderPotOpeningResult(
   };
 }
 
-export function preparePotOpeningSubmission(
-  input: RecordPotOpeningSubmissionInput,
-) {
+export function preparePotOpeningSubmission(input: RecordPotOpeningSubmissionInput) {
   const command = preparePaymentProviderPotOpeningResult(input);
   const reference = command.provider_pot_reference;
 
@@ -54,8 +51,7 @@ export function assertPotOpeningResult(
   pot: Pot,
   input: ReturnType<typeof preparePaymentProviderPotOpeningResult>,
 ): void {
-  const referenceIsPinned =
-    pot.provider_pot_reference !== null || pot.status !== "opening";
+  const referenceIsPinned = pot.provider_pot_reference !== null || pot.status !== "opening";
 
   if (
     input.pot_id !== pot.id ||
@@ -63,8 +59,7 @@ export function assertPotOpeningResult(
     input.wallet_id !== pot.wallet_id ||
     input.payment_provider_id !== pot.payment_provider_id ||
     input.currency !== pot.currency ||
-    (referenceIsPinned &&
-      input.provider_pot_reference !== pot.provider_pot_reference)
+    (referenceIsPinned && input.provider_pot_reference !== pot.provider_pot_reference)
   ) {
     throw new PotOutcomeConflictError();
   }

@@ -1,7 +1,4 @@
-import {
-  type StorageFile as StorageFileDto,
-  StorageFileSchema,
-} from "@atlas/contract";
+import { type StorageFile as StorageFileDto, StorageFileSchema } from "@atlas/contract";
 import type { StorageFile } from "@atlas/db";
 
 export function toStorageFileDto(file: StorageFile): StorageFileDto {

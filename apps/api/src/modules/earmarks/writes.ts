@@ -17,11 +17,7 @@ import type { AuthContext } from "../auth/identity/index.js";
 import { authorizeEarmarkWrite, requireEarmarkActor } from "./access.js";
 import { throwEarmarkError } from "./errors.js";
 import { toEarmarkDto } from "./mappers.js";
-import {
-  parseCreateEarmark,
-  parseEarmarkUuid,
-  parseUpdateEarmark,
-} from "./validation.js";
+import { parseCreateEarmark, parseEarmarkUuid, parseUpdateEarmark } from "./validation.js";
 
 export interface EarmarksWriteServiceOptions {
   db: DatabaseClient;
@@ -98,9 +94,7 @@ export function createEarmarksWriteService({ db }: EarmarksWriteServiceOptions) 
             ...target,
             actor: access.actor,
             ...(input.name === undefined ? {} : { name: input.name }),
-            ...(input.amountMinor === undefined
-              ? {}
-              : { amount_minor: BigInt(input.amountMinor) }),
+            ...(input.amountMinor === undefined ? {} : { amount_minor: BigInt(input.amountMinor) }),
             ...(input.targetAmountMinor === undefined
               ? {}
               : {

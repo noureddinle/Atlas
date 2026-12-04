@@ -3,7 +3,10 @@ export {
   authorizeMerchantWrite,
   type MerchantActor,
   type MerchantOperationPolicy,
+  type MerchantSessionActor,
   requireMerchantActor,
+  requireMerchantPolicy,
+  requireMerchantSessionPolicy,
 } from "./access.js";
 export { lockMerchantAccess, requireMerchantAccess } from "./membership.js";
 export { parseMerchantScope } from "./scope.js";

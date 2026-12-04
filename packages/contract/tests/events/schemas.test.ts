@@ -33,6 +33,20 @@ it.each(EventTypeSchema.options)("validates the public payload for %s", (type) =
   let data: unknown;
   if (type.startsWith("payment.")) data = { payment: { ...payment, status } };
   else if (type.startsWith("refund.")) data = { refund: { ...refund, status } };
+  else if (type === "payout.returned")
+    data = {
+      payout: {
+        ...payout,
+        status: "paid",
+        paidAt: timestamp,
+        return: {
+          amountMinor: payout.amountMinor,
+          creditedAccountId: id,
+          reasonCode: "bank_returned",
+          returnedAt: timestamp,
+        },
+      },
+    };
   else if (type.startsWith("payout.")) data = { payout: { ...payout, status } };
   else if (type.startsWith("checkout."))
     data = {

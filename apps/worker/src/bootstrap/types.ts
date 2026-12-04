@@ -9,7 +9,10 @@ import type {
   BusinessAccountOpeningsServiceOptions,
 } from "../modules/business-accounts/index.js";
 import type { PaymentsServiceOptions } from "../modules/payments/index.js";
-import type { PayoutReturnsServiceOptions, PayoutsServiceOptions } from "../modules/payouts/index.js";
+import type {
+  PayoutReturnsServiceOptions,
+  PayoutsServiceOptions,
+} from "../modules/payouts/index.js";
 import type {
   PotClosuresServiceOptions,
   PotOpeningsServiceOptions,

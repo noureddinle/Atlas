@@ -1,8 +1,9 @@
+import { MAX_INT64 } from "@atlas/shared";
 import type { JsonObject } from "../../generated/db.js";
 import { type AuditActor, serializeAuditActor } from "../audit-logs/index.js";
 import { assertJsonObject, assertValidDate } from "./validation.js";
 
-export const MAX_BILLING_AMOUNT = 9223372036854775807n;
+export const MAX_BILLING_AMOUNT = MAX_INT64;
 
 export interface BillingScope {
   merchant_id: string;

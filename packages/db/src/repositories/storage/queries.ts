@@ -9,15 +9,10 @@ import type {
   StorageFileScope,
   StorageFileTarget,
 } from "./types.js";
-import {
-  normalizeStorageFileListInput,
-  normalizeStorageFileTarget,
-} from "./validation.js";
+import { normalizeStorageFileListInput, normalizeStorageFileTarget } from "./validation.js";
 
 function scopedStorageFiles(db: Kysely<Database>, scope: StorageFileScope) {
-  return db
-    .selectFrom("storage_files")
-    .where("storage_files.merchant_id", "=", scope.merchant_id);
+  return db.selectFrom("storage_files").where("storage_files.merchant_id", "=", scope.merchant_id);
 }
 
 export async function findStorageFileById(
@@ -53,11 +48,7 @@ export async function listStorageFiles(
   let query = scopedStorageFiles(db, scope).select(storageFileColumns);
 
   if (scope.created_by_user_id !== undefined) {
-    query = query.where(
-      "storage_files.created_by_user_id",
-      "=",
-      scope.created_by_user_id,
-    );
+    query = query.where("storage_files.created_by_user_id", "=", scope.created_by_user_id);
   }
 
   if (scope.purpose !== undefined) {
@@ -85,9 +76,7 @@ export async function listStorageFiles(
       .select(["storage_files.created_at", "storage_files.id"])
       .where("storage_files.id", "=", scope.after_file_id);
 
-    query = query.where(
-      sql<boolean>`(storage_files.created_at, storage_files.id) < (${cursor})`,
-    );
+    query = query.where(sql<boolean>`(storage_files.created_at, storage_files.id) < (${cursor})`);
   }
 
   const rows = await query

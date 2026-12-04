@@ -17,12 +17,9 @@ export function throwEarmarkError(error: unknown): never {
 
       case "earmark_archived":
         throw new AppError("conflict", "Archived earmarks cannot be updated.");
-      
+
       case "earmark_converting":
-        throw new AppError(
-          "conflict",
-          "This earmark has an unfinished pot conversion.",
-        );
+        throw new AppError("conflict", "This earmark has an unfinished pot conversion.");
     }
   }
 

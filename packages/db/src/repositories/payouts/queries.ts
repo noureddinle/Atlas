@@ -70,9 +70,7 @@ export async function listPayoutReturnsByPayoutIds(
 
   if (payoutIds.length === 0) return [];
 
-  return query
-    .where("payout_id", "in", payoutIds)
-    .execute();
+  return query.where("payout_id", "in", payoutIds).execute();
 }
 
 export function findPayoutByIdempotencyKey(

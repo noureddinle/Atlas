@@ -69,7 +69,6 @@ export function createChatToolsService({
   transfers,
   payoutQuotes,
 }: ChatToolsOptions) {
-
   async function listChatRecipients(context: Context): Promise<ChatRecipient[]> {
     const items: ChatRecipient[] = [];
 

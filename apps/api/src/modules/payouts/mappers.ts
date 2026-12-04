@@ -1,10 +1,7 @@
 import { type Payout as PayoutDto, PayoutSchema } from "@atlas/contract";
 import type { Payout, PayoutReturn } from "@atlas/db";
 
-export function toPayoutDto(
-  payout: Payout,
-  payoutReturn: PayoutReturn | null = null,
-): PayoutDto {
+export function toPayoutDto(payout: Payout, payoutReturn: PayoutReturn | null = null): PayoutDto {
   if (
     payoutReturn !== null &&
     (payoutReturn.payout_id !== payout.id ||
@@ -33,8 +30,7 @@ export function toPayoutDto(
         ? null
         : {
             amountMinor: payoutReturn.amount_minor.toString(),
-            creditedAccountId:
-              payoutReturn.credited_pot_id ?? payoutReturn.wallet_id,
+            creditedAccountId: payoutReturn.credited_pot_id ?? payoutReturn.wallet_id,
             reasonCode: payoutReturn.reason_code,
             returnedAt: payoutReturn.returned_at.toISOString(),
           },

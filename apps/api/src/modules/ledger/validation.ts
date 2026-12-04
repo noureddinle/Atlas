@@ -4,9 +4,7 @@ import {
   SequenceIdSchema,
   UuidSchema,
 } from "@atlas/contract";
-import { AppError } from "@atlas/shared";
-
-const MAX_ENTRY_ID = 9223372036854775807n;
+import { AppError, MAX_INT64 } from "@atlas/shared";
 
 export function parseUuid(value: string, message: string): string {
   const parsed = UuidSchema.safeParse(value);
@@ -37,7 +35,7 @@ export function parseEntryCursor(value: string): bigint {
 
   const id = BigInt(parsed.data);
 
-  if (id > MAX_ENTRY_ID) {
+  if (id > MAX_INT64) {
     throw new AppError("validation_error", "Invalid ledger entry cursor.");
   }
 

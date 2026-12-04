@@ -68,6 +68,7 @@ import * as recipientNaming from "./0066_recipient_naming.js";
 import * as businessAccountLimits from "./0067_business_account_limits.js";
 import * as walletLimitsReadOnly from "./0068_wallet_limits_read_only.js";
 import * as payoutReturns from "./0069_payout_returns.js";
+import * as eventBusRelay from "./0070_event_bus_relay.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -141,6 +142,7 @@ export const migrationProvider: MigrationProvider = {
       "0067_business_account_limits": businessAccountLimits,
       "0068_wallet_limits_read_only": walletLimitsReadOnly,
       "0069_payout_returns": payoutReturns,
+      "0070_event_bus_relay": eventBusRelay,
     };
   },
 };

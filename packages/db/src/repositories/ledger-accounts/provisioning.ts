@@ -33,7 +33,11 @@ export async function ensureWalletLedgerAccounts(
     .selectFrom("ledger_accounts")
     .select(ledgerAccountColumns)
     .where("wallet_id", "=", wallet.id)
-    .where("type", "in", definitions.map((definition) => definition.type))
+    .where(
+      "type",
+      "in",
+      definitions.map((definition) => definition.type),
+    )
     .execute();
   if (rows.length !== definitions.length)
     throw new LedgerAccountConfigurationError("inconsistent_accounts");

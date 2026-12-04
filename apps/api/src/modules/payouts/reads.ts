@@ -3,8 +3,8 @@ import {
   type DatabaseClient,
   findActiveUserSessionById,
   findPayoutById,
-  listMerchantPayouts,
   findPayoutReturnByPayoutId,
+  listMerchantPayouts,
   listPayoutReturnsByPayoutIds,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
@@ -50,10 +50,7 @@ export function createPayoutsReadService({ db }: PayoutsReadServiceOptions) {
     });
 
     const returnsByPayoutId = new Map(
-      payoutReturns.map((payoutReturn) => [
-        payoutReturn.payout_id,
-        payoutReturn,
-      ]),
+      payoutReturns.map((payoutReturn) => [payoutReturn.payout_id, payoutReturn]),
     );
 
     return {
@@ -64,10 +61,7 @@ export function createPayoutsReadService({ db }: PayoutsReadServiceOptions) {
     };
   }
 
-  async function get(
-    context: AuthContext | null,
-    payoutId: string,
-  ): Promise<PayoutResponse> {
+  async function get(context: AuthContext | null, payoutId: string): Promise<PayoutResponse> {
     const scope = await authorizePayoutRead(db, context, "get");
 
     const payout = await findPayoutById(db, {

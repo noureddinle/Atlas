@@ -11,7 +11,7 @@ import {
   UuidSchema,
   WebhookSubscriptionSchema,
 } from "@atlas/contract";
-import { AppError } from "@atlas/shared";
+import { AppError, MAX_INT64 } from "@atlas/shared";
 
 export function parseWebhookUuid(
   value: string,
@@ -23,7 +23,7 @@ export function parseWebhookUuid(
 }
 export function parseWebhookDeliveryId(value: string): bigint {
   const parsed = SequenceIdSchema.safeParse(value);
-  if (!parsed.success || BigInt(parsed.data) > 9223372036854775807n)
+  if (!parsed.success || BigInt(parsed.data) > MAX_INT64)
     throw new AppError("validation_error", "Invalid webhook delivery identifier.");
   return BigInt(parsed.data);
 }

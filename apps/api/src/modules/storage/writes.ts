@@ -4,52 +4,43 @@ import {
   CreateStorageFileBodySchema,
   type CreateStorageFileResponse,
   CreateStorageFileResponseSchema,
-  storageContract,
-  type StorageFileResponse,
-  StorageFileResponseSchema,
-  UuidSchema,
   type DeletedResponse,
   DeletedResponseSchema,
   type DeleteStorageObjectPayload,
+  type StorageFileResponse,
+  StorageFileResponseSchema,
+  storageContract,
+  UuidSchema,
 } from "@atlas/contract";
 import {
+  completeStorageFile,
   createStorageFile,
   type DatabaseClient,
-  findActiveUserSessionById,
-  StorageFileError,
-  completeStorageFile,
   type DatabaseTransaction,
+  deleteStorageFile,
   failStorageFile,
+  findActiveUserSessionById,
   findStorageFilePrivateById,
+  StorageFileError,
   type StorageFilePrivate,
   withTransaction,
-  deleteStorageFile,
 } from "@atlas/db";
 import type { ObjectStorage } from "@atlas/infra";
 import { AppError } from "@atlas/shared";
 import {
+  executeExternalIdempotently,
   executeIdempotently,
   type IdempotencyResponseEncryption,
-  executeExternalIdempotently,
 } from "../../idempotency/index.js";
-import {
-  type AuthContext,
-  requireSessionPrincipal,
-} from "../auth/identity/index.js";
-import {
-  authorizeMerchantWrite,
-  requireMerchantActor,
-} from "../merchants/access/index.js";
+import { type AuthContext, requireSessionPrincipal } from "../auth/identity/index.js";
+import { authorizeMerchantWrite, requireMerchantActor } from "../merchants/access/index.js";
 import { toStorageFileDto } from "./mappers.js";
 
 export interface StorageWriteServiceOptions {
   db: DatabaseClient;
   storage?: ObjectStorage;
   responseEncryption: IdempotencyResponseEncryption;
-  enqueueDeletion(
-    trx: DatabaseTransaction,
-    payload: DeleteStorageObjectPayload,
-  ): Promise<void>;
+  enqueueDeletion(trx: DatabaseTransaction, payload: DeleteStorageObjectPayload): Promise<void>;
 }
 
 const UPLOAD_URL_TTL_SECONDS = 5 * 60;
@@ -116,15 +107,11 @@ export function createStorageWriteService({
 
         execute: async (trx) => {
           if (!storage) {
-            throw new AppError(
-              "service_unavailable",
-              "File storage is unavailable.",
-            );
+            throw new AppError("service_unavailable", "File storage is unavailable.");
           }
 
           const id = randomUUID();
-          const objectKey =
-            `merchants/${access.scope.merchant_id}/${input.purpose}/${id}`;
+          const objectKey = `merchants/${access.scope.merchant_id}/${input.purpose}/${id}`;
 
           const file = await createStorageFile(trx, {
             ...access.scope,
@@ -164,121 +151,109 @@ export function createStorageWriteService({
     context: AuthContext | null,
     fileId: string,
     key: string,
-    ): Promise<StorageFileResponse> {
+  ): Promise<StorageFileResponse> {
     const { user, session } = requireSessionPrincipal(context);
     const access = requireMerchantActor(context);
     const parsed = UuidSchema.safeParse(fileId);
 
     if (!parsed.success || parsed.data !== parsed.data.trim()) {
-        throw new AppError("validation_error", "Invalid storage file identifier.");
+      throw new AppError("validation_error", "Invalid storage file identifier.");
     }
 
     const target = {
-        ...access.scope,
-        file_id: parsed.data.toLowerCase(),
+      ...access.scope,
+      file_id: parsed.data.toLowerCase(),
     };
 
     const route = storageContract.complete;
 
     async function authorize(trx: DatabaseTransaction): Promise<void> {
-        await authorizeMerchantWrite(trx, access, route.config.access);
+      await authorizeMerchantWrite(trx, access, route.config.access);
 
-        if (!(await findActiveUserSessionById(trx, user.id, session.id))) {
+      if (!(await findActiveUserSessionById(trx, user.id, session.id))) {
         throw new AppError("unauthorized", "Authentication failed.");
-        }
+      }
     }
 
     try {
-        return await executeExternalIdempotently<
-        StorageFileResponse,
-        StorageFilePrivate
-        >({
+      return await executeExternalIdempotently<StorageFileResponse, StorageFilePrivate>({
         db,
         scope: { user_id: user.id },
         key,
         method: route.method,
         path: route.url
-            .replace(":merchantId", target.merchant_id)
-            .replace(":fileId", target.file_id),
+          .replace(":merchantId", target.merchant_id)
+          .replace(":fileId", target.file_id),
         body: {},
         responseCode: 200,
         responseSchema: StorageFileResponseSchema,
         authorize,
 
         prepare: async (trx) => {
-            const file = await findStorageFilePrivateById(trx, target);
+          const file = await findStorageFilePrivateById(trx, target);
 
-            if (
-            !file ||
-            (file.purpose === "voice" && file.created_by_user_id !== user.id)
-            ) {
+          if (!file || (file.purpose === "voice" && file.created_by_user_id !== user.id)) {
             throw new AppError("not_found", "File not found.");
-            }
+          }
 
-            if (file.purpose === "invoice") {
-            throw new AppError(
-                "forbidden",
-                "Invoice files are managed by invoicing.",
-            );
-            }
+          if (file.purpose === "invoice") {
+            throw new AppError("forbidden", "Invoice files are managed by invoicing.");
+          }
 
-            if (file.status === "failed") {
+          if (file.status === "failed") {
             throw new AppError("conflict", "File upload has failed.");
-            }
+          }
 
-            return file;
+          return file;
         },
 
         execute: async (file) => {
-            if (!storage) {
-            throw new AppError(
-                "service_unavailable",
-                "File storage is unavailable.",
-            );
-            }
+          if (!storage) {
+            throw new AppError("service_unavailable", "File storage is unavailable.");
+          }
 
-            const metadata = await storage.head({ key: file.object_key });
+          const metadata = await storage.head({ key: file.object_key });
 
-            if (!metadata) {
+          if (!metadata) {
             throw new AppError("conflict", "File upload has not completed.");
-            }
+          }
 
-            const matchesUpload =
+          const matchesUpload =
             metadata.sizeBytes === Number(file.size_bytes) &&
             metadata.contentType === file.content_type;
 
-            const updated = await withTransaction(db, async (trx) => {
+          const updated = await withTransaction(db, async (trx) => {
             await authorize(trx);
 
             if (!matchesUpload) {
-                return failStorageFile(trx, {
+              return failStorageFile(trx, {
                 ...target,
                 actor: access.actor,
-                });
+              });
             }
 
             return completeStorageFile(trx, {
-                ...target,
-                actor: access.actor,
-                etag: metadata.etag,
+              ...target,
+              actor: access.actor,
+              etag: metadata.etag,
             });
-            });
+          });
 
-            if (!matchesUpload) {
+          if (!matchesUpload) {
             throw new AppError(
-                "validation_error",
-                "Uploaded file does not match its declared size or content type.",
+              "validation_error",
+              "Uploaded file does not match its declared size or content type.",
             );
-            }
+          }
 
-            return { file: toStorageFileDto(updated) };
+          return { file: toStorageFileDto(updated) };
         },
-        });
+      });
     } catch (error) {
-        throwStorageFileError(error);
+      throwStorageFileError(error);
     }
-    }
-  
+  }
+
   async function remove(
     context: AuthContext | null,
     fileId: string,
@@ -323,18 +298,12 @@ export function createStorageWriteService({
         execute: async (trx) => {
           const file = await findStorageFilePrivateById(trx, target);
 
-          if (
-            !file ||
-            (file.purpose === "voice" && file.created_by_user_id !== user.id)
-          ) {
+          if (!file || (file.purpose === "voice" && file.created_by_user_id !== user.id)) {
             throw new AppError("not_found", "File not found.");
           }
 
           if (file.purpose === "invoice") {
-            throw new AppError(
-              "forbidden",
-              "Invoice files are managed by invoicing.",
-            );
+            throw new AppError("forbidden", "Invoice files are managed by invoicing.");
           }
 
           await deleteStorageFile(trx, {

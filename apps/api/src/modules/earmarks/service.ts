@@ -3,13 +3,11 @@ import {
   type EarmarkConversionsServiceOptions,
 } from "./conversions.js";
 import { createEarmarksReadService } from "./reads.js";
-import {
-  createEarmarksWriteService,
-  type EarmarksWriteServiceOptions,
-} from "./writes.js";
+import { createEarmarksWriteService, type EarmarksWriteServiceOptions } from "./writes.js";
 
 export interface EarmarksServiceOptions
-  extends EarmarksWriteServiceOptions, EarmarkConversionsServiceOptions {}
+  extends EarmarksWriteServiceOptions,
+    EarmarkConversionsServiceOptions {}
 
 export function createEarmarksService(options: EarmarksServiceOptions) {
   const reads = createEarmarksReadService({ db: options.db });

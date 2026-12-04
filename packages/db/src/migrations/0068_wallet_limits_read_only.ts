@@ -6,7 +6,5 @@ export async function up(db: Kysely<unknown>): Promise<void> {
 }
 
 export async function down(_db: Kysely<unknown>): Promise<void> {
-  throw new Error(
-    "Read-only wallet limits are forward-only. Use a new migration for changes.",
-  );
+  throw new Error("Read-only wallet limits are forward-only. Use a new migration for changes.");
 }

@@ -108,6 +108,7 @@ export const payout = {
   requestedAt: timestamp,
   paidAt: null,
   updatedAt: timestamp,
+  return: null,
 };
 export const apiKey = {
   id,

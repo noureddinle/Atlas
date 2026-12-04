@@ -1,9 +1,5 @@
 import { z } from "zod";
-import {
-  MerchantParamsSchema,
-  PaginationQuerySchema,
-  UuidSchema,
-} from "../common/index.js";
+import { MerchantParamsSchema, PaginationQuerySchema, UuidSchema } from "../common/index.js";
 import { EarmarkSchema } from "./schemas.js";
 
 export const EarmarkParamsSchema = MerchantParamsSchema.extend({
@@ -43,6 +39,4 @@ export const ConvertEarmarkToPotBodySchema = z.strictObject({
   potId: UuidSchema,
 });
 
-export type ConvertEarmarkToPotBody = z.infer<
-  typeof ConvertEarmarkToPotBodySchema
->;
+export type ConvertEarmarkToPotBody = z.infer<typeof ConvertEarmarkToPotBodySchema>;

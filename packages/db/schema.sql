@@ -1723,6 +1723,23 @@ $$;
 
 
 --
+-- Name: events_relayed_at_guard(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.events_relayed_at_guard() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  IF OLD.relayed_at IS NOT NULL AND NEW.relayed_at IS DISTINCT FROM OLD.relayed_at THEN
+    RAISE EXCEPTION 'events.relayed_at cannot change once set'
+      USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+
+--
 -- Name: invoice_item_taxes_require_draft(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -8155,8 +8172,16 @@ CREATE TABLE public.events (
     type text NOT NULL,
     data jsonb NOT NULL,
     published_at timestamp with time zone,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    relayed_at timestamp with time zone
 );
+
+
+--
+-- Name: COLUMN events.relayed_at; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.events.relayed_at IS 'When the event bus accepted this event; NULL = not relayed yet. Independent of published_at (webhook fan-out). Consumers de-duplicate on the event id.';
 
 
 --
@@ -11319,6 +11344,13 @@ CREATE INDEX events_outbox_idx ON public.events USING btree (created_at) WHERE (
 
 
 --
+-- Name: events_relay_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX events_relay_idx ON public.events USING btree (created_at, id) WHERE (relayed_at IS NULL);
+
+
+--
 -- Name: idempotency_keys_created_at_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -12133,6 +12165,13 @@ CREATE CONSTRAINT TRIGGER earmarks_pot_conversion AFTER INSERT OR UPDATE ON publ
 --
 
 CREATE TRIGGER earmarks_preserve_identity BEFORE INSERT OR UPDATE ON public.earmarks FOR EACH ROW EXECUTE FUNCTION public.earmarks_preserve_identity();
+
+
+--
+-- Name: events events_relayed_at_guard; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER events_relayed_at_guard BEFORE UPDATE OF relayed_at ON public.events FOR EACH ROW EXECUTE FUNCTION public.events_relayed_at_guard();
 
 
 --

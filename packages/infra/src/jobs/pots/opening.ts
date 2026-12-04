@@ -1,16 +1,9 @@
-import {
-  JOB_NAMES,
-  type JobPayload,
-  JobPayloadSchemas,
-} from "@atlas/contract";
+import { JOB_NAMES, type JobPayload, JobPayloadSchemas } from "@atlas/contract";
 import { defineJob } from "../../queue/definition.js";
 
-export const processPotOpeningJob = defineJob<
-  JobPayload<typeof JOB_NAMES.processPotOpening>
->({
+export const processPotOpeningJob = defineJob<JobPayload<typeof JOB_NAMES.processPotOpening>>({
   name: JOB_NAMES.processPotOpening,
-  parse: (value) =>
-    JobPayloadSchemas[JOB_NAMES.processPotOpening].parse(value),
+  parse: (value) => JobPayloadSchemas[JOB_NAMES.processPotOpening].parse(value),
   queue: {
     retryLimit: 5,
     retryDelaySeconds: 5,
@@ -23,12 +16,9 @@ export const processPotOpeningJob = defineJob<
   },
 });
 
-export const recoverPotOpeningsJob = defineJob<
-  JobPayload<typeof JOB_NAMES.recoverPotOpenings>
->({
+export const recoverPotOpeningsJob = defineJob<JobPayload<typeof JOB_NAMES.recoverPotOpenings>>({
   name: JOB_NAMES.recoverPotOpenings,
-  parse: (value) =>
-    JobPayloadSchemas[JOB_NAMES.recoverPotOpenings].parse(value),
+  parse: (value) => JobPayloadSchemas[JOB_NAMES.recoverPotOpenings].parse(value),
   queue: {
     retryLimit: 2,
     retryDelaySeconds: 10,

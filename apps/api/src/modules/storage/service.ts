@@ -1,14 +1,7 @@
-import {
-  createStorageReadService,
-  type StorageReadServiceOptions,
-} from "./reads.js";
-import {
-  createStorageWriteService,
-  type StorageWriteServiceOptions,
-} from "./writes.js";
+import { createStorageReadService, type StorageReadServiceOptions } from "./reads.js";
+import { createStorageWriteService, type StorageWriteServiceOptions } from "./writes.js";
 
-export type StorageServiceOptions =
-  StorageReadServiceOptions & StorageWriteServiceOptions;
+export type StorageServiceOptions = StorageReadServiceOptions & StorageWriteServiceOptions;
 
 export function createStorageService(options: StorageServiceOptions) {
   const reads = createStorageReadService(options);

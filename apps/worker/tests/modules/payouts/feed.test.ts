@@ -1,4 +1,5 @@
 import { PayoutOutcomeConflictError } from "@atlas/db";
+import type { JobQueue } from "@atlas/infra";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PayoutProcessingError } from "../../../src/modules/payouts/errors.js";
 import { createPayoutReturnsHandler } from "../../../src/modules/payouts/feed.js";
@@ -6,15 +7,26 @@ import { createPayoutReturnsHandler } from "../../../src/modules/payouts/feed.js
 const item = (n: number) => ({
   merchant_id: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
   payout_id: `bbbbbbbb-bbbb-4bbb-8bbb-${String(n).padStart(12, "0")}`,
-  payment_provider_id: 1, provider_transfer_reference: `TRF-${n}`, amount_minor: 100n, currency: "MAD",
-  account_id: "cccccccc-cccc-4ccc-8ccc-000000000001", provider_return_reference: `RET-${n}`,
-  reason_code: "bank_returned" as const, returned_at: new Date("2026-11-30T10:00:00Z"),
+  payment_provider_id: 1,
+  provider_transfer_reference: `TRF-${n}`,
+  amount_minor: 100n,
+  currency: "MAD",
+  account_id: "cccccccc-cccc-4ccc-8ccc-000000000001",
+  provider_return_reference: `RET-${n}`,
+  reason_code: "bank_returned" as const,
+  returned_at: new Date("2026-11-30T10:00:00Z"),
 });
 
 function setup(items = [item(1), item(2)], nextPage: string | null = null) {
   const fetchPayoutReturns = vi.fn(async () => ({ items, nextPage }));
-  const recorder = { record: vi.fn(async (r: { payout_id: string }) => ({ payoutId: r.payout_id, replayed: false, eventsCreated: 1 })) };
-  const queue = { send: vi.fn(async () => "job") };
+  const recorder = {
+    record: vi.fn(async (r: { payout_id: string }) => ({
+      payoutId: r.payout_id,
+      replayed: false,
+      eventsCreated: 1,
+    })),
+  };
+  const queue = { send: vi.fn<JobQueue["send"]>(async () => "job") };
   const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const handler = createPayoutReturnsHandler({ fetchPayoutReturns, recorder, queue });
   const run = (payload: object = { version: 1 }) =>
@@ -38,7 +50,9 @@ describe("payout return feed", () => {
     const t = setup([]);
     await t.run();
     expect(t.fetchPayoutReturns).toHaveBeenCalledWith(
-      { since: new Date("2026-11-16T12:00:00Z"), page: null }, expect.anything());
+      { since: new Date("2026-11-16T12:00:00Z"), page: null },
+      expect.anything(),
+    );
     expect(t.queue.send).not.toHaveBeenCalled();
   });
 
@@ -59,16 +73,28 @@ describe("payout return feed", () => {
       .mockRejectedValueOnce(new PayoutProcessingError("recovery_pending"));
     await t.run();
     expect(t.recorder.record).toHaveBeenCalledTimes(3);
-    expect(t.logger.error).toHaveBeenCalledWith(expect.objectContaining({ code: "payout_outcome_conflict" }), expect.any(String));
-    expect(t.logger.warn).toHaveBeenCalledWith(expect.objectContaining({ code: "payout_recovery_pending" }), expect.any(String));
-    expect(t.logger.info).toHaveBeenCalledWith(expect.objectContaining({ recorded: 1, rejected: 1, deferred: 1 }), expect.any(String));
+    expect(t.logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ code: "payout_outcome_conflict" }),
+      expect.any(String),
+    );
+    expect(t.logger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ code: "payout_recovery_pending" }),
+      expect.any(String),
+    );
+    expect(t.logger.info).toHaveBeenCalledWith(
+      expect.objectContaining({ recorded: 1, rejected: 1, deferred: 1 }),
+      expect.any(String),
+    );
   });
 
   it("treats a malformed return as permanent", async () => {
     const t = setup([item(1)]);
     t.recorder.record.mockRejectedValueOnce(new RangeError("bad reference"));
     await t.run();
-    expect(t.logger.error).toHaveBeenCalledWith(expect.objectContaining({ code: "payout_return_invalid" }), expect.any(String));
+    expect(t.logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ code: "payout_return_invalid" }),
+      expect.any(String),
+    );
   });
 
   it("fails the job on an unexpected error so it is retried", async () => {

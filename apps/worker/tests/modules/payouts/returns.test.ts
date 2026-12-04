@@ -23,14 +23,26 @@ const PAYOUT = "bbbbbbbb-bbbb-4bbb-8bbb-000000000001";
 const RECIPIENT = "cccccccc-cccc-4ccc-8ccc-000000000001";
 
 const payout = {
-  id: PAYOUT, merchant_id: MERCHANT, recipient_id: RECIPIENT, payment_provider_id: 1,
-  amount_minor: 10_000n, currency: "MAD", status: "paid", provider_transfer_reference: "TRF-1",
+  id: PAYOUT,
+  merchant_id: MERCHANT,
+  recipient_id: RECIPIENT,
+  payment_provider_id: 1,
+  amount_minor: 10_000n,
+  currency: "MAD",
+  status: "paid",
+  provider_transfer_reference: "TRF-1",
 };
 const result = {
-  merchant_id: MERCHANT.toUpperCase(), payout_id: PAYOUT, payment_provider_id: 1,
-  provider_transfer_reference: "TRF-1", amount_minor: 10_000n, currency: "MAD",
-  account_id: RECIPIENT.toUpperCase(), provider_return_reference: "RET-1",
-  reason_code: "account_closed" as const, returned_at: new Date("2026-11-30T10:00:00Z"),
+  merchant_id: MERCHANT.toUpperCase(),
+  payout_id: PAYOUT,
+  payment_provider_id: 1,
+  provider_transfer_reference: "TRF-1",
+  amount_minor: 10_000n,
+  currency: "MAD",
+  account_id: RECIPIENT.toUpperCase(),
+  provider_return_reference: "RET-1",
+  reason_code: "account_closed" as const,
+  returned_at: new Date("2026-11-30T10:00:00Z"),
 };
 const trx = {} as never;
 
@@ -38,23 +50,39 @@ beforeEach(() => {
   vi.clearAllMocks();
   db.findPayoutById.mockResolvedValue(payout);
   db.findPayoutReturnByPayoutId.mockResolvedValue(undefined);
-  db.confirmPayoutReturned.mockResolvedValue({ payout, payout_return: { payout_id: PAYOUT }, replayed: false });
+  db.confirmPayoutReturned.mockResolvedValue({
+    payout,
+    payout_return: { payout_id: PAYOUT },
+    replayed: false,
+  });
 });
 
 describe("recordPayoutReturn", () => {
   it("records once and appends one event in the same transaction", async () => {
-    await expect(recordPayoutReturn(trx, result)).resolves.toEqual({ payoutId: PAYOUT, replayed: false, eventsCreated: 1 });
-    expect(db.confirmPayoutReturned).toHaveBeenCalledWith(trx, expect.objectContaining({
-      merchant_id: MERCHANT, payout_id: PAYOUT, provider_return_reference: "RET-1",
-      actor: { kind: "system", name: "scheduler" },
-    }));
+    await expect(recordPayoutReturn(trx, result)).resolves.toEqual({
+      payoutId: PAYOUT,
+      replayed: false,
+      eventsCreated: 1,
+    });
+    expect(db.confirmPayoutReturned).toHaveBeenCalledWith(
+      trx,
+      expect.objectContaining({
+        merchant_id: MERCHANT,
+        payout_id: PAYOUT,
+        provider_return_reference: "RET-1",
+        actor: { kind: "system", name: "scheduler" },
+      }),
+    );
     expect(db.confirmPayoutReturned.mock.calls[0]?.[1]).not.toHaveProperty("account_id");
     expect(events.appendPayoutEvent).toHaveBeenCalledWith(trx, payout, { payout_id: PAYOUT });
   });
 
   it("appends no event when the bank retries the same return", async () => {
     db.confirmPayoutReturned.mockResolvedValue({ payout, payout_return: {}, replayed: true });
-    await expect(recordPayoutReturn(trx, result)).resolves.toMatchObject({ replayed: true, eventsCreated: 0 });
+    await expect(recordPayoutReturn(trx, result)).resolves.toMatchObject({
+      replayed: true,
+      eventsCreated: 0,
+    });
     expect(events.appendPayoutEvent).not.toHaveBeenCalled();
   });
 
@@ -65,22 +93,32 @@ describe("recordPayoutReturn", () => {
     ["currency", { currency: "EUR" }],
     ["transfer reference", { provider_transfer_reference: "TRF-2" }],
   ])("rejects a different %s before any money moves", async (_name, change) => {
-    await expect(recordPayoutReturn(trx, { ...result, ...change })).rejects.toMatchObject({ code: "result_binding_mismatch" });
+    await expect(recordPayoutReturn(trx, { ...result, ...change })).rejects.toMatchObject({
+      code: "result_binding_mismatch",
+    });
     expect(db.confirmPayoutReturned).not.toHaveBeenCalled();
   });
 
   it("replays an identical stored return without taking locks", async () => {
     db.findPayoutReturnByPayoutId.mockResolvedValue({
-      provider_return_reference: "RET-1", reason_code: "account_closed", returned_at: new Date("2026-11-30T10:00:00Z"),
+      provider_return_reference: "RET-1",
+      reason_code: "account_closed",
+      returned_at: new Date("2026-11-30T10:00:00Z"),
     });
-    await expect(recordPayoutReturn(trx, result)).resolves.toEqual({ payoutId: PAYOUT, replayed: true, eventsCreated: 0 });
+    await expect(recordPayoutReturn(trx, result)).resolves.toEqual({
+      payoutId: PAYOUT,
+      replayed: true,
+      eventsCreated: 0,
+    });
     expect(db.confirmPayoutReturned).not.toHaveBeenCalled();
     expect(events.appendPayoutEvent).not.toHaveBeenCalled();
   });
 
   it("sends a different stored return to the command, which decides the conflict", async () => {
     db.findPayoutReturnByPayoutId.mockResolvedValue({
-      provider_return_reference: "RET-OTHER", reason_code: "account_closed", returned_at: new Date("2026-11-30T10:00:00Z"),
+      provider_return_reference: "RET-OTHER",
+      reason_code: "account_closed",
+      returned_at: new Date("2026-11-30T10:00:00Z"),
     });
     await recordPayoutReturn(trx, result);
     expect(db.confirmPayoutReturned).toHaveBeenCalledTimes(1);

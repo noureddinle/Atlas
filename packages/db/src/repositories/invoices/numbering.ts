@@ -1,10 +1,11 @@
+import { MAX_INT64 } from "@atlas/shared";
 import { sql, type Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
 import { billingScope } from "../shared/billing.js";
 import { lockInvoiceMerchant } from "./context.js";
 import type { InvoiceScope } from "./types.js";
 
-const MAX_INVOICE_NUMBER = 9_223_372_036_854_775_807n;
+const MAX_INVOICE_NUMBER = MAX_INT64;
 
 export async function allocateInvoiceNumber(
   trx: Transaction<Database>,

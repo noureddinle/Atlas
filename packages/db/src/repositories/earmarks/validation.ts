@@ -26,9 +26,7 @@ export function normalizeEarmarkTarget(input: EarmarkTarget): EarmarkTarget {
   };
 }
 
-export function normalizeEarmarkWalletTarget(
-  input: EarmarkWalletTarget,
-): EarmarkWalletTarget {
+export function normalizeEarmarkWalletTarget(input: EarmarkWalletTarget): EarmarkWalletTarget {
   return {
     ...normalizeEarmarkScope(input),
     wallet_id: billingUuid(input.wallet_id),
@@ -39,9 +37,7 @@ function normalizeEarmarkName(value: string): string {
   const parsed = EarmarkNameSchema.safeParse(value);
 
   if (!parsed.success) {
-    throw new RangeError(
-      "Earmark name must contain 1-200 characters without controls",
-    );
+    throw new RangeError("Earmark name must contain 1-200 characters without controls");
   }
 
   return parsed.data.trim();
@@ -68,9 +64,7 @@ export function normalizeCreateEarmark(input: CreateEarmarkInput) {
     ...target,
     name: normalizeEarmarkName(input.name),
     amount_minor: input.amount_minor,
-    target_amount_minor: normalizeTargetAmount(
-      input.target_amount_minor ?? null,
-    ),
+    target_amount_minor: normalizeTargetAmount(input.target_amount_minor ?? null),
   };
 }
 
@@ -79,10 +73,7 @@ export function normalizeEarmarkChanges(
 ): Pick<UpdateEarmarkInput, "name" | "amount_minor" | "target_amount_minor"> {
   billingAuditContext(input);
 
-  const changes: Pick<
-    UpdateEarmarkInput,
-    "name" | "amount_minor" | "target_amount_minor"
-  > = {};
+  const changes: Pick<UpdateEarmarkInput, "name" | "amount_minor" | "target_amount_minor"> = {};
 
   if (input.name !== undefined) {
     changes.name = normalizeEarmarkName(input.name);
@@ -94,9 +85,7 @@ export function normalizeEarmarkChanges(
   }
 
   if (input.target_amount_minor !== undefined) {
-    changes.target_amount_minor = normalizeTargetAmount(
-      input.target_amount_minor,
-    );
+    changes.target_amount_minor = normalizeTargetAmount(input.target_amount_minor);
   }
 
   if (Object.keys(changes).length === 0) {
@@ -117,9 +106,7 @@ export function normalizeEarmarkListInput(input: ListEarmarksInput) {
     ...scope,
     limit: pageLimit(input.limit, "Earmarks"),
     ...(input.archived === undefined ? {} : { archived: input.archived }),
-    ...(input.wallet_id === undefined
-      ? {}
-      : { wallet_id: billingUuid(input.wallet_id) }),
+    ...(input.wallet_id === undefined ? {} : { wallet_id: billingUuid(input.wallet_id) }),
     ...(input.after_earmark_id === undefined
       ? {}
       : { after_earmark_id: billingUuid(input.after_earmark_id) }),

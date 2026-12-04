@@ -9,7 +9,7 @@ export { createCallbackGatewayResolver } from "./callbacks.js";
 export * from "./chat/index.js";
 export { createConfiguredCheckoutService } from "./checkout.js";
 export { createConfiguredApiCrypto } from "./crypto.js";
-export { createApiJobQueue } from "./jobs.js";
+export { createApiJobQueue, sendInTransaction } from "./jobs.js";
 export {
   createConfiguredResourceChanges,
   type ManagedResourceChanges,

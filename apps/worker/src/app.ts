@@ -163,7 +163,7 @@ export function createWorkerApp({
         throw new Error(`Failed to schedule initial ${pollPayoutReturnsJob.name} job`);
       }
     }
-    
+
     lifecycle.signal.throwIfAborted();
     logger.info({ queues: modules.jobs.map((job) => job.name) }, "Worker ready");
   }

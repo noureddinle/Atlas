@@ -18,10 +18,7 @@ import {
 import type { ObjectStorage } from "@atlas/infra";
 import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../auth/identity/index.js";
-import {
-  authorizeMerchantRead,
-  requireMerchantActor,
-} from "../merchants/access/index.js";
+import { authorizeMerchantRead, requireMerchantActor } from "../merchants/access/index.js";
 import { toStorageFileDto } from "./mappers.js";
 
 export interface StorageReadServiceOptions {
@@ -41,10 +38,7 @@ function parseStorageFileId(value: string): string {
   return parsed.data.toLowerCase();
 }
 
-export function createStorageReadService({
-  db,
-  storage,
-}: StorageReadServiceOptions) {
+export function createStorageReadService({ db, storage }: StorageReadServiceOptions) {
   async function authorizeRead(
     context: AuthContext | null,
     operation: "list" | "get" | "download",
@@ -55,11 +49,7 @@ export function createStorageReadService({
       throw new AppError("forbidden", "A merchant user session is required.");
     }
 
-    await authorizeMerchantRead(
-      db,
-      access,
-      storageContract[operation].config.access,
-    );
+    await authorizeMerchantRead(db, access, storageContract[operation].config.access);
 
     const { user, session } = access.principal;
 
@@ -70,20 +60,13 @@ export function createStorageReadService({
     return { scope: access.scope, userId: user.id };
   }
 
-  async function loadFile(
-    scope: StorageFileScope,
-    userId: string,
-    fileId: string,
-  ) {
+  async function loadFile(scope: StorageFileScope, userId: string, fileId: string) {
     const file = await findStorageFilePrivateById(db, {
       ...scope,
       file_id: parseStorageFileId(fileId),
     });
 
-    if (
-      !file ||
-      (file.purpose === "voice" && file.created_by_user_id !== userId)
-    ) {
+    if (!file || (file.purpose === "voice" && file.created_by_user_id !== userId)) {
       throw new AppError("not_found", "File not found.");
     }
 
@@ -102,20 +85,14 @@ export function createStorageReadService({
     }
 
     const cursor =
-      parsed.data.cursor === undefined
-        ? undefined
-        : parseStorageFileId(parsed.data.cursor);
+      parsed.data.cursor === undefined ? undefined : parseStorageFileId(parsed.data.cursor);
 
     const page = await listStorageFiles(db, {
       ...scope,
       visible_to_user_id: userId,
       limit: Number(parsed.data.limit ?? "50"),
-      ...(parsed.data.purpose === undefined
-        ? {}
-        : { purpose: parsed.data.purpose }),
-      ...(parsed.data.status === undefined
-        ? {}
-        : { status: parsed.data.status }),
+      ...(parsed.data.purpose === undefined ? {} : { purpose: parsed.data.purpose }),
+      ...(parsed.data.status === undefined ? {} : { status: parsed.data.status }),
       ...(cursor === undefined ? {} : { after_file_id: cursor }),
     });
 
@@ -125,10 +102,7 @@ export function createStorageReadService({
     };
   }
 
-  async function get(
-    context: AuthContext | null,
-    fileId: string,
-  ): Promise<StorageFileResponse> {
+  async function get(context: AuthContext | null, fileId: string): Promise<StorageFileResponse> {
     const { scope, userId } = await authorizeRead(context, "get");
     const file = await loadFile(scope, userId, fileId);
 

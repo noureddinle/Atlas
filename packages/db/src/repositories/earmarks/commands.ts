@@ -3,8 +3,8 @@ import type { Database } from "../../client/types.js";
 import { appendAuditLog } from "../audit-logs/index.js";
 import { lockMerchantById } from "../merchants/index.js";
 import {
-  type BillingAuditInput,
   assertBillingAmount,
+  type BillingAuditInput,
   billingAuditContext,
 } from "../shared/billing.js";
 import { merchantMayOperate } from "../shared/validation.js";
@@ -31,10 +31,7 @@ import {
   normalizeEarmarkWalletTarget,
 } from "./validation.js";
 
-async function lockMerchant(
-  trx: Transaction<Database>,
-  scope: EarmarkScope,
-): Promise<void> {
+async function lockMerchant(trx: Transaction<Database>, scope: EarmarkScope): Promise<void> {
   const merchant = await lockMerchantById(trx, scope.merchant_id);
 
   if (!merchant) throw new EarmarkError("merchant_not_found");
@@ -57,10 +54,7 @@ async function lockWallet(
   return wallet;
 }
 
-async function lockTarget(
-  trx: Transaction<Database>,
-  target: EarmarkTarget,
-) {
+async function lockTarget(trx: Transaction<Database>, target: EarmarkTarget) {
   await lockMerchant(trx, target);
 
   const existing = await findEarmarkById(trx, target);
@@ -151,8 +145,7 @@ export async function updateEarmark(
 
   const changed =
     (changes.name !== undefined && changes.name !== current.name) ||
-    (changes.amount_minor !== undefined &&
-      changes.amount_minor !== current.amount_minor) ||
+    (changes.amount_minor !== undefined && changes.amount_minor !== current.amount_minor) ||
     (changes.target_amount_minor !== undefined &&
       changes.target_amount_minor !== current.target_amount_minor);
 
@@ -257,8 +250,7 @@ export async function releaseWalletEarmarks(
   for (const earmark of earmarks) {
     if (remaining === 0n) break;
 
-    const reduction =
-      remaining < earmark.amount_minor ? remaining : earmark.amount_minor;
+    const reduction = remaining < earmark.amount_minor ? remaining : earmark.amount_minor;
 
     const updated = await updateEarmark(trx, {
       merchant_id: target.merchant_id,

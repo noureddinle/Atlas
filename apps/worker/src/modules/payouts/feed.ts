@@ -1,5 +1,10 @@
 import type { PollPayoutReturnsPayload } from "@atlas/contract";
-import { type JobHandler, type JobQueue, pollPayoutReturnsJob, publishOutboxJob } from "@atlas/infra";
+import {
+  type JobHandler,
+  type JobQueue,
+  pollPayoutReturnsJob,
+  publishOutboxJob,
+} from "@atlas/infra";
 import { describePayoutFailure } from "./errors.js";
 import type { PayoutReturnRecorder } from "./returns.js";
 import type { PayoutReturnsServiceOptions } from "./types.js";
@@ -26,8 +31,7 @@ export function createPayoutReturnsHandler({
   return async (payload, context) => {
     context.signal.throwIfAborted();
 
-    const since =
-      payload.cursor?.since ?? new Date(Date.now() - LOOKBACK_MS).toISOString();
+    const since = payload.cursor?.since ?? new Date(Date.now() - LOOKBACK_MS).toISOString();
     const page = await fetchPayoutReturns(
       { since: new Date(since), page: payload.cursor?.page ?? null },
       context.signal,

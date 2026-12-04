@@ -10,7 +10,5 @@ export async function up(db: Kysely<unknown>): Promise<void> {
 }
 
 export async function down(_db: Kysely<unknown>): Promise<void> {
-  throw new Error(
-    "Earmarks migration is forward-only. Use a new migration to change it.",
-  );
+  throw new Error("Earmarks migration is forward-only. Use a new migration to change it.");
 }

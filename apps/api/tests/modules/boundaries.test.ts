@@ -156,6 +156,15 @@ describe("module boundaries", () => {
     expect(retained).toEqual([]);
   });
 
+  it("keeps worker source out of API tests", () => {
+    const testsRoot = fileURLToPath(new URL("../", import.meta.url));
+    const offenders = sourceFiles(testsRoot)
+      .filter((file) => /["'](?:\.\.\/)+worker\/src\//.test(readFileSync(file, "utf8")))
+      .map((file) => path.relative(testsRoot, file));
+
+    expect(offenders).toEqual([]);
+  });
+
   it("has no runtime import cycles", () => {
     const graph = new Map<string, string[]>();
     for (const edge of imports) {

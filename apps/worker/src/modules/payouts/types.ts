@@ -19,10 +19,7 @@ export type PayoutProviderResult = PayoutResultBinding &
   );
 
 export type PayoutProviderReturnResult = PayoutResultBinding &
-  Pick<
-    ConfirmPayoutReturnedInput,
-    "provider_return_reference" | "reason_code" | "returned_at"
-  >;
+  Pick<ConfirmPayoutReturnedInput, "provider_return_reference" | "reason_code" | "returned_at">;
 
 export interface PayoutsServiceOptions {
   db: DatabaseClient;

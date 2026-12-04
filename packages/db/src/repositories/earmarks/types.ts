@@ -55,8 +55,7 @@ export interface ReleaseWalletEarmarksInput extends EarmarkWalletTarget, Audited
 
 export type ArchiveEarmarkInput = EarmarkTarget & Audited;
 
-export interface ConvertEarmarkToPotInput
-  extends EarmarkTarget, Audited {
+export interface ConvertEarmarkToPotInput extends EarmarkTarget, Audited {
   pot_id: string;
   idempotency_key: string;
 }

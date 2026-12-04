@@ -36,6 +36,53 @@ export function requireMerchantActor(context: AuthContext | null) {
 
 export type MerchantActor = ReturnType<typeof requireMerchantActor>;
 
+/**
+ * Checks an operation policy against the request's already-authorized context, without a
+ * database read. Use authorizeMerchantRead/Write when the operation needs fresh access.
+ */
+export function requireMerchantPolicy(
+  context: AuthContext | null,
+  policy: MerchantOperationPolicy,
+): MerchantActor {
+  const access = requireMerchantActor(context);
+  const { principal } = access;
+  if (principal.kind === "session") {
+    const role = context?.merchant?.role;
+    if (!policy.roles.some((allowed) => allowed === role)) {
+      throw new AppError("forbidden", "Your merchant role does not permit this operation.");
+    }
+  } else if (
+    policy.apiKeyPermission === undefined ||
+    !principal.apiKey.permissions.includes(policy.apiKeyPermission)
+  ) {
+    throw new AppError("forbidden", "The API key does not permit this operation.");
+  }
+  return access;
+}
+
+/**
+ * Session-only variant of requireMerchantPolicy. Non-session principals and roles outside the
+ * policy receive the caller's forbidden message.
+ */
+export function requireMerchantSessionPolicy(
+  context: AuthContext | null,
+  policy: Pick<MerchantOperationPolicy, "roles">,
+  forbiddenMessage: string,
+) {
+  if (!context) throw new AppError("unauthorized", "Authentication failed.");
+  const { principal, merchant } = context;
+  if (
+    principal.kind !== "session" ||
+    !merchant ||
+    !policy.roles.some((allowed) => allowed === merchant.role)
+  ) {
+    throw new AppError("forbidden", forbiddenMessage);
+  }
+  return { ...requireMerchantActor(context), principal, userId: principal.user.id };
+}
+
+export type MerchantSessionActor = ReturnType<typeof requireMerchantSessionPolicy>;
+
 /** Fresh service-level read authorization, also used by callers outside HTTP. */
 export async function authorizeMerchantRead(
   db: DatabaseClient,

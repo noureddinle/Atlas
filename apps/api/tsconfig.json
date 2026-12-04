@@ -3,11 +3,5 @@
   "compilerOptions": {
     "noEmit": true
   },
-  "include": [
-    "src/**/*.ts",
-    "tests/**/*.ts",
-    "../worker/src/modules/callbacks/processing.ts",
-    "../worker/src/modules/callbacks/errors.ts",
-    "../worker/src/modules/callbacks/events.ts"
-  ]
+  "include": ["src/**/*.ts", "tests/**/*.ts"]
 }

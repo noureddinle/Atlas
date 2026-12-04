@@ -31,12 +31,12 @@ Public GET and SSE use the same mapper and return `recurring: null` or a
 
 Public names:
 
-| Concept | Public resource | Private storage |
-| ------- | --------------- | --------------- |
-| Main account (one per business relationship) | `accounts`, `kind: "main"`, id = wallet id | `wallets` + `business_accounts` |
-| Pot account (separate partner-backed account) | `accounts`, `kind: "pot"`, id = pot id | `pots` (`merchant_pot` ledger account) |
-| Outgoing destination | `recipients` | `recipients` |
-| Onboarding attempt | `account-applications` | `account_applications` |
+| Concept                                       | Public resource                            | Private storage                        |
+| --------------------------------------------- | ------------------------------------------ | -------------------------------------- |
+| Main account (one per business relationship)  | `accounts`, `kind: "main"`, id = wallet id | `wallets` + `business_accounts`        |
+| Pot account (separate partner-backed account) | `accounts`, `kind: "pot"`, id = pot id     | `pots` (`merchant_pot` ledger account) |
+| Outgoing destination                          | `recipients`                               | `recipients`                           |
+| Onboarding attempt                            | `account-applications`                     | `account_applications`                 |
 
 Migration `0062_account_operations` retires the former destination operations
 (`accountsCreate`, `accountsList`, `accountsGet`, `accountsSetDefault`,

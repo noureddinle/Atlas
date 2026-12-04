@@ -1,5 +1,7 @@
 import {
   type AuthenticatedMutationHeaders,
+  type ConvertEarmarkToPotBody,
+  type ConvertEarmarkToPotResponse,
   type CreateEarmarkBody,
   type EarmarkListResponse,
   type EarmarkParams,
@@ -9,8 +11,6 @@ import {
   type ListEarmarksQuery,
   type MerchantParams,
   type UpdateEarmarkBody,
-  type ConvertEarmarkToPotBody,
-  type ConvertEarmarkToPotResponse,
 } from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { EarmarksService } from "./service.js";

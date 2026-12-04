@@ -1,6 +1,7 @@
 // Internal helpers shared by the integration repositories (callbacks, outbox,
 // webhooks, payment links, checkout, idempotency, monitoring). Not exported
 // from the package: each repository re-exposes only its own types.
+import { MAX_INT64 } from "@atlas/shared";
 import type { JsonObject, JsonValue } from "../../generated/db.js";
 import type { Merchant } from "../merchants/types.js";
 
@@ -46,7 +47,7 @@ export function assertSha256Hex(value: string, label: string): void {
 }
 
 export function assertBigintId(value: bigint, label: string): void {
-  if (typeof value !== "bigint" || value < 1n || value > 9223372036854775807n) {
+  if (typeof value !== "bigint" || value < 1n || value > MAX_INT64) {
     throw new RangeError(`${label} must be a positive BIGINT`);
   }
 }

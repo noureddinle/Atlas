@@ -15,14 +15,12 @@ import {
   findWalletByScope,
   lockPublicPaymentLinkBySlug,
 } from "@atlas/db";
-import { AppError } from "@atlas/shared";
+import { AppError, MAX_INT64 } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import { throwCheckoutError } from "./errors.js";
 import type { CheckoutServiceOptions } from "./service.js";
 import { createCheckoutToken, createCheckoutUrlBuilder } from "./tokens.js";
 import { assertRedirectOrigins } from "./validation.js";
-
-const MAX_INT64 = 9223372036854775807n;
 
 export function createCheckoutLinksService({
   db,

@@ -1,6 +1,6 @@
 import { type JobQueue, processRefundJob, publishOutboxJob } from "@atlas/infra";
-import { AppError } from "@atlas/shared";
 import { createRefundsService, type RefundsServiceOptions } from "../modules/refunds/index.js";
+import { sendInTransaction } from "./jobs.js";
 
 export interface RefundsBootstrapOptions extends Pick<RefundsServiceOptions, "db" | "changes"> {
   queue: Pick<JobQueue, "send">;
@@ -11,24 +11,26 @@ export function createConfiguredRefundsService({ db, queue, changes }: RefundsBo
     db,
     ...(changes ? { changes } : {}),
     async enqueueProcessing(trx, target) {
-      const id = await queue.send(
+      await sendInTransaction(
+        queue,
+        trx,
         processRefundJob,
         {
           version: 1,
           merchantId: target.merchant_id,
           refundId: target.refund_id,
         },
-        { transaction: trx },
+        "Refund processing is unavailable.",
       );
-      if (id === null) {
-        throw new AppError("service_unavailable", "Refund processing is unavailable.");
-      }
     },
     async enqueuePublication(trx) {
-      const id = await queue.send(publishOutboxJob, { version: 1 }, { transaction: trx });
-      if (id === null) {
-        throw new AppError("service_unavailable", "Refund event publication is unavailable.");
-      }
+      await sendInTransaction(
+        queue,
+        trx,
+        publishOutboxJob,
+        { version: 1 },
+        "Refund event publication is unavailable.",
+      );
     },
   });
 }

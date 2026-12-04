@@ -1,18 +1,10 @@
 import type { FeesConfig } from "@atlas/config";
-import {
-  type JobQueue,
-  processPayoutJob,
-  publishOutboxJob,
-} from "@atlas/infra";
-import { AppError } from "@atlas/shared";
-import {
-  createPayoutsService,
-  type PayoutsServiceOptions,
-} from "../modules/payouts/index.js";
+import { type JobQueue, processPayoutJob, publishOutboxJob } from "@atlas/infra";
+import { createPayoutsService, type PayoutsServiceOptions } from "../modules/payouts/index.js";
 import { createPayoutFeePolicy } from "./fees.js";
+import { sendInTransaction } from "./jobs.js";
 
-export interface PayoutsBootstrapOptions
-  extends Pick<PayoutsServiceOptions, "db" | "changes"> {
+export interface PayoutsBootstrapOptions extends Pick<PayoutsServiceOptions, "db" | "changes"> {
   queue: Pick<JobQueue, "send">;
   config?: FeesConfig;
   quoteFee?: PayoutsServiceOptions["quoteFee"];
@@ -31,37 +23,27 @@ export function createConfiguredPayoutsService({
     quoteFee: quoteFee ?? createPayoutFeePolicy(config),
 
     async enqueueProcessing(trx, target) {
-      const id = await queue.send(
+      await sendInTransaction(
+        queue,
+        trx,
         processPayoutJob,
         {
           version: 1,
           merchantId: target.merchant_id,
           payoutId: target.payout_id,
         },
-        { transaction: trx },
+        "Payout processing is unavailable.",
       );
-
-      if (id === null) {
-        throw new AppError(
-          "service_unavailable",
-          "Payout processing is unavailable.",
-        );
-      }
     },
 
     async enqueuePublication(trx) {
-      const id = await queue.send(
+      await sendInTransaction(
+        queue,
+        trx,
         publishOutboxJob,
         { version: 1 },
-        { transaction: trx },
+        "Payout event publication is unavailable.",
       );
-
-      if (id === null) {
-        throw new AppError(
-          "service_unavailable",
-          "Payout event publication is unavailable.",
-        );
-      }
     },
   });
 }

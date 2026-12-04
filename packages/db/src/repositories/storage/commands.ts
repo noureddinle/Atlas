@@ -32,9 +32,7 @@ async function auditStorageFile(
     action,
     target: { kind: "storage_file", id: file.id },
     metadata: {
-      ...(input.request_id === undefined
-        ? {}
-        : { request_id: input.request_id }),
+      ...(input.request_id === undefined ? {} : { request_id: input.request_id }),
     },
   });
 }

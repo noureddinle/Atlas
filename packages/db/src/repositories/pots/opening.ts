@@ -10,18 +10,15 @@ import { lockWalletById } from "../wallets/queries.js";
 import { findPotBalance } from "./balances.js";
 import { potColumns } from "./columns.js";
 import { PotError } from "./errors.js";
+import { assertPotOpeningResult, preparePotOpeningSubmission } from "./lifecycle.js";
 import { findPotById, lockPotById } from "./queries.js";
-import { normalizePotTarget } from "./validation.js";
-import {
-  assertPotOpeningResult,
-  preparePotOpeningSubmission,
-} from "./lifecycle.js";
 import type {
   PotCommandResult,
   PotOpeningInput,
   PotOpeningResult,
   RecordPotOpeningSubmissionInput,
 } from "./types.js";
+import { normalizePotTarget } from "./validation.js";
 
 export async function claimPotForOpening(
   trx: Transaction<Database>,
@@ -29,8 +26,7 @@ export async function claimPotForOpening(
 ): Promise<PotOpeningResult> {
   const target = normalizePotTarget(input);
   const actor = normalizeLedgerActor(input.actor);
-  const requestId =
-    input.request_id === undefined ? undefined : billingUuid(input.request_id);
+  const requestId = input.request_id === undefined ? undefined : billingUuid(input.request_id);
   const providerKey = `software:pot:${target.pot_id}:opening`;
 
   const merchant = await lockMerchantById(trx, target.merchant_id);
@@ -89,11 +85,7 @@ export async function claimPotForOpening(
 
   const balance = await findPotBalance(trx, target);
 
-  if (
-    !balance ||
-    balance.available_minor !== 0n ||
-    balance.reserved_minor !== 0n
-  ) {
+  if (!balance || balance.available_minor !== 0n || balance.reserved_minor !== 0n) {
     throw new PotError("account_configuration");
   }
 
@@ -175,8 +167,7 @@ export async function recordPotOpeningSubmission(
     actor: command.actor,
     action: "pot.submitted",
     target: { kind: "pot", id: pot.id },
-    metadata:
-      command.request_id === undefined ? {} : { request_id: command.request_id },
+    metadata: command.request_id === undefined ? {} : { request_id: command.request_id },
   });
 
   return { pot, replayed: false };

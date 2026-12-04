@@ -24,7 +24,7 @@ import {
   renamePaymentLink,
   updatePaymentLinkTaxSettings,
 } from "@atlas/db";
-import { AppError } from "@atlas/shared";
+import { AppError, MAX_INT64 } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../auth/identity/index.js";
 import { throwTaxRateError, toTaxConfigurationInput } from "../tax-rates/index.js";
@@ -32,8 +32,6 @@ import { authorizeWrite, requireAccess } from "./access.js";
 import type { PaymentLinkDtoMapper } from "./mappers.js";
 import { loadPaymentLink } from "./resources.js";
 import { parseLinkId, parseSlug } from "./validation.js";
-
-const MAX_INT64 = 9223372036854775807n;
 
 export interface PaymentLinksWriteServiceOptions {
   db: DatabaseClient;

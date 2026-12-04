@@ -107,11 +107,11 @@ Migration `0067_business_account_limits` seeds these experimental defaults for
 providers registered at migration time and binds existing business accounts
 without changing their lifecycle, timestamps or financial history:
 
-| Limit | MAD | Stored centimes |
-| --- | ---: | ---: |
-| Combined Main and pots balance | 10,000,000 | `1000000000` |
-| Monthly incoming payments | 50,000,000 | `5000000000` |
-| Single payment, payout or account transfer | 1,000,000 | `100000000` |
+| Limit                                      |        MAD | Stored centimes |
+| ------------------------------------------ | ---------: | --------------: |
+| Combined Main and pots balance             | 10,000,000 |    `1000000000` |
+| Monthly incoming payments                  | 50,000,000 |    `5000000000` |
+| Single payment, payout or account transfer |  1,000,000 |     `100000000` |
 
 Providers added afterward need an explicit profile before business account
 opening. Missing or invalid business policies block the operation; they never

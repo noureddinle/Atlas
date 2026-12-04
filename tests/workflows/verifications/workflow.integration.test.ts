@@ -25,15 +25,15 @@ import Fastify from "fastify";
 import { sql } from "kysely";
 import { Migrator } from "kysely/migration";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { migrationProvider } from "../../../../../../packages/db/src/migrations/provider.js";
-import { createVerificationCasesProcessor } from "../../../../../worker/src/modules/verifications/cases/processing.js";
-import type { AuthContext } from "../../../../src/modules/auth/identity/index.js";
+import type { AuthContext } from "../../../apps/api/src/modules/auth/identity/index.js";
 import {
   verificationCasesRoutes,
   verificationWebhookRoutes,
-} from "../../../../src/modules/verifications/cases/routes.js";
-import { createVerificationCasesService } from "../../../../src/modules/verifications/cases/service.js";
-import { apiErrorHandler, configureValidation } from "../../../../src/plugins/index.js";
+} from "../../../apps/api/src/modules/verifications/cases/routes.js";
+import { createVerificationCasesService } from "../../../apps/api/src/modules/verifications/cases/service.js";
+import { apiErrorHandler, configureValidation } from "../../../apps/api/src/plugins/index.js";
+import { createVerificationCasesProcessor } from "../../../apps/worker/src/modules/verifications/cases/processing.js";
+import { migrationProvider } from "../../../packages/db/src/migrations/provider.js";
 
 const adminUrl = process.env.DB_TEST_ADMIN_DATABASE_URL;
 describe.skipIf(!adminUrl)("hosted KYB and KYC workflow PostgreSQL", () => {

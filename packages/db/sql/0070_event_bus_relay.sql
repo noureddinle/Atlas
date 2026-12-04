@@ -23,8 +23,3 @@ BEFORE UPDATE OF relayed_at ON public.events
 FOR EACH ROW EXECUTE FUNCTION public.events_relayed_at_guard();
 
 CREATE INDEX events_relay_idx ON public.events (created_at, id) WHERE relayed_at IS NULL;
-
-DROP INDEX IF EXISTS public.events_relay_idx;
-DROP TRIGGER IF EXISTS events_relayed_at_guard ON public.events;
-DROP FUNCTION IF EXISTS public.events_relayed_at_guard();
-ALTER TABLE public.events DROP COLUMN IF EXISTS relayed_at;

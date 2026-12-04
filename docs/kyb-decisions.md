@@ -187,7 +187,7 @@ pnpm db:migrate
 pnpm db:codegen
 pnpm --filter @atlas/api --filter @atlas/worker build
 DB_TEST_ADMIN_DATABASE_URL='postgresql://software:software_local_only@127.0.0.1:5432/postgres' \
-  pnpm --filter @atlas/api exec vitest run tests/modules/verifications/cases/workflow.integration.test.ts
+  pnpm --filter @atlas/workflow-tests exec vitest run verifications/workflow.integration.test.ts
 pnpm --filter @atlas/gateways exec vitest run tests/verifications/vove.test.ts
 ```
 

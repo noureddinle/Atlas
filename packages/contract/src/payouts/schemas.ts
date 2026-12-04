@@ -49,7 +49,8 @@ export const PayoutSchema = z
         Date.parse(payout.return.returnedAt) >= Date.parse(payout.paidAt)),
     {
       path: ["return"],
-      message: "A return requires a paid payout, its full principal, and a timestamp on or after payment",
+      message:
+        "A return requires a paid payout, its full principal, and a timestamp on or after payment",
     },
   );
 export type Payout = z.infer<typeof PayoutSchema>;

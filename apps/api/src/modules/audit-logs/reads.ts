@@ -1,46 +1,26 @@
 import {
   auditLogsContract,
   type MerchantAuditLogListResponse,
-  MerchantParamsSchema,
   type PaginationQuery,
   PaginationQuerySchema,
   SequenceIdSchema,
 } from "@atlas/contract";
 import { type DatabaseClient, findMerchantAuditLogById, listMerchantAuditLogs } from "@atlas/db";
-import { AppError } from "@atlas/shared";
+import { AppError, MAX_INT64 } from "@atlas/shared";
 import type { AuthContext } from "../auth/identity/index.js";
+import { requireMerchantSessionPolicy } from "../merchants/access/index.js";
 import { toMerchantAuditLogDto } from "./mappers.js";
-
-const MAX_AUDIT_ID = 9223372036854775807n;
 
 export interface AuditLogsReadServiceOptions {
   db: DatabaseClient;
 }
 
 function requireMerchantId(context: AuthContext | null): string {
-  if (!context) {
-    throw new AppError("unauthorized", "Authentication failed.");
-  }
-
-  const { principal, merchant } = context;
-
-  if (
-    principal.kind !== "session" ||
-    !merchant ||
-    !auditLogsContract.list.config.access.roles.some((role) => role === merchant.role)
-  ) {
-    throw new AppError("forbidden", "An owner or admin session is required to view audit logs.");
-  }
-
-  const parsed = MerchantParamsSchema.safeParse({
-    merchantId: merchant.merchantId,
-  });
-
-  if (!parsed.success) {
-    throw new AppError("forbidden", "Merchant access is required.");
-  }
-
-  return parsed.data.merchantId.toLowerCase();
+  return requireMerchantSessionPolicy(
+    context,
+    auditLogsContract.list.config.access,
+    "An owner or admin session is required to view audit logs.",
+  ).scope.merchant_id;
 }
 
 function parseCursor(value: string | undefined): bigint | undefined {
@@ -56,7 +36,7 @@ function parseCursor(value: string | undefined): bigint | undefined {
 
   const cursor = BigInt(parsed.data);
 
-  if (cursor > MAX_AUDIT_ID) {
+  if (cursor > MAX_INT64) {
     throw new AppError("validation_error", "Invalid audit log cursor.");
   }
 
