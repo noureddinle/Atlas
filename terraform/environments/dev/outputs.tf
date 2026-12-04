@@ -58,3 +58,8 @@ output "cloudbuild" {
     google_storage_bucket_iam_member.build_source_submitter,
   ]
 }
+
+output "event_bus" {
+  description = "Event bus topic for the worker's EVENT_BUS_TOPIC."
+  value       = module.events.topic
+}

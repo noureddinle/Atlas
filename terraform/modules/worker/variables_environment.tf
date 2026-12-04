@@ -70,3 +70,12 @@ variable "log_level" {
     error_message = "Use a supported Pino log level."
   }
 }
+
+variable "event_bus" {
+  description = "Pub/Sub topic for the outbox relay. Null leaves the relay off."
+  type = object({
+    project_id = string
+    topic      = string
+  })
+  default = null
+}
