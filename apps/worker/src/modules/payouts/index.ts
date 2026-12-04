@@ -9,3 +9,8 @@ export type {
   PayoutsServiceOptions,
 } from "./service.js";
 export { createPayoutsService } from "./service.js";
+export type { PayoutReturnsHandlerOptions } from "./feed.js";
+export { createPayoutReturnsHandler } from "./feed.js";
+export type { PayoutReturnRecorder } from "./returns.js";
+export { createPayoutReturnRecorder, recordPayoutReturn } from "./returns.js";
+export type { PayoutReturnsServiceOptions } from "./types.js";

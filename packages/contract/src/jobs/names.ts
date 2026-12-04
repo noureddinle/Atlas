@@ -3,6 +3,7 @@ import { z } from "zod";
 export const JOB_NAMES = {
   sendEmail: "emails.send",
   publishOutbox: "publish-outbox",
+  relayOutbox: "relay-outbox",
   deliverWebhooks: "deliver-webhook",
   processPaymentCallbacks: "process-payment-callbacks",
   processSubscriptions: "process-subscriptions",
@@ -12,6 +13,7 @@ export const JOB_NAMES = {
   recoverPayments: "recover-payment",
   processPayout: "process-payout",
   recoverPayouts: "recover-payout",
+  pollPayoutReturns: "poll-payout-returns",
   processRefund: "process-refund",
   recoverRefunds: "recover-refund",
   processAccountVerification: "process-bank-verification",

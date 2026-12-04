@@ -1,1 +1,6 @@
-export { type PublishOutboxPayload, PublishOutboxPayloadSchema } from "./payload.js";
+export {
+  type PublishOutboxPayload,
+  PublishOutboxPayloadSchema,
+  type RelayOutboxPayload,
+  RelayOutboxPayloadSchema,
+} from "./payload.js";

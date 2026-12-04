@@ -183,7 +183,8 @@ CREATE TYPE public.ledger_txn_type AS ENUM (
     'release',
     'fee',
     'adjustment',
-    'pot_transfer'
+    'pot_transfer',
+    'payout_returned'
 );
 
 
@@ -2893,6 +2894,37 @@ COMMENT ON FUNCTION public.notify_invoice_payment_change() IS 'ID-only invoice w
 
 
 --
+-- Name: notify_payout_return_change(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.notify_payout_return_change() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'pg_catalog'
+    AS $$
+BEGIN
+  PERFORM pg_catalog.pg_notify(
+    'resource_changes',
+    pg_catalog.json_build_object(
+      'version', 1,
+      'resource', 'payout',
+      'merchantId', NEW.merchant_id,
+      'resourceId', NEW.payout_id
+    )::text
+  );
+
+  RETURN NULL;
+END;
+$$;
+
+
+--
+-- Name: FUNCTION notify_payout_return_change(); Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON FUNCTION public.notify_payout_return_change() IS 'Commit-bound, ID-only payout wakeups after a bank return. Consumers must reauthorize and reload current state.';
+
+
+--
 -- Name: notify_resource_change(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -3791,6 +3823,282 @@ $_$;
 
 
 --
+-- Name: payout_returns_check_journal(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.payout_returns_check_journal() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  PERFORM public.payout_returns_validate_journal(NEW.payout_id);
+  RETURN NULL;
+END;
+$$;
+
+
+--
+-- Name: payout_returns_guard_insert(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.payout_returns_guard_insert() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+  payout public.payouts%ROWTYPE;
+  source_pot public.pots%ROWTYPE;
+  expected_pot_id UUID;
+BEGIN
+  -- Match the account workflows: merchant, wallet, source pot, then payout.
+  PERFORM 1 FROM public.merchants
+  WHERE id = NEW.merchant_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Payout return merchant is unavailable'
+      USING ERRCODE = '23514';
+  END IF;
+
+  PERFORM 1 FROM public.wallets
+  WHERE id = NEW.wallet_id
+    AND merchant_id = NEW.merchant_id
+    AND currency = NEW.currency
+    AND payment_provider_id = NEW.payment_provider_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Payout return wallet context is invalid'
+      USING ERRCODE = '23514';
+  END IF;
+
+  -- Routing is immutable; preview it before taking the source-pot lock.
+  SELECT * INTO payout
+  FROM public.payouts
+  WHERE id = NEW.payout_id
+    AND merchant_id = NEW.merchant_id
+    AND wallet_id = NEW.wallet_id
+    AND payment_provider_id = NEW.payment_provider_id
+    AND currency = NEW.currency;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Payout return does not match its payout'
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF payout.source_pot_id IS NOT NULL THEN
+    SELECT * INTO source_pot
+    FROM public.pots
+    WHERE id = payout.source_pot_id
+      AND merchant_id = payout.merchant_id
+      AND wallet_id = payout.wallet_id
+      AND payment_provider_id = payout.payment_provider_id
+      AND currency = payout.currency
+    FOR NO KEY UPDATE;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Payout return source pot is unavailable'
+        USING ERRCODE = '23514';
+    END IF;
+
+    IF source_pot.status::text = 'active' THEN
+      expected_pot_id := source_pot.id;
+    ELSIF source_pot.status::text NOT IN ('closing', 'closed') THEN
+      RAISE EXCEPTION 'Payout return source pot state is invalid'
+        USING ERRCODE = '23514';
+    END IF;
+  END IF;
+
+  SELECT * INTO payout FROM public.payouts
+  WHERE id = NEW.payout_id
+  FOR UPDATE;
+
+  IF payout.status IS DISTINCT FROM 'paid'
+    OR payout.paid_at IS NULL
+    OR payout.request_hash IS NULL
+    OR payout.reservation_transaction_id IS NULL
+    OR payout.completion_transaction_id IS NULL
+    OR payout.provider_transfer_reference IS NULL
+  THEN
+    RAISE EXCEPTION 'Only a confirmed paid payout can be returned'
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF NEW.amount_minor IS DISTINCT FROM payout.amount_minor THEN
+    RAISE EXCEPTION 'Payout return must credit the full principal without its fee'
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF NEW.credited_pot_id IS DISTINCT FROM expected_pot_id THEN
+    RAISE EXCEPTION 'Payout return must credit its active source pot or Main fallback'
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF NEW.return_transaction_id IS NULL
+    OR NEW.return_transaction_id IN (
+      payout.reservation_transaction_id,
+      payout.completion_transaction_id
+    )
+  THEN
+    RAISE EXCEPTION 'Payout return requires a distinct return journal'
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF NEW.returned_at IS NULL
+    OR NOT isfinite(NEW.returned_at)
+    OR NEW.returned_at < payout.paid_at
+  THEN
+    RAISE EXCEPTION 'Payout return timestamp must follow its paid timestamp'
+      USING ERRCODE = '23514';
+  END IF;
+
+  -- Actual bank outcomes remain recordable for frozen wallets or inactive providers.
+  NEW.created_at := statement_timestamp();
+  RETURN NEW;
+END;
+$$;
+
+
+--
+-- Name: payout_returns_reject_mutation(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.payout_returns_reject_mutation() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+  RAISE EXCEPTION 'Payout return records are append-only'
+    USING ERRCODE = '23514';
+END;
+$$;
+
+
+--
+-- Name: payout_returns_validate_journal(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.payout_returns_validate_journal(payout_key uuid) RETURNS void
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+  bank_return public.payout_returns%ROWTYPE;
+  payout public.payouts%ROWTYPE;
+  journal public.ledger_transactions%ROWTYPE;
+  credited_account_id UUID;
+  entry_count BIGINT;
+  asset_count BIGINT;
+  credit_count BIGINT;
+BEGIN
+  SELECT * INTO bank_return FROM public.payout_returns
+  WHERE payout_id = payout_key;
+
+  IF NOT FOUND THEN
+    IF EXISTS (
+      SELECT 1 FROM public.ledger_transactions
+      WHERE payout_id = payout_key AND type::text = 'payout_returned'
+    ) THEN
+      RAISE EXCEPTION 'Payout return journal requires its return record'
+        USING ERRCODE = '23514';
+    END IF;
+    RETURN;
+  END IF;
+
+  SELECT * INTO payout FROM public.payouts WHERE id = payout_key;
+  IF NOT FOUND
+    OR payout.status IS DISTINCT FROM 'paid'
+    OR payout.request_hash IS NULL
+    OR bank_return.merchant_id IS DISTINCT FROM payout.merchant_id
+    OR bank_return.wallet_id IS DISTINCT FROM payout.wallet_id
+    OR bank_return.payment_provider_id IS DISTINCT FROM payout.payment_provider_id
+    OR bank_return.currency IS DISTINCT FROM payout.currency
+    OR bank_return.amount_minor IS DISTINCT FROM payout.amount_minor
+  THEN
+    RAISE EXCEPTION 'Payout return must match a paid payout and its full principal'
+      USING ERRCODE = '23514';
+  END IF;
+
+  SELECT * INTO journal FROM public.ledger_transactions
+  WHERE id = bank_return.return_transaction_id;
+
+  IF NOT FOUND
+    OR journal.type::text <> 'payout_returned'
+    OR journal.merchant_id IS DISTINCT FROM payout.merchant_id
+    OR journal.payout_id IS DISTINCT FROM payout.id
+    OR journal.request_hash IS NULL
+    OR journal.reversal_of IS NOT NULL
+    OR journal.payment_id IS NOT NULL
+    OR journal.refund_id IS NOT NULL
+    OR journal.pot_transfer_id IS NOT NULL
+    OR journal.id IN (payout.reservation_transaction_id, payout.completion_transaction_id)
+  THEN
+    RAISE EXCEPTION 'Payout return requires its own principal-only return journal'
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF bank_return.credited_pot_id IS NULL THEN
+    SELECT id INTO credited_account_id FROM public.ledger_accounts
+    WHERE wallet_id = payout.wallet_id
+      AND type = 'merchant_available'
+      AND currency = payout.currency;
+  ELSE
+    -- Validate the pinned historical destination, not its later lifecycle state.
+    SELECT ledger_account_id INTO credited_account_id FROM public.pots
+    WHERE id = bank_return.credited_pot_id
+      AND id = payout.source_pot_id
+      AND merchant_id = payout.merchant_id
+      AND wallet_id = payout.wallet_id
+      AND currency = payout.currency
+      AND payment_provider_id = payout.payment_provider_id;
+  END IF;
+
+  IF credited_account_id IS NULL THEN
+    RAISE EXCEPTION 'Payout return credited account is unavailable'
+      USING ERRCODE = '23514';
+  END IF;
+
+  SELECT COUNT(*),
+    COUNT(*) FILTER (
+      WHERE account.type = 'safeguarding_asset'
+        AND account.payment_provider_id = payout.payment_provider_id
+        AND account.wallet_id IS NULL
+        AND account.normal_balance = 'debit' AND NOT account.allow_negative
+        AND account.currency = payout.currency
+        AND entry.currency = payout.currency
+        AND entry.direction = 'debit' AND entry.amount_minor = payout.amount_minor
+    ),
+    COUNT(*) FILTER (
+      WHERE account.id = credited_account_id
+        AND account.wallet_id = payout.wallet_id
+        AND account.payment_provider_id IS NULL
+        AND account.normal_balance = 'credit' AND NOT account.allow_negative
+        AND account.currency = payout.currency
+        AND entry.currency = payout.currency
+        AND entry.direction = 'credit' AND entry.amount_minor = payout.amount_minor
+        AND (
+          (bank_return.credited_pot_id IS NULL AND account.type = 'merchant_available')
+          OR (bank_return.credited_pot_id IS NOT NULL AND account.type::text = 'merchant_pot')
+        )
+    )
+  INTO entry_count, asset_count, credit_count
+  FROM public.ledger_entries AS entry
+  JOIN public.ledger_accounts AS account ON account.id = entry.account_id
+  WHERE entry.transaction_id = journal.id;
+
+  IF entry_count <> 2 OR asset_count <> 1 OR credit_count <> 1 THEN
+    RAISE EXCEPTION 'Payout return journal must credit exactly the principal and retain the fee'
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.ledger_transactions
+    WHERE reversal_of = journal.id
+  ) THEN
+    RAISE EXCEPTION 'Payout return journal cannot be reversed independently'
+      USING ERRCODE = '23514';
+  END IF;
+END;
+$$;
+
+
+--
 -- Name: payouts_check_completion(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -3818,7 +4126,10 @@ BEGIN
     END IF;
     IF target_id IS NULL THEN RETURN NULL; END IF;
     SELECT * INTO payout FROM public.payouts WHERE id = target_id;
-    IF NOT FOUND OR payout.request_hash IS NULL THEN RETURN NULL; END IF;
+    IF NOT FOUND THEN RETURN NULL; END IF;
+    -- Ledger and entry triggers also reject orphaned or malformed return journals.
+    PERFORM public.payout_returns_validate_journal(payout.id);
+    IF payout.request_hash IS NULL THEN RETURN NULL; END IF;
 
     IF payout.status IN ('processing', 'paid', 'failed') AND payout.processing_started_at IS NULL THEN
         RAISE EXCEPTION 'Payout must be claimed before processing or confirmation' USING ERRCODE = '23514';
@@ -3833,12 +4144,17 @@ BEGIN
         RAISE EXCEPTION 'Failed payout requires a definitive normalized payment_provider result' USING ERRCODE = '23514';
     END IF;
 
-    -- A managed payout has its one hold and, eventually, one terminal journal.
-    -- In particular, a payout_paid journal may not commit while still processing.
+    -- Keep the reservation and completion checks, allowing only the one
+    -- additional journal pinned by a fully validated bank-return record.
     IF EXISTS (
         SELECT 1 FROM public.ledger_transactions t WHERE t.payout_id = payout.id
           AND t.id IS DISTINCT FROM payout.reservation_transaction_id
           AND t.id IS DISTINCT FROM payout.completion_transaction_id
+          AND NOT EXISTS (
+            SELECT 1 FROM public.payout_returns AS bank_return
+            WHERE bank_return.payout_id = payout.id
+              AND bank_return.return_transaction_id = t.id
+          )
     ) THEN
         RAISE EXCEPTION 'Payout journal is not linked to its reservation or completion' USING ERRCODE = '23514';
     END IF;
@@ -8252,6 +8568,7 @@ CREATE TABLE public.ledger_transactions (
     reversal_of uuid,
     posting_xid xid8 DEFAULT pg_current_xact_id(),
     pot_transfer_id uuid,
+    CONSTRAINT ledger_transactions_payout_return_binding_check CHECK ((((type)::text <> 'payout_returned'::text) OR ((payout_id IS NOT NULL) AND (merchant_id IS NOT NULL) AND (payment_id IS NULL) AND (refund_id IS NULL) AND (pot_transfer_id IS NULL) AND (reversal_of IS NULL)))),
     CONSTRAINT ledger_transactions_pot_transfer_binding_check CHECK ((((pot_transfer_id IS NULL) AND ((type)::text <> 'pot_transfer'::text)) OR ((pot_transfer_id IS NOT NULL) AND (merchant_id IS NOT NULL) AND ((type)::text = ANY (ARRAY['hold'::text, 'pot_transfer'::text, 'adjustment'::text])) AND (payment_id IS NULL) AND (payout_id IS NULL) AND (refund_id IS NULL)))),
     CONSTRAINT ledger_transactions_request_hash_format CHECK (((request_hash IS NULL) OR (request_hash ~ '^[a-f0-9]{64}$'::text))),
     CONSTRAINT ledger_transactions_reversal_not_self CHECK (((reversal_of IS NULL) OR (reversal_of <> id))),
@@ -8547,6 +8864,45 @@ CREATE TABLE public.payments (
     CONSTRAINT payments_outcome_source CHECK (((outcome_source IS NULL) OR (outcome_source = ANY (ARRAY['payment_provider_callback'::text, 'acquirer_callback'::text, 'reconciliation'::text])))),
     CONSTRAINT payments_request_hash_format CHECK (((request_hash IS NULL) OR (request_hash ~ '^[a-f0-9]{64}$'::text)))
 );
+
+
+--
+-- Name: payout_returns; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.payout_returns (
+    payout_id uuid NOT NULL,
+    merchant_id uuid NOT NULL,
+    wallet_id uuid NOT NULL,
+    payment_provider_id smallint NOT NULL,
+    currency character(3) NOT NULL,
+    credited_pot_id uuid,
+    amount_minor bigint NOT NULL,
+    provider_return_reference text NOT NULL,
+    reason_code text NOT NULL,
+    return_transaction_id uuid NOT NULL,
+    returned_at timestamp with time zone NOT NULL,
+    created_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL,
+    CONSTRAINT payout_returns_amount_check CHECK ((amount_minor > 0)),
+    CONSTRAINT payout_returns_currency_check CHECK ((currency = 'MAD'::bpchar)),
+    CONSTRAINT payout_returns_provider_reference_check CHECK ((provider_return_reference ~ '^[!-~]{1,255}$'::text)),
+    CONSTRAINT payout_returns_reason_check CHECK ((reason_code = ANY (ARRAY['account_closed'::text, 'invalid_destination'::text, 'compliance_rejected'::text, 'bank_returned'::text]))),
+    CONSTRAINT payout_returns_timestamps_check CHECK ((isfinite(returned_at) AND isfinite(created_at) AND (returned_at <= created_at)))
+);
+
+
+--
+-- Name: TABLE payout_returns; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.payout_returns IS 'One full bank return per paid payout. Only principal is credited; Atlas retains the fee.';
+
+
+--
+-- Name: COLUMN payout_returns.credited_pot_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.payout_returns.credited_pot_id IS 'Pot actually credited by the return journal; NULL means Main, including fallback from a closed source pot.';
 
 
 --
@@ -10181,6 +10537,30 @@ ALTER TABLE ONLY public.payments
 
 
 --
+-- Name: payout_returns payout_returns_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payout_returns
+    ADD CONSTRAINT payout_returns_pkey PRIMARY KEY (payout_id);
+
+
+--
+-- Name: payout_returns payout_returns_provider_reference_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payout_returns
+    ADD CONSTRAINT payout_returns_provider_reference_key UNIQUE (payment_provider_id, provider_return_reference);
+
+
+--
+-- Name: payout_returns payout_returns_return_transaction_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payout_returns
+    ADD CONSTRAINT payout_returns_return_transaction_id_key UNIQUE (return_transaction_id);
+
+
+--
 -- Name: payouts payouts_completion_transaction_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -10210,6 +10590,14 @@ ALTER TABLE ONLY public.payouts
 
 ALTER TABLE ONLY public.payouts
     ADD CONSTRAINT payouts_reservation_transaction_id_key UNIQUE (reservation_transaction_id);
+
+
+--
+-- Name: payouts payouts_return_context_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payouts
+    ADD CONSTRAINT payouts_return_context_key UNIQUE (id, merchant_id, wallet_id, currency, payment_provider_id);
 
 
 --
@@ -12154,6 +12542,48 @@ CREATE CONSTRAINT TRIGGER payments_refund_reservation_consistent AFTER UPDATE ON
 
 
 --
+-- Name: payout_returns payout_returns_guard_insert; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER payout_returns_guard_insert BEFORE INSERT ON public.payout_returns FOR EACH ROW EXECUTE FUNCTION public.payout_returns_guard_insert();
+
+
+--
+-- Name: payout_returns payout_returns_journal_consistent; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE CONSTRAINT TRIGGER payout_returns_journal_consistent AFTER INSERT ON public.payout_returns DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.payout_returns_check_journal();
+
+
+--
+-- Name: payout_returns payout_returns_no_truncate; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER payout_returns_no_truncate BEFORE TRUNCATE ON public.payout_returns FOR EACH STATEMENT EXECUTE FUNCTION public.payout_returns_reject_mutation();
+
+
+--
+-- Name: payout_returns payout_returns_no_update_delete; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER payout_returns_no_update_delete BEFORE DELETE OR UPDATE ON public.payout_returns FOR EACH ROW EXECUTE FUNCTION public.payout_returns_reject_mutation();
+
+
+--
+-- Name: payout_returns payout_returns_notify_resource_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER payout_returns_notify_resource_change AFTER INSERT ON public.payout_returns FOR EACH ROW EXECUTE FUNCTION public.notify_payout_return_change();
+
+
+--
+-- Name: payout_returns payout_returns_notify_transaction_feed_insert; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER payout_returns_notify_transaction_feed_insert AFTER INSERT ON public.payout_returns FOR EACH ROW EXECUTE FUNCTION public.notify_transaction_feed_change();
+
+
+--
 -- Name: payouts payouts_completion_consistent; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -13363,6 +13793,30 @@ ALTER TABLE ONLY public.payments
 
 ALTER TABLE ONLY public.payments
     ADD CONSTRAINT payments_wallet_payment_provider_context_fk FOREIGN KEY (wallet_id, merchant_id, currency, payment_provider_id) REFERENCES public.wallets(id, merchant_id, currency, payment_provider_id);
+
+
+--
+-- Name: payout_returns payout_returns_credited_pot_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payout_returns
+    ADD CONSTRAINT payout_returns_credited_pot_fk FOREIGN KEY (credited_pot_id, merchant_id, wallet_id, currency, payment_provider_id) REFERENCES public.pots(id, merchant_id, wallet_id, currency, payment_provider_id) ON DELETE RESTRICT;
+
+
+--
+-- Name: payout_returns payout_returns_journal_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payout_returns
+    ADD CONSTRAINT payout_returns_journal_fk FOREIGN KEY (return_transaction_id, merchant_id, payout_id) REFERENCES public.ledger_transactions(id, merchant_id, payout_id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: payout_returns payout_returns_payout_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.payout_returns
+    ADD CONSTRAINT payout_returns_payout_fk FOREIGN KEY (payout_id, merchant_id, wallet_id, currency, payment_provider_id) REFERENCES public.payouts(id, merchant_id, wallet_id, currency, payment_provider_id) ON DELETE RESTRICT;
 
 
 --

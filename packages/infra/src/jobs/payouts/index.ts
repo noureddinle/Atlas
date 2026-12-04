@@ -1,2 +1,2 @@
 export { processPayoutJob } from "./job.js";
-export { recoverPayoutsJob } from "./recovery.js";
+export { recoverPayoutsJob, pollPayoutReturnsJob } from "./recovery.js";

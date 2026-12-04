@@ -12,6 +12,7 @@ import {
   type JobDefinition,
   type JobHandler,
   type JobQueue,
+  pollPayoutReturnsJob,
   processAccountApplicationJob,
   processAccountVerificationJob,
   processBusinessAccountOpeningJob,
@@ -73,6 +74,8 @@ import {
 } from "../modules/payments/index.js";
 import {
   createPayoutRecoveryHandler,
+  createPayoutReturnRecorder,
+  createPayoutReturnsHandler,
   createPayoutsHandler,
   createPayoutsService,
 } from "../modules/payouts/index.js";
@@ -237,6 +240,16 @@ export function createWorkerModules({
     modules.push(
       worker(processPayoutJob, (queue) => createPayoutsHandler({ service, queue })),
       worker(recoverPayoutsJob, (queue) => createPayoutRecoveryHandler({ db, queue })),
+    );
+  }
+  if (processing.payoutReturns) {
+    const recorder = createPayoutReturnRecorder({ db });
+    const { fetchPayoutReturns } = processing.payoutReturns;
+
+    modules.push(
+      worker(pollPayoutReturnsJob, (queue) =>
+        createPayoutReturnsHandler({ fetchPayoutReturns, recorder, queue }),
+      ),
     );
   }
   if (processing.refunds) {

@@ -5,6 +5,7 @@ import type { EmailTransport, Logger, ObjectStorage } from "@atlas/infra";
 import {
   errorFields,
   JobQueue,
+  pollPayoutReturnsJob,
   recoverAccountApplicationsJob,
   recoverBusinessAccountOpeningsJob,
   recoverPaymentsJob,
@@ -145,6 +146,24 @@ export function createWorkerApp({
         throw new Error(`Failed to schedule initial ${job.name} job`);
       }
     }
+
+    if (processing.payoutReturns) {
+      lifecycle.signal.throwIfAborted();
+
+      await queue.schedule(
+        pollPayoutReturnsJob,
+        "*/15 * * * *",
+        { version: 1 },
+        { key: "payout-returns", timezone: "UTC", catchUpMissed: false },
+      );
+
+      lifecycle.signal.throwIfAborted();
+
+      if ((await queue.send(pollPayoutReturnsJob, { version: 1 })) === null) {
+        throw new Error(`Failed to schedule initial ${pollPayoutReturnsJob.name} job`);
+      }
+    }
+    
     lifecycle.signal.throwIfAborted();
     logger.info({ queues: modules.jobs.map((job) => job.name) }, "Worker ready");
   }

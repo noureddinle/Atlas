@@ -1,9 +1,9 @@
 import type {
+  ConfirmPayoutReturnedInput,
   DatabaseClient,
   PaymentProviderPayoutResultInput,
   PayoutFailureCode,
   PayoutProcessingResult,
-  ConfirmPayoutReturnedInput,
 } from "@atlas/db";
 
 type PayoutResultBinding = Omit<PaymentProviderPayoutResultInput, "actor" | "request_id"> & {
@@ -15,7 +15,6 @@ export type PayoutProviderResult = PayoutResultBinding &
   (
     | { status: "pending" }
     | { status: "paid"; paid_at: Date }
-    /** A definitive provider result guaranteeing that this transfer cannot subsequently pay. */
     | { status: "failed"; failure_code: PayoutFailureCode }
   );
 
@@ -27,7 +26,6 @@ export type PayoutProviderReturnResult = PayoutResultBinding &
 
 export interface PayoutsServiceOptions {
   db: DatabaseClient;
-  /** Authenticated, normalized results bound to the stored instruction and recipient. */
   submitPayout(claim: PayoutProcessingResult, signal?: AbortSignal): Promise<PayoutProviderResult>;
   recoverPayout(
     claim: PayoutProcessingResult,
@@ -45,4 +43,19 @@ export interface PayoutReturnOutcome {
   payoutId: string;
   replayed: boolean;
   eventsCreated: number;
+}
+
+export interface PayoutReturnFeedPage {
+  /** Authenticated, normalized returns bound to the stored instruction and recipient. */
+  items: PayoutProviderReturnResult[];
+  /** Opaque provider token for the next page of the same window, or null when done. */
+  nextPage: string | null;
+}
+
+export interface PayoutReturnsServiceOptions {
+  db: DatabaseClient;
+  fetchPayoutReturns(
+    input: { since: Date; page: string | null },
+    signal?: AbortSignal,
+  ): Promise<PayoutReturnFeedPage>;
 }

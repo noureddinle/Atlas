@@ -11,9 +11,9 @@ import { ExpireCheckoutSessionsPayloadSchema } from "./checkout/payload.js";
 import { EncryptedEmailJobSchema } from "./email/payload.js";
 import { PruneIdempotencyKeysPayloadSchema } from "./idempotency/payload.js";
 import { JOB_NAMES, type JobName } from "./names.js";
-import { PublishOutboxPayloadSchema } from "./outbox/payload.js";
+import { PublishOutboxPayloadSchema, RelayOutboxPayloadSchema } from "./outbox/payload.js";
 import { ProcessPaymentPayloadSchema, RecoverPaymentsPayloadSchema } from "./payments/payload.js";
-import { ProcessPayoutPayloadSchema, RecoverPayoutsPayloadSchema } from "./payouts/payload.js";
+import { ProcessPayoutPayloadSchema, RecoverPayoutsPayloadSchema, PollPayoutReturnsPayloadSchema } from "./payouts/payload.js";
 import {
   ProcessPotClosurePayloadSchema,
   ProcessPotOpeningPayloadSchema,
@@ -41,6 +41,7 @@ export const JobPayloadSchemas = {
   [JOB_NAMES.pruneIdempotencyKeys]: PruneIdempotencyKeysPayloadSchema,
   [JOB_NAMES.sendEmail]: EncryptedEmailJobSchema,
   [JOB_NAMES.publishOutbox]: PublishOutboxPayloadSchema,
+  [JOB_NAMES.relayOutbox]: RelayOutboxPayloadSchema,
   [JOB_NAMES.deliverWebhooks]: DeliverWebhooksPayloadSchema,
   [JOB_NAMES.processPaymentCallbacks]: ProcessPaymentCallbacksPayloadSchema,
   [JOB_NAMES.processSubscriptions]: ProcessSubscriptionsPayloadSchema,
@@ -70,6 +71,7 @@ export const JobPayloadSchemas = {
   [JOB_NAMES.processBusinessAccountOpening]: ProcessBusinessAccountOpeningPayloadSchema,
   [JOB_NAMES.recoverBusinessAccountOpenings]: RecoverBusinessAccountOpeningsPayloadSchema,
   [JOB_NAMES.reconcileAccount]: ReconcileAccountPayloadSchema,
+  [JOB_NAMES.pollPayoutReturns]: PollPayoutReturnsPayloadSchema,
 } as const satisfies Record<JobName, z.ZodType<object>>;
 
 export type JobPayloadByName = {

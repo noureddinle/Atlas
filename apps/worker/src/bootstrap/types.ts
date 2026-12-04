@@ -9,7 +9,7 @@ import type {
   BusinessAccountOpeningsServiceOptions,
 } from "../modules/business-accounts/index.js";
 import type { PaymentsServiceOptions } from "../modules/payments/index.js";
-import type { PayoutsServiceOptions } from "../modules/payouts/index.js";
+import type { PayoutReturnsServiceOptions, PayoutsServiceOptions } from "../modules/payouts/index.js";
 import type {
   PotClosuresServiceOptions,
   PotOpeningsServiceOptions,
@@ -47,4 +47,5 @@ export interface WorkerProcessingOptions {
   accountApplications?: Omit<AccountApplicationsServiceOptions, "db">;
   businessAccountOpenings?: Omit<BusinessAccountOpeningsServiceOptions, "db">;
   accountReconciliation?: Omit<AccountReconciliationServiceOptions, "db">;
+  payoutReturns?: Omit<PayoutReturnsServiceOptions, "db">;
 }

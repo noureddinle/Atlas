@@ -21,3 +21,15 @@ export const RecoverPayoutsPayloadSchema = z.strictObject({
 });
 
 export type RecoverPayoutsPayload = z.infer<typeof RecoverPayoutsPayloadSchema>;
+
+export const PollPayoutReturnsPayloadSchema = z.strictObject({
+  version: z.literal(1),
+  cursor: z
+    .strictObject({
+      since: TimestampSchema,
+      page: z.string().regex(/^[!-~]{1,512}$/),
+    })
+    .optional(),
+});
+
+export type PollPayoutReturnsPayload = z.infer<typeof PollPayoutReturnsPayloadSchema>;
