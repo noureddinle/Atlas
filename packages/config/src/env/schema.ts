@@ -27,6 +27,13 @@ export const databaseEnvSchema = z.object({
 
 export type DatabaseConfig = z.infer<typeof databaseEnvSchema>;
 
+/** Settings every HTTP or worker process reads. */
+export const serviceEnvSchema = z.object({
+  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
+});
+
 export const envSchema = z
   .object({
     DATABASE_URL: postgresUrl,

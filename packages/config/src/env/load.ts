@@ -3,6 +3,7 @@ import { type EventBusConfig, eventBusEnvSchema } from "./event-bus.js";
 import { type PaymentLinksConfig, paymentLinksEnvSchema } from "./payment-links.js";
 import { type Config, type DatabaseConfig, databaseEnvSchema, envSchema } from "./schema.js";
 import { type StorageConfig, storageEnvSchema } from "./storage.js";
+import { type WebhooksConfig, webhooksEnvSchema } from "./webhooks.js";
 
 export function getConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const result = envSchema.safeParse(env);
@@ -107,6 +108,20 @@ export function getEventBusConfig(
     );
 
     throw new Error(`Invalid event bus environment:\n${issues.join("\n")}`);
+  }
+
+  return result.data;
+}
+
+export function getWebhooksConfig(env: NodeJS.ProcessEnv = process.env): WebhooksConfig {
+  const result = webhooksEnvSchema.safeParse(env);
+
+  if (!result.success) {
+    const issues = result.error.issues.map(
+      (issue) => `  ${issue.path.join(".")}: ${issue.message}`,
+    );
+
+    throw new Error(`Invalid webhooks environment:\n${issues.join("\n")}`);
   }
 
   return result.data;

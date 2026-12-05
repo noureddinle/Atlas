@@ -1,13 +1,27 @@
 {
-  "name": "webhooks",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+  "name": "@atlas/webhooks",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0 <23"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "packageManager": "pnpm@10.28.2"
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "PORT=3001 node ../../scripts/dev-node.mjs dist/server.js",
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "PORT=3001 node --env-file-if-exists=../../.env dist/server.js"
+  },
+  "dependencies": {
+    "@atlas/config": "workspace:*",
+    "@atlas/db": "workspace:*",
+    "@atlas/infra": "workspace:*",
+    "fastify": "5.12.8",
+    "kysely": "0.29.8"
+  },
+  "files": [
+    "dist"
+  ]
 }
