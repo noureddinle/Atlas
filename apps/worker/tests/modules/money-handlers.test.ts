@@ -4,7 +4,7 @@ import {
   noopLogger,
   PermanentJobError,
   processRefundJob,
-  publishOutboxJob,
+  relayOutboxJob,
 } from "@atlas/infra";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PaymentRecoveryPendingError } from "../../src/modules/payments/errors.js";
@@ -56,7 +56,7 @@ describe.each(["payment", "refund"] as const)("%s processing job", (resource) =>
         : { status: "succeeded", refundId: refund.id, eventsCreated: 2 },
     );
     await run();
-    expect(send).toHaveBeenCalledExactlyOnceWith(publishOutboxJob, { version: 1 });
+    expect(send).toHaveBeenCalledExactlyOnceWith(relayOutboxJob, { version: 1 });
     expect(process.mock.calls[0]?.[1]).toBe(controller.signal);
   });
 
@@ -145,7 +145,7 @@ describe("pending refund follow-up", () => {
       signal: new AbortController().signal,
       logger: noopLogger,
     });
-    expect(send).toHaveBeenNthCalledWith(1, publishOutboxJob, { version: 1 });
+    expect(send).toHaveBeenNthCalledWith(1, relayOutboxJob, { version: 1 });
     expect(send).toHaveBeenNthCalledWith(2, processRefundJob, payload, { startAfter: 30 });
   });
 

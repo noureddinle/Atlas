@@ -1,6 +1,6 @@
 import type { ProcessPayoutPayload } from "@atlas/contract";
 import type { JobHandler, JobQueue } from "@atlas/infra";
-import { PermanentJobError, processPayoutJob, publishOutboxJob } from "@atlas/infra";
+import { PermanentJobError, processPayoutJob, relayOutboxJob } from "@atlas/infra";
 import { describePayoutFailure } from "./errors.js";
 import type { PayoutsService } from "./service.js";
 
@@ -19,7 +19,7 @@ export function createPayoutsHandler({
       const result = await service.process(payload, context.signal);
       context.signal.throwIfAborted();
       if (result.eventsCreated > 0) {
-        const id = await queue.send(publishOutboxJob, { version: 1 });
+        const id = await queue.send(relayOutboxJob, { version: 1 });
         if (id === null) throw new Error("Could not wake payout event publication.");
       }
       if (result.status === "pending") {

@@ -42,7 +42,7 @@ describe("payout return feed", () => {
     await t.run();
     expect(t.recorder.record).toHaveBeenCalledTimes(2);
     expect(t.queue.send).toHaveBeenCalledTimes(1);
-    expect(t.queue.send.mock.calls[0]?.[0]).toMatchObject({ name: "publish-outbox" });
+    expect(t.queue.send.mock.calls[0]?.[0]).toMatchObject({ name: "relay-outbox" });
   });
 
   it("starts a 14-day window when there is no cursor", async () => {

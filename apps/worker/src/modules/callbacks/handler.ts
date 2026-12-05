@@ -3,7 +3,7 @@ import {
   type JobHandler,
   type JobQueue,
   processPaymentCallbacksJob,
-  publishOutboxJob,
+  relayOutboxJob,
 } from "@atlas/infra";
 import type { PaymentCallbacksService } from "./service.js";
 
@@ -57,7 +57,7 @@ export function createPaymentCallbacksHandler({
 
     const wakeups = [
       // An idle retry may follow a committed batch whose publication wakeup failed.
-      publishOutboxJob,
+      relayOutboxJob,
       ...(!drained ? [processPaymentCallbacksJob] : []),
     ];
 

@@ -1,5 +1,5 @@
 import type { WebhooksConfig } from "@atlas/config";
-import { deliverWebhooksJob } from "@atlas/infra";
+import { deliverWebhooksJob, publishOutboxJob } from "@atlas/infra";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp, type WebhooksApp } from "../../src/app/index.js";
 import { testConfig } from "../support/config.js";
@@ -24,7 +24,7 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-describe("webhooks app", () => {
+describe("delivers and sweeps while it runs", () => {
   it("requires a Google token when push authentication is on", async () => {
     const app = await start({
       ...testConfig,
@@ -57,11 +57,9 @@ describe("webhooks app", () => {
     const app = await start();
 
     expect(queue.start).toHaveBeenCalledOnce();
-    expect(queue.work).toHaveBeenCalledWith(
-      deliverWebhooksJob,
-      expect.any(Function),
-      expect.anything(),
-    );
+    for (const job of [deliverWebhooksJob, publishOutboxJob]) {
+      expect(queue.work).toHaveBeenCalledWith(job, expect.any(Function), expect.anything());
+    }
 
     await app.close();
 

@@ -3,7 +3,7 @@ import {
   expireCheckoutSessionsJob,
   type JobHandler,
   type JobQueue,
-  publishOutboxJob,
+  relayOutboxJob,
 } from "@atlas/infra";
 import type { CheckoutExpiryService } from "./service.js";
 
@@ -28,7 +28,7 @@ export function createCheckoutExpiryHandler({
     }
 
     const wakeups = [
-      ...(result.expiredCount > 0 ? [publishOutboxJob] : []),
+      ...(result.expiredCount > 0 ? [relayOutboxJob] : []),
       ...(result.batchFull ? [expireCheckoutSessionsJob] : []),
     ];
 

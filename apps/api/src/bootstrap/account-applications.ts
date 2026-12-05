@@ -1,6 +1,6 @@
 import type { BusinessAccountsConfig } from "@atlas/config";
 import type { DatabaseClient } from "@atlas/db";
-import { type JobQueue, processAccountApplicationJob, publishOutboxJob } from "@atlas/infra";
+import { type JobQueue, processAccountApplicationJob, relayOutboxJob } from "@atlas/infra";
 import { createAccountApplicationsService } from "../modules/applications/index.js";
 import { sendInTransaction } from "./jobs.js";
 
@@ -34,7 +34,7 @@ export function createConfiguredAccountApplicationsService({
       await sendInTransaction(
         queue,
         trx,
-        publishOutboxJob,
+        relayOutboxJob,
         { version: 1 },
         "Application event publication is unavailable.",
       );

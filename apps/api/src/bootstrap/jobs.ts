@@ -15,7 +15,7 @@ import {
   processPotTransferJob,
   processRefundJob,
   processVerificationCaseJob,
-  publishOutboxJob,
+  relayOutboxJob,
   type SendJobOptions,
 } from "@atlas/infra";
 import { AppError } from "@atlas/shared";
@@ -48,7 +48,7 @@ export function createApiJobQueue(
     processRefundJob,
     processAccountVerificationJob,
     processVerificationCaseJob,
-    publishOutboxJob,
+    relayOutboxJob,
     deleteStorageObjectJob,
     processPotOpeningJob,
     processPotTransferJob,

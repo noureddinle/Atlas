@@ -1,6 +1,6 @@
 import type { ProcessPaymentPayload } from "@atlas/contract";
 import type { JobHandler, JobQueue } from "@atlas/infra";
-import { PermanentJobError, publishOutboxJob } from "@atlas/infra";
+import { PermanentJobError, relayOutboxJob } from "@atlas/infra";
 import { describePaymentFailure } from "./errors.js";
 import type { PaymentsService } from "./service.js";
 
@@ -19,7 +19,7 @@ export function createPaymentsHandler({
       const result = await service.process(payload, context.signal);
       context.signal.throwIfAborted();
       if (result.eventsCreated > 0) {
-        const id = await queue.send(publishOutboxJob, { version: 1 });
+        const id = await queue.send(relayOutboxJob, { version: 1 });
         if (id === null) throw new Error("Could not wake payment event publication.");
       }
       context.signal.throwIfAborted();

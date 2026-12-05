@@ -1,6 +1,10 @@
 import { JOB_NAMES, type JobPayload, JobPayloadSchemas } from "@atlas/contract";
 import { defineJob } from "../../queue/definition.js";
 
+/**
+ * Webhook fan-out sweep. The webhooks service runs it every minute for events
+ * the event bus has not delivered in time.
+ */
 export const publishOutboxJob = defineJob<JobPayload<typeof JOB_NAMES.publishOutbox>>({
   name: JOB_NAMES.publishOutbox,
 
@@ -18,6 +22,10 @@ export const publishOutboxJob = defineJob<JobPayload<typeof JOB_NAMES.publishOut
   },
 });
 
+/**
+ * Wakes the relay that publishes outbox events to the event bus. Sent after
+ * every write that appends events.
+ */
 export const relayOutboxJob = defineJob<JobPayload<typeof JOB_NAMES.relayOutbox>>({
   name: JOB_NAMES.relayOutbox,
 

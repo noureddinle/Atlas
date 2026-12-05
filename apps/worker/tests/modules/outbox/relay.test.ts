@@ -1,7 +1,6 @@
 import type { DatabaseClient, OutboxEvent } from "@atlas/db";
 import type { EventPublisher, JobQueue } from "@atlas/infra";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createOutboxHandler } from "../../../src/modules/outbox/handler.js";
 import { createOutboxRelayHandler } from "../../../src/modules/outbox/relay/handler.js";
 import {
   createOutboxRelayProcessor,
@@ -149,25 +148,5 @@ describe("outbox relay handler", () => {
 
     expect(queue.send).not.toHaveBeenCalled();
     expect(logger.error).toHaveBeenCalledWith({ events: invalidEvents }, expect.any(String));
-  });
-});
-
-describe("outbox handler", () => {
-  it.each([
-    [true, ["relay-outbox"]],
-    [false, []],
-  ])("passes the outbox wake on to the relay only when it runs (%s)", async (relay, expected) => {
-    const queue = { send: vi.fn<JobQueue["send"]>(async () => "job") };
-    const handler = createOutboxHandler({
-      service: {
-        publishBatch: async () => ({ publishedCount: 1, deliveriesCreated: 0n, batchFull: false }),
-      },
-      queue,
-      relay,
-    });
-
-    await handler({ version: 1 }, context() as never);
-
-    expect(queue.send.mock.calls.map(([job]) => job.name)).toEqual(expected);
   });
 });

@@ -27,6 +27,7 @@ export interface AppendOutboxEventInput extends OutboxScope {
 
 export interface ClaimOutboxEventsInput {
   limit?: number;
+  older_than_seconds?: number;
 }
 
 export interface ListUnrelayedOutboxEventsInput {

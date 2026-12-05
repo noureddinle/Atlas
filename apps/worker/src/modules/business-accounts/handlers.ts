@@ -7,7 +7,7 @@ import {
   type JobQueue,
   PermanentJobError,
   processBusinessAccountOpeningJob,
-  publishOutboxJob,
+  relayOutboxJob,
 } from "@atlas/infra";
 import type { AccountApplicationsProcessor } from "./applications.js";
 import { describeOnboardingFailure } from "./errors.js";
@@ -31,7 +31,7 @@ export function createAccountApplicationsHandler({
       context.signal.throwIfAborted();
 
       if (result.eventsCreated > 0) {
-        const id = await queue.send(publishOutboxJob, { version: 1 });
+        const id = await queue.send(relayOutboxJob, { version: 1 });
         if (id === null) throw new Error("Could not wake application event publication.");
       }
 

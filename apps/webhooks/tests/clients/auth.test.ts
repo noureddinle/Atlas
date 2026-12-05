@@ -3,6 +3,7 @@ import {
   createConfiguredPushAuthenticator,
   createGooglePushAuthenticator,
 } from "../../src/clients/auth.js";
+import { testConfig } from "../support/config.js";
 
 const audience = "https://webhooks.atlas.example/pubsub/events";
 const serviceAccount = "atlas-dev-events-push@atlas-dev.iam.gserviceaccount.com";
@@ -53,16 +54,8 @@ describe("Google push authentication", () => {
   );
 
   it("lets every request through only when authentication is configured off", async () => {
-    const config = {
-      DATABASE_URL: "postgresql://atlas@localhost/atlas",
-      PORT: 3001,
-      NODE_ENV: "development",
-      LOG_LEVEL: "silent",
-      PUBSUB_PUSH_AUTH: "none",
-    } as const;
-
-    await expect(createConfiguredPushAuthenticator(config).authenticate(undefined)).resolves.toBe(
-      true,
-    );
+    await expect(
+      createConfiguredPushAuthenticator(testConfig).authenticate(undefined),
+    ).resolves.toBe(true);
   });
 });

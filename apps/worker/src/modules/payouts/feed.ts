@@ -1,10 +1,5 @@
 import type { PollPayoutReturnsPayload } from "@atlas/contract";
-import {
-  type JobHandler,
-  type JobQueue,
-  pollPayoutReturnsJob,
-  publishOutboxJob,
-} from "@atlas/infra";
+import { type JobHandler, type JobQueue, pollPayoutReturnsJob, relayOutboxJob } from "@atlas/infra";
 import { describePayoutFailure } from "./errors.js";
 import type { PayoutReturnRecorder } from "./returns.js";
 import type { PayoutReturnsServiceOptions } from "./types.js";
@@ -92,7 +87,7 @@ export function createPayoutReturnsHandler({
     context.signal.throwIfAborted();
 
     if (eventsCreated > 0) {
-      const id = await queue.send(publishOutboxJob, { version: 1 });
+      const id = await queue.send(relayOutboxJob, { version: 1 });
       if (id === null) throw new Error("Could not wake payout event publication.");
     }
 

@@ -3,7 +3,7 @@ import {
   deleteStorageObjectJob,
   processPaymentCallbacksJob,
   processVerificationCaseJob,
-  publishOutboxJob,
+  relayOutboxJob,
 } from "@atlas/infra";
 import {
   type ApiIntegrationOptions,
@@ -85,7 +85,7 @@ export async function createAppAccessServices(
       await sendInTransaction(
         jobs,
         trx,
-        publishOutboxJob,
+        relayOutboxJob,
         { version: 1 },
         "Checkout event publication is unavailable.",
       );
@@ -150,7 +150,7 @@ export function createAppServices(
       await sendInTransaction(
         jobs,
         trx,
-        publishOutboxJob,
+        relayOutboxJob,
         { version: 1 },
         "Invoice event publication is unavailable.",
       );
@@ -164,7 +164,7 @@ export function createAppServices(
       await sendInTransaction(
         jobs,
         trx,
-        publishOutboxJob,
+        relayOutboxJob,
         { version: 1 },
         "Subscription event publication is unavailable.",
       );

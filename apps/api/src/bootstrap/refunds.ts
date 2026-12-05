@@ -1,4 +1,4 @@
-import { type JobQueue, processRefundJob, publishOutboxJob } from "@atlas/infra";
+import { type JobQueue, processRefundJob, relayOutboxJob } from "@atlas/infra";
 import { createRefundsService, type RefundsServiceOptions } from "../modules/refunds/index.js";
 import { sendInTransaction } from "./jobs.js";
 
@@ -27,7 +27,7 @@ export function createConfiguredRefundsService({ db, queue, changes }: RefundsBo
       await sendInTransaction(
         queue,
         trx,
-        publishOutboxJob,
+        relayOutboxJob,
         { version: 1 },
         "Refund event publication is unavailable.",
       );

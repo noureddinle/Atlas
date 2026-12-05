@@ -37,6 +37,10 @@ export async function claimUnpublishedOutboxEvents(
   input: ClaimOutboxEventsInput = {},
 ): Promise<OutboxEvent[]> {
   const limit = batchLimit(input.limit, "Outbox claim", 500);
+  const minAge = input.older_than_seconds;
+  if (minAge !== undefined && (!Number.isInteger(minAge) || minAge < 0 || minAge > 86_400)) {
+    throw new RangeError("Outbox claim age must be between 0 and 86400 seconds");
+  }
   return trx
     .selectFrom("events")
     .select(outboxEventColumns)

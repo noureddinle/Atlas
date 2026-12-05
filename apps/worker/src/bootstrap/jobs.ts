@@ -1,10 +1,8 @@
 import {
-  deliverWebhooksJob,
   expireCheckoutSessionsJob,
   processPaymentCallbacksJob,
   processSubscriptionsJob,
   pruneIdempotencyKeysJob,
-  publishOutboxJob,
   recoverChatRunsJob,
   recoverVerificationCasesJob,
 } from "@atlas/infra";
@@ -12,8 +10,6 @@ import {
 export const recoveryJobs = [
   recoverVerificationCasesJob,
   recoverChatRunsJob,
-  publishOutboxJob,
-  deliverWebhooksJob,
   processPaymentCallbacksJob,
   expireCheckoutSessionsJob,
   processSubscriptionsJob,

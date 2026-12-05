@@ -1,5 +1,5 @@
 import type { DatabaseClient, DatabaseTransaction } from "@atlas/db";
-import { deliverWebhooksJob } from "@atlas/infra";
+import { deliverWebhooksJob, publishOutboxJob } from "@atlas/infra";
 import { describe, expect, it, vi } from "vitest";
 import { createDeliveryWake, startJobs } from "../../src/app/jobs.js";
 
@@ -32,22 +32,25 @@ describe("delivery wake", () => {
   });
 });
 
-describe("webhook delivery jobs", () => {
-  it("works the queue, schedules it every minute and drains it at startup", async () => {
-    const queue = fakeQueue();
+describe("webhooks jobs", () => {
+  it.each([deliverWebhooksJob, publishOutboxJob])(
+    "works $name, schedules it every minute and runs it once at startup",
+    async (job) => {
+      const queue = fakeQueue();
 
-    await startJobs(queue, { db: {} as DatabaseClient, encryption: { decrypt: vi.fn() } });
+      await startJobs(queue, { db: {} as DatabaseClient, encryption: { decrypt: vi.fn() } });
 
-    expect(queue.work).toHaveBeenCalledWith(deliverWebhooksJob, expect.any(Function), {
-      concurrency: 1,
-      batchSize: 1,
-    });
-    expect(queue.schedule).toHaveBeenCalledWith(
-      deliverWebhooksJob,
-      "* * * * *",
-      { version: 1 },
-      { key: "recovery", timezone: "UTC", catchUpMissed: true },
-    );
-    expect(queue.send).toHaveBeenCalledWith(deliverWebhooksJob, { version: 1 });
-  });
+      expect(queue.work).toHaveBeenCalledWith(job, expect.any(Function), {
+        concurrency: 1,
+        batchSize: 1,
+      });
+      expect(queue.schedule).toHaveBeenCalledWith(
+        job,
+        "* * * * *",
+        { version: 1 },
+        { key: "recovery", timezone: "UTC", catchUpMissed: true },
+      );
+      expect(queue.send).toHaveBeenCalledWith(job, { version: 1 });
+    },
+  );
 });

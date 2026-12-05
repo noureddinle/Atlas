@@ -1,5 +1,5 @@
 import type { FeesConfig } from "@atlas/config";
-import { type JobQueue, processPayoutJob, publishOutboxJob } from "@atlas/infra";
+import { type JobQueue, processPayoutJob, relayOutboxJob } from "@atlas/infra";
 import { createPayoutsService, type PayoutsServiceOptions } from "../modules/payouts/index.js";
 import { createPayoutFeePolicy } from "./fees.js";
 import { sendInTransaction } from "./jobs.js";
@@ -40,7 +40,7 @@ export function createConfiguredPayoutsService({
       await sendInTransaction(
         queue,
         trx,
-        publishOutboxJob,
+        relayOutboxJob,
         { version: 1 },
         "Payout event publication is unavailable.",
       );

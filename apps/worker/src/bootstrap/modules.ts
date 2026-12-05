@@ -3,9 +3,7 @@ import {
   createChatClient,
   createChatGrants,
   createChatRunEncryption,
-  createPublicHttpsSender,
   deleteStorageObjectJob,
-  deliverWebhooksJob,
   emailJob,
   expireCheckoutSessionsJob,
   importSettlementJob,
@@ -27,7 +25,6 @@ import {
   processSubscriptionsJob,
   processVerificationCaseJob,
   pruneIdempotencyKeysJob,
-  publishOutboxJob,
   reconcileAccountJob,
   reconcileProviderJob,
   recoverAccountApplicationsJob,
@@ -67,12 +64,7 @@ import {
 import type { EmailsHandlerOptions } from "../modules/emails/index.js";
 import { createEmailsHandler } from "../modules/emails/index.js";
 import { createIdempotencyPruningHandler } from "../modules/idempotency/index.js";
-import {
-  createOutboxHandler,
-  createOutboxRelayHandler,
-  createOutboxRelayProcessor,
-  createOutboxService,
-} from "../modules/outbox/index.js";
+import { createOutboxRelayHandler, createOutboxRelayProcessor } from "../modules/outbox/index.js";
 import {
   createPaymentRecoveryHandler,
   createPaymentsHandler,
@@ -124,10 +116,6 @@ import {
   createVerificationsHandler,
   createVerificationsService,
 } from "../modules/verifications/index.js";
-import {
-  createWebhookDeliveryHandler,
-  createWebhookDeliveryService,
-} from "../modules/webhooks/index.js";
 import type { WorkerProcessingOptions, WorkerRuntime } from "./types.js";
 import { createConfiguredKybPolicy } from "./verifications.js";
 
@@ -190,23 +178,6 @@ export function createWorkerModules({
     ),
     worker(recoverChatRunsJob, (queue) => createChatRecoveryHandler({ db, queue })),
     worker(emailJob, () => createEmailsHandler({ encryption, transport })),
-    worker(publishOutboxJob, (queue) =>
-      createOutboxHandler({
-        service: createOutboxService({ db }),
-        queue,
-        relay: eventPublisher !== undefined,
-      }),
-    ),
-    worker(deliverWebhooksJob, (queue) =>
-      createWebhookDeliveryHandler({
-        service: createWebhookDeliveryService({
-          db,
-          encryption,
-          sender: createPublicHttpsSender(),
-        }),
-        queue,
-      }),
-    ),
     worker(processPaymentCallbacksJob, (queue) =>
       createPaymentCallbacksHandler({
         service: createPaymentCallbacksService({ db }),
@@ -233,11 +204,15 @@ export function createWorkerModules({
     ),
     worker(pruneIdempotencyKeysJob, () => createIdempotencyPruningHandler({ db })),
   ];
-  if (eventPublisher) {
-    const relay = createOutboxRelayProcessor({ db, publisher: eventPublisher });
+  const relay = eventPublisher
+    ? createOutboxRelayProcessor({ db, publisher: eventPublisher })
+    : undefined;
 
-    modules.push(worker(relayOutboxJob, (queue) => createOutboxRelayHandler({ relay, queue })));
-  }
+  modules.push(
+    worker(relayOutboxJob, (queue) =>
+      relay ? createOutboxRelayHandler({ relay, queue }) : async () => {},
+    ),
+  );
   if (storage) {
     modules.push(worker(deleteStorageObjectJob, () => createStorageDeletionHandler({ storage })));
   }

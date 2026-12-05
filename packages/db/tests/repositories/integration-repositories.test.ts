@@ -733,6 +733,28 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
         await db.deleteFrom("merchants").where("id", "=", merchant).execute();
       }
     });
+    it("claims only unpublished events older than the given age", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const append = () =>
+          appendOutboxEvent(trx, { ...s.scope, type: "payment.succeeded", data: { id: "pay_1" } });
+        const fresh = await append();
+        const stale = await append();
+        await trx
+          .updateTable("events")
+          .set({ created_at: sql<Date>`timestamptz '2000-01-01'` })
+          .where("id", "=", stale.id)
+          .execute();
+
+        const claimed = (
+          await claimUnpublishedOutboxEvents(trx, { limit: 500, older_than_seconds: 120 })
+        ).map((e) => e.id);
+        expect(claimed).toContain(stale.id);
+        expect(claimed).not.toContain(fresh.id);
+        await expect(claimUnpublishedOutboxEvents(trx, { older_than_seconds: -1 })).rejects.toThrow(
+          RangeError,
+        );
+      }));
     it("locks one event only within its merchant", () =>
       inRollback(async (trx) => {
         const s = await seed(trx);

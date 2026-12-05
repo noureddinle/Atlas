@@ -3,7 +3,7 @@ import {
   type JobHandler,
   type JobQueue,
   processSubscriptionsJob,
-  publishOutboxJob,
+  relayOutboxJob,
 } from "@atlas/infra";
 import type { SubscriptionsService } from "./service.js";
 
@@ -24,7 +24,7 @@ export function createSubscriptionsHandler({
     context.signal.throwIfAborted();
 
     // Also wake publication after an idle retry of a batch that already committed.
-    const publicationId = await queue.send(publishOutboxJob, { version: 1 });
+    const publicationId = await queue.send(relayOutboxJob, { version: 1 });
     if (publicationId === null) {
       throw new Error("Could not wake subscription event publication.");
     }
