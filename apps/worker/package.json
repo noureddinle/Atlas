@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@google-cloud/kms": "6.3.0",
+    "@google-cloud/pubsub": "6.4.1",
     "@atlas/config": "workspace:*",
     "@atlas/contract": "workspace:*",
     "@atlas/crypto": "workspace:*",

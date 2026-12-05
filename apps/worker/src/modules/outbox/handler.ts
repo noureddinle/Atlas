@@ -1,5 +1,11 @@
 import type { PublishOutboxPayload } from "@atlas/contract";
-import { deliverWebhooksJob, type JobHandler, type JobQueue, publishOutboxJob } from "@atlas/infra";
+import {
+  deliverWebhooksJob,
+  type JobHandler,
+  type JobQueue,
+  publishOutboxJob,
+  relayOutboxJob,
+} from "@atlas/infra";
 import type { OutboxService } from "./service.js";
 
 export interface OutboxHandlerOptions {
@@ -7,9 +13,16 @@ export interface OutboxHandlerOptions {
   queue: Pick<JobQueue, "send">;
 }
 
+export interface OutboxHandlerOptions {
+  service: OutboxService;
+  queue: Pick<JobQueue, "send">;
+  relay?: boolean;
+}
+
 export function createOutboxHandler({
   service,
   queue,
+  relay = false,
 }: OutboxHandlerOptions): JobHandler<PublishOutboxPayload> {
   return async (_payload, context) => {
     const result = await service.publishBatch(context.signal);
@@ -26,6 +39,7 @@ export function createOutboxHandler({
 
     const wakeups = [
       ...(result.deliveriesCreated > 0n ? [deliverWebhooksJob] : []),
+      ...(relay && result.publishedCount > 0 ? [relayOutboxJob] : []),
       ...(result.batchFull ? [publishOutboxJob] : []),
     ];
 

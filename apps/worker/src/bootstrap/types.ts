@@ -3,7 +3,7 @@ import type { KybPolicy } from "@atlas/contract";
 import type { FieldEncryptor } from "@atlas/crypto";
 import type { DatabaseClient } from "@atlas/db";
 import type { VerificationProvider } from "@atlas/gateways";
-import type { ChatProgressStore, Logger, ObjectStorage } from "@atlas/infra";
+import type { ChatProgressStore, EventPublisher, Logger, ObjectStorage } from "@atlas/infra";
 import type {
   AccountApplicationsServiceOptions,
   BusinessAccountOpeningsServiceOptions,
@@ -33,6 +33,7 @@ export interface WorkerRuntime {
   encryption: FieldEncryptor;
   chatProgress?: ChatProgressStore;
   storage?: ObjectStorage;
+  eventPublisher?: EventPublisher;
 }
 
 export interface WorkerProcessingOptions {

@@ -40,6 +40,7 @@ import {
   recoverPotTransfersJob,
   recoverRefundsJob,
   recoverVerificationCasesJob,
+  relayOutboxJob,
 } from "@atlas/infra";
 import { createConfiguredVerificationProvider } from "../clients/index.js";
 import {
@@ -66,7 +67,12 @@ import {
 import type { EmailsHandlerOptions } from "../modules/emails/index.js";
 import { createEmailsHandler } from "../modules/emails/index.js";
 import { createIdempotencyPruningHandler } from "../modules/idempotency/index.js";
-import { createOutboxHandler, createOutboxService } from "../modules/outbox/index.js";
+import {
+  createOutboxHandler,
+  createOutboxRelayHandler,
+  createOutboxRelayProcessor,
+  createOutboxService,
+} from "../modules/outbox/index.js";
 import {
   createPaymentRecoveryHandler,
   createPaymentsHandler,
@@ -151,7 +157,7 @@ export function createWorkerModules({
   transport: EmailsHandlerOptions["transport"];
   processing: WorkerProcessingOptions;
 }) {
-  const { db, encryption, chatProgress, logger, storage } = runtime;
+  const { db, encryption, eventPublisher, chatProgress, logger, storage } = runtime;
   const verificationConfig = getVerificationConfig();
   const verificationProvider =
     processing.hostedVerifications ?? createConfiguredVerificationProvider(verificationConfig);
@@ -185,7 +191,11 @@ export function createWorkerModules({
     worker(recoverChatRunsJob, (queue) => createChatRecoveryHandler({ db, queue })),
     worker(emailJob, () => createEmailsHandler({ encryption, transport })),
     worker(publishOutboxJob, (queue) =>
-      createOutboxHandler({ service: createOutboxService({ db }), queue }),
+      createOutboxHandler({
+        service: createOutboxService({ db }),
+        queue,
+        relay: eventPublisher !== undefined,
+      }),
     ),
     worker(deliverWebhooksJob, (queue) =>
       createWebhookDeliveryHandler({
@@ -223,6 +233,11 @@ export function createWorkerModules({
     ),
     worker(pruneIdempotencyKeysJob, () => createIdempotencyPruningHandler({ db })),
   ];
+  if (eventPublisher) {
+    const relay = createOutboxRelayProcessor({ db, publisher: eventPublisher });
+
+    modules.push(worker(relayOutboxJob, (queue) => createOutboxRelayHandler({ relay, queue })));
+  }
   if (storage) {
     modules.push(worker(deleteStorageObjectJob, () => createStorageDeletionHandler({ storage })));
   }

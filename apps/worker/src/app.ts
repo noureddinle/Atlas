@@ -1,7 +1,7 @@
 import type { Config } from "@atlas/config";
 import { createConfiguredKeyProvider, FieldEncryptor } from "@atlas/crypto";
 import { createDatabase } from "@atlas/db";
-import type { EmailTransport, Logger, ObjectStorage } from "@atlas/infra";
+import type { EmailTransport, EventPublisher, Logger, ObjectStorage } from "@atlas/infra";
 import {
   errorFields,
   JobQueue,
@@ -14,6 +14,7 @@ import {
   recoverPotOpeningsJob,
   recoverPotTransfersJob,
   recoverRefundsJob,
+  relayOutboxJob,
 } from "@atlas/infra";
 import {
   createConfiguredChatProgress,
@@ -21,7 +22,11 @@ import {
 } from "./bootstrap/chat/progress.js";
 import type { WorkerProcessingOptions, WorkerRuntime } from "./bootstrap/index.js";
 import { createWorkerModules, recoveryJobs, waitForWorkerDatabase } from "./bootstrap/index.js";
-import { createConfiguredEmailTransport, createConfiguredStorage } from "./clients/index.js";
+import {
+  createConfiguredEmailTransport,
+  createConfiguredEventPublisher,
+  createConfiguredStorage,
+} from "./clients/index.js";
 
 export interface WorkerAppOptions {
   config: Config;
@@ -29,6 +34,7 @@ export interface WorkerAppOptions {
   emailTransport?: EmailTransport;
   configureProcessing?(runtime: WorkerRuntime): WorkerProcessingOptions;
   storage?: ObjectStorage;
+  eventPublisher?: EventPublisher;
 }
 
 export function createWorkerApp({
@@ -36,13 +42,16 @@ export function createWorkerApp({
   logger,
   configureProcessing,
   emailTransport,
+  eventPublisher: injectedEventPublisher,
   storage: injectedStorage,
 }: WorkerAppOptions) {
   const transport = emailTransport ?? createConfiguredEmailTransport(config);
   const encryption = new FieldEncryptor({ keyProvider: createConfiguredKeyProvider(config) });
   const db = createDatabase(config);
   const lifecycle = new AbortController();
+  const ownsEventPublisher = injectedEventPublisher === undefined;
   const ownsStorage = injectedStorage === undefined;
+  let eventPublisher = injectedEventPublisher;
 
   let queue: JobQueue | undefined;
   let chatProgress: ManagedChatProgress | undefined;
@@ -61,15 +70,21 @@ export function createWorkerApp({
         await queue?.stop();
       } finally {
         try {
-          await chatProgress?.close();
+          if (ownsEventPublisher) {
+            await eventPublisher?.close();
+          }
         } finally {
           try {
-            if (ownsStorage) {
-              storage?.close();
-            }
+            await chatProgress?.close();
           } finally {
-            encryption.clearCache();
-            await db.destroy();
+            try {
+              if (ownsStorage) {
+                storage?.close();
+              }
+            } finally {
+              encryption.clearCache();
+              await db.destroy();
+            }
           }
         }
       }
@@ -83,6 +98,7 @@ export function createWorkerApp({
     await waitForWorkerDatabase({ config, logger, signal: lifecycle.signal });
     lifecycle.signal.throwIfAborted();
     storage ??= createConfiguredStorage();
+    eventPublisher ??= await createConfiguredEventPublisher();
     chatProgress = await createConfiguredChatProgress(config, encryption, logger);
 
     lifecycle.signal.throwIfAborted();
@@ -94,6 +110,7 @@ export function createWorkerApp({
       encryption,
       ...(storage ? { storage } : {}),
       ...(chatProgress.store ? { chatProgress: chatProgress.store } : {}),
+      ...(eventPublisher ? { eventPublisher } : {}),
     };
     const processing = configureProcessing?.(runtime) ?? {};
     const modules = createWorkerModules({ runtime, transport, processing });
@@ -114,6 +131,7 @@ export function createWorkerApp({
 
     const scheduledRecoveryJobs = [
       ...recoveryJobs,
+      ...(eventPublisher ? [ relayOutboxJob ] : []),
       ...(processing.payments ? [recoverPaymentsJob] : []),
       ...(processing.payouts ? [recoverPayoutsJob] : []),
       ...(processing.refunds ? [recoverRefundsJob] : []),
