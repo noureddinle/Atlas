@@ -16,7 +16,10 @@ vi.mock("@atlas/db", async (original) => ({
   withTransaction: async (_db: unknown, work: (transaction: unknown) => unknown) => work(trx),
 }));
 
-const service = createEventFanOutService({ db: {} as DatabaseClient });
+const enqueueDeliveries = vi.fn(async () => {});
+const service = createEventFanOutService({ db: {} as DatabaseClient, enqueueDeliveries });
+const order = (fn: { mock: { invocationCallOrder: number[] } }) =>
+  fn.mock.invocationCallOrder[0] ?? 0;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -25,7 +28,7 @@ beforeEach(() => {
 });
 
 describe("event fan-out", () => {
-  it("locks the stored event, creates its deliveries, then marks it published", async () => {
+  it("locks the event, creates its deliveries, marks it published, then wakes delivery", async () => {
     repo.lockOutboxEventForPublication.mockResolvedValue({ id: event.id, published_at: null });
 
     await expect(service.fanOut(event)).resolves.toEqual({
@@ -38,15 +41,27 @@ describe("event fan-out", () => {
     });
     expect(repo.enqueueWebhookDeliveries).toHaveBeenCalledWith(trx, event.id);
     expect(repo.markOutboxEventsPublished).toHaveBeenCalledWith(trx, [event.id]);
+    expect(enqueueDeliveries).toHaveBeenCalledWith(trx);
 
-    const order = (fn: { mock: { invocationCallOrder: number[] } }) =>
-      fn.mock.invocationCallOrder[0];
     expect(order(repo.lockOutboxEventForPublication)).toBeLessThan(
-      order(repo.enqueueWebhookDeliveries) ?? 0,
+      order(repo.enqueueWebhookDeliveries),
     );
     expect(order(repo.enqueueWebhookDeliveries)).toBeLessThan(
-      order(repo.markOutboxEventsPublished) ?? 0,
+      order(repo.markOutboxEventsPublished),
     );
+    expect(order(repo.markOutboxEventsPublished)).toBeLessThan(order(enqueueDeliveries));
+  });
+
+  it("does not wake delivery when no endpoint subscribes", async () => {
+    repo.lockOutboxEventForPublication.mockResolvedValue({ id: event.id, published_at: null });
+    repo.enqueueWebhookDeliveries.mockResolvedValue(0n);
+
+    await expect(service.fanOut(event)).resolves.toEqual({
+      status: "published",
+      deliveriesCreated: 0n,
+    });
+    expect(repo.markOutboxEventsPublished).toHaveBeenCalledWith(trx, [event.id]);
+    expect(enqueueDeliveries).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -58,5 +73,6 @@ describe("event fan-out", () => {
     await expect(service.fanOut(event)).resolves.toEqual({ status });
     expect(repo.enqueueWebhookDeliveries).not.toHaveBeenCalled();
     expect(repo.markOutboxEventsPublished).not.toHaveBeenCalled();
+    expect(enqueueDeliveries).not.toHaveBeenCalled();
   });
 });

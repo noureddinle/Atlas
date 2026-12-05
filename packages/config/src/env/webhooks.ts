@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { databaseEnvSchema, serviceEnvSchema } from "./schema.js";
+import { encryptionKeyEnvSchema } from "./crypto.js";
+import { databaseEnvSchema, jobQueueEnvSchema, serviceEnvSchema } from "./schema.js";
 
 const pushAuthEnvSchema = z.discriminatedUnion("PUBSUB_PUSH_AUTH", [
   z.object({
@@ -13,12 +14,14 @@ const pushAuthEnvSchema = z.discriminatedUnion("PUBSUB_PUSH_AUTH", [
   z.object({ PUBSUB_PUSH_AUTH: z.literal("none") }),
 ]);
 
-/** The webhooks service reads only what it uses: none of the API's or worker's secrets. */
 export const webhooksEnvSchema = z
   .object({
     ...databaseEnvSchema.shape,
+    ...jobQueueEnvSchema.shape,
     ...serviceEnvSchema.shape,
   })
+  // Decrypts each endpoint's signing secret.
+  .and(encryptionKeyEnvSchema)
   .and(pushAuthEnvSchema);
 
 export type WebhooksConfig = z.infer<typeof webhooksEnvSchema>;

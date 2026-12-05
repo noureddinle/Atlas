@@ -1,13 +1,15 @@
 import { logRedaction, type WebhooksConfig } from "@atlas/config";
+import { createConfiguredKeyProvider, FieldEncryptor } from "@atlas/crypto";
 import { createDatabase, type DatabaseClient } from "@atlas/db";
 import Fastify, { type FastifyError } from "fastify";
-import { createConfiguredPushAuthenticator } from "../clients/index.js";
+import { createConfiguredPushAuthenticator, createWebhooksJobQueue } from "../clients/index.js";
 import {
   createEventFanOutService,
   fanOutRoutes,
   type PushAuthenticator,
 } from "../modules/fan-out/index.js";
 import { createHealthService, healthRoutes } from "../modules/health/index.js";
+import { createDeliveryWake, startJobs, webhooksJobs } from "./jobs.js";
 
 export interface AppOptions {
   config: WebhooksConfig;
@@ -26,14 +28,22 @@ export async function buildApp({
     logger: logger ? { level: config.LOG_LEVEL, redact: logRedaction } : false,
   });
   const db = injectedDb ?? createDatabase(config);
+  const encryption = new FieldEncryptor({ keyProvider: createConfiguredKeyProvider(config) });
+  const queue = createWebhooksJobQueue(config, webhooksJobs, app.log);
   const state = { acceptingWork: false };
 
   app.addHook("preClose", async () => {
     state.acceptingWork = false;
   });
 
+  // Stop the jobs first: a running delivery still needs its key and its database.
   app.addHook("onClose", async () => {
-    if (!injectedDb) await db.destroy();
+    try {
+      await queue.stop();
+    } finally {
+      encryption.clearCache();
+      if (!injectedDb) await db.destroy();
+    }
   });
 
   // Pub/Sub reads only the status code, so no error detail ever leaves the service.
@@ -50,8 +60,10 @@ export async function buildApp({
     await app.register(healthRoutes, { service: createHealthService({ db, state }) });
     await app.register(fanOutRoutes, {
       authenticator,
-      service: createEventFanOutService({ db }),
+      service: createEventFanOutService({ db, enqueueDeliveries: createDeliveryWake(queue) }),
     });
+    await queue.start();
+    await startJobs(queue, { db, encryption });
     await app.ready();
     state.acceptingWork = true;
 

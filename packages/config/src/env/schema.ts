@@ -27,7 +27,6 @@ export const databaseEnvSchema = z.object({
 
 export type DatabaseConfig = z.infer<typeof databaseEnvSchema>;
 
-/** Settings every HTTP or worker process reads. */
 export const serviceEnvSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -70,3 +69,10 @@ export const envSchema = z
   .and(businessAccountsEnvSchema);
 
 export type Config = z.infer<typeof envSchema>;
+
+export const jobQueueEnvSchema = z.object({
+  JOB_QUEUE_DATABASE_ROLE: z
+    .string()
+    .regex(/^[a-z_][a-z0-9_]{0,62}$/, "Must be a lowercase PostgreSQL role name of 1–63 characters")
+    .optional(),
+});

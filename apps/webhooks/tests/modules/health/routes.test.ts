@@ -1,25 +1,23 @@
-import type { WebhooksConfig } from "@atlas/config";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp, type WebhooksApp } from "../../../src/app/index.js";
-
-const config: WebhooksConfig = {
-  DATABASE_URL: "postgresql://atlas:atlas@127.0.0.1:1/atlas",
-  PORT: 3001,
-  NODE_ENV: "test",
-  LOG_LEVEL: "silent",
-  PUBSUB_PUSH_AUTH: "none",
-};
+import { testConfig } from "../../support/config.js";
+import { stubJobQueue } from "../../support/queue.js";
 
 const apps: WebhooksApp[] = [];
 
 async function start(overrides: { DATABASE_URL?: string } = {}) {
-  const app = await buildApp({ config: { ...config, ...overrides }, logger: false });
+  const app = await buildApp({ config: { ...testConfig, ...overrides }, logger: false });
   apps.push(app);
   return app;
 }
 
+beforeEach(() => {
+  stubJobQueue();
+});
+
 afterEach(async () => {
   await Promise.all(apps.splice(0).map((app) => app.close()));
+  vi.restoreAllMocks();
 });
 
 describe("health routes", () => {

@@ -1,6 +1,7 @@
 import type { MerchantEvent } from "@atlas/contract";
 import {
   type DatabaseClient,
+  type DatabaseTransaction,
   enqueueWebhookDeliveries,
   lockOutboxEventForPublication,
   markOutboxEventsPublished,
@@ -14,13 +15,10 @@ export type FanOutOutcome =
 
 export interface EventFanOutServiceOptions {
   db: DatabaseClient;
+  enqueueDeliveries(trx: DatabaseTransaction): Promise<void>;
 }
 
-export function createEventFanOutService({ db }: EventFanOutServiceOptions) {
-  /**
-   * Creates the webhook deliveries for one event, at most once. Only the ids
-   * come from the message: the stored event is what merchants receive.
-   */
+export function createEventFanOutService({ db, enqueueDeliveries }: EventFanOutServiceOptions) {
   async function fanOut(event: Pick<MerchantEvent, "id" | "merchantId">): Promise<FanOutOutcome> {
     return withTransaction(db, async (trx): Promise<FanOutOutcome> => {
       const stored = await lockOutboxEventForPublication(trx, {
@@ -30,11 +28,12 @@ export function createEventFanOutService({ db }: EventFanOutServiceOptions) {
 
       if (!stored) return { status: "unknown_event" };
 
-      // Pub/Sub delivers at least once, and the worker may already have fanned it out.
       if (stored.published_at !== null) return { status: "already_published" };
 
       const deliveriesCreated = await enqueueWebhookDeliveries(trx, stored.id);
       await markOutboxEventsPublished(trx, [stored.id]);
+
+      if (deliveriesCreated > 0n) await enqueueDeliveries(trx);
 
       return { status: "published", deliveriesCreated };
     });

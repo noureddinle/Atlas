@@ -1,0 +1,53 @@
+import type { DatabaseClient, DatabaseTransaction } from "@atlas/db";
+import { deliverWebhooksJob } from "@atlas/infra";
+import { describe, expect, it, vi } from "vitest";
+import { createDeliveryWake, startJobs } from "../../src/app/jobs.js";
+
+function fakeQueue(sent: string | null = "job") {
+  return {
+    send: vi.fn(async () => sent),
+    work: vi.fn(async () => "worker"),
+    schedule: vi.fn(async () => {}),
+  };
+}
+
+describe("delivery wake", () => {
+  it("enqueues delivery in the fan-out transaction", async () => {
+    const queue = fakeQueue();
+    const trx = {} as DatabaseTransaction;
+
+    await createDeliveryWake(queue)(trx);
+
+    expect(queue.send).toHaveBeenCalledWith(
+      deliverWebhooksJob,
+      { version: 1 },
+      { transaction: trx },
+    );
+  });
+
+  it("fails the fan-out when the job is not created", async () => {
+    await expect(createDeliveryWake(fakeQueue(null))({} as DatabaseTransaction)).rejects.toThrow(
+      "not scheduled",
+    );
+  });
+});
+
+describe("webhook delivery jobs", () => {
+  it("works the queue, schedules it every minute and drains it at startup", async () => {
+    const queue = fakeQueue();
+
+    await startJobs(queue, { db: {} as DatabaseClient, encryption: { decrypt: vi.fn() } });
+
+    expect(queue.work).toHaveBeenCalledWith(deliverWebhooksJob, expect.any(Function), {
+      concurrency: 1,
+      batchSize: 1,
+    });
+    expect(queue.schedule).toHaveBeenCalledWith(
+      deliverWebhooksJob,
+      "* * * * *",
+      { version: 1 },
+      { key: "recovery", timezone: "UTC", catchUpMissed: true },
+    );
+    expect(queue.send).toHaveBeenCalledWith(deliverWebhooksJob, { version: 1 });
+  });
+});

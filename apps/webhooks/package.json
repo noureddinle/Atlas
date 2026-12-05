@@ -19,6 +19,8 @@
     "@atlas/contract": "workspace:*",
     "@atlas/db": "workspace:*",
     "@atlas/infra": "workspace:*",
+    "@atlas/crypto": "workspace:*",
+    "@google-cloud/kms": "6.3.0",
     "fastify": "5.12.8",
     "google-auth-library": "11.3.3",
     "kysely": "0.29.8",
