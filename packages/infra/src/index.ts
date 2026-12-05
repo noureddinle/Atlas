@@ -2,6 +2,7 @@ export * from "./cache/index.js";
 export * from "./chat/index.js";
 export * from "./concurrency/index.js";
 export * from "./email/index.js";
+export * from "./event/index.js";
 export {
   type CheckOutcome,
   type HealthCheck,
