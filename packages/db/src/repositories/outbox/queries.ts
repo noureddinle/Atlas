@@ -1,11 +1,12 @@
 import { type Kysely, sql } from "kysely";
 import type { Database } from "../../client/types.js";
 import { normalizeLedgerScope, normalizeLedgerUuid } from "../ledger/validation.js";
-import { pageLimit } from "../shared/validation.js";
+import { batchLimit, pageLimit } from "../shared/validation.js";
 import { outboxEventColumns } from "./columns.js";
 import { assertOutboxEventType } from "./event-types.js";
 import type {
   ListOutboxEventsInput,
+  ListUnrelayedOutboxEventsInput,
   OutboxBacklog,
   OutboxEvent,
   OutboxEventPage,
@@ -25,7 +26,6 @@ export async function findOutboxEventById(
     .executeTakeFirst();
 }
 
-// Merchant-facing event history (GET /events), newest first.
 export async function listMerchantOutboxEvents(
   db: Kysely<Database>,
   input: ListOutboxEventsInput,
@@ -70,4 +70,19 @@ export async function getOutboxBacklog(db: Kysely<Database>): Promise<OutboxBack
     unpublished: BigInt(row.unpublished),
     oldest_unpublished_at: row.oldest_unpublished_at ?? null,
   };
+}
+
+export async function listUnrelayedOutboxEvents(
+  db: Kysely<Database>,
+  input: ListUnrelayedOutboxEventsInput = {},
+): Promise<OutboxEvent[]> {
+  const limit = batchLimit(input.limit, "Outbox relay", 500);
+  return db
+    .selectFrom("events")
+    .select(outboxEventColumns)
+    .where("relayed_at", "is", null)
+    .orderBy("created_at", "asc")
+    .orderBy("id", "asc")
+    .limit(limit)
+    .execute();
 }

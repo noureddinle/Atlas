@@ -1,8 +1,3 @@
-// Integration tests for the callback inbox, outbox, webhooks, payment links,
-// checkout sessions, HTTP idempotency and monitoring alerts.
-// Run against a migrated database: DATABASE_URL=… pnpm --filter @atlas/db test
-// Every test runs in a transaction that is rolled back, except the explicit
-// concurrency test, which cleans up after itself.
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { PaymentCallbackVerification } from "@atlas/contract";
 import { type Kysely, sql, type Transaction } from "kysely";
@@ -51,7 +46,9 @@ import {
   appendOutboxEvent,
   claimUnpublishedOutboxEvents,
   listMerchantOutboxEvents,
+  listUnrelayedOutboxEvents,
   markOutboxEventsPublished,
+  markOutboxEventsRelayed,
 } from "../../src/repositories/outbox/index.js";
 import {
   createPaymentLink,
@@ -734,6 +731,39 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
         await db.deleteFrom("events").where("merchant_id", "=", merchant).execute();
         await db.deleteFrom("merchants").where("id", "=", merchant).execute();
       }
+    });
+    it("relays each event once, independently of webhook publication", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const event = await appendOutboxEvent(trx, {
+          ...s.scope,
+          type: "payment.succeeded",
+          data: { id: "pay_1" },
+        });
+        const unrelayed = async () =>
+          (await listUnrelayedOutboxEvents(trx, { limit: 500 })).map((e) => e.id);
+
+        expect(await unrelayed()).toContain(event.id);
+        expect(await markOutboxEventsRelayed(trx, [event.id, event.id])).toBe(1n);
+        expect(await markOutboxEventsRelayed(trx, [event.id])).toBe(0n);
+        expect(await unrelayed()).not.toContain(event.id);
+
+        // The bus accepting an event is not webhook fan-out.
+        const unpublished = await claimUnpublishedOutboxEvents(trx, { limit: 500 });
+        expect(unpublished.map((e) => e.id)).toContain(event.id);
+
+        // Last: the guard's error aborts the transaction.
+        await expect(
+          trx.updateTable("events").set({ relayed_at: null }).where("id", "=", event.id).execute(),
+        ).rejects.toThrow(/cannot change once set/);
+      }));
+
+    it("bounds relay batches", async () => {
+      await expect(listUnrelayedOutboxEvents(db, { limit: 501 })).rejects.toThrow(RangeError);
+      await expect(
+        markOutboxEventsRelayed(db, Array.from({ length: 501 }, () => randomUUID())),
+      ).rejects.toThrow(RangeError);
+      expect(await markOutboxEventsRelayed(db, [])).toBe(0n);
     });
   });
 

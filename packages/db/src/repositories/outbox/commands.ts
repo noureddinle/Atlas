@@ -48,11 +48,8 @@ export async function markOutboxEventsPublished(
   trx: Transaction<Database>,
   eventIds: readonly string[],
 ): Promise<bigint> {
-  if (!Array.isArray(eventIds) || eventIds.length > 500) {
-    throw new RangeError("Publish at most 500 outbox events at once");
-  }
-  if (eventIds.length === 0) return 0n;
-  const ids = [...new Set(eventIds.map(normalizeLedgerUuid))];
+  const ids = outboxEventIds(eventIds, "Publish");
+  if (ids.length === 0) return 0n;
   const result = await trx
     .updateTable("events")
     .set({ published_at: sql<Date>`statement_timestamp()` })
@@ -60,4 +57,26 @@ export async function markOutboxEventsPublished(
     .where("published_at", "is", null)
     .executeTakeFirstOrThrow();
   return result.numUpdatedRows;
+}
+
+export async function markOutboxEventsRelayed(
+  db: Kysely<Database>,
+  eventIds: readonly string[],
+): Promise<bigint> {
+  const ids = outboxEventIds(eventIds, "Relay");
+  if (ids.length === 0) return 0n;
+  const result = await db
+    .updateTable("events")
+    .set({ relayed_at: sql<Date>`statement_timestamp()` })
+    .where("id", "in", ids)
+    .where("relayed_at", "is", null)
+    .executeTakeFirstOrThrow();
+  return result.numUpdatedRows;
+}
+
+function outboxEventIds(eventIds: readonly string[], action: string): string[] {
+  if (!Array.isArray(eventIds) || eventIds.length > 500) {
+    throw new RangeError(`${action} at most 500 outbox events at once`);
+  }
+  return [...new Set(eventIds.map(normalizeLedgerUuid))];
 }

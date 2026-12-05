@@ -29,6 +29,10 @@ export interface ClaimOutboxEventsInput {
   limit?: number;
 }
 
+export interface ListUnrelayedOutboxEventsInput {
+  limit?: number;
+}
+
 export interface ListOutboxEventsInput extends OutboxScope {
   type?: OutboxEventType;
   limit?: number;
