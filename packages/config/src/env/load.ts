@@ -2,6 +2,7 @@ import { type CheckoutConfig, checkoutEnvSchema } from "./checkout.js";
 import { type PaymentLinksConfig, paymentLinksEnvSchema } from "./payment-links.js";
 import { type Config, type DatabaseConfig, databaseEnvSchema, envSchema } from "./schema.js";
 import { type StorageConfig, storageEnvSchema } from "./storage.js";
+import { type EventBusConfig, eventBusEnvSchema } from "./event-bus.js";
 
 export function getConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const result = envSchema.safeParse(env);
@@ -88,6 +89,24 @@ export function getStorageConfig(env: NodeJS.ProcessEnv = process.env): StorageC
     );
 
     throw new Error(`Invalid storage environment:\n${issues.join("\n")}`);
+  }
+
+  return result.data;
+}
+
+export function getEventBusConfig(
+  env: NodeJS.ProcessEnv = process.env,
+): EventBusConfig | undefined {
+  if (env.EVENT_BUS_TOPIC === undefined) return undefined;
+
+  const result = eventBusEnvSchema.safeParse(env);
+
+  if (!result.success) {
+    const issues = result.error.issues.map(
+      (issue) => `  ${issue.path.join(".")}: ${issue.message}`,
+    );
+
+    throw new Error(`Invalid event bus environment:\n${issues.join("\n")}`);
   }
 
   return result.data;

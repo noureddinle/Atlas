@@ -38,14 +38,19 @@
     "zod": "4.6.7"
   },
   "peerDependencies": {
+    "@google-cloud/pubsub": "^6.0.0",
     "ioredis": "^6.0.0"
   },
   "peerDependenciesMeta": {
+    "@google-cloud/pubsub": {
+      "optional": true
+    },
     "ioredis": {
       "optional": true
     }
   },
   "devDependencies": {
+    "@google-cloud/pubsub": "6.4.1",
     "@types/pg": "8.23.1",
     "ioredis": "6.0.0",
     "kysely": "0.29.8"

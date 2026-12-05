@@ -1,6 +1,7 @@
 export * from "./auth.js";
 export * from "./business-accounts.js";
 export * from "./checkout.js";
+export * from "./event-bus.js";
 export * from "./fees.js";
 export * from "./load.js";
 export * from "./payment-links.js";

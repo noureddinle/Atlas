@@ -1,9 +1,5 @@
 import { z } from "zod";
 
-/**
- * The partner that receives business account applications, opens Main and pot
- * accounts and executes transfers. Without it, applications are unavailable.
- */
 export const businessAccountsEnvSchema = z.object({
   BUSINESS_ACCOUNT_PROVIDER_CODE: z
     .string()
