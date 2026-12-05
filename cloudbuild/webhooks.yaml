@@ -1,0 +1,24 @@
+steps:
+  - id: build-webhooks
+    name: gcr.io/cloud-builders/docker
+    env:
+      - DOCKER_BUILDKIT=1
+    args:
+      - build
+      - --pull
+      - --platform=linux/amd64
+      - --file=apps/webhooks/Dockerfile
+      - --tag=${_IMAGE_PREFIX}/webhooks:${BUILD_ID}
+      - .
+
+images:
+  - ${_IMAGE_PREFIX}/webhooks:${BUILD_ID}
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+timeout: 1200s
+
+tags:
+  - atlas
+  - webhooks

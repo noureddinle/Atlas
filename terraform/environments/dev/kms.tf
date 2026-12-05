@@ -6,8 +6,9 @@ module "kms" {
   name       = var.name_prefix
 
   key_users = {
-    api    = module.identity.accounts.api.member
-    worker = module.identity.accounts.worker.member
+    api      = module.identity.accounts.api.member
+    worker   = module.identity.accounts.worker.member
+    webhooks = module.identity.accounts.webhooks.member
   }
 
   labels = {

@@ -24,6 +24,13 @@ module "secrets" {
         worker = module.identity.accounts.worker.member
       }
     }
+
+
+    webhooks_database_url = {
+      readers = {
+        webhooks = module.identity.accounts.webhooks.member
+      }
+    }
   }
 
   labels = {

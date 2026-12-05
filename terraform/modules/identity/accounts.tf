@@ -3,6 +3,8 @@ resource "google_service_account" "workload" {
     api        = "Fastify merchant API runtime."
     web        = "Optional external frontend runtime without database or model permissions."
     worker     = "Continuous background worker runtime."
+    webhooks   = "Event fan-out and webhook delivery runtime."
+    push       = "Pub/Sub push identity, allowed only to invoke the webhooks service."
     chat       = "Python chat and voice runtime."
     gemma      = "Gemma model inference runtime."
     whisper    = "Whisper speech recognition runtime."
