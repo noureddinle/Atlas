@@ -47,6 +47,7 @@ import {
   claimUnpublishedOutboxEvents,
   listMerchantOutboxEvents,
   listUnrelayedOutboxEvents,
+  lockOutboxEventForPublication,
   markOutboxEventsPublished,
   markOutboxEventsRelayed,
 } from "../../src/repositories/outbox/index.js";
@@ -732,6 +733,22 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
         await db.deleteFrom("merchants").where("id", "=", merchant).execute();
       }
     });
+    it("locks one event only within its merchant", () =>
+      inRollback(async (trx) => {
+        const s = await seed(trx);
+        const event = await appendOutboxEvent(trx, {
+          ...s.scope,
+          type: "payment.succeeded",
+          data: { id: "pay_1" },
+        });
+
+        expect(
+          await lockOutboxEventForPublication(trx, { ...s.scope, event_id: event.id }),
+        ).toMatchObject({ id: event.id, published_at: null });
+        expect(
+          await lockOutboxEventForPublication(trx, { merchant_id: s.other, event_id: event.id }),
+        ).toBeUndefined();
+      }));
     it("relays each event once, independently of webhook publication", () =>
       inRollback(async (trx) => {
         const s = await seed(trx);

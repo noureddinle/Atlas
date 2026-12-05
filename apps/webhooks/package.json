@@ -16,10 +16,13 @@
   },
   "dependencies": {
     "@atlas/config": "workspace:*",
+    "@atlas/contract": "workspace:*",
     "@atlas/db": "workspace:*",
     "@atlas/infra": "workspace:*",
     "fastify": "5.12.8",
-    "kysely": "0.29.8"
+    "google-auth-library": "11.3.3",
+    "kysely": "0.29.8",
+    "zod": "4.6.7"
   },
   "files": [
     "dist"

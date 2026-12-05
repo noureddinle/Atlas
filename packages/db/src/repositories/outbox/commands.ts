@@ -4,7 +4,12 @@ import { normalizeLedgerScope, normalizeLedgerUuid } from "../ledger/validation.
 import { assertJsonObject, batchLimit } from "../shared/validation.js";
 import { outboxEventColumns } from "./columns.js";
 import { assertOutboxEventType } from "./event-types.js";
-import type { AppendOutboxEventInput, ClaimOutboxEventsInput, OutboxEvent } from "./types.js";
+import type {
+  AppendOutboxEventInput,
+  ClaimOutboxEventsInput,
+  OutboxEvent,
+  OutboxEventTarget,
+} from "./types.js";
 
 export const MAX_OUTBOX_EVENT_BYTES = 64 * 1024;
 
@@ -79,4 +84,22 @@ function outboxEventIds(eventIds: readonly string[], action: string): string[] {
     throw new RangeError(`${action} at most 500 outbox events at once`);
   }
   return [...new Set(eventIds.map(normalizeLedgerUuid))];
+}
+
+// Webhook fan-out of one event delivered by the event bus. Locks the event
+// row before enqueueWebhookDeliveries takes the merchant lock: the same order
+// as the batch publisher (claimUnpublishedOutboxEvents), so the two paths
+// wait for each other instead of deadlocking.
+export async function lockOutboxEventForPublication(
+  trx: Transaction<Database>,
+  input: OutboxEventTarget,
+): Promise<OutboxEvent | undefined> {
+  const scope = normalizeLedgerScope(input);
+  return trx
+    .selectFrom("events")
+    .select(outboxEventColumns)
+    .where("id", "=", normalizeLedgerUuid(input.event_id))
+    .where("merchant_id", "=", scope.merchant_id)
+    .forUpdate()
+    .executeTakeFirst();
 }

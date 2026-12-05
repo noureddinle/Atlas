@@ -81,6 +81,33 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
 
+  apps/webhooks:
+    dependencies:
+      '@atlas/config':
+        specifier: workspace:*
+        version: link:../../packages/config
+      '@atlas/contract':
+        specifier: workspace:*
+        version: link:../../packages/contract
+      '@atlas/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@atlas/infra':
+        specifier: workspace:*
+        version: link:../../packages/infra
+      fastify:
+        specifier: 5.12.8
+        version: 5.12.8
+      google-auth-library:
+        specifier: 11.3.3
+        version: 11.3.3
+      kysely:
+        specifier: 0.29.8
+        version: 0.29.8
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+
   apps/worker:
     dependencies:
       '@atlas/config':

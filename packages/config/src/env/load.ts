@@ -124,5 +124,9 @@ export function getWebhooksConfig(env: NodeJS.ProcessEnv = process.env): Webhook
     throw new Error(`Invalid webhooks environment:\n${issues.join("\n")}`);
   }
 
+  if (result.data.NODE_ENV === "production" && result.data.PUBSUB_PUSH_AUTH !== "oidc") {
+    throw new Error("Invalid webhooks environment: production requires PUBSUB_PUSH_AUTH=oidc");
+  }
+
   return result.data;
 }

@@ -1,6 +1,7 @@
 export {
   appendOutboxEvent,
   claimUnpublishedOutboxEvents,
+  lockOutboxEventForPublication,
   MAX_OUTBOX_EVENT_BYTES,
   markOutboxEventsPublished,
   markOutboxEventsRelayed,
