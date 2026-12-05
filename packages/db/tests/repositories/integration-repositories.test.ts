@@ -761,7 +761,10 @@ describe.skipIf(!process.env.DATABASE_URL)("integration repositories", () => {
     it("bounds relay batches", async () => {
       await expect(listUnrelayedOutboxEvents(db, { limit: 501 })).rejects.toThrow(RangeError);
       await expect(
-        markOutboxEventsRelayed(db, Array.from({ length: 501 }, () => randomUUID())),
+        markOutboxEventsRelayed(
+          db,
+          Array.from({ length: 501 }, () => randomUUID()),
+        ),
       ).rejects.toThrow(RangeError);
       expect(await markOutboxEventsRelayed(db, [])).toBe(0n);
     });

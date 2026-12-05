@@ -131,7 +131,7 @@ export function createWorkerApp({
 
     const scheduledRecoveryJobs = [
       ...recoveryJobs,
-      ...(eventPublisher ? [ relayOutboxJob ] : []),
+      ...(eventPublisher ? [relayOutboxJob] : []),
       ...(processing.payments ? [recoverPaymentsJob] : []),
       ...(processing.payouts ? [recoverPayoutsJob] : []),
       ...(processing.refunds ? [recoverRefundsJob] : []),

@@ -107,6 +107,9 @@ importers:
       '@google-cloud/kms':
         specifier: 6.3.0
         version: 6.3.0
+      '@google-cloud/pubsub':
+        specifier: 6.4.1
+        version: 6.4.1
       ioredis:
         specifier: 6.0.0
         version: 6.0.0

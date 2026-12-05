@@ -1,8 +1,8 @@
 import { type CheckoutConfig, checkoutEnvSchema } from "./checkout.js";
+import { type EventBusConfig, eventBusEnvSchema } from "./event-bus.js";
 import { type PaymentLinksConfig, paymentLinksEnvSchema } from "./payment-links.js";
 import { type Config, type DatabaseConfig, databaseEnvSchema, envSchema } from "./schema.js";
 import { type StorageConfig, storageEnvSchema } from "./storage.js";
-import { type EventBusConfig, eventBusEnvSchema } from "./event-bus.js";
 
 export function getConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const result = envSchema.safeParse(env);
