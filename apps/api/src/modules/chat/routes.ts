@@ -3,18 +3,29 @@ import {
   ChatToolCallSchema,
   ChatToolResultSchema,
   chatContract,
+  chatWorkerContract,
   conflictErrorResponses,
   voiceContract,
 } from "@atlas/contract";
+import { safeEqual } from "@atlas/crypto";
+import { AppError } from "@atlas/shared";
 import type { FastifyPluginAsyncZod } from "@fastify/type-provider-zod";
 import { createChatHandlers } from "./handlers.js";
 import type { ChatService } from "./service.js";
+import type { createChatWorkerService } from "./worker.js";
 
 export interface ChatRoutesOptions {
   service: ChatService;
+  worker?: {
+    service: Pick<ReturnType<typeof createChatWorkerService>, "start">;
+    serviceSecret: string;
+  };
 }
 
-export const chatRoutes: FastifyPluginAsyncZod<ChatRoutesOptions> = async (app, { service }) => {
+export const chatRoutes: FastifyPluginAsyncZod<ChatRoutesOptions> = async (
+  app,
+  { service, worker },
+) => {
   const shutdown = new AbortController();
   app.addHook("preClose", async () => {
     shutdown.abort(new Error("Chat subscriptions are shutting down"));
@@ -76,6 +87,22 @@ export const chatRoutes: FastifyPluginAsyncZod<ChatRoutesOptions> = async (app, 
     },
     handler: handlers.executeTool,
   });
+
+  if (worker) {
+    const route = chatWorkerContract.start;
+    app.route({
+      ...route,
+      bodyLimit: 4 * 1024,
+      config: { ...route.config, cacheControl: "no-store" },
+      schema: { ...route.schema, hide: true },
+      onRequest: async (request) => {
+        if (!safeEqual(request.headers["x-internal-secret"], worker.serviceSecret)) {
+          throw new AppError("unauthorized", "Authentication failed.");
+        }
+      },
+      handler: (request) => worker.service.start(request.body),
+    });
+  }
 
   app.route({
     ...chatContract.streamRun,

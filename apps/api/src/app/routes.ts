@@ -74,7 +74,10 @@ export async function registerAppRoutes(
     service: services.callbacksService,
     rateLimit: callbackRateLimit,
   });
-  await app.register(chatRoutes, { service: services.chatService });
+  await app.register(chatRoutes, {
+    service: services.chatService,
+    worker: services.chatWorker,
+  });
   await app.register(customersRoutes, { service: services.customersService });
   await app.register(productsRoutes, { service: services.productsService });
   await app.register(plansRoutes, { service: services.plansService });

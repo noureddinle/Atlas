@@ -211,7 +211,7 @@ export function createAppServices(
     ...integrations.payouts,
     changes: resourceChanges.source,
   });
-  const chatService = createConfiguredChatService({
+  const { service: chatService, worker: chatWorker } = createConfiguredChatService({
     db,
     changes: resourceChanges.source,
     config,
@@ -285,6 +285,7 @@ export function createAppServices(
     apiKeysService,
     callbacksService,
     chatService,
+    chatWorker,
     customersService,
     productsService,
     plansService,

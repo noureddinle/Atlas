@@ -5,9 +5,15 @@ import {
 } from "../common/headers.js";
 import type { ContractGroup } from "../common/http.js";
 import { MerchantParamsSchema } from "../common/params.js";
-import { authenticatedErrorResponses, conflictErrorResponses } from "../common/responses.js";
+import { AcknowledgedResponseSchema, authenticatedErrorResponses, conflictErrorResponses } from "../common/responses.js";
 import { ChatBodySchema, ChatRunParamsSchema, CreateChatRunBodySchema } from "./requests.js";
 import { ChatResponseSchema, ChatRunResponseSchema } from "./responses.js";
+import { ChatWorkerLeaseSchema, ChatWorkerStartResponseSchema } from "./internal.js";
+import { ChatRunProgressEventSchema } from "./stream.js";
+
+const chatWorkerHeadersSchema = z.looseObject({
+  "x-internal-secret": z.string().regex(/^[!-~]{32,256}$/),
+});
 
 export const chatContract = {
   createRun: {
@@ -100,6 +106,47 @@ export const chatContract = {
       params: MerchantParamsSchema,
       body: ChatBodySchema,
       response: { ...authenticatedErrorResponses, 200: ChatResponseSchema },
+    },
+  },
+} satisfies ContractGroup;
+
+export const chatWorkerContract = {
+  start: {
+    method: "POST",
+    url: "/internal/chat/runs/start",
+    config: { access: { kind: "public" } },
+    schema: {
+      operationId: "chatWorkerStart",
+      tags: ["chat"],
+      summary: "Load a claimed chat run for the worker",
+      security: [],
+      headers:chatWorkerHeadersSchema,
+      body: ChatWorkerLeaseSchema,
+      response: {
+        ...authenticatedErrorResponses,
+        ...conflictErrorResponses,
+        200: ChatWorkerStartResponseSchema,
+      },
+    },
+  },
+  progress: {
+    method: "POST",
+    url: "/internal/chat/runs/progress",
+    config: { access: { kind: "public" } },
+    schema: {
+      operationId: "chatWorkerProgress",
+      tags: ["chat"],
+      summary: "Publish progress for a claimed chat run",
+      security: [],
+      headers: chatWorkerHeadersSchema,
+      body: ChatWorkerLeaseSchema.extend(
+        ChatRunProgressEventSchema.shape.data.pick({ sequence: true, text: true }).shape,
+      ),
+      response: {
+        ...authenticatedErrorResponses,
+        ...conflictErrorResponses,
+        200: AcknowledgedResponseSchema,
+      },
     },
   },
 } satisfies ContractGroup;

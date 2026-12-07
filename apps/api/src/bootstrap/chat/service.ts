@@ -11,6 +11,7 @@ import {
   createChatService,
   createChatToolsService,
 } from "../../modules/chat/index.js";
+import { createChatWorkerService } from "../../modules/chat/worker.js";
 import type { ApiCrypto } from "../../modules/crypto/index.js";
 import { createPaymentsReadService } from "../../modules/payments/index.js";
 import { createPayoutsReadService, type PayoutsService } from "../../modules/payouts/index.js";
@@ -51,12 +52,13 @@ export function createConfiguredChatService({
     payoutQuotes,
   });
 
-  return createChatService({
+  const encryption = createChatRunEncryption(crypto.fieldEncryptor);
+  const service = createChatService({
     db,
     client,
     access,
     tools,
-    encryption: createChatRunEncryption(crypto.fieldEncryptor),
+    encryption,
     ...(progress ? { progress } : {}),
     ...(changes ? { changes } : {}),
     enqueueProcessing: async (trx, payload) => {
@@ -70,4 +72,12 @@ export function createConfiguredChatService({
       throw new AppError("service_unavailable", "Chat processing is unavailable.");
     },
   });
+
+  return {
+    service,
+    worker: {
+      service: createChatWorkerService({ db, encryption, grants }),
+      serviceSecret: config.AI_SERVICE_SECRET,
+    },
+  };
 }
