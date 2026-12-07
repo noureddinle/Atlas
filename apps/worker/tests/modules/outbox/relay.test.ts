@@ -1,10 +1,9 @@
 import type { DatabaseClient, OutboxEvent } from "@atlas/db";
-import type { EventPublisher, JobQueue } from "@atlas/infra";
+import { type EventPublisher, type JobQueue, relayOutboxJob } from "@atlas/infra";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createOutboxRelayHandler } from "../../../src/modules/outbox/relay/handler.js";
 import {
   createOutboxRelayProcessor,
-  type OutboxRelayResult,
 } from "../../../src/modules/outbox/relay/processing.js";
 
 const repo = vi.hoisted(() => ({
@@ -77,10 +76,9 @@ describe("outbox relay", () => {
   it("publishes the public envelope with its attributes, then marks it relayed", async () => {
     const stored = event(1);
 
-    await expect(relay([stored])).resolves.toEqual({
+    await expect(relay([stored])).resolves.toMatchObject({
       relayed: 1,
-      invalidEvents: [],
-      batchFull: false,
+      invalidEvents: []
     });
 
     const message = publish.mock.calls[0]?.[0];
@@ -109,44 +107,47 @@ describe("outbox relay", () => {
     const invalid = event(1, "pending");
     const valid = event(2);
 
-    await expect(relay([invalid, valid])).resolves.toEqual({
+    await expect(relay([invalid, valid])).resolves.toMatchObject({
       relayed: 1,
       invalidEvents: [{ eventId: invalid.id, eventType: "payment.succeeded" }],
-      batchFull: false,
     });
     expect(publish).toHaveBeenCalledOnce();
     expect(repo.markOutboxEventsRelayed).toHaveBeenCalledWith(expect.anything(), [valid.id]);
   });
-
-  it("reports a full batch", async () => {
-    await expect(relay([event(1), event(2)], 2)).resolves.toMatchObject({ batchFull: true });
-  });
 });
 
-describe("outbox relay handler", () => {
-  async function run(result: OutboxRelayResult) {
-    const queue = { send: vi.fn<JobQueue["send"]>(async () => "job") };
-    const ctx = context();
-    const handler = createOutboxRelayHandler({ relay: { relayBatch: async () => result }, queue });
+it("relays a valid event behind a full batch of invalid events", async () => {
+  const invalid = [event(1, "pending"), event(2, "pending")];
+  const valid = event(3);
+  const db = {} as DatabaseClient;
+  const publish = vi.fn<EventPublisher["publish"]>().mockResolvedValue(undefined);
+  const queue = { send: vi.fn<JobQueue["send"]>().mockResolvedValue("job") };
+  const ctx = context();
 
-    await handler({ version: 1 }, ctx as never);
+  vi.clearAllMocks();
+  repo.listUnrelayedOutboxEvents
+    .mockResolvedValueOnce(invalid)
+    .mockResolvedValueOnce([valid]);
 
-    return { queue, logger: ctx.logger };
-  }
+  const relay = createOutboxRelayProcessor({ db, publisher: { publish }, batchSize: 2 });
+  const handler = createOutboxRelayHandler({ relay, queue });
 
-  it("wakes itself after a full batch that made progress", async () => {
-    const { queue } = await run({ relayed: 100, invalidEvents: [], batchFull: true });
+  await handler({ version: 1 }, ctx as never);
 
-    expect(queue.send).toHaveBeenCalledWith(expect.objectContaining({ name: "relay-outbox" }), {
-      version: 1,
-    });
+  expect(publish).not.toHaveBeenCalled();
+  expect(queue.send).toHaveBeenCalledWith(relayOutboxJob, {
+    version: 1,
+    afterEventId: invalid[1]?.id,
   });
 
-  it("waits for the schedule when a full batch made no progress", async () => {
-    const invalidEvents = [{ eventId: event(1).id, eventType: "payment.succeeded" }];
-    const { queue, logger } = await run({ relayed: 0, invalidEvents, batchFull: true });
+  const continuation = relayOutboxJob.parse(queue.send.mock.calls[0]?.[1]);
+  await handler(continuation, ctx as never);
 
-    expect(queue.send).not.toHaveBeenCalled();
-    expect(logger.error).toHaveBeenCalledWith({ events: invalidEvents }, expect.any(String));
+  expect(repo.listUnrelayedOutboxEvents).toHaveBeenNthCalledWith(2, db, {
+    limit: 2,
+    after_event_id: invalid[1]?.id,
   });
+  expect(publish).toHaveBeenCalledOnce();
+  expect(repo.markOutboxEventsRelayed).toHaveBeenLastCalledWith(db, [valid.id]);
+  expect(queue.send).toHaveBeenCalledOnce();
 });

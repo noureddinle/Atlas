@@ -13,7 +13,6 @@ export interface OutboxRelayResult {
   relayed: number;
   nextAfterEventId?: string
   invalidEvents: { eventId: string; eventType: string }[];
-  batchFull: boolean;
 }
 
 export function createOutboxRelayProcessor({
@@ -65,13 +64,12 @@ export function createOutboxRelayProcessor({
       );
     }
 
-    const batchFull = events.length === batchSize;
-    const nextAfterEventId = batchFull ? events.at(-1)?.id : undefined;
+    const nextAfterEventId =
+      events.length === batchSize ? events.at(-1)?.id : undefined;
 
     return {
       relayed: accepted.length,
       invalidEvents,
-      batchFull,
       ...(nextAfterEventId === undefined ? {} : { nextAfterEventId }),
     };
   }
