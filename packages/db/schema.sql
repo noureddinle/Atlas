@@ -1436,6 +1436,41 @@ $$;
 
 
 --
+-- Name: claim_next_chat_run(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.claim_next_chat_run() RETURNS TABLE(chat_run_id uuid, merchant_id uuid, lease_token uuid)
+    LANGUAGE sql SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'pg_temp'
+    AS $$
+  WITH candidate AS (
+    SELECT run.id
+    FROM public.chat_runs AS run
+    WHERE run.attempts < 3
+      AND run.created_at >= statement_timestamp() - interval '1 day'
+      AND (
+        (run.status = 'queued' AND run.next_attempt_at <= statement_timestamp())
+        OR
+        (run.status = 'running' AND run.lease_expires_at <= statement_timestamp())
+      )
+    ORDER BY run.created_at, run.id
+    LIMIT 1
+    FOR UPDATE SKIP LOCKED
+  )
+  UPDATE public.chat_runs AS run
+  SET status = 'running',
+      attempts = run.attempts + 1,
+      started_at = statement_timestamp(),
+      updated_at = statement_timestamp(),
+      lease_token = gen_random_uuid(),
+      lease_expires_at = statement_timestamp() + interval '5 minutes'
+  FROM candidate
+  WHERE run.id = candidate.id
+  RETURNING run.id, run.merchant_id, run.lease_token;
+$$;
+
+
+--
 -- Name: customers_preserve_identity(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -7751,6 +7786,7 @@ CREATE TABLE public.chat_runs (
     completed_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL,
     updated_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL,
+    next_attempt_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL,
     CONSTRAINT chat_runs_attempts_check CHECK (((attempts >= 0) AND (attempts <= 3))),
     CONSTRAINT chat_runs_failure_code CHECK ((failure_code = ANY (ARRAY['access_denied'::text, 'chat_unavailable'::text, 'internal_error'::text]))),
     CONSTRAINT chat_runs_state CHECK ((((status = 'queued'::text) AND (started_at IS NULL) AND (completed_at IS NULL) AND (result_encrypted IS NULL) AND (failure_code IS NULL) AND (lease_token IS NULL) AND (lease_expires_at IS NULL)) OR ((status = 'running'::text) AND (started_at IS NOT NULL) AND (completed_at IS NULL) AND (result_encrypted IS NULL) AND (failure_code IS NULL) AND (lease_token IS NOT NULL) AND (lease_expires_at IS NOT NULL)) OR ((status = 'succeeded'::text) AND (started_at IS NOT NULL) AND (completed_at IS NOT NULL) AND (result_encrypted IS NOT NULL) AND (failure_code IS NULL) AND (lease_token IS NULL) AND (lease_expires_at IS NULL)) OR ((status = 'failed'::text) AND (completed_at IS NOT NULL) AND (result_encrypted IS NULL) AND (failure_code IS NOT NULL) AND (lease_token IS NULL) AND (lease_expires_at IS NULL))))

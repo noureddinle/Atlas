@@ -212,6 +212,7 @@ export interface ChatRuns {
   lease_expires_at: Timestamp | null;
   lease_token: string | null;
   merchant_id: string;
+  next_attempt_at: Generated<Timestamp>;
   request_encrypted: string;
   result_encrypted: string | null;
   session_id: string;
