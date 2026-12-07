@@ -35,16 +35,21 @@ export function listRecoverableChatRuns(db: DatabaseClient) {
     .execute();
 }
 
-export async function hasChatRunLease(db: DatabaseClient, input: ChatRunLease): Promise<boolean> {
-  const row = await db
+function selectChatRunByLease(db: DatabaseClient, input: ChatRunLease) {
+  return db
     .selectFrom("chat_runs")
-    .select("id")
     .where("id", "=", input.chat_run_id)
     .where("merchant_id", "=", input.merchant_id)
     .where("status", "=", "running")
     .where("lease_token", "=", input.lease_token)
-    .where("lease_expires_at", ">", sql<Date>`statement_timestamp()`)
-    .executeTakeFirst();
+    .where("lease_expires_at", ">", sql<Date>`statement_timestamp()`);
+}
 
+export function findLeasedChatRun(db: DatabaseClient, input: ChatRunLease) {
+  return selectChatRunByLease(db, input).selectAll().executeTakeFirst();
+}
+
+export async function hasChatRunLease(db: DatabaseClient, input: ChatRunLease): Promise<boolean> {
+  const row = await selectChatRunByLease(db, input).select("id").executeTakeFirst();
   return row !== undefined;
 }

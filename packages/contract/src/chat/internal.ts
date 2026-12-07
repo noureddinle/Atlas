@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { UuidSchema } from "../common/identifiers.js";
+import { ChatBodySchema } from "./requests.js";
 import { ChatResponseSchema } from "./responses.js";
 
 export const ChatScopeSchema = z.strictObject({
@@ -12,6 +13,18 @@ export const ChatScopeSchema = z.strictObject({
     .regex(/^[!-~]+$/),
 });
 export type ChatScope = z.infer<typeof ChatScopeSchema>;
+
+export const ChatWorkerLeaseSchema = z.strictObject({
+  merchantId: UuidSchema,
+  chatRunId: UuidSchema,
+  leaseToken: UuidSchema,
+});
+export type ChatWorkerLease = z.infer<typeof ChatWorkerLeaseSchema>;
+
+export const ChatWorkerStartResponseSchema = ChatBodySchema.extend({
+  scope: ChatScopeSchema,
+});
+export type ChatWorkerStartResponse = z.infer<typeof ChatWorkerStartResponseSchema>;
 
 export const ChatGenerationDeltaEventSchema = z.strictObject({
   type: z.literal("chat.reply.delta"),

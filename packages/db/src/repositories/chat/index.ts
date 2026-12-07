@@ -7,6 +7,7 @@ export {
   recordChatRunFailure,
 } from "./commands.js";
 export {
+  findLeasedChatRun,
   findUserChatRun,
   hasChatRunLease,
   listRecoverableChatRuns,
