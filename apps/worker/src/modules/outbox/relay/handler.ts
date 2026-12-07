@@ -34,7 +34,7 @@ export function createOutboxRelayHandler({
       version: 1,
       afterEventId,
     });
-    
+
     if (jobId === null) {
       throw new Error(`Failed to schedule ${relayOutboxJob.name}`);
     }

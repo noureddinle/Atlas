@@ -1,4 +1,4 @@
-import type { ChatRunProgressEvent, ChatRunResponse } from "@atlas/contract";
+import type { ChatActionRef, ChatRunProgressEvent, ChatRunResponse } from "@atlas/contract";
 import { ChatRunParamsSchema, ChatRunProgressEventSchema, chatContract } from "@atlas/contract";
 import type { DatabaseClient, StoredChatRun } from "@atlas/db";
 import { findActiveUserSessionById, findUserChatRun, hasChatRunLease } from "@atlas/db";
@@ -23,14 +23,18 @@ export interface ChatRunStreamState {
 export function createChatReadService({ db, encryption, progress }: ChatReadServiceOptions) {
   const toRunDto = createChatRunMapper(encryption);
 
-  async function loadRun(context: AuthContext | null, chatRunId: string): Promise<StoredChatRun> {
+  async function loadRun(
+    context: AuthContext | null,
+    chatRunId: string,
+    client: DatabaseClient = db,
+  ): Promise<StoredChatRun> {
     const access = requireChatSessionActor(context);
 
-    await authorizeMerchantRead(db, access, chatContract.getRun.config.access);
+    await authorizeMerchantRead(client, access, chatContract.getRun.config.access);
 
     const { user, session } = access.principal;
 
-    if (!(await findActiveUserSessionById(db, user.id, session.id))) {
+    if (!(await findActiveUserSessionById(client, user.id, session.id))) {
       throw new AppError("unauthorized", "Authentication failed.");
     }
 
@@ -43,7 +47,7 @@ export function createChatReadService({ db, encryption, progress }: ChatReadServ
       throw new AppError("validation_error", "Invalid chat run identifier.");
     }
 
-    const run = await findUserChatRun(db, {
+    const run = await findUserChatRun(client, {
       ...access.scope,
       chat_run_id: params.data.chatRunId.toLowerCase(),
       user_id: user.id,
@@ -60,6 +64,21 @@ export function createChatReadService({ db, encryption, progress }: ChatReadServ
     return {
       run: await toRunDto(await loadRun(context, chatRunId)),
     };
+  }
+
+  async function getRunAction(
+    context: AuthContext | null,
+    ref: ChatActionRef,
+    client: DatabaseClient = db,
+  ) {
+    const run = await toRunDto(await loadRun(context, ref.chatRunId, client));
+    const action = run.result?.actions[ref.actionIndex];
+
+    if (!action) {
+      throw new AppError("not_found", "Chat proposal not found.");
+    }
+
+    return { chatRunId: run.id, actionIndex: ref.actionIndex, action };
   }
 
   async function getRunStreamState(
@@ -131,7 +150,7 @@ export function createChatReadService({ db, encryption, progress }: ChatReadServ
     return state;
   }
 
-  return { getRun, getRunStreamState };
+  return { getRun, getRunAction, getRunStreamState };
 }
 
 export type ChatReadService = ReturnType<typeof createChatReadService>;

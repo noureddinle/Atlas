@@ -85,6 +85,10 @@ export interface AuditMetadata {
   delivery_id?: bigint;
   from_alert_status?: Selectable<Database["monitoring_alerts"]>["status"];
   to_alert_status?: Selectable<Database["monitoring_alerts"]>["status"];
+  chat_action?: {
+    chat_run_id: string;
+    action_index: number;
+  };
 }
 
 export interface AppendAuditLogInput {

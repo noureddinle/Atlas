@@ -185,5 +185,24 @@ export function serializeAuditMetadata(metadata: AuditMetadata = {}): JsonObject
       data[field] = value;
     }
   }
+
+  const chatAction = metadata.chat_action;
+
+  if (chatAction !== undefined) {
+    if (typeof chatAction !== "object" || chatAction === null || Array.isArray(chatAction)) {
+      throw new RangeError("Audit chat action must be an object");
+    }
+
+    assertUuid(chatAction.chat_run_id);
+
+    if (!Number.isSafeInteger(chatAction.action_index) || chatAction.action_index < 0) {
+      throw new RangeError("Audit chat action index must be a non-negative integer");
+    }
+
+    data.chat_action = {
+      chat_run_id: chatAction.chat_run_id,
+      action_index: chatAction.action_index,
+    };
+  }
   return data;
 }

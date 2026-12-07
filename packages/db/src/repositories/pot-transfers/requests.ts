@@ -232,7 +232,10 @@ export async function requestPotTransfer(
     actor: intent.actor,
     action: "pot_transfer.requested",
     target: { kind: "pot_transfer", id: transfer.id },
-    metadata: intent.request_id === undefined ? {} : { request_id: intent.request_id },
+    metadata: {
+      ...(intent.request_id === undefined ? {} : { request_id: intent.request_id }),
+      ...(input.chat_action === undefined ? {} : { chat_action: input.chat_action }),
+    },
   });
 
   return { transfer, replayed: false };

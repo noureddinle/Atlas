@@ -1,6 +1,6 @@
 import type { Selectable } from "kysely";
 import type { Database } from "../../client/types.js";
-import type { AuditActor } from "../audit-logs/types.js";
+import type { AuditActor, AuditMetadata } from "../audit-logs/types.js";
 
 export type PotTransfer = Selectable<Database["pot_transfers"]>;
 
@@ -17,13 +17,13 @@ interface Audited {
   request_id?: string;
 }
 
-/** Account ids are Main (wallet) or pot ids owned by the merchant. */
 export interface RequestPotTransferInput extends PotTransferScope, Audited {
   source_account_id: string;
   destination_account_id: string;
   amount_minor: bigint;
   idempotency_key: string;
   source_earmark_id?: string | null;
+  chat_action?: NonNullable<AuditMetadata["chat_action"]>;
 }
 
 export type CancelPotTransferInput = PotTransferTarget & Audited;

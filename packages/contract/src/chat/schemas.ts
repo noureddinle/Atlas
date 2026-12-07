@@ -43,6 +43,13 @@ export const ChatActionCardSchema = z
   );
 export type ChatActionCard = z.infer<typeof ChatActionCardSchema>;
 
+export const ChatActionRefSchema = z.strictObject({
+  chatRunId: UuidSchema,
+  actionIndex: z.int().nonnegative(),
+});
+
+export type ChatActionRef = z.infer<typeof ChatActionRefSchema>;
+
 export const ChatRunStatusSchema = z.enum(["queued", "running", "succeeded", "failed"]);
 export type ChatRunStatus = z.infer<typeof ChatRunStatusSchema>;
 

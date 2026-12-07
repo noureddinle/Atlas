@@ -33,8 +33,9 @@ export function createChatService(options: ChatServiceOptions) {
     executeTool: toolCalls.executeTool,
     createRun: writes.createRun,
     getRun: reads.getRun,
+    getRunAction: reads.getRunAction,
     streamRun: streams.streamRun,
   };
 }
 
-export type ChatService = ReturnType<typeof createChatService>;
+export type ChatService = Omit<ReturnType<typeof createChatService>, "getRunAction">;

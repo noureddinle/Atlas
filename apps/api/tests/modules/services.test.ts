@@ -116,7 +116,7 @@ const services = [
         encryption: createChatRunEncryption(crypto.fieldEncryptor),
         enqueueProcessing: vi.fn(),
       }),
-    methods: ["chat", "createVoiceToken", "executeTool", "createRun", "getRun", "streamRun"],
+    methods: ["chat", "createVoiceToken", "executeTool", "createRun", "getRun", "getRunAction", "streamRun"],
   },
   {
     module: "audit-logs",

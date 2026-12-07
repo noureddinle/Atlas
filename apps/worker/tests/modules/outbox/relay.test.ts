@@ -2,9 +2,7 @@ import type { DatabaseClient, OutboxEvent } from "@atlas/db";
 import { type EventPublisher, type JobQueue, relayOutboxJob } from "@atlas/infra";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createOutboxRelayHandler } from "../../../src/modules/outbox/relay/handler.js";
-import {
-  createOutboxRelayProcessor,
-} from "../../../src/modules/outbox/relay/processing.js";
+import { createOutboxRelayProcessor } from "../../../src/modules/outbox/relay/processing.js";
 
 const repo = vi.hoisted(() => ({
   listUnrelayedOutboxEvents: vi.fn(),
@@ -78,7 +76,7 @@ describe("outbox relay", () => {
 
     await expect(relay([stored])).resolves.toMatchObject({
       relayed: 1,
-      invalidEvents: []
+      invalidEvents: [],
     });
 
     const message = publish.mock.calls[0]?.[0];
@@ -125,9 +123,7 @@ it("relays a valid event behind a full batch of invalid events", async () => {
   const ctx = context();
 
   vi.clearAllMocks();
-  repo.listUnrelayedOutboxEvents
-    .mockResolvedValueOnce(invalid)
-    .mockResolvedValueOnce([valid]);
+  repo.listUnrelayedOutboxEvents.mockResolvedValueOnce(invalid).mockResolvedValueOnce([valid]);
 
   const relay = createOutboxRelayProcessor({ db, publisher: { publish }, batchSize: 2 });
   const handler = createOutboxRelayHandler({ relay, queue });

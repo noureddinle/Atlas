@@ -1,4 +1,5 @@
 import {
+  type ChatActionCard,
   type CreateTransferBody,
   CreateTransferBodySchema,
   type ListTransfersQuery,
@@ -22,6 +23,20 @@ export function parseCreateTransfer(body: CreateTransferBody): CreateTransferBod
     destinationAccountId: parsed.data.destinationAccountId.toLowerCase(),
     amountMinor: parsed.data.amountMinor,
   };
+}
+
+export function assertTransferMatchesChatAction(
+  action: ChatActionCard,
+  transfer: CreateTransferBody,
+): void {
+  if (
+    action.type !== "transfer_proposal" ||
+    action.sourceAccountId.toLowerCase() !== transfer.sourceAccountId.toLowerCase() ||
+    action.destinationAccountId.toLowerCase() !== transfer.destinationAccountId.toLowerCase() ||
+    action.amountMinor !== transfer.amountMinor
+  ) {
+    throw new AppError("conflict", "The transfer details do not match the chat proposal.");
+  }
 }
 
 export function parseTransferQuery(query: ListTransfersQuery) {
