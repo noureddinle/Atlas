@@ -11,7 +11,7 @@ export interface OutboxRelayProcessorOptions {
 
 export interface OutboxRelayResult {
   relayed: number;
-  /** Stored events this release cannot validate. Left unrelayed, never dropped. */
+  nextAfterEventId?: string
   invalidEvents: { eventId: string; eventType: string }[];
   batchFull: boolean;
 }
@@ -25,10 +25,16 @@ export function createOutboxRelayProcessor({
     throw new RangeError("Outbox relay batch size must be between 1 and 500");
   }
 
-  async function relayBatch(signal?: AbortSignal): Promise<OutboxRelayResult> {
+  async function relayBatch(
+    signal?: AbortSignal,
+    afterEventId?: string,
+  ): Promise<OutboxRelayResult> {
     signal?.throwIfAborted();
 
-    const events = await listUnrelayedOutboxEvents(db, { limit: batchSize });
+    const events = await listUnrelayedOutboxEvents(db, {
+      limit: batchSize,
+      ...(afterEventId === undefined ? {} : { after_event_id: afterEventId }),
+    });
     const invalidEvents: OutboxRelayResult["invalidEvents"] = [];
     const messages: EventBusMessage[] = [];
 
@@ -50,8 +56,6 @@ export function createOutboxRelayProcessor({
       result.status === "rejected" ? [result.reason] : [],
     );
 
-    // No abort check here: the bus already holds these messages. Recording
-    // them now saves publishing them a second time on the next run.
     await markOutboxEventsRelayed(db, accepted);
 
     if (failures.length > 0) {
@@ -61,10 +65,14 @@ export function createOutboxRelayProcessor({
       );
     }
 
+    const batchFull = events.length === batchSize;
+    const nextAfterEventId = batchFull ? events.at(-1)?.id : undefined;
+
     return {
       relayed: accepted.length,
       invalidEvents,
-      batchFull: events.length === batchSize,
+      batchFull,
+      ...(nextAfterEventId === undefined ? {} : { nextAfterEventId }),
     };
   }
 

@@ -11,8 +11,8 @@ export function createOutboxRelayHandler({
   relay,
   queue,
 }: OutboxRelayHandlerOptions): JobHandler<RelayOutboxPayload> {
-  return async (_payload, context) => {
-    const result = await relay.relayBatch(context.signal);
+  return async (payload, context) => {
+    const result = await relay.relayBatch(context.signal, payload.afterEventId);
 
     if (result.invalidEvents.length > 0) {
       context.logger.error(
@@ -25,13 +25,17 @@ export function createOutboxRelayHandler({
       context.logger.info({ relayed: result.relayed }, "Outbox batch relayed");
     }
 
-    // More may be waiting. Without progress, leave it to the next wake or the
-    // minute schedule instead of spinning on events that cannot be relayed.
-    if (!result.batchFull || result.relayed === 0) return;
+    const afterEventId = result.nextAfterEventId;
+    if (afterEventId === undefined) return;
 
     context.signal.throwIfAborted();
 
-    if ((await queue.send(relayOutboxJob, { version: 1 })) === null) {
+    const jobId = await queue.send(relayOutboxJob, {
+      version: 1,
+      afterEventId,
+    });
+    
+    if (jobId === null) {
       throw new Error(`Failed to schedule ${relayOutboxJob.name}`);
     }
   };

@@ -74,15 +74,26 @@ export async function getOutboxBacklog(db: Kysely<Database>): Promise<OutboxBack
 
 export async function listUnrelayedOutboxEvents(
   db: Kysely<Database>,
-  input: ListUnrelayedOutboxEventsInput = {},
+  input: ListUnrelayedOutboxEventsInput & { after_event_id?: string } = {},
 ): Promise<OutboxEvent[]> {
   const limit = batchLimit(input.limit, "Outbox relay", 500);
-  return db
+  let query = db
     .selectFrom("events")
     .select(outboxEventColumns)
     .where("relayed_at", "is", null)
     .orderBy("created_at", "asc")
     .orderBy("id", "asc")
-    .limit(limit)
-    .execute();
+    .limit(limit);
+
+  if (input.after_event_id !== undefined) {
+    query = query.where(sql<boolean>`
+      (events.created_at, events.id) > (
+        SELECT cursor.created_at, cursor.id
+        FROM public.events AS cursor
+        WHERE cursor.id = ${normalizeLedgerUuid(input.after_event_id)}::uuid
+      )
+    `);
+  }
+
+  return query.execute();
 }
