@@ -127,7 +127,7 @@ class Account(MerchantRecord):
     """Mirror of the contract's AccountSchema (Main or pot)."""
 
     mainAccountId: Identifier
-    businessAccountId: Identifier | None
+    mainAccountOpeningId: Identifier | None
     currency: Literal["MAD"]
     ribLast4: str | None = Field(pattern=r"^[0-9]{4}$")
     createdAt: str

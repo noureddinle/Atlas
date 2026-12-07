@@ -50,7 +50,7 @@ async function requirePotAccount(trx: DatabaseTransaction, target: PotTarget): P
   });
   if (!route) throw new AppError("not_found", "Account not found.");
   if (route.pot_id === null) {
-    throw new AppError("conflict", "Main accounts are managed through the business account.");
+    throw new AppError("conflict", "Main accounts are managed through account onboarding.");
   }
 }
 

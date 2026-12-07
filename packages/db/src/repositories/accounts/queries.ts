@@ -8,7 +8,7 @@ import type { Account, AccountPage, AccountTarget, ListAccountsInput } from "./t
 function mainAccounts(db: Kysely<Database>, merchantId: string) {
   return db
     .selectFrom("wallets")
-    .leftJoin("business_accounts", "business_accounts.wallet_id", "wallets.id")
+    .leftJoin("main_account_openings", "main_account_openings.wallet_id", "wallets.id")
     .select([
       "wallets.id",
       "wallets.merchant_id",
@@ -16,8 +16,8 @@ function mainAccounts(db: Kysely<Database>, merchantId: string) {
       "wallets.status",
       "wallets.created_at",
       "wallets.updated_at",
-      "business_accounts.id as business_account_id",
-      "business_accounts.rib_last4",
+      "main_account_openings.id as main_account_opening_id",
+      "main_account_openings.rib_last4",
     ])
     .where("wallets.merchant_id", "=", merchantId);
 }
@@ -25,7 +25,7 @@ function mainAccounts(db: Kysely<Database>, merchantId: string) {
 function potAccounts(db: Kysely<Database>, merchantId: string) {
   return db
     .selectFrom("pots")
-    .leftJoin("business_accounts", "business_accounts.wallet_id", "pots.wallet_id")
+    .leftJoin("main_account_openings", "main_account_openings.wallet_id", "pots.wallet_id")
     .select([
       "pots.id",
       "pots.merchant_id",
@@ -38,7 +38,7 @@ function potAccounts(db: Kysely<Database>, merchantId: string) {
       "pots.closed_at",
       "pots.created_at",
       "pots.updated_at",
-      "business_accounts.id as business_account_id",
+      "main_account_openings.id as main_account_opening_id",
     ])
     .where("pots.merchant_id", "=", merchantId);
 }
@@ -52,7 +52,7 @@ function fromMain(row: MainRow): Account {
     kind: "main",
     merchant_id: row.merchant_id,
     wallet_id: row.id,
-    business_account_id: row.business_account_id,
+    main_account_opening_id: row.main_account_opening_id,
     currency: row.currency,
     name: null,
     status: row.status,
@@ -70,7 +70,7 @@ function fromPot(row: PotRow): Account {
     kind: "pot",
     merchant_id: row.merchant_id,
     wallet_id: row.wallet_id,
-    business_account_id: row.business_account_id,
+    main_account_opening_id: row.main_account_opening_id,
     currency: row.currency,
     name: row.name,
     status: row.status,

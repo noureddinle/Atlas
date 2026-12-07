@@ -1,5 +1,5 @@
+export * from "./account-onboarding.js";
 export * from "./auth.js";
-export * from "./business-accounts.js";
 export * from "./checkout.js";
 export * from "./event-bus.js";
 export * from "./fees.js";

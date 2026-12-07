@@ -49,7 +49,7 @@ export function createAccountApplicationsWriteService({
         : await findPaymentProviderByCode(trx, partnerProviderCode);
 
     if (!provider?.active) {
-      throw new AppError("service_unavailable", "Business account applications are unavailable.");
+      throw new AppError("service_unavailable", "Account applications are unavailable.");
     }
 
     return provider.id;

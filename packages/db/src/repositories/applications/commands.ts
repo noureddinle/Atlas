@@ -46,7 +46,7 @@ async function assertNoCurrentRelationship(
       .where("status", "in", ["draft", "submitted", "under_review"])
       .executeTakeFirst(),
     trx
-      .selectFrom("business_accounts")
+      .selectFrom("main_account_openings")
       .select("id")
       .where("merchant_id", "=", merchantId)
       .where("currency", "=", "MAD")
@@ -55,7 +55,7 @@ async function assertNoCurrentRelationship(
   ]);
 
   if (open) throw new AccountApplicationError("application_open");
-  if (current) throw new AccountApplicationError("business_account_exists");
+  if (current) throw new AccountApplicationError("main_account_opening_exists");
 }
 
 /** Drafts reuse the approved merchant's legal identity; no documents are stored. */

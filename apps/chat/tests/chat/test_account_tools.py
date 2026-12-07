@@ -33,7 +33,7 @@ def account(account_id, kind, status, *, main=MAIN, merchant=MERCHANT, name=None
         "id": account_id,
         "merchantId": merchant,
         "mainAccountId": main if kind == "pot" else account_id,
-        "businessAccountId": None,
+        "mainAccountOpeningId": None,
         "currency": "MAD",
         "ribLast4": None,
         "createdAt": TIME,

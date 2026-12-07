@@ -134,11 +134,12 @@ describe.skipIf(!adminUrl)("business account limits migration PostgreSQL", () =>
       max_monthly_in_minor: 5_000_000_000n,
       max_single_txn_minor: 100_000_000n,
     });
-    const bindings = await db
-      .selectFrom("business_accounts")
-      .select(["status", "limit_profile_id"])
-      .orderBy("status")
-      .execute();
+    // Pre-0071 table name; current repository types use the renamed table.
+    const bindings = (
+      await sql<{ status: string; limit_profile_id: string }>`
+        SELECT status, limit_profile_id FROM public.business_accounts ORDER BY status
+      `.execute(db)
+    ).rows;
     expect(bindings).toEqual(
       ["opening", "active", "failed"].map((status) => ({ status, limit_profile_id: profile.id })),
     );
@@ -154,7 +155,9 @@ describe.skipIf(!adminUrl)("business account limits migration PostgreSQL", () =>
           ).rows[0]?.max_single_txn_minor,
         ).toBe(100_000_000n);
       });
-    expect((await migrator.migrateToLatest()).results).toEqual([]);
+    const replay = await migrator.migrateTo("0068_wallet_limits_read_only");
+    expect(replay.error).toBeUndefined();
+    expect(replay.results).toEqual([]);
   });
 
   it("rejects invalid or duplicate provider policies", async () => {

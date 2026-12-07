@@ -9,8 +9,8 @@ import {
 import { ApiKeyHasher } from "@atlas/crypto";
 import {
   claimAccountApplicationSubmission,
-  claimBusinessAccountOpening,
-  confirmBusinessAccountActivated,
+  claimMainAccountOpening,
+  confirmMainAccountOpeningActivated,
   confirmRecipient,
   createAccountApplication,
   createSession,
@@ -484,15 +484,15 @@ describe.skipIf(!adminUrl)("merchant onboarding PostgreSQL", () => {
         status: "approved",
       }),
     );
-    if (!approved.business_account) throw new Error("Missing opening");
+    if (!approved.main_account_opening) throw new Error("Missing opening");
     const opening = {
       merchant_id: merchantId,
-      business_account_id: approved.business_account.id,
+      main_account_opening_id: approved.main_account_opening.id,
       actor,
     };
-    await db.transaction().execute((trx) => claimBusinessAccountOpening(trx, opening));
+    await db.transaction().execute((trx) => claimMainAccountOpening(trx, opening));
     await db.transaction().execute((trx) =>
-      confirmBusinessAccountActivated(trx, {
+      confirmMainAccountOpeningActivated(trx, {
         ...opening,
         payment_provider_id: paymentProviderId,
         provider_account_reference: `main-${application.id}`,

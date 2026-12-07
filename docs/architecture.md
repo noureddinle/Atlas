@@ -94,18 +94,20 @@ Migration `0054_remove_env_mode` establishes this schema for a rebuilt developme
 database. API and workers use one set of contracts and encryption bindings, with
 no old-mode adapters. See the [database guide](../packages/db/README.md#single-merchant-dataset).
 
-## Business account limits
+## Main account limits
 
 `account_limit_profiles` holds one policy per payment provider and currency.
 An approved application must have a configured policy before its account opening
-can be created. `business_accounts.limit_profile_id` binds that policy to the
-business account and is immutable. The policy's amounts can change; its provider
+can be created. `main_account_openings.limit_profile_id` binds that policy to the
+opening and is immutable. The policy's amounts can change; its provider
 and currency must match the account. Main and its pots share these limits.
 The wallet's verification tier still determines identity eligibility.
 
 Migration `0067_business_account_limits` seeds these experimental defaults for
-providers registered at migration time and binds existing business accounts
-without changing their lifecycle, timestamps or financial history:
+providers registered at migration time and binds existing openings (stored in
+`business_accounts` until `0071_account_naming` renamed it to
+`main_account_openings`) without changing their lifecycle, timestamps or
+financial history:
 
 | Limit                                      |        MAD | Stored centimes |
 | ------------------------------------------ | ---------: | --------------: |
@@ -113,9 +115,9 @@ without changing their lifecycle, timestamps or financial history:
 | Monthly incoming payments                  | 50,000,000 |    `5000000000` |
 | Single payment, payout or account transfer |  1,000,000 |     `100000000` |
 
-Providers added afterward need an explicit profile before business account
-opening. Missing or invalid business policies block the operation; they never
-fall back to wallet-tier caps. Wallets without a business account continue to use
+Providers added afterward need an explicit profile before a Main account
+opening. Missing or invalid account limit profiles block the operation; they never
+fall back to wallet-tier caps. Wallets without a Main account opening continue to use
 `wallet_tier_limits`, including legacy wallet provisioning.
 
 Payment admission counts Main pending, available and reserved balances plus all

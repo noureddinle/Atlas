@@ -4,7 +4,8 @@ const messages = {
   merchant_details_incomplete: "Merchant legal identity is incomplete",
   application_not_found: "Account application does not exist for this merchant",
   application_open: "The merchant already has an open account application",
-  business_account_exists: "The merchant already has an opening or active business account",
+  main_account_opening_exists:
+    "The merchant already has a Main account opening in progress or active",
   not_draft: "Only a draft application can be changed or submitted",
   provider_not_eligible: "The partner is inactive or unavailable",
   verification_required: "A verified merchant identity with the partner is required",

@@ -35,7 +35,7 @@ export function serializeAuditActor(actor: AuditActor): string {
       "process-pot-closure",
       "process-pot-transfer",
       "process-account-application",
-      "process-business-account-opening",
+      "process-main-account-opening",
       "reconcile-account",
     ].includes(actor.name)
   ) {
@@ -63,7 +63,7 @@ export function serializeAuditTarget(target: AuditTarget): string {
       "recipient",
       "account_verification",
       "account_application",
-      "business_account",
+      "main_account_opening",
       "account_reconciliation",
       "api_key",
       "merchant",

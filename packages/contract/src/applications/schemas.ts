@@ -13,8 +13,8 @@ export const AccountApplicationStatusSchema = z.enum([
 ]);
 export type AccountApplicationStatus = z.infer<typeof AccountApplicationStatusSchema>;
 
-export const BusinessAccountStatusSchema = z.enum(["opening", "active", "failed"]);
-export type BusinessAccountStatus = z.infer<typeof BusinessAccountStatusSchema>;
+export const MainAccountOpeningStatusSchema = z.enum(["opening", "active", "failed"]);
+export type MainAccountOpeningStatus = z.infer<typeof MainAccountOpeningStatusSchema>;
 
 const textField = (max: number) =>
   z
@@ -32,14 +32,14 @@ export const ApplicationActivitySchema = textField(200);
 export const ApplicationAddressSchema = textField(300);
 export const ApplicationCitySchema = textField(100);
 
-/** The merchant's relationship with the partner opened from an approved application. */
-export const BusinessAccountSummarySchema = z.strictObject({
+/** The partner opening record created from an approved application. */
+export const MainAccountOpeningSummarySchema = z.strictObject({
   id: UuidSchema,
-  status: BusinessAccountStatusSchema,
+  status: MainAccountOpeningStatusSchema,
   /** Set only once the partner confirms the opening. */
   mainAccountId: UuidSchema.nullable(),
 });
-export type BusinessAccountSummary = z.infer<typeof BusinessAccountSummarySchema>;
+export type MainAccountOpeningSummary = z.infer<typeof MainAccountOpeningSummarySchema>;
 
 export const AccountApplicationSchema = z.strictObject({
   id: UuidSchema,
@@ -53,7 +53,7 @@ export const AccountApplicationSchema = z.strictObject({
   addressLine: ApplicationAddressSchema,
   city: ApplicationCitySchema,
   expectedMonthlyVolumeMinor: BillingPositiveMinorAmountSchema,
-  businessAccount: BusinessAccountSummarySchema.nullable(),
+  mainAccountOpening: MainAccountOpeningSummarySchema.nullable(),
   submittedAt: TimestampSchema.nullable(),
   underReviewAt: TimestampSchema.nullable(),
   decidedAt: TimestampSchema.nullable(),

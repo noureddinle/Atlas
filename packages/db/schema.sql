@@ -105,17 +105,6 @@ CREATE TYPE public.auth_token_purpose AS ENUM (
 
 
 --
--- Name: business_account_status; Type: TYPE; Schema: public; Owner: -
---
-
-CREATE TYPE public.business_account_status AS ENUM (
-    'opening',
-    'active',
-    'failed'
-);
-
-
---
 -- Name: checkout_status; Type: TYPE; Schema: public; Owner: -
 --
 
@@ -185,6 +174,17 @@ CREATE TYPE public.ledger_txn_type AS ENUM (
     'adjustment',
     'pot_transfer',
     'payout_returned'
+);
+
+
+--
+-- Name: main_account_opening_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.main_account_opening_status AS ENUM (
+    'opening',
+    'active',
+    'failed'
 );
 
 
@@ -763,146 +763,6 @@ $$;
 --
 
 COMMENT ON FUNCTION public.billing_tax_amount(p_amount_minor bigint, p_percentage numeric, p_inclusive boolean) IS 'Exact half-up tax calculation in minor units, supporting inclusive and exclusive rates.';
-
-
---
--- Name: business_accounts_guard_lifecycle(); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.business_accounts_guard_lifecycle() RETURNS trigger
-    LANGUAGE plpgsql
-    AS $$
-DECLARE
-  application public.account_applications%ROWTYPE;
-  wallet public.wallets%ROWTYPE;
-BEGIN
-  IF TG_OP = 'INSERT' THEN
-    IF NEW.limit_profile_id IS NULL THEN
-      RAISE EXCEPTION 'Business accounts require a configured limit profile'
-        USING ERRCODE = '23514';
-    END IF;
-
-    IF NEW.status <> 'opening'
-      OR NEW.wallet_id IS NOT NULL
-      OR NEW.provider_account_reference IS NOT NULL
-      OR NEW.rib_last4 IS NOT NULL
-      OR NEW.opening_started_at IS NOT NULL
-      OR NEW.activated_at IS NOT NULL
-    THEN
-      RAISE EXCEPTION 'New business accounts must start as unsent openings'
-        USING ERRCODE = '23514';
-    END IF;
-
-    -- Only a partner-approved application can initiate an opening.
-    SELECT * INTO application
-    FROM public.account_applications
-    WHERE id = NEW.application_id
-      AND merchant_id = NEW.merchant_id
-    FOR SHARE;
-
-    IF NOT FOUND OR application.status <> 'approved' THEN
-      RAISE EXCEPTION 'Business accounts require an approved application'
-        USING ERRCODE = '23514';
-    END IF;
-
-    NEW.created_at := statement_timestamp();
-    NEW.updated_at := NEW.created_at;
-    RETURN NEW;
-  END IF;
-
-  -- Backfill an existing account without changing its lifecycle or timestamps.
-  IF OLD.limit_profile_id IS NULL
-    AND NEW.limit_profile_id IS NOT NULL
-    AND (to_jsonb(NEW) - 'limit_profile_id')
-      IS NOT DISTINCT FROM (to_jsonb(OLD) - 'limit_profile_id')
-  THEN
-    RETURN NEW;
-  END IF;
-
-  IF NEW.limit_profile_id IS DISTINCT FROM OLD.limit_profile_id THEN
-    RAISE EXCEPTION 'Business account limit profile is immutable'
-      USING ERRCODE = '23514';
-  END IF;
-
-  IF ROW(
-    NEW.id, NEW.merchant_id, NEW.application_id, NEW.payment_provider_id,
-    NEW.currency, NEW.created_at
-  ) IS DISTINCT FROM ROW(
-    OLD.id, OLD.merchant_id, OLD.application_id, OLD.payment_provider_id,
-    OLD.currency, OLD.created_at
-  ) THEN
-    RAISE EXCEPTION 'Business account identity is immutable'
-      USING ERRCODE = '23514';
-  END IF;
-
-  IF OLD.status IN ('active', 'failed') THEN
-    IF NEW IS DISTINCT FROM OLD THEN
-      RAISE EXCEPTION 'Completed business account openings are immutable'
-        USING ERRCODE = '23514';
-    END IF;
-    RETURN NEW;
-  END IF;
-
-  IF NEW.status IS DISTINCT FROM OLD.status
-    AND NEW.status NOT IN ('active', 'failed')
-  THEN
-    RAISE EXCEPTION 'Invalid business account status transition'
-      USING ERRCODE = '23514';
-  END IF;
-
-  NEW.updated_at := GREATEST(OLD.updated_at, statement_timestamp());
-
-  IF NEW.opening_started_at IS DISTINCT FROM OLD.opening_started_at THEN
-    IF OLD.opening_started_at IS NOT NULL
-      OR NEW.opening_started_at IS NULL
-      OR NEW.status <> 'opening'
-    THEN
-      RAISE EXCEPTION 'Business account opening can only be claimed once'
-        USING ERRCODE = '23514';
-    END IF;
-    NEW.opening_started_at := NEW.updated_at;
-  END IF;
-
-  IF OLD.provider_account_reference IS NOT NULL
-    AND NEW.provider_account_reference IS DISTINCT FROM OLD.provider_account_reference
-  THEN
-    RAISE EXCEPTION 'Business account provider reference is immutable'
-      USING ERRCODE = '23514';
-  END IF;
-
-  IF NEW.provider_account_reference IS NOT NULL
-    AND OLD.opening_started_at IS NULL
-  THEN
-    RAISE EXCEPTION 'Business account provider results require a prior opening claim'
-      USING ERRCODE = '23514';
-  END IF;
-
-  IF NEW.status = 'active' THEN
-    IF OLD.opening_started_at IS NULL THEN
-      RAISE EXCEPTION 'Business account activation requires a recorded provider outcome'
-        USING ERRCODE = '23514';
-    END IF;
-
-    SELECT * INTO wallet
-    FROM public.wallets
-    WHERE id = NEW.wallet_id
-      AND merchant_id = NEW.merchant_id
-    FOR SHARE;
-
-    IF NOT FOUND OR wallet.status <> 'active' THEN
-      RAISE EXCEPTION 'An active Main account requires an active wallet'
-        USING ERRCODE = '23514';
-    END IF;
-
-    NEW.activated_at := NEW.updated_at;
-  ELSIF NEW.activated_at IS DISTINCT FROM OLD.activated_at THEN
-    RAISE EXCEPTION 'Business account activation time requires activation'
-      USING ERRCODE = '23514';
-  END IF;
-
-  RETURN NEW;
-END;
-$$;
 
 
 --
@@ -2817,6 +2677,146 @@ BEGIN
     END IF;
     RETURN NEW;
 END $$;
+
+
+--
+-- Name: main_account_openings_guard_lifecycle(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.main_account_openings_guard_lifecycle() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+DECLARE
+  application public.account_applications%ROWTYPE;
+  wallet public.wallets%ROWTYPE;
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.limit_profile_id IS NULL THEN
+      RAISE EXCEPTION 'Main account openings require a configured limit profile'
+        USING ERRCODE = '23514';
+    END IF;
+
+    IF NEW.status <> 'opening'
+      OR NEW.wallet_id IS NOT NULL
+      OR NEW.provider_account_reference IS NOT NULL
+      OR NEW.rib_last4 IS NOT NULL
+      OR NEW.opening_started_at IS NOT NULL
+      OR NEW.activated_at IS NOT NULL
+    THEN
+      RAISE EXCEPTION 'New Main account openings must start as unsent openings'
+        USING ERRCODE = '23514';
+    END IF;
+
+    -- Only a partner-approved application can initiate an opening.
+    SELECT * INTO application
+    FROM public.account_applications
+    WHERE id = NEW.application_id
+      AND merchant_id = NEW.merchant_id
+    FOR SHARE;
+
+    IF NOT FOUND OR application.status <> 'approved' THEN
+      RAISE EXCEPTION 'Main account openings require an approved application'
+        USING ERRCODE = '23514';
+    END IF;
+
+    NEW.created_at := statement_timestamp();
+    NEW.updated_at := NEW.created_at;
+    RETURN NEW;
+  END IF;
+
+  -- Backfill an existing account without changing its lifecycle or timestamps.
+  IF OLD.limit_profile_id IS NULL
+    AND NEW.limit_profile_id IS NOT NULL
+    AND (to_jsonb(NEW) - 'limit_profile_id')
+      IS NOT DISTINCT FROM (to_jsonb(OLD) - 'limit_profile_id')
+  THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.limit_profile_id IS DISTINCT FROM OLD.limit_profile_id THEN
+    RAISE EXCEPTION 'Main account limit profile is immutable'
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF ROW(
+    NEW.id, NEW.merchant_id, NEW.application_id, NEW.payment_provider_id,
+    NEW.currency, NEW.created_at
+  ) IS DISTINCT FROM ROW(
+    OLD.id, OLD.merchant_id, OLD.application_id, OLD.payment_provider_id,
+    OLD.currency, OLD.created_at
+  ) THEN
+    RAISE EXCEPTION 'Main account identity is immutable'
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF OLD.status IN ('active', 'failed') THEN
+    IF NEW IS DISTINCT FROM OLD THEN
+      RAISE EXCEPTION 'Completed Main account openings are immutable'
+        USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  IF NEW.status IS DISTINCT FROM OLD.status
+    AND NEW.status NOT IN ('active', 'failed')
+  THEN
+    RAISE EXCEPTION 'Invalid Main account status transition'
+      USING ERRCODE = '23514';
+  END IF;
+
+  NEW.updated_at := GREATEST(OLD.updated_at, statement_timestamp());
+
+  IF NEW.opening_started_at IS DISTINCT FROM OLD.opening_started_at THEN
+    IF OLD.opening_started_at IS NOT NULL
+      OR NEW.opening_started_at IS NULL
+      OR NEW.status <> 'opening'
+    THEN
+      RAISE EXCEPTION 'Main account opening can only be claimed once'
+        USING ERRCODE = '23514';
+    END IF;
+    NEW.opening_started_at := NEW.updated_at;
+  END IF;
+
+  IF OLD.provider_account_reference IS NOT NULL
+    AND NEW.provider_account_reference IS DISTINCT FROM OLD.provider_account_reference
+  THEN
+    RAISE EXCEPTION 'Main account provider reference is immutable'
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF NEW.provider_account_reference IS NOT NULL
+    AND OLD.opening_started_at IS NULL
+  THEN
+    RAISE EXCEPTION 'Main account provider results require a prior opening claim'
+      USING ERRCODE = '23514';
+  END IF;
+
+  IF NEW.status = 'active' THEN
+    IF OLD.opening_started_at IS NULL THEN
+      RAISE EXCEPTION 'Main account activation requires a recorded provider outcome'
+        USING ERRCODE = '23514';
+    END IF;
+
+    SELECT * INTO wallet
+    FROM public.wallets
+    WHERE id = NEW.wallet_id
+      AND merchant_id = NEW.merchant_id
+    FOR SHARE;
+
+    IF NOT FOUND OR wallet.status <> 'active' THEN
+      RAISE EXCEPTION 'An active Main account requires an active wallet'
+        USING ERRCODE = '23514';
+    END IF;
+
+    NEW.activated_at := NEW.updated_at;
+  ELSIF NEW.activated_at IS DISTINCT FROM OLD.activated_at THEN
+    RAISE EXCEPTION 'Main account activation time requires activation'
+      USING ERRCODE = '23514';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
 
 
 --
@@ -7314,7 +7314,7 @@ CREATE FUNCTION public.wallet_effective_limits(wallet_key uuid) RETURNS TABLE(ti
     AS $$
 DECLARE
   wallet public.wallets%ROWTYPE;
-  business public.business_accounts%ROWTYPE;
+  business public.main_account_openings%ROWTYPE;
   lock_policy BOOLEAN := NOT current_setting('transaction_read_only')::BOOLEAN;
 BEGIN
   SELECT * INTO wallet
@@ -7326,7 +7326,7 @@ BEGIN
   END IF;
 
   SELECT * INTO business
-  FROM public.business_accounts
+  FROM public.main_account_openings
   WHERE wallet_id = wallet.id;
 
   IF FOUND THEN
@@ -7346,7 +7346,7 @@ BEGIN
       profile.max_monthly_in_minor,
       profile.max_single_txn_minor,
       FALSE,
-      'Business account limits'::TEXT
+      'Main account limits'::TEXT
     FROM public.account_limit_profiles AS profile
     WHERE profile.id = business.limit_profile_id
       AND profile.payment_provider_id = wallet.payment_provider_id
@@ -7468,7 +7468,7 @@ CREATE TABLE public.account_applications (
 -- Name: TABLE account_applications; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON TABLE public.account_applications IS 'Business account onboarding attempts with a partner. No identity documents, scans or raw provider payloads are stored.';
+COMMENT ON TABLE public.account_applications IS 'Account onboarding attempts with a partner. No identity documents, scans or raw provider payloads are stored.';
 
 
 --
@@ -7504,7 +7504,7 @@ CREATE TABLE public.account_limit_profiles (
 -- Name: TABLE account_limit_profiles; Type: COMMENT; Schema: public; Owner: -
 --
 
-COMMENT ON TABLE public.account_limit_profiles IS 'Provider-specific limits for a business account, covering Main and pots together.';
+COMMENT ON TABLE public.account_limit_profiles IS 'Provider-specific account limits shared by Main and its pots.';
 
 
 --
@@ -7729,47 +7729,6 @@ CREATE TABLE public.auth_tokens (
     CONSTRAINT auth_tokens_expiry_order CHECK ((expires_at > created_at)),
     CONSTRAINT auth_tokens_token_hash_length CHECK ((octet_length(token_hash) = 32))
 );
-
-
---
--- Name: business_accounts; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.business_accounts (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    merchant_id uuid NOT NULL,
-    application_id uuid NOT NULL,
-    payment_provider_id smallint NOT NULL,
-    currency character(3) DEFAULT 'MAD'::bpchar NOT NULL,
-    status public.business_account_status DEFAULT 'opening'::public.business_account_status NOT NULL,
-    wallet_id uuid,
-    provider_account_reference text,
-    rib_last4 character(4),
-    opening_started_at timestamp with time zone,
-    activated_at timestamp with time zone,
-    created_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL,
-    updated_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL,
-    limit_profile_id uuid NOT NULL,
-    CONSTRAINT business_accounts_currency_check CHECK ((currency = 'MAD'::bpchar)),
-    CONSTRAINT business_accounts_provider_reference_check CHECK (((provider_account_reference IS NULL) OR ((provider_account_reference ~ '^[!-~]{1,255}$'::text) AND (opening_started_at IS NOT NULL)))),
-    CONSTRAINT business_accounts_rib_suffix_check CHECK (((rib_last4 IS NULL) OR (rib_last4 ~ '^[0-9]{4}$'::text))),
-    CONSTRAINT business_accounts_state_check CHECK ((((status = 'opening'::public.business_account_status) AND (wallet_id IS NULL) AND (rib_last4 IS NULL) AND (activated_at IS NULL)) OR ((status = 'active'::public.business_account_status) AND (wallet_id IS NOT NULL) AND (provider_account_reference IS NOT NULL) AND (rib_last4 IS NOT NULL) AND (opening_started_at IS NOT NULL) AND (activated_at IS NOT NULL)) OR ((status = 'failed'::public.business_account_status) AND (wallet_id IS NULL) AND (rib_last4 IS NULL) AND (activated_at IS NULL)))),
-    CONSTRAINT business_accounts_timestamps_check CHECK ((isfinite(created_at) AND isfinite(updated_at) AND (updated_at >= created_at) AND ((opening_started_at IS NULL) OR (isfinite(opening_started_at) AND (opening_started_at >= created_at) AND (opening_started_at <= updated_at))) AND ((activated_at IS NULL) OR (isfinite(activated_at) AND (activated_at >= opening_started_at) AND (activated_at <= updated_at)))))
-);
-
-
---
--- Name: TABLE business_accounts; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON TABLE public.business_accounts IS 'Merchant relationship with the partner opened from an approved application; its Main account is the bound wallet.';
-
-
---
--- Name: COLUMN business_accounts.limit_profile_id; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.business_accounts.limit_profile_id IS 'Provider and currency-scoped limit profile shared by Main and its pots.';
 
 
 --
@@ -8599,6 +8558,47 @@ CREATE TABLE public.ledger_transactions (
     CONSTRAINT ledger_transactions_reversal_not_self CHECK (((reversal_of IS NULL) OR (reversal_of <> id))),
     CONSTRAINT ledger_transactions_reversal_type CHECK (((reversal_of IS NULL) OR (type = 'adjustment'::public.ledger_txn_type)))
 );
+
+
+--
+-- Name: main_account_openings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.main_account_openings (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    merchant_id uuid NOT NULL,
+    application_id uuid NOT NULL,
+    payment_provider_id smallint NOT NULL,
+    currency character(3) DEFAULT 'MAD'::bpchar NOT NULL,
+    status public.main_account_opening_status DEFAULT 'opening'::public.main_account_opening_status NOT NULL,
+    wallet_id uuid,
+    provider_account_reference text,
+    rib_last4 character(4),
+    opening_started_at timestamp with time zone,
+    activated_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL,
+    updated_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL,
+    limit_profile_id uuid NOT NULL,
+    CONSTRAINT main_account_openings_currency_check CHECK ((currency = 'MAD'::bpchar)),
+    CONSTRAINT main_account_openings_provider_reference_check CHECK (((provider_account_reference IS NULL) OR ((provider_account_reference ~ '^[!-~]{1,255}$'::text) AND (opening_started_at IS NOT NULL)))),
+    CONSTRAINT main_account_openings_rib_suffix_check CHECK (((rib_last4 IS NULL) OR (rib_last4 ~ '^[0-9]{4}$'::text))),
+    CONSTRAINT main_account_openings_state_check CHECK ((((status = 'opening'::public.main_account_opening_status) AND (wallet_id IS NULL) AND (rib_last4 IS NULL) AND (activated_at IS NULL)) OR ((status = 'active'::public.main_account_opening_status) AND (wallet_id IS NOT NULL) AND (provider_account_reference IS NOT NULL) AND (rib_last4 IS NOT NULL) AND (opening_started_at IS NOT NULL) AND (activated_at IS NOT NULL)) OR ((status = 'failed'::public.main_account_opening_status) AND (wallet_id IS NULL) AND (rib_last4 IS NULL) AND (activated_at IS NULL)))),
+    CONSTRAINT main_account_openings_timestamps_check CHECK ((isfinite(created_at) AND isfinite(updated_at) AND (updated_at >= created_at) AND ((opening_started_at IS NULL) OR (isfinite(opening_started_at) AND (opening_started_at >= created_at) AND (opening_started_at <= updated_at))) AND ((activated_at IS NULL) OR (isfinite(activated_at) AND (activated_at >= opening_started_at) AND (activated_at <= updated_at)))))
+);
+
+
+--
+-- Name: TABLE main_account_openings; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.main_account_openings IS 'Merchant relationship with the partner opened from an approved application; its Main account is the bound wallet.';
+
+
+--
+-- Name: COLUMN main_account_openings.limit_profile_id; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.main_account_openings.limit_profile_id IS 'Provider and currency-scoped limit profile shared by Main and its pots.';
 
 
 --
@@ -9982,46 +9982,6 @@ ALTER TABLE ONLY public.auth_tokens
 
 
 --
--- Name: business_accounts business_accounts_application_id_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.business_accounts
-    ADD CONSTRAINT business_accounts_application_id_key UNIQUE (application_id);
-
-
---
--- Name: business_accounts business_accounts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.business_accounts
-    ADD CONSTRAINT business_accounts_pkey PRIMARY KEY (id);
-
-
---
--- Name: business_accounts business_accounts_provider_reference_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.business_accounts
-    ADD CONSTRAINT business_accounts_provider_reference_key UNIQUE (payment_provider_id, provider_account_reference);
-
-
---
--- Name: business_accounts business_accounts_scope_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.business_accounts
-    ADD CONSTRAINT business_accounts_scope_key UNIQUE (id, merchant_id);
-
-
---
--- Name: business_accounts business_accounts_wallet_id_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.business_accounts
-    ADD CONSTRAINT business_accounts_wallet_id_key UNIQUE (wallet_id);
-
-
---
 -- Name: chat_runs chat_runs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -10383,6 +10343,46 @@ ALTER TABLE ONLY public.ledger_transactions
 
 ALTER TABLE ONLY public.ledger_transactions
     ADD CONSTRAINT ledger_transactions_settlement_payment_key UNIQUE (id, payment_id);
+
+
+--
+-- Name: main_account_openings main_account_openings_application_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.main_account_openings
+    ADD CONSTRAINT main_account_openings_application_id_key UNIQUE (application_id);
+
+
+--
+-- Name: main_account_openings main_account_openings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.main_account_openings
+    ADD CONSTRAINT main_account_openings_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: main_account_openings main_account_openings_provider_reference_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.main_account_openings
+    ADD CONSTRAINT main_account_openings_provider_reference_key UNIQUE (payment_provider_id, provider_account_reference);
+
+
+--
+-- Name: main_account_openings main_account_openings_scope_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.main_account_openings
+    ADD CONSTRAINT main_account_openings_scope_key UNIQUE (id, merchant_id);
+
+
+--
+-- Name: main_account_openings main_account_openings_wallet_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.main_account_openings
+    ADD CONSTRAINT main_account_openings_wallet_id_key UNIQUE (wallet_id);
 
 
 --
@@ -11183,20 +11183,6 @@ CREATE INDEX auth_tokens_user_pending_idx ON public.auth_tokens USING btree (use
 
 
 --
--- Name: business_accounts_one_current_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX business_accounts_one_current_idx ON public.business_accounts USING btree (merchant_id, currency) WHERE (status = ANY (ARRAY['opening'::public.business_account_status, 'active'::public.business_account_status]));
-
-
---
--- Name: business_accounts_opening_idx; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX business_accounts_opening_idx ON public.business_accounts USING btree (created_at, id) WHERE (status = 'opening'::public.business_account_status);
-
-
---
 -- Name: chat_runs_owner; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -11502,6 +11488,20 @@ CREATE INDEX ledger_transactions_refund_idx ON public.ledger_transactions USING 
 --
 
 CREATE INDEX ledger_txn_payment_idx ON public.ledger_transactions USING btree (payment_id);
+
+
+--
+-- Name: main_account_openings_one_current_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX main_account_openings_one_current_idx ON public.main_account_openings USING btree (merchant_id, currency) WHERE (status = ANY (ARRAY['opening'::public.main_account_opening_status, 'active'::public.main_account_opening_status]));
+
+
+--
+-- Name: main_account_openings_opening_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX main_account_openings_opening_idx ON public.main_account_openings USING btree (created_at, id) WHERE (status = 'opening'::public.main_account_opening_status);
 
 
 --
@@ -12007,27 +12007,6 @@ CREATE TRIGGER account_reconciliations_no_update BEFORE DELETE OR UPDATE ON publ
 
 
 --
--- Name: business_accounts business_accounts_guard_lifecycle; Type: TRIGGER; Schema: public; Owner: -
---
-
-CREATE TRIGGER business_accounts_guard_lifecycle BEFORE INSERT OR UPDATE ON public.business_accounts FOR EACH ROW EXECUTE FUNCTION public.business_accounts_guard_lifecycle();
-
-
---
--- Name: business_accounts business_accounts_no_delete; Type: TRIGGER; Schema: public; Owner: -
---
-
-CREATE TRIGGER business_accounts_no_delete BEFORE DELETE ON public.business_accounts FOR EACH ROW EXECUTE FUNCTION public.business_onboarding_reject_removal();
-
-
---
--- Name: business_accounts business_accounts_no_truncate; Type: TRIGGER; Schema: public; Owner: -
---
-
-CREATE TRIGGER business_accounts_no_truncate BEFORE TRUNCATE ON public.business_accounts FOR EACH STATEMENT EXECUTE FUNCTION public.business_onboarding_reject_removal();
-
-
---
 -- Name: chat_runs chat_runs_notify_resource_change; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -12473,6 +12452,27 @@ CREATE TRIGGER ledger_transactions_prepare_posting BEFORE INSERT ON public.ledge
 --
 
 CREATE CONSTRAINT TRIGGER ledger_transactions_reversal_exact AFTER INSERT ON public.ledger_transactions DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.ledger_check_reversal();
+
+
+--
+-- Name: main_account_openings main_account_openings_guard_lifecycle; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER main_account_openings_guard_lifecycle BEFORE INSERT OR UPDATE ON public.main_account_openings FOR EACH ROW EXECUTE FUNCTION public.main_account_openings_guard_lifecycle();
+
+
+--
+-- Name: main_account_openings main_account_openings_no_delete; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER main_account_openings_no_delete BEFORE DELETE ON public.main_account_openings FOR EACH ROW EXECUTE FUNCTION public.business_onboarding_reject_removal();
+
+
+--
+-- Name: main_account_openings main_account_openings_no_truncate; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER main_account_openings_no_truncate BEFORE TRUNCATE ON public.main_account_openings FOR EACH STATEMENT EXECUTE FUNCTION public.business_onboarding_reject_removal();
 
 
 --
@@ -13203,46 +13203,6 @@ ALTER TABLE ONLY public.auth_tokens
 
 
 --
--- Name: business_accounts business_accounts_application_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.business_accounts
-    ADD CONSTRAINT business_accounts_application_fk FOREIGN KEY (application_id, merchant_id, payment_provider_id, currency) REFERENCES public.account_applications(id, merchant_id, payment_provider_id, currency) ON DELETE RESTRICT;
-
-
---
--- Name: business_accounts business_accounts_limit_profile_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.business_accounts
-    ADD CONSTRAINT business_accounts_limit_profile_fk FOREIGN KEY (limit_profile_id, payment_provider_id, currency) REFERENCES public.account_limit_profiles(id, payment_provider_id, currency) ON DELETE RESTRICT;
-
-
---
--- Name: business_accounts business_accounts_merchant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.business_accounts
-    ADD CONSTRAINT business_accounts_merchant_id_fkey FOREIGN KEY (merchant_id) REFERENCES public.merchants(id) ON DELETE RESTRICT;
-
-
---
--- Name: business_accounts business_accounts_payment_provider_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.business_accounts
-    ADD CONSTRAINT business_accounts_payment_provider_id_fkey FOREIGN KEY (payment_provider_id) REFERENCES public.payment_providers(id) ON DELETE RESTRICT;
-
-
---
--- Name: business_accounts business_accounts_wallet_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.business_accounts
-    ADD CONSTRAINT business_accounts_wallet_fk FOREIGN KEY (wallet_id, merchant_id, currency, payment_provider_id) REFERENCES public.wallets(id, merchant_id, currency, payment_provider_id) ON DELETE RESTRICT;
-
-
---
 -- Name: chat_runs chat_runs_merchant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -13624,6 +13584,46 @@ ALTER TABLE ONLY public.ledger_transactions
 
 ALTER TABLE ONLY public.ledger_transactions
     ADD CONSTRAINT ledger_transactions_reversal_of_fkey FOREIGN KEY (reversal_of) REFERENCES public.ledger_transactions(id);
+
+
+--
+-- Name: main_account_openings main_account_openings_application_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.main_account_openings
+    ADD CONSTRAINT main_account_openings_application_fk FOREIGN KEY (application_id, merchant_id, payment_provider_id, currency) REFERENCES public.account_applications(id, merchant_id, payment_provider_id, currency) ON DELETE RESTRICT;
+
+
+--
+-- Name: main_account_openings main_account_openings_limit_profile_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.main_account_openings
+    ADD CONSTRAINT main_account_openings_limit_profile_fk FOREIGN KEY (limit_profile_id, payment_provider_id, currency) REFERENCES public.account_limit_profiles(id, payment_provider_id, currency) ON DELETE RESTRICT;
+
+
+--
+-- Name: main_account_openings main_account_openings_merchant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.main_account_openings
+    ADD CONSTRAINT main_account_openings_merchant_id_fkey FOREIGN KEY (merchant_id) REFERENCES public.merchants(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: main_account_openings main_account_openings_payment_provider_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.main_account_openings
+    ADD CONSTRAINT main_account_openings_payment_provider_id_fkey FOREIGN KEY (payment_provider_id) REFERENCES public.payment_providers(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: main_account_openings main_account_openings_wallet_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.main_account_openings
+    ADD CONSTRAINT main_account_openings_wallet_fk FOREIGN KEY (wallet_id, merchant_id, currency, payment_provider_id) REFERENCES public.wallets(id, merchant_id, currency, payment_provider_id) ON DELETE RESTRICT;
 
 
 --

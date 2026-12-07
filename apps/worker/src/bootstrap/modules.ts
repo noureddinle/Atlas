@@ -13,8 +13,8 @@ import {
   pollPayoutReturnsJob,
   processAccountApplicationJob,
   processAccountVerificationJob,
-  processBusinessAccountOpeningJob,
   processChatRunJob,
+  processMainAccountOpeningJob,
   processPaymentCallbacksJob,
   processPaymentJob,
   processPayoutJob,
@@ -28,8 +28,8 @@ import {
   reconcileAccountJob,
   reconcileProviderJob,
   recoverAccountApplicationsJob,
-  recoverBusinessAccountOpeningsJob,
   recoverChatRunsJob,
+  recoverMainAccountOpeningsJob,
   recoverPaymentsJob,
   recoverPayoutsJob,
   recoverPotClosuresJob,
@@ -44,10 +44,10 @@ import {
   createAccountApplicationRecoveryHandler,
   createAccountApplicationsHandler,
   createAccountApplicationsProcessor,
-  createBusinessAccountOpeningRecoveryHandler,
-  createBusinessAccountOpeningsHandler,
-  createBusinessAccountOpeningsProcessor,
-} from "../modules/business-accounts/index.js";
+  createMainAccountOpeningRecoveryHandler,
+  createMainAccountOpeningsHandler,
+  createMainAccountOpeningsProcessor,
+} from "../modules/accounts/onboarding/index.js";
 import {
   createPaymentCallbacksHandler,
   createPaymentCallbacksService,
@@ -292,15 +292,15 @@ export function createWorkerModules({
             // The opening commits with the approval that initiates it.
             async enqueueOpening(trx, target) {
               const id = await queue.send(
-                processBusinessAccountOpeningJob,
+                processMainAccountOpeningJob,
                 {
                   version: 1,
                   merchantId: target.merchant_id,
-                  businessAccountId: target.business_account_id,
+                  mainAccountOpeningId: target.main_account_opening_id,
                 },
                 { transaction: trx },
               );
-              if (id === null) throw new Error("Business account opening was not scheduled.");
+              if (id === null) throw new Error("Main account opening was not scheduled.");
             },
           }),
           queue,
@@ -311,18 +311,18 @@ export function createWorkerModules({
       ),
     );
   }
-  if (processing.businessAccountOpenings) {
-    const processor = createBusinessAccountOpeningsProcessor({
-      ...processing.businessAccountOpenings,
+  if (processing.mainAccountOpenings) {
+    const processor = createMainAccountOpeningsProcessor({
+      ...processing.mainAccountOpenings,
       db,
     });
 
     modules.push(
-      worker(processBusinessAccountOpeningJob, (queue) =>
-        createBusinessAccountOpeningsHandler({ processor, queue }),
+      worker(processMainAccountOpeningJob, (queue) =>
+        createMainAccountOpeningsHandler({ processor, queue }),
       ),
-      worker(recoverBusinessAccountOpeningsJob, (queue) =>
-        createBusinessAccountOpeningRecoveryHandler({ db, queue }),
+      worker(recoverMainAccountOpeningsJob, (queue) =>
+        createMainAccountOpeningRecoveryHandler({ db, queue }),
       ),
     );
   }

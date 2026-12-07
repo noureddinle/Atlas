@@ -11,7 +11,7 @@ export function toAccountDto(account: Account): AccountDto {
     id: account.id,
     merchantId: account.merchant_id,
     mainAccountId: account.wallet_id,
-    businessAccountId: account.business_account_id,
+    mainAccountOpeningId: account.main_account_opening_id,
     kind: account.kind,
     name: account.name,
     status: account.status,

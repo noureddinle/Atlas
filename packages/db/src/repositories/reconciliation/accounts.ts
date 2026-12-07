@@ -140,11 +140,11 @@ export async function recordAccountReconciliation(
     throw new ReconciliationError("account_not_found");
   }
 
-  // The account's partner identity: the business relationship's Main account or the pot.
+  // The account's partner identity: the activated Main account opening or the pot.
   const identity =
     route.pot_id === null
       ? await trx
-          .selectFrom("business_accounts")
+          .selectFrom("main_account_openings")
           .select("provider_account_reference as reference")
           .where("merchant_id", "=", intent.merchant_id)
           .where("wallet_id", "=", route.wallet_id)

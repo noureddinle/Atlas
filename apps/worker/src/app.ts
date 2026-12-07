@@ -7,7 +7,7 @@ import {
   JobQueue,
   pollPayoutReturnsJob,
   recoverAccountApplicationsJob,
-  recoverBusinessAccountOpeningsJob,
+  recoverMainAccountOpeningsJob,
   recoverPaymentsJob,
   recoverPayoutsJob,
   recoverPotClosuresJob,
@@ -139,7 +139,7 @@ export function createWorkerApp({
       ...(processing.potTransfers ? [recoverPotTransfersJob] : []),
       ...(processing.potClosures ? [recoverPotClosuresJob] : []),
       ...(processing.accountApplications ? [recoverAccountApplicationsJob] : []),
-      ...(processing.businessAccountOpenings ? [recoverBusinessAccountOpeningsJob] : []),
+      ...(processing.mainAccountOpenings ? [recoverMainAccountOpeningsJob] : []),
     ];
 
     for (const job of scheduledRecoveryJobs) {

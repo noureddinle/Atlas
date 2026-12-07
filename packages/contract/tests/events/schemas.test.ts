@@ -76,7 +76,7 @@ it.each(EventTypeSchema.options)("validates the public payload for %s", (type) =
         addressLine: "1 Synthetic street",
         city: "Rabat",
         expectedMonthlyVolumeMinor: "100000",
-        businessAccount:
+        mainAccountOpening:
           status === "approved" ? { id, status: "opening", mainAccountId: null } : null,
         submittedAt: timestamp,
         underReviewAt: status === "submitted" ? null : timestamp,

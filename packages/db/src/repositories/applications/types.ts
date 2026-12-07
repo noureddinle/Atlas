@@ -1,7 +1,7 @@
 import type { Selectable } from "kysely";
 import type { Database } from "../../client/types.js";
 import type { AuditActor } from "../audit-logs/types.js";
-import type { BusinessAccount } from "../business-accounts/types.js";
+import type { MainAccountOpening } from "../main-account-openings/types.js";
 import type { accountApplicationColumns } from "./columns.js";
 
 type AccountApplicationRow = Selectable<Database["account_applications"]>;
@@ -69,7 +69,7 @@ export interface PaymentProviderApplicationResultInput extends AccountApplicatio
 export interface AccountApplicationResult {
   application: AccountApplication;
   /** Created in the same transaction when the partner approves. */
-  business_account: BusinessAccount | null;
+  main_account_opening: MainAccountOpening | null;
   changed: boolean;
 }
 

@@ -1,4 +1,4 @@
-export * from "./business-accounts/index.js";
+export * from "./accounts/index.js";
 export * from "./callbacks/index.js";
 export * from "./chat/index.js";
 export * from "./checkout/index.js";

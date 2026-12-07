@@ -21,7 +21,7 @@ export type AuditActor =
         | "process-pot-closure"
         | "process-pot-transfer"
         | "process-account-application"
-        | "process-business-account-opening"
+        | "process-main-account-opening"
         | "reconcile-account";
     };
 
@@ -33,7 +33,7 @@ export type AuditTarget =
         | "recipient"
         | "account_verification"
         | "account_application"
-        | "business_account"
+        | "main_account_opening"
         | "account_reconciliation"
         | "api_key"
         | "merchant"

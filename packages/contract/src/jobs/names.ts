@@ -32,8 +32,8 @@ export const JOB_NAMES = {
   recoverPotClosures: "recover-pot-closures",
   processAccountApplication: "process-account-application",
   recoverAccountApplications: "recover-account-applications",
-  processBusinessAccountOpening: "process-business-account-opening",
-  recoverBusinessAccountOpenings: "recover-business-account-openings",
+  processMainAccountOpening: "process-main-account-opening",
+  recoverMainAccountOpenings: "recover-main-account-openings",
   reconcileAccount: "reconcile-account",
 } as const;
 

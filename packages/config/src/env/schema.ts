@@ -1,6 +1,6 @@
 import { z } from "zod";
+import { accountOnboardingEnvSchema } from "./account-onboarding.js";
 import { authEnvSchema } from "./auth.js";
-import { businessAccountsEnvSchema } from "./business-accounts.js";
 import { cryptoEnvSchema } from "./crypto.js";
 import { emailEnvSchema } from "./email.js";
 import { feesEnvSchema } from "./fees.js";
@@ -66,7 +66,7 @@ export const envSchema = z
   .and(authEnvSchema)
   .and(httpEnvSchema)
   .and(feesEnvSchema)
-  .and(businessAccountsEnvSchema);
+  .and(accountOnboardingEnvSchema);
 
 export type Config = z.infer<typeof envSchema>;
 

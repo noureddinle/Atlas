@@ -1,9 +1,9 @@
-export { createConfiguredAccountApplicationsService } from "./account-applications.js";
 export {
   createConfiguredAccountsService,
   createConfiguredTransfersService,
   createTransferProcessing,
 } from "./accounts.js";
+export { createConfiguredAccountApplicationsService } from "./applications.js";
 export { createConfiguredCache, type ManagedCache } from "./cache.js";
 export { createCallbackGatewayResolver } from "./callbacks.js";
 export * from "./chat/index.js";

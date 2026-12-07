@@ -8,7 +8,7 @@ import {
   type AccountApplication,
   type DatabaseClient,
   findAccountApplicationById,
-  findBusinessAccountsByApplications,
+  findMainAccountOpeningsByApplications,
   listAccountApplications,
 } from "@atlas/db";
 import { AppError } from "@atlas/shared";
@@ -17,12 +17,12 @@ import { authorizeApplicationRead } from "./access.js";
 import { toAccountApplicationDto } from "./mappers.js";
 import { parseApplicationUuid } from "./validation.js";
 
-async function withBusinessAccounts(
+async function withMainAccountOpenings(
   db: DatabaseClient,
   merchantId: string,
   applications: AccountApplication[],
 ) {
-  const accounts = await findBusinessAccountsByApplications(db, {
+  const accounts = await findMainAccountOpeningsByApplications(db, {
     merchant_id: merchantId,
     application_ids: applications.map((application) => application.id),
   });
@@ -57,7 +57,7 @@ export function createAccountApplicationsReadService({ db }: { db: DatabaseClien
     });
 
     return {
-      items: await withBusinessAccounts(db, scope.merchant_id, page.items),
+      items: await withMainAccountOpenings(db, scope.merchant_id, page.items),
       nextCursor: page.next_cursor,
     };
   }
@@ -74,7 +74,7 @@ export function createAccountApplicationsReadService({ db }: { db: DatabaseClien
 
     if (!application) throw new AppError("not_found", "Account application not found.");
 
-    const [dto] = await withBusinessAccounts(db, scope.merchant_id, [application]);
+    const [dto] = await withMainAccountOpenings(db, scope.merchant_id, [application]);
     if (!dto) throw new AppError("not_found", "Account application not found.");
 
     return { accountApplication: dto };

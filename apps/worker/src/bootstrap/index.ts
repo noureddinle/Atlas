@@ -1,7 +1,7 @@
 export {
-  type BusinessAccountsProcessingOptions,
-  createBusinessAccountsProcessing,
-} from "./business-accounts/index.js";
+  type AccountOnboardingProcessingOptions,
+  createAccountOnboardingProcessing,
+} from "./accounts/onboarding/index.js";
 export { waitForWorkerDatabase } from "./database.js";
 export { recoveryJobs } from "./jobs.js";
 export { createWorkerModules } from "./modules.js";

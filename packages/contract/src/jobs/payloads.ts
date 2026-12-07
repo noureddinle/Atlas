@@ -1,10 +1,10 @@
 import type { z } from "zod";
 import {
   ProcessAccountApplicationPayloadSchema,
-  ProcessBusinessAccountOpeningPayloadSchema,
+  ProcessMainAccountOpeningPayloadSchema,
   RecoverAccountApplicationsPayloadSchema,
-  RecoverBusinessAccountOpeningsPayloadSchema,
-} from "./business-accounts/payload.js";
+  RecoverMainAccountOpeningsPayloadSchema,
+} from "./accounts/payload.js";
 import { ProcessPaymentCallbacksPayloadSchema } from "./callbacks/payload.js";
 import { ProcessChatRunPayloadSchema, RecoverChatRunsPayloadSchema } from "./chat/payload.js";
 import { ExpireCheckoutSessionsPayloadSchema } from "./checkout/payload.js";
@@ -72,8 +72,8 @@ export const JobPayloadSchemas = {
   [JOB_NAMES.recoverPotClosures]: RecoverPotClosuresPayloadSchema,
   [JOB_NAMES.processAccountApplication]: ProcessAccountApplicationPayloadSchema,
   [JOB_NAMES.recoverAccountApplications]: RecoverAccountApplicationsPayloadSchema,
-  [JOB_NAMES.processBusinessAccountOpening]: ProcessBusinessAccountOpeningPayloadSchema,
-  [JOB_NAMES.recoverBusinessAccountOpenings]: RecoverBusinessAccountOpeningsPayloadSchema,
+  [JOB_NAMES.processMainAccountOpening]: ProcessMainAccountOpeningPayloadSchema,
+  [JOB_NAMES.recoverMainAccountOpenings]: RecoverMainAccountOpeningsPayloadSchema,
   [JOB_NAMES.reconcileAccount]: ReconcileAccountPayloadSchema,
   [JOB_NAMES.pollPayoutReturns]: PollPayoutReturnsPayloadSchema,
 } as const satisfies Record<JobName, z.ZodType<object>>;

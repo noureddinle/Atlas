@@ -6,8 +6,8 @@ import type { VerificationProvider } from "@atlas/gateways";
 import type { ChatProgressStore, EventPublisher, Logger, ObjectStorage } from "@atlas/infra";
 import type {
   AccountApplicationsServiceOptions,
-  BusinessAccountOpeningsServiceOptions,
-} from "../modules/business-accounts/index.js";
+  MainAccountOpeningsServiceOptions,
+} from "../modules/accounts/onboarding/index.js";
 import type { PaymentsServiceOptions } from "../modules/payments/index.js";
 import type {
   PayoutReturnsServiceOptions,
@@ -49,7 +49,7 @@ export interface WorkerProcessingOptions {
   potTransfers?: Omit<PotTransfersServiceOptions, "db">;
   potClosures?: Omit<PotClosuresServiceOptions, "db">;
   accountApplications?: Omit<AccountApplicationsServiceOptions, "db">;
-  businessAccountOpenings?: Omit<BusinessAccountOpeningsServiceOptions, "db">;
+  mainAccountOpenings?: Omit<MainAccountOpeningsServiceOptions, "db">;
   accountReconciliation?: Omit<AccountReconciliationServiceOptions, "db">;
   payoutReturns?: Omit<PayoutReturnsServiceOptions, "db">;
 }

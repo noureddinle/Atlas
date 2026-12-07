@@ -64,7 +64,7 @@ export const featureContracts: Readonly<Record<string, ContractGroup>> = {
   wallets: walletsContract,
   earmarks: earmarksContract,
   transfers: transfersContract,
-  "account-applications": accountApplicationsContract,
+  applications: accountApplicationsContract,
   ledger: ledgerContract,
   transactions: transactionsContract,
   payments: paymentsContract,

@@ -2,11 +2,11 @@ import {
   type AccountApplication as AccountApplicationDto,
   AccountApplicationSchema,
 } from "@atlas/contract";
-import type { AccountApplication, BusinessAccount } from "@atlas/db";
+import type { AccountApplication, MainAccountOpening } from "@atlas/db";
 
 export function toAccountApplicationDto(
   application: AccountApplication,
-  businessAccount: BusinessAccount | null,
+  mainAccountOpening: MainAccountOpening | null,
 ): AccountApplicationDto {
   return AccountApplicationSchema.parse({
     id: application.id,
@@ -20,13 +20,13 @@ export function toAccountApplicationDto(
     addressLine: application.address_line,
     city: application.city,
     expectedMonthlyVolumeMinor: application.expected_monthly_volume_minor.toString(),
-    businessAccount:
-      businessAccount === null
+    mainAccountOpening:
+      mainAccountOpening === null
         ? null
         : {
-            id: businessAccount.id,
-            status: businessAccount.status,
-            mainAccountId: businessAccount.wallet_id,
+            id: mainAccountOpening.id,
+            status: mainAccountOpening.status,
+            mainAccountId: mainAccountOpening.wallet_id,
           },
     submittedAt: application.submitted_at?.toISOString() ?? null,
     underReviewAt: application.under_review_at?.toISOString() ?? null,

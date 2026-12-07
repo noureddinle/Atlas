@@ -1,8 +1,8 @@
 import { sql, type Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
 import { appendAuditLog } from "../audit-logs/commands.js";
-import { createBusinessAccountOpening } from "../business-accounts/commands.js";
 import { normalizeLedgerActor } from "../ledger/validation.js";
+import { createMainAccountOpening } from "../main-account-openings/commands.js";
 import { assertPaymentProviderId } from "../payment-providers/validation.js";
 import { billingUuid } from "../shared/billing.js";
 import { assertPrintableKey } from "../shared/validation.js";
@@ -71,7 +71,7 @@ export async function claimAccountApplicationSubmission(
 const order = { submitted: 0, under_review: 1, approved: 2, rejected: 2 } as const;
 
 /**
- * Records a normalized partner decision. Approval creates the business account
+ * Records a normalized partner decision. Approval creates the Main account
  * opening in the same transaction; it never activates an account by itself.
  */
 export async function recordAccountApplicationResult(
@@ -107,7 +107,7 @@ export async function recordAccountApplicationResult(
     if (currentRank === 2 && current.status !== input.status) {
       throw new AccountApplicationOutcomeConflictError();
     }
-    return { application: current, business_account: null, changed: false };
+    return { application: current, main_account_opening: null, changed: false };
   }
   if (currentRank === 2) throw new AccountApplicationOutcomeConflictError();
 
@@ -131,9 +131,9 @@ export async function recordAccountApplicationResult(
     metadata: command.request_id === undefined ? {} : { request_id: command.request_id },
   });
 
-  const businessAccount =
+  const mainAccountOpening =
     application.status === "approved"
-      ? await createBusinessAccountOpening(trx, {
+      ? await createMainAccountOpening(trx, {
           merchant_id: application.merchant_id,
           application_id: application.id,
           actor: command.actor,
@@ -141,5 +141,5 @@ export async function recordAccountApplicationResult(
         })
       : null;
 
-  return { application, business_account: businessAccount, changed: true };
+  return { application, main_account_opening: mainAccountOpening, changed: true };
 }

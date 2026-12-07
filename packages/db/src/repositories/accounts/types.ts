@@ -22,7 +22,7 @@ export interface Account {
   merchant_id: string;
   /** The Main account id (wallet id) this account belongs to. */
   wallet_id: string;
-  business_account_id: string | null;
+  main_account_opening_id: string | null;
   currency: string;
   name: string | null;
   status: AccountStatus;

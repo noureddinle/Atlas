@@ -14,7 +14,7 @@ const AccountBaseSchema = z.strictObject({
   merchantId: UuidSchema,
   /** The Main account this account belongs to (its own id for a Main account). */
   mainAccountId: UuidSchema,
-  businessAccountId: UuidSchema.nullable(),
+  mainAccountOpeningId: UuidSchema.nullable(),
   currency: CurrencySchema,
   /** Masked partner account identifier. */
   ribLast4: z

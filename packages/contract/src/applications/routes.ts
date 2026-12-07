@@ -20,7 +20,7 @@ import {
   AccountApplicationResponseSchema,
 } from "./responses.js";
 
-// Business account applications are session-only for owners and admins.
+// Account applications are session-only for owners and admins.
 const access = {
   kind: "merchant",
   verifiedEmail: true,
@@ -34,12 +34,12 @@ const mutationErrors = { ...authenticatedErrorResponses, ...conflictErrorRespons
 export const accountApplicationsContract = {
   create: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/account-applications",
+    url: "/v1/merchants/:merchantId/accounts/applications",
     config: { access },
     schema: {
       operationId: "accountApplicationsCreate",
-      tags: ["account-applications"],
-      summary: "Start a business account application draft",
+      tags: ["accounts"],
+      summary: "Start an account application draft",
       security,
       headers: AuthenticatedMutationHeadersSchema,
       params: MerchantParamsSchema,
@@ -49,12 +49,12 @@ export const accountApplicationsContract = {
   },
   list: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/account-applications",
+    url: "/v1/merchants/:merchantId/accounts/applications",
     config: { access },
     schema: {
       operationId: "accountApplicationsList",
-      tags: ["account-applications"],
-      summary: "List business account applications",
+      tags: ["accounts"],
+      summary: "List account applications",
       security,
       headers: AuthorizationHeadersSchema,
       params: MerchantParamsSchema,
@@ -64,12 +64,12 @@ export const accountApplicationsContract = {
   },
   get: {
     method: "GET",
-    url: "/v1/merchants/:merchantId/account-applications/:applicationId",
+    url: "/v1/merchants/:merchantId/accounts/applications/:applicationId",
     config: { access },
     schema: {
       operationId: "accountApplicationsGet",
-      tags: ["account-applications"],
-      summary: "Get a business account application",
+      tags: ["accounts"],
+      summary: "Get an account application",
       security,
       headers: AuthorizationHeadersSchema,
       params: AccountApplicationParamsSchema,
@@ -78,11 +78,11 @@ export const accountApplicationsContract = {
   },
   update: {
     method: "PATCH",
-    url: "/v1/merchants/:merchantId/account-applications/:applicationId",
+    url: "/v1/merchants/:merchantId/accounts/applications/:applicationId",
     config: { access },
     schema: {
       operationId: "accountApplicationsUpdate",
-      tags: ["account-applications"],
+      tags: ["accounts"],
       summary: "Update a draft application",
       security,
       headers: AuthenticatedMutationHeadersSchema,
@@ -93,11 +93,11 @@ export const accountApplicationsContract = {
   },
   submit: {
     method: "POST",
-    url: "/v1/merchants/:merchantId/account-applications/:applicationId/submit",
+    url: "/v1/merchants/:merchantId/accounts/applications/:applicationId/submit",
     config: { access },
     schema: {
       operationId: "accountApplicationsSubmit",
-      tags: ["account-applications"],
+      tags: ["accounts"],
       summary: "Submit a draft application to the partner",
       security,
       headers: AuthenticatedMutationHeadersSchema,

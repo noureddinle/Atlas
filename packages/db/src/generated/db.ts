@@ -21,8 +21,6 @@ export type ArrayTypeImpl<T> = T extends ColumnType<infer S, infer I, infer U>
 
 export type AuthTokenPurpose = "email_verification" | "password_reset";
 
-export type BusinessAccountStatus = "active" | "failed" | "opening";
-
 export type CheckoutStatus = "canceled" | "complete" | "expired" | "open" | "redirected";
 
 export type DeliveryStatus = "failed" | "gave_up" | "pending" | "succeeded";
@@ -48,6 +46,8 @@ export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 export type LedgerAccountType = "adjustments" | "fees_revenue" | "merchant_available" | "merchant_pending" | "merchant_pot" | "merchant_reserved" | "payment_provider_receivable" | "payout_clearing" | "refund_clearing" | "safeguarding_asset";
 
 export type LedgerTxnType = "adjustment" | "fee" | "hold" | "payment_captured" | "payment_settled" | "payout_failed" | "payout_paid" | "payout_requested" | "payout_returned" | "pot_transfer" | "refund" | "release";
+
+export type MainAccountOpeningStatus = "active" | "failed" | "opening";
 
 export type MemberRole = "admin" | "developer" | "owner" | "viewer";
 
@@ -201,26 +201,6 @@ export interface AuthTokens {
   revoked_at: Timestamp | null;
   token_hash: Buffer;
   user_id: string;
-}
-
-export interface BusinessAccounts {
-  activated_at: Timestamp | null;
-  application_id: string;
-  created_at: Generated<Timestamp>;
-  currency: Generated<string>;
-  id: Generated<string>;
-  /**
-   * Provider and currency-scoped limit profile shared by Main and its pots.
-   */
-  limit_profile_id: string;
-  merchant_id: string;
-  opening_started_at: Timestamp | null;
-  payment_provider_id: number;
-  provider_account_reference: string | null;
-  rib_last4: string | null;
-  status: Generated<BusinessAccountStatus>;
-  updated_at: Generated<Timestamp>;
-  wallet_id: string | null;
 }
 
 export interface ChatRuns {
@@ -596,6 +576,26 @@ export interface LedgerTransactions {
   request_hash: string | null;
   reversal_of: string | null;
   type: LedgerTxnType;
+}
+
+export interface MainAccountOpenings {
+  activated_at: Timestamp | null;
+  application_id: string;
+  created_at: Generated<Timestamp>;
+  currency: Generated<string>;
+  id: Generated<string>;
+  /**
+   * Provider and currency-scoped limit profile shared by Main and its pots.
+   */
+  limit_profile_id: string;
+  merchant_id: string;
+  opening_started_at: Timestamp | null;
+  payment_provider_id: number;
+  provider_account_reference: string | null;
+  rib_last4: string | null;
+  status: Generated<MainAccountOpeningStatus>;
+  updated_at: Generated<Timestamp>;
+  wallet_id: string | null;
 }
 
 export interface MerchantMembers {
@@ -1286,7 +1286,6 @@ export interface DB {
   audit_logs: AuditLogs;
   auth_sessions: AuthSessions;
   auth_tokens: AuthTokens;
-  business_accounts: BusinessAccounts;
   chat_runs: ChatRuns;
   checkout_line_item_taxes: CheckoutLineItemTaxes;
   checkout_line_items: CheckoutLineItems;
@@ -1306,6 +1305,7 @@ export interface DB {
   ledger_accounts: LedgerAccounts;
   ledger_entries: LedgerEntries;
   ledger_transactions: LedgerTransactions;
+  main_account_openings: MainAccountOpenings;
   merchant_members: MerchantMembers;
   merchant_tax_settings: MerchantTaxSettings;
   merchant_verifications: MerchantVerifications;

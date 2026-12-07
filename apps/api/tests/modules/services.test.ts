@@ -1,6 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { LocalKeyProvider } from "@atlas/crypto";
 import type { DatabaseClient } from "@atlas/db";
 import { createChatRunEncryption } from "@atlas/infra";
+import { AppError } from "@atlas/shared";
+import Fastify from "fastify";
 import { describe, expect, it, vi } from "vitest";
 import type { ChatClient } from "../../src/clients/index.js";
 import { accountsRoutes, createAccountsService } from "../../src/modules/accounts/index.js";
@@ -52,6 +55,7 @@ import {
   verificationsRoutes,
 } from "../../src/modules/verifications/index.js";
 import { createWalletsService, walletsRoutes } from "../../src/modules/wallets/index.js";
+import { apiErrorHandler, configureValidation } from "../../src/plugins/index.js";
 
 // Service composers only wire reads/writes together; construction must not touch the database.
 const db = {} as DatabaseClient;
@@ -70,7 +74,7 @@ const services = [
     methods: ["list", "get", "balance", "createPot", "updatePot", "closePot"],
   },
   {
-    module: "account-applications",
+    module: "applications",
     routes: accountApplicationsRoutes,
     build: () =>
       createAccountApplicationsService({
@@ -116,7 +120,15 @@ const services = [
         encryption: createChatRunEncryption(crypto.fieldEncryptor),
         enqueueProcessing: vi.fn(),
       }),
-    methods: ["chat", "createVoiceToken", "executeTool", "createRun", "getRun", "getRunAction", "streamRun"],
+    methods: [
+      "chat",
+      "createVoiceToken",
+      "executeTool",
+      "createRun",
+      "getRun",
+      "getRunAction",
+      "streamRun",
+    ],
   },
   {
     module: "audit-logs",
@@ -238,6 +250,51 @@ const services = [
 ];
 
 describe("service composition", () => {
+  it("routes account applications separately from account ID lookups", async () => {
+    const app = Fastify();
+    const applications = createAccountApplicationsService({
+      db,
+      enqueueProcessing: vi.fn(),
+      enqueuePublication: vi.fn(),
+    });
+    const accounts = createAccountsService({
+      db,
+      enqueueOpening: vi.fn(),
+      enqueueClosure: vi.fn(),
+    });
+    const listApplications = vi
+      .spyOn(applications, "list")
+      .mockResolvedValue({ items: [], nextCursor: null });
+    const getAccount = vi
+      .spyOn(accounts, "get")
+      .mockRejectedValue(new AppError("not_found", "Account not found."));
+    const prefix = `/v1/merchants/${randomUUID()}`;
+    const accountId = randomUUID();
+    const headers = { authorization: "Bearer test-token" };
+
+    try {
+      configureValidation(app);
+      app.setErrorHandler(apiErrorHandler);
+      await app.register(accountsRoutes, { service: accounts });
+      await app.register(accountApplicationsRoutes, { service: applications });
+
+      const listed = await app.inject({ url: `${prefix}/accounts/applications`, headers });
+      expect(listed.statusCode).toBe(200);
+      expect(listApplications).toHaveBeenCalledOnce();
+      expect(getAccount).not.toHaveBeenCalled();
+
+      const account = await app.inject({ url: `${prefix}/accounts/${accountId}`, headers });
+      expect(account.statusCode).toBe(404);
+      expect(getAccount).toHaveBeenCalledWith(null, accountId);
+
+      const retired = await app.inject({ url: `${prefix}/account-applications`, headers });
+      expect(retired.statusCode).toBe(404);
+      expect(listApplications).toHaveBeenCalledOnce();
+    } finally {
+      await app.close();
+    }
+  });
+
   it.each(services)("$module exposes its routes and composes the same service methods", (entry) => {
     expect(entry.routes).toBeTypeOf("function");
 

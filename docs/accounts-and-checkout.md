@@ -27,16 +27,16 @@ The public projection reads recurring terms from the invoice's pinned price.
 Public GET and SSE use the same mapper and return `recurring: null` or a
 `{ billingInterval, intervalCount }` object.
 
-## Accounts, recipients and business accounts
+## Accounts, recipients and account onboarding
 
 Public names:
 
 | Concept                                       | Public resource                            | Private storage                        |
 | --------------------------------------------- | ------------------------------------------ | -------------------------------------- |
-| Main account (one per business relationship)  | `accounts`, `kind: "main"`, id = wallet id | `wallets` + `business_accounts`        |
+| Main account (one per partner opening)        | `accounts`, `kind: "main"`, id = wallet id | `wallets` + `main_account_openings`    |
 | Pot account (separate partner-backed account) | `accounts`, `kind: "pot"`, id = pot id     | `pots` (`merchant_pot` ledger account) |
 | Outgoing destination                          | `recipients`                               | `recipients`                           |
-| Onboarding attempt                            | `account-applications`                     | `account_applications`                 |
+| Onboarding attempt                            | `accounts/applications`                    | `account_applications`                 |
 
 Migration `0062_account_operations` retires the former destination operations
 (`accountsCreate`, `accountsList`, `accountsGet`, `accountsSetDefault`,
@@ -54,9 +54,11 @@ and are attributed to their source through the transfer or payout row.
 
 - Applications move `draft → submitted → under_review → approved | rejected`, at
   most one open per merchant. Legal identity is copied from the approved merchant.
-- Approval creates a `business_accounts` opening. The Main account (wallet) is
+- Approval creates a `main_account_openings` record. The Main account (wallet) is
   bound only when the partner confirms the opening; it reuses an existing wallet
-  of the same partner, so balances and history are preserved.
+  of the same partner, so balances and history are preserved. `mainAccountId`
+  identifies the wallet-backed Main account; `mainAccountOpeningId` (and an
+  application's `mainAccountOpening.id`) identifies the partner opening record.
 - Transfers (`/transfers`) move money Main→pot, pot→Main and pot→pot through the
   pot-transfer engine (`pot_transfers.source_pot_id` / `destination_pot_id`,
   NULL meaning Main). Closing a pot requires zero balance, no unfinished transfers
@@ -69,12 +71,19 @@ and are attributed to their source through the transfer or payout row.
   plus holds reserved but not completed at the cutoff) with the partner statement
   for that account's recorded partner reference.
 
-Partner work runs in the worker. Without `BUSINESS_ACCOUNT_PROVIDER_CODE` the API
+Partner work runs in the worker. Without `ACCOUNT_ONBOARDING_PROVIDER_CODE` the API
 refuses applications; without injected partner callbacks the worker does not
 register the application, opening, pot, transfer or account-reconciliation
 processors, so requests wait and are never treated as accepted.
 
-Apply the migrations and regenerate types before starting the new API and worker:
+For the `0071_account_naming` cutover, finish pending opening jobs and delivery
+of existing account-application events with the prior release. Retire its
+`recover-business-account-openings` schedule. Switch clients to
+`/accounts/applications` together with the API, worker, and webhook service.
+Account application retries using a key bound to the prior URL conflict at the
+new URL. Check the existing application before issuing a new mutation.
+
+Apply the migrations and regenerate types before starting the updated services:
 
 ```sh
 pnpm db:migrate
