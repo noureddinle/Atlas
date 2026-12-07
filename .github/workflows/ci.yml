@@ -254,6 +254,7 @@ jobs:
           tests/modules/payments/stream.integration.test.ts
           tests/modules/payouts/stream.integration.test.ts
           tests/modules/refunds/stream.integration.test.ts
+          tests/modules/recipients/http.integration.test.ts
 
       - name: Test API and worker workflows
         run: >-

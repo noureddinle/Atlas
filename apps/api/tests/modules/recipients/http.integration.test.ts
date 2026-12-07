@@ -1,6 +1,16 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { LocalKeyProvider } from "@atlas/crypto";
-import { createApiKey, createSession, withTransaction } from "@atlas/db";
+import {
+  claimPotForOpening,
+  confirmPotOpeningSucceeded,
+  createApiKey,
+  createPot,
+  createSession,
+  postLedgerTransaction,
+  provisionPaymentProviderSafeguardAccount,
+  provisionWallet,
+  withTransaction,
+} from "@atlas/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { AuthContext } from "../../../src/modules/auth/identity/index.js";
 import { createApiCrypto } from "../../../src/modules/crypto/index.js";
@@ -197,6 +207,115 @@ describe.skipIf(!adminUrl)("recipient and transfer services with PostgreSQL auth
       items: [],
       nextCursor: null,
     });
+  });
+
+  it("audits a matching chat proposal and rejects changed transfer details", async () => {
+    const { merchantId, owner } = await merchant();
+    const { id: providerId } = await db
+      .insertInto("payment_providers")
+      .values({ code: `chat_${randomUUID().slice(0, 8)}`, name: "Synthetic partner", active: true })
+      .returning("id")
+      .executeTakeFirstOrThrow();
+    const scope = { merchant_id: merchantId, payment_provider_id: providerId };
+    const actor = { kind: "system", name: "api" } as const;
+    const currency = "MAD" as const;
+    const body = await withTransaction(db, async (trx) => {
+      await trx
+        .insertInto("provider_accounts")
+        .values({
+          ...scope,
+          external_merchant_id: randomUUID(),
+          active: true,
+        })
+        .execute();
+      await trx
+        .insertInto("merchant_verifications")
+        .values({
+          ...scope,
+          method: "provider_kyc",
+          status: "verified",
+          level: "level_1",
+          provider_reference: randomUUID(),
+        })
+        .execute();
+      const wallet = await provisionWallet(trx, { ...scope, currency });
+      if (!wallet) throw new Error("Expected a fixture wallet");
+      const safeguard = await provisionPaymentProviderSafeguardAccount(trx, {
+        payment_provider_id: providerId,
+        currency,
+        actor,
+      });
+      const main = { merchant_id: merchantId, wallet_id: wallet.wallet.id };
+      await postLedgerTransaction(trx, {
+        merchant_id: merchantId,
+        type: "adjustment",
+        actor,
+        idempotency_key: randomUUID(),
+        reason: "test.synthetic_opening_balance",
+        entries: [
+          { account_id: safeguard.account.id, direction: "debit", amount_minor: 1000n, currency },
+          {
+            account_id: wallet.accounts.available.id,
+            direction: "credit",
+            amount_minor: 1000n,
+            currency,
+          },
+        ],
+      });
+      const pot = await createPot(trx, { ...main, name: "Taxes", actor });
+      const target = { ...main, pot_id: pot.id, actor };
+      await claimPotForOpening(trx, target);
+      await confirmPotOpeningSucceeded(trx, {
+        ...target,
+        payment_provider_id: providerId,
+        currency,
+        provider_pot_reference: `pot-${pot.id}`,
+        rib_last4: "0318",
+      });
+      return {
+        sourceAccountId: wallet.wallet.id,
+        destinationAccountId: pot.id,
+        amountMinor: "100",
+      };
+    });
+
+    const ref = { chatRunId: randomUUID(), actionIndex: 0 };
+    const enqueueProcessing = vi.fn().mockResolvedValue(undefined);
+    const service = createTransfersService({
+      db,
+      enqueueProcessing,
+      getRunAction: async () => ({
+        ...ref,
+        action: { type: "transfer_proposal", requiresConfirmation: true, ...body },
+      }),
+    });
+    const key = randomUUID();
+    await expect(
+      service.create(owner.context, { ...body, amountMinor: "101" }, key, ref),
+    ).rejects.toMatchObject({
+      code: "conflict",
+      message: "The transfer details do not match the chat proposal.",
+    });
+    await expect(service.list(owner.context, {})).resolves.toEqual({ items: [], nextCursor: null });
+    expect(enqueueProcessing).not.toHaveBeenCalled();
+
+    const created = await service.create(owner.context, body, key, ref);
+    await expect(service.create(owner.context, body, key, ref)).resolves.toEqual(created);
+    expect(enqueueProcessing).toHaveBeenCalledTimes(1);
+
+    const audit = await db
+      .selectFrom("audit_logs")
+      .select(["actor", "target", "data"])
+      .where("merchant_id", "=", merchantId)
+      .where("action", "=", "pot_transfer.requested")
+      .execute();
+    expect(audit).toEqual([
+      {
+        actor: `user:${owner.user.id}`,
+        target: `pot_transfer:${created.transfer.id}`,
+        data: { chat_action: { chat_run_id: ref.chatRunId, action_index: ref.actionIndex } },
+      },
+    ]);
   });
 });
 
