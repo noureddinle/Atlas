@@ -2,6 +2,7 @@ import { getConfig, logRedaction } from "@atlas/config";
 import { errorFields } from "@atlas/infra";
 import pino from "pino";
 import { createWorkerApp } from "./app.js";
+import { configureSimulatorProcessing } from "./bootstrap/simulator/index.js";
 
 const config = getConfig();
 
@@ -10,7 +11,24 @@ const logger = pino({
   redact: logRedaction,
 });
 
-const app = createWorkerApp({ config, logger });
+// Partner processing stays disabled unless the local simulator is explicitly selected.
+const configureProcessing = configureSimulatorProcessing();
+
+const app = createWorkerApp({
+  config,
+  logger,
+  ...(configureProcessing
+    ? {
+        configureProcessing,
+        emailTransport: {
+          async send(_message, { idempotencyKey, signal }) {
+            signal?.throwIfAborted();
+            return idempotencyKey;
+          },
+        },
+      }
+    : {}),
+});
 
 let shutdownTask: Promise<void> | undefined;
 

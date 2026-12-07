@@ -6,6 +6,7 @@ export * from "./fees.js";
 export * from "./load.js";
 export * from "./payment-links.js";
 export * from "./schema.js";
+export * from "./simulator.js";
 export * from "./storage.js";
 export * from "./verifications.js";
 export * from "./webhooks.js";

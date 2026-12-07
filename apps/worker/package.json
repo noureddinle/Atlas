@@ -12,7 +12,8 @@
     "lint": "biome check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "start": "node --env-file-if-exists=../../.env dist/index.js"
+    "start": "node --env-file-if-exists=../../.env dist/index.js",
+    "simulator": "node --env-file-if-exists=../../.env dist/simulator/cli.js"
   },
   "dependencies": {
     "@google-cloud/kms": "6.3.0",

@@ -5,16 +5,22 @@ import {
   findProviderAccount,
   type Payment,
 } from "@atlas/db";
-import { getPaymentGateway, type PaymentGateway } from "@atlas/gateways";
+import { getPaymentGateway, type PaymentGateway, SIMULATOR_PROVIDER_CODE } from "@atlas/gateways";
 import { AppError } from "@atlas/shared";
+
+export interface CallbackGatewayResolverOptions {
+  db: DatabaseClient;
+  config: Pick<Config, "NODE_ENV">;
+
+  /** Local partner simulator gateway, present only when it was explicitly enabled. */
+  simulator?: PaymentGateway;
+}
 
 export function createCallbackGatewayResolver({
   db,
   config,
-}: {
-  db: DatabaseClient;
-  config: Pick<Config, "NODE_ENV">;
-}) {
+  simulator,
+}: CallbackGatewayResolverOptions) {
   return async (payment: Payment): Promise<PaymentGateway> => {
     if (payment.provider_account_id === null) {
       throw new AppError("service_unavailable", "Payment callback routing is unavailable.");
@@ -45,6 +51,21 @@ export function createCallbackGatewayResolver({
         }
 
         return getPaymentGateway(provider.code);
+      }
+
+      case SIMULATOR_PROVIDER_CODE: {
+        if (config.NODE_ENV === "production") {
+          throw new AppError(
+            "service_unavailable",
+            "Synthetic payment gateways are unavailable in production.",
+          );
+        }
+
+        if (!simulator) {
+          throw new AppError("service_unavailable", "Payment callback gateway is not configured.");
+        }
+
+        return simulator;
       }
 
       default:

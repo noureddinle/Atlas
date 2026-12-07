@@ -125,7 +125,7 @@ export function createAppServices(
   const apiKeysService = createApiKeysService({ db, crypto });
   const callbacksService = createPaymentCallbacksService({
     db,
-    resolveGateway: createCallbackGatewayResolver({ db, config }),
+    resolveGateway: createCallbackGatewayResolver({ db, config, ...integrations.callbacks }),
 
     enqueueProcessing: async (trx) => {
       await sendInTransaction(
