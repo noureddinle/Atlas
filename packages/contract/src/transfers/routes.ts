@@ -10,7 +10,7 @@ import {
   EmptyBodySchema,
 } from "../common/responses.js";
 import {
-  CreateTransferBodySchema,
+  CreateTransferRequestBodySchema,
   ListTransfersQuerySchema,
   TransferParamsSchema,
 } from "./requests.js";
@@ -45,7 +45,7 @@ export const transfersContract = {
       security,
       headers: AuthenticatedMutationHeadersSchema,
       params: MerchantParamsSchema,
-      body: CreateTransferBodySchema,
+      body: CreateTransferRequestBodySchema,
       response: { ...mutationErrors, 201: TransferResponseSchema },
     },
   },

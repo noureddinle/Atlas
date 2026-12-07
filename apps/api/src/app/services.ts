@@ -194,7 +194,6 @@ export function createAppServices(
     notifyRecipientAdded: createRecipientAddedNotifier({ config, publisher: emailPublisher }),
   });
   const accountsService = createConfiguredAccountsService({ db, queue: jobs });
-  const transfersService = createConfiguredTransfersService({ db, queue: jobs });
   const accountApplicationsService = createConfiguredAccountApplicationsService({
     db,
     queue: jobs,
@@ -220,6 +219,11 @@ export function createAppServices(
     queue: jobs,
     payoutQuotes: payoutsService,
     ...(chatProgress ? { progress: chatProgress } : {}),
+  });
+  const transfersService = createConfiguredTransfersService({
+    db,
+    queue: jobs,
+    getRunAction: chatService.getRunAction,
   });
   const verificationsService = createConfiguredVerificationsService({
     db,

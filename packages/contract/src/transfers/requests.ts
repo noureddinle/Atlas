@@ -4,6 +4,7 @@ import { UuidSchema } from "../common/identifiers.js";
 import { PaginationQuerySchema } from "../common/pagination.js";
 import { MerchantParamsSchema } from "../common/params.js";
 import { TransferStatusSchema } from "./schemas.js";
+import { ChatActionRefSchema } from "../chat/schemas.js";
 
 export const TransferParamsSchema = MerchantParamsSchema.extend({ transferId: UuidSchema });
 export type TransferParams = z.infer<typeof TransferParamsSchema>;
@@ -19,6 +20,12 @@ export const CreateTransferBodySchema = z
     "Source and destination accounts must differ",
   );
 export type CreateTransferBody = z.infer<typeof CreateTransferBodySchema>;
+
+export const CreateTransferRequestBodySchema = CreateTransferBodySchema.safeExtend({
+  chatAction: ChatActionRefSchema.optional(),
+});
+
+export type CreateTransferRequestBody = z.infer<typeof CreateTransferRequestBodySchema>;
 
 export const ListTransfersQuerySchema = PaginationQuerySchema.extend({
   cursor: UuidSchema.optional(),

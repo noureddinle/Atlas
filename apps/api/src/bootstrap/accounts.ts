@@ -9,6 +9,7 @@ import { createAccountsService } from "../modules/accounts/index.js";
 import {
   createTransfersService,
   type EnqueueTransferProcessing,
+  type TransfersServiceOptions,
 } from "../modules/transfers/index.js";
 import { sendInTransaction } from "./jobs.js";
 
@@ -39,8 +40,14 @@ export function createTransferProcessing({ queue }: Pick<AccountsBootstrapOption
   };
 }
 
-export function createConfiguredTransfersService({ db, queue }: AccountsBootstrapOptions) {
-  return createTransfersService({ db, ...createTransferProcessing({ queue }) });
+export function createConfiguredTransfersService({
+  queue,
+  ...options
+}: AccountsBootstrapOptions & Pick<TransfersServiceOptions, "getRunAction">) {
+  return createTransfersService({
+    ...options,
+    ...createTransferProcessing({ queue }),
+  });
 }
 
 export function createConfiguredAccountsService({ db, queue }: AccountsBootstrapOptions) {

@@ -1,6 +1,6 @@
 import {
   type AuthenticatedMutationHeaders,
-  type CreateTransferBody,
+  type CreateTransferRequestBody,
   type EmptyBody,
   IDEMPOTENCY_KEY_HEADER,
   type ListTransfersQuery,
@@ -16,16 +16,18 @@ export function createTransfersHandlers(service: TransfersService) {
   async function create(
     request: FastifyRequest<{
       Params: MerchantParams;
-      Body: CreateTransferBody;
+      Body: CreateTransferRequestBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
     reply: FastifyReply,
   ): Promise<TransferResponse> {
     reply.header("Cache-Control", "no-store");
+    const { chatAction, ...body } = request.body;
     const response = await service.create(
       request.auth ?? null,
-      request.body,
+      body,
       request.headers[IDEMPOTENCY_KEY_HEADER],
+      chatAction,
     );
     reply.code(201);
     return response;
