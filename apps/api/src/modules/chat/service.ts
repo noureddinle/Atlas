@@ -21,7 +21,7 @@ export function createChatService(options: ChatServiceOptions) {
   const conversations = createChatConversations({ client, access });
   const toolCalls = createChatToolCalls({ db, access, tools });
   const reads = createChatReadService(options);
-  const writes = createChatWriteService(options);
+  const writes = createChatWriteService({ ...options, getRunAction: reads.getRunAction });
   const streams = createChatStreamService({
     ...reads,
     ...(options.changes ? { changes: options.changes } : {}),
@@ -35,6 +35,7 @@ export function createChatService(options: ChatServiceOptions) {
     getRun: reads.getRun,
     getRunAction: reads.getRunAction,
     streamRun: streams.streamRun,
+    enableMoneyRule: writes.enableMoneyRule,
   };
 }
 

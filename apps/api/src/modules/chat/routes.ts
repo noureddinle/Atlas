@@ -113,4 +113,11 @@ export const chatRoutes: FastifyPluginAsyncZod<ChatRoutesOptions> = async (
     },
     handler: handlers.streamRun,
   });
+
+  app.route({
+    ...chatContract.enableMoneyRule,
+    config: { ...chatContract.enableMoneyRule.config, cacheControl: "no-store" },
+    bodyLimit: 4 * 1024,
+    handler: handlers.enableMoneyRule,
+  });
 };

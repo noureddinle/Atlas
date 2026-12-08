@@ -39,3 +39,8 @@ export interface MoneyRuleAmountPeriodInput extends MoneyRuleTarget {
   period_start: Date;
   period_end: Date;
 }
+
+export interface InsertMoneyRuleInput extends MoneyRuleTarget {
+  definition: MoneyRuleDefinition;
+  enabled?: boolean;
+}

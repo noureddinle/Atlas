@@ -50,3 +50,9 @@ export type ChatRun = z.infer<typeof ChatRunSchema>;
 
 export const ChatRunResponseSchema = z.strictObject({ run: ChatRunSchema });
 export type ChatRunResponse = z.infer<typeof ChatRunResponseSchema>;
+
+export const EnableChatMoneyRuleResponseSchema = z.strictObject({
+  ruleId: UuidSchema,
+  enabled: z.literal(true),
+});
+export type EnableChatMoneyRuleResponse = z.infer<typeof EnableChatMoneyRuleResponseSchema>;

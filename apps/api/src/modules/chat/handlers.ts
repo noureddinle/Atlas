@@ -1,5 +1,6 @@
 import type {
   AuthenticatedMutationHeaders,
+  ChatActionRef,
   ChatBody,
   ChatResponse,
   ChatRunParams,
@@ -9,6 +10,7 @@ import type {
   ChatToolResult,
   CreateChatRunBody,
   EmptyBody,
+  EnableChatMoneyRuleResponse,
   VoiceTokenResponse,
 } from "@atlas/contract";
 import { IDEMPOTENCY_KEY_HEADER } from "@atlas/contract";
@@ -124,7 +126,20 @@ export function createChatHandlers(service: ChatService, shutdownSignal?: AbortS
     });
   }
 
-  return { chat, createVoiceToken, executeTool, createRun, getRun, streamRun };
+  async function enableMoneyRule(
+    request: FastifyRequest<{
+      Body: ChatActionRef;
+      Headers: AuthenticatedMutationHeaders;
+    }>,
+  ): Promise<EnableChatMoneyRuleResponse> {
+    return service.enableMoneyRule(
+      request.auth,
+      request.body,
+      request.headers[IDEMPOTENCY_KEY_HEADER],
+    );
+  }
+
+  return { chat, createVoiceToken, executeTool, createRun, getRun, streamRun, enableMoneyRule };
 }
 
 export type ChatHandlers = ReturnType<typeof createChatHandlers>;

@@ -6,10 +6,12 @@ import {
 import type { ContractGroup } from "../common/http.js";
 import { MerchantParamsSchema } from "../common/params.js";
 import { AcknowledgedResponseSchema, authenticatedErrorResponses, conflictErrorResponses } from "../common/responses.js";
+import { ChatActionRefSchema } from "./schemas.js";
 import { ChatBodySchema, ChatRunParamsSchema, CreateChatRunBodySchema } from "./requests.js";
-import { ChatResponseSchema, ChatRunResponseSchema } from "./responses.js";
+import { ChatResponseSchema, ChatRunResponseSchema, EnableChatMoneyRuleResponseSchema } from "./responses.js";
 import { ChatWorkerLeaseSchema, ChatWorkerStartResponseSchema } from "./internal.js";
 import { ChatRunProgressEventSchema } from "./stream.js";
+
 
 const chatWorkerHeadersSchema = z.looseObject({
   "x-internal-secret": z.string().regex(/^[!-~]{32,256}$/),
@@ -84,6 +86,31 @@ export const chatContract = {
       response: {
         ...authenticatedErrorResponses,
         200: z.string().describe("UTF-8 SSE stream containing ChatRunStreamEvent messages."),
+      },
+    },
+  },
+  enableMoneyRule: {
+    method: "POST",
+    url: "/v1/merchants/:merchantId/chat/money-rules/enable",
+    config: {
+      access: {
+        kind: "merchant",
+        verifiedEmail: true,
+        roles: ["owner", "admin"],
+      },
+    },
+    schema: {
+      operationId: "chatMoneyRulesEnable",
+      tags: ["chat"],
+      summary: "Enable an earmark rule proposed in chat",
+      security: [{ sessionBearer: [] }, { sessionCookie: [] }],
+      headers: AuthenticatedMutationHeadersSchema,
+      params: MerchantParamsSchema,
+      body: ChatActionRefSchema,
+      response: {
+        ...authenticatedErrorResponses,
+        ...conflictErrorResponses,
+        200: EnableChatMoneyRuleResponseSchema,
       },
     },
   },

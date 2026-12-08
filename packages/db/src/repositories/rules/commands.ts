@@ -16,6 +16,7 @@ export async function insertMoneyRule(
       id: billingUuid(input.rule_id),
       merchant_id: billingUuid(input.merchant_id),
       definition,
+      enabled: input.enabled,
     })
     .onConflict((conflict) => conflict.column("id").doNothing())
     .returningAll()

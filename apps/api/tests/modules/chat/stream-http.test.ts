@@ -62,6 +62,7 @@ async function setup() {
     createRun: vi.fn<ChatService["createRun"]>(),
     getRun,
     streamRun,
+    enableMoneyRule: vi.fn<ChatService["enableMoneyRule"]>(),
   };
   const app = Fastify({ logger: false }).withTypeProvider<ZodTypeProvider>();
   configureTestSse(app);

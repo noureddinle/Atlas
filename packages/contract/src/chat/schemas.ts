@@ -4,6 +4,7 @@ import { UuidSchema } from "../common/identifiers.js";
 import { PositiveMinorAmountSchema } from "../common/money.js";
 import { HttpsUrlSchema } from "../common/text.js";
 import { RefundReasonSchema } from "../refunds/schemas.js";
+import { MoneyRuleDefinitionSchema } from "../rules/schemas.js";
 
 export const ChatCitationSchema = z.strictObject({
   title: z.string().min(1).max(300),
@@ -33,6 +34,15 @@ export const ChatActionCardSchema = z
       sourceAccountId: UuidSchema,
       destinationAccountId: UuidSchema,
       amountMinor: BillingPositiveMinorAmountSchema,
+    }),
+    z.strictObject({
+      type: z.literal("money_rule_proposal"),
+      requiresConfirmation: z.literal(true),
+      definition: MoneyRuleDefinitionSchema.refine(
+        ({ trigger, action }) =>
+          trigger.type === "payment.succeeded" && action.type === "set_earmark",
+        { message: "Chat can propose earmark rules for successful payments." },
+      ),
     }),
   ])
   .refine(

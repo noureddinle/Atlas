@@ -65,7 +65,8 @@ export type AuditTarget =
         | "webhook_endpoint"
         | "monitoring_alert"
         | "checkout_origin"
-        | "storage_file";
+        | "storage_file"
+        | "money_rule";
       id: string;
     };
 
