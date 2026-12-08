@@ -2,6 +2,7 @@ import type { Selectable } from "kysely";
 import type { Database } from "../../client/types.js";
 import type { ApiKeyPermission } from "../api-keys/types.js";
 import type { auditActions } from "./actions.js";
+import type { ChatReadTool } from "@atlas/contract";
 
 export type AuditLog = Selectable<Database["audit_logs"]>;
 
@@ -9,7 +10,7 @@ export type AuditAction = (typeof auditActions)[number];
 
 export type AuditActor =
   | { kind: "user" | "api_key"; id: string }
-  | { kind: "system"; name: "api" | "scheduler" | "migration" }
+  | { kind: "system"; name: "api" | "scheduler" | "migration" | "chat" }
   | {
       kind: "worker";
       name:
@@ -89,6 +90,7 @@ export interface AuditMetadata {
     chat_run_id: string;
     action_index: number;
   };
+  chat_tool?: ChatReadTool;
 }
 
 export interface AppendAuditLogInput {

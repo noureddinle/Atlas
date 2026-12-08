@@ -3,6 +3,7 @@ import type { JsonObject } from "../../generated/db.js";
 import { assertApiKeyPermissions } from "../api-keys/validation.js";
 import { auditActions } from "./actions.js";
 import type { AuditAction, AuditActor, AuditMetadata, AuditTarget } from "./types.js";
+import { ChatReadToolSchema } from "@atlas/contract";
 
 export function assertUuid(value: string): void {
   if (typeof value !== "string" || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)) {
@@ -21,7 +22,7 @@ export function serializeAuditActor(actor: AuditActor): string {
     assertUuid(actor.id);
     return `${actor.kind}:${actor.id}`;
   }
-  if (actor.kind === "system" && ["api", "scheduler", "migration"].includes(actor.name)) {
+  if (actor.kind === "system" && ["api", "scheduler", "migration", "chat"].includes(actor.name)) {
     return `system:${actor.name}`;
   }
   if (
@@ -184,6 +185,12 @@ export function serializeAuditMetadata(metadata: AuditMetadata = {}): JsonObject
       }
       data[field] = value;
     }
+  }
+
+  if (metadata.chat_tool !== undefined) {
+    const parsed = ChatReadToolSchema.safeParse(metadata.chat_tool);
+    if (!parsed.success) throw new RangeError("Unknown audit chat tool");
+    data.chat_tool = parsed.data;
   }
 
   const chatAction = metadata.chat_action;

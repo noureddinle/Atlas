@@ -153,4 +153,5 @@ export const auditActions = [
   "main_account_opening.activated",
   "main_account_opening.failed",
   "account_reconciliation.recorded",
+  "chat.tool_called",
 ] as const;

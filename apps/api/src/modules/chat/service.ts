@@ -4,8 +4,8 @@ import type { ChatAccess } from "./access.js";
 import { createChatConversations } from "./conversations.js";
 import { type ChatReadServiceOptions, createChatReadService } from "./reads.js";
 import { createChatStreamService } from "./stream.js";
-import { createChatToolCalls } from "./tool-calls.js";
-import type { ChatToolsService } from "./tools.js";
+import { createChatToolCalls } from "./tools/calls.js";
+import type { ChatToolsService } from "./tools/reads.js";
 import type { ChatWriteServiceOptions } from "./writes.js";
 import { createChatWriteService } from "./writes.js";
 
@@ -17,9 +17,9 @@ export interface ChatServiceOptions extends ChatWriteServiceOptions, ChatReadSer
 }
 
 export function createChatService(options: ChatServiceOptions) {
-  const { client, access, tools } = options;
+  const { db, client, access, tools } = options;
   const conversations = createChatConversations({ client, access });
-  const toolCalls = createChatToolCalls({ access, tools });
+  const toolCalls = createChatToolCalls({ db, access, tools });
   const reads = createChatReadService(options);
   const writes = createChatWriteService(options);
   const streams = createChatStreamService({
