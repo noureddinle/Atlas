@@ -24,10 +24,6 @@ import type { PayoutCommandResult, RequestPayoutInput } from "./types.js";
 
 const tierRank = { level_1: 1, level_2: 2, level_3: 3 } as const;
 
-/**
- * Reserves principal plus fee on the selected source account in one
- * transaction. Lock order: merchant, provider account, wallet, pot, recipient.
- */
 export async function requestPayout(
   trx: Transaction<Database>,
   input: RequestPayoutInput,
@@ -213,6 +209,7 @@ export async function requestPayout(
     target: { kind: "payout", id: payout.id },
     metadata: {
       ...(intent.request_id === undefined ? {} : { request_id: intent.request_id }),
+      ...(intent.chat_action === undefined ? {} : { chat_action: intent.chat_action }),
     },
   });
   return { payout, replayed: false };

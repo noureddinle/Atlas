@@ -2,6 +2,7 @@ import { z } from "zod";
 import { UuidSchema } from "../common/identifiers.js";
 import { CurrencySchema, MinorAmountSchema, PositiveMinorAmountSchema } from "../common/money.js";
 import { MerchantParamsSchema } from "../common/params.js";
+import { ChatActionRefSchema } from "../chat/schemas.js";
 
 export const PayoutParamsSchema = MerchantParamsSchema.extend({ payoutId: UuidSchema });
 export type PayoutParams = z.infer<typeof PayoutParamsSchema>;
@@ -20,3 +21,9 @@ export const RequestPayoutBodySchema = PayoutQuoteQuerySchema.extend({
   releaseEarmarks: z.boolean().optional(),
 });
 export type RequestPayoutBody = z.infer<typeof RequestPayoutBodySchema>;
+
+export const RequestPayoutHttpBodySchema = RequestPayoutBodySchema.extend({
+  chatAction: ChatActionRefSchema.optional(),
+});
+
+export type RequestPayoutHttpBody = z.infer<typeof RequestPayoutHttpBodySchema>;

@@ -10,7 +10,11 @@ import {
   conflictErrorResponses,
   EmptyBodySchema,
 } from "../common/responses.js";
-import { ListRefundsQuerySchema, RefundParamsSchema, RequestRefundBodySchema } from "./requests.js";
+import {
+  ListRefundsQuerySchema,
+  RefundParamsSchema,
+  RequestRefundHttpBodySchema,
+} from "./requests.js";
 import { RefundListResponseSchema, RefundResponseSchema } from "./responses.js";
 
 export const refundsContract = {
@@ -32,7 +36,7 @@ export const refundsContract = {
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthenticatedMutationHeadersSchema,
       params: MerchantParamsSchema,
-      body: RequestRefundBodySchema,
+      body: RequestRefundHttpBodySchema,
       response: {
         ...authenticatedErrorResponses,
         ...conflictErrorResponses,

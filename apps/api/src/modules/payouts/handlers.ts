@@ -10,7 +10,7 @@ import {
   type PayoutQuoteResponse,
   type PayoutResponse,
   type PayoutStreamEvent,
-  type RequestPayoutBody,
+  type RequestPayoutHttpBody,
 } from "@atlas/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { sendSseEvents } from "../../http/sse/index.js";
@@ -27,17 +27,21 @@ export function createPayoutsHandlers(service: PayoutsService, shutdownSignal?: 
   async function request(
     request: FastifyRequest<{
       Params: MerchantParams;
-      Body: RequestPayoutBody;
+      Body: RequestPayoutHttpBody;
       Headers: AuthenticatedMutationHeaders;
     }>,
     reply: FastifyReply,
   ): Promise<PayoutResponse> {
     reply.header("Cache-Control", "no-store");
+
+    const { chatAction, ...body } = request.body;
     const response = await service.request(
       request.auth ?? null,
-      request.body,
+      body,
       request.headers[IDEMPOTENCY_KEY_HEADER],
+      chatAction,
     );
+
     reply.code(201);
     return response;
   }

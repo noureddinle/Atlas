@@ -3,6 +3,7 @@ import type { ResourceChangeSource } from "@atlas/infra";
 import { createPayoutStreamReadService, createPayoutsReadService } from "./reads.js";
 import { createPayoutStreamService } from "./stream.js";
 import { createPayoutsWriteService } from "./writes.js";
+import type { ChatReadService } from "../chat/reads.js";
 
 export interface PayoutsServiceOptions {
   db: DatabaseClient;
@@ -18,6 +19,7 @@ export interface PayoutsServiceOptions {
   ): Promise<bigint>;
   enqueueProcessing(trx: DatabaseTransaction, target: PayoutTarget): Promise<void>;
   enqueuePublication(trx: DatabaseTransaction): Promise<void>;
+  getRunAction?: ChatReadService["getRunAction"];
 }
 
 export function createPayoutsService(options: PayoutsServiceOptions) {

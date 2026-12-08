@@ -49,6 +49,7 @@ import { createUsersService } from "../modules/users/index.js";
 import { createVerificationCasesService } from "../modules/verifications/index.js";
 import { createWalletsService } from "../modules/wallets/index.js";
 import { createWebhooksService } from "../modules/webhooks/index.js";
+import type { PayoutsService } from "../modules/payouts/index.js";
 import type { AppRuntime } from "./runtime.js";
 
 export async function createAppAccessServices(
@@ -182,11 +183,6 @@ export function createAppServices(
     db,
     encryptor: crypto.fieldEncryptor,
   });
-  const refundsService = createConfiguredRefundsService({
-    db,
-    queue: jobs,
-    changes: resourceChanges.source,
-  });
   const recipientsService = createRecipientsService({
     db,
     encryptor: crypto.fieldEncryptor,
@@ -204,21 +200,30 @@ export function createAppServices(
     queue: jobs,
     changes: resourceChanges.source,
   });
-  const payoutsService = createConfiguredPayoutsService({
-    db,
-    queue: jobs,
-    config,
-    ...integrations.payouts,
-    changes: resourceChanges.source,
-  });
   const { service: chatService, worker: chatWorker } = createConfiguredChatService({
     db,
     changes: resourceChanges.source,
     config,
     crypto,
     queue: jobs,
-    payoutQuotes: payoutsService,
+    payoutQuotes: {
+      quote: (context, query) => payoutsService.quote(context, query),
+    },
     ...(chatProgress ? { progress: chatProgress } : {}),
+  });
+  const payoutsService: PayoutsService = createConfiguredPayoutsService({
+    db,
+    queue: jobs,
+    config,
+    ...integrations.payouts,
+    changes: resourceChanges.source,
+    getRunAction: chatService.getRunAction,
+  });
+  const refundsService = createConfiguredRefundsService({
+    db,
+    queue: jobs,
+    changes: resourceChanges.source,
+    getRunAction: chatService.getRunAction,
   });
   const transfersService = createConfiguredTransfersService({
     db,

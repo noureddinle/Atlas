@@ -2,14 +2,21 @@ import { type JobQueue, processRefundJob, relayOutboxJob } from "@atlas/infra";
 import { createRefundsService, type RefundsServiceOptions } from "../modules/refunds/index.js";
 import { sendInTransaction } from "./jobs.js";
 
-export interface RefundsBootstrapOptions extends Pick<RefundsServiceOptions, "db" | "changes"> {
+export interface RefundsBootstrapOptions
+  extends Pick<RefundsServiceOptions, "db" | "changes" | "getRunAction"> {
   queue: Pick<JobQueue, "send">;
 }
 
-export function createConfiguredRefundsService({ db, queue, changes }: RefundsBootstrapOptions) {
+export function createConfiguredRefundsService({
+  db,
+  queue,
+  changes,
+  getRunAction,
+}: RefundsBootstrapOptions) {
   return createRefundsService({
     db,
-    ...(changes ? { changes } : {}),
+    ...(changes ? { changes } : {}),  
+    ...(getRunAction ? { getRunAction } : {}),
     async enqueueProcessing(trx, target) {
       await sendInTransaction(
         queue,

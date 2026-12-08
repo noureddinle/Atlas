@@ -36,6 +36,7 @@ export function prepareRefundIntent(input: RequestRefundInput) {
     throw new RangeError("Unknown normalized refund reason code");
   const requestId =
     input.request_id === undefined ? undefined : normalizeLedgerUuid(input.request_id);
+  const chatAction = input.chat_action;
   const intent = {
     ...scope,
     payment_id: normalizeLedgerUuid(input.payment_id),
@@ -45,6 +46,14 @@ export function prepareRefundIntent(input: RequestRefundInput) {
     idempotency_key: refundIdempotencyKey(scope, input.idempotency_key),
     actor: normalizeLedgerActor(input.actor),
     ...(requestId === undefined ? {} : { request_id: requestId }),
+    ...(chatAction === undefined
+      ? {}
+      : {
+          chat_action: {
+            chat_run_id: normalizeLedgerUuid(chatAction.chat_run_id),
+            action_index: chatAction.action_index,
+          },
+        }),
   };
   const requestHash = createHash("sha256")
     .update(
@@ -54,6 +63,7 @@ export function prepareRefundIntent(input: RequestRefundInput) {
         amount_minor: intent.amount_minor.toString(),
         currency: intent.currency,
         reason_code: intent.reason_code,
+        ...(intent.chat_action === undefined ? {} : { chat_action: intent.chat_action }),
       }),
     )
     .digest("hex");

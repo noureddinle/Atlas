@@ -31,6 +31,7 @@ export function preparePayoutIntent(input: RequestPayoutInput) {
   if (input.release_earmarks !== undefined && typeof input.release_earmarks !== "boolean") {
     throw new RangeError("Payout earmark release flag must be a boolean");
   }
+  const chatAction = input.chat_action;
   const intent = {
     ...scope,
     source_account_id: normalizeLedgerUuid(input.source_account_id),
@@ -42,18 +43,25 @@ export function preparePayoutIntent(input: RequestPayoutInput) {
     idempotency_key: payoutIdempotencyKey(scope, input.idempotency_key),
     actor: normalizeLedgerActor(input.actor),
     request_id: input.request_id === undefined ? undefined : normalizeLedgerUuid(input.request_id),
+    chat_action:
+      chatAction === undefined
+        ? undefined
+        : {
+            chat_run_id: normalizeLedgerUuid(chatAction.chat_run_id),
+            action_index: chatAction.action_index,
+          },
   };
   const requestHash = createHash("sha256")
     .update(
       JSON.stringify({
         merchant_id: intent.merchant_id,
-        // Preserve historical fingerprint keys so stored payout requests remain replayable.
         wallet_id: intent.source_account_id,
         account_id: intent.recipient_id,
         currency: intent.currency,
         amount_minor: intent.amount_minor.toString(),
         fee_minor: intent.fee_minor.toString(),
         ...(intent.release_earmarks ? { release_earmarks: true } : {}),
+        ...(intent.chat_action === undefined ? {} : { chat_action: intent.chat_action }),
       }),
     )
     .digest("hex");

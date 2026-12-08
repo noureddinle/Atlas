@@ -156,6 +156,7 @@ export async function requestRefund(
     target: { kind: "refund", id: refund.id },
     metadata: {
       ...(intent.request_id === undefined ? {} : { request_id: intent.request_id }),
+      ...(intent.chat_action === undefined ? {} : { chat_action: intent.chat_action }),
     },
   });
   return { refund, replayed: false };

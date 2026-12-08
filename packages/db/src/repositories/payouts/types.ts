@@ -1,6 +1,6 @@
 import type { Selectable } from "kysely";
 import type { Database } from "../../client/types.js";
-import type { AuditActor } from "../audit-logs/types.js";
+import type { AuditActor, AuditMetadata } from "../audit-logs/types.js";
 import type { payoutColumns } from "./columns.js";
 
 type PayoutRow = Selectable<Database["payouts"]>;
@@ -24,6 +24,7 @@ export interface RequestPayoutInput extends PayoutScope {
   idempotency_key: string;
   actor: AuditActor;
   request_id?: string;
+  chat_action?: NonNullable<AuditMetadata["chat_action"]>;
 }
 
 export interface CancelPayoutInput extends PayoutTarget {

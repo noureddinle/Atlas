@@ -1,8 +1,10 @@
 import {
+  type AcknowledgedResponse,
   type ChatWorkerLease,
   type ChatWorkerStartResponse,
   ChatWorkerStartResponseSchema,
   chatContract,
+  type chatWorkerContract,
 } from "@atlas/contract";
 import {
   type DatabaseClient,
@@ -10,23 +12,32 @@ import {
   findLeasedChatRun,
   hasChatRunLease,
 } from "@atlas/db";
-import type { ChatRunEncryption } from "@atlas/infra";
+import type { ChatProgressStore, ChatRunEncryption } from "@atlas/infra";
 import { AppError } from "@atlas/shared";
+import type { z } from "zod";
 import { requireMerchantAccess } from "../merchants/access/index.js";
 import type { ChatGrants } from "./grants.js";
+
+type ChatWorkerProgressBody = z.infer<typeof chatWorkerContract.progress.schema.body>;
 
 interface ChatWorkerServiceOptions {
   db: DatabaseClient;
   encryption: Pick<ChatRunEncryption, "decryptRequest">;
   grants: Pick<ChatGrants, "issue">;
+  progress?: Pick<ChatProgressStore, "write">;
 }
 
 function inactiveLease(): AppError {
   return new AppError("conflict", "Chat run lease is no longer active.");
 }
 
-export function createChatWorkerService({ db, encryption, grants }: ChatWorkerServiceOptions) {
-  async function start(input: ChatWorkerLease): Promise<ChatWorkerStartResponse> {
+export function createChatWorkerService({
+  db,
+  encryption,
+  grants,
+  progress,
+}: ChatWorkerServiceOptions) {
+  async function loadAuthorizedRun(input: ChatWorkerLease) {
     const lease = {
       merchant_id: input.merchantId.toLowerCase(),
       chat_run_id: input.chatRunId.toLowerCase(),
@@ -50,6 +61,11 @@ export function createChatWorkerService({ db, encryption, grants }: ChatWorkerSe
       throw new AppError("forbidden", "Chat access is no longer available.");
     }
 
+    return { lease, run };
+  }
+
+  async function start(input: ChatWorkerLease): Promise<ChatWorkerStartResponse> {
+    const { lease, run } = await loadAuthorizedRun(input);
     const scope = {
       userId: run.user_id,
       merchantId: run.merchant_id,
@@ -72,5 +88,32 @@ export function createChatWorkerService({ db, encryption, grants }: ChatWorkerSe
     });
   }
 
-  return { start };
+  async function reportProgress(input: ChatWorkerProgressBody): Promise<AcknowledgedResponse> {
+    const { lease, run } = await loadAuthorizedRun(input);
+
+    if (!(await hasChatRunLease(db, lease))) throw inactiveLease();
+
+    await progress?.write(
+      {
+        merchantId: run.merchant_id,
+        chatRunId: run.id,
+        userId: run.user_id,
+        sessionId: run.session_id,
+        attempt: run.attempts,
+      },
+      {
+        type: "chat.run.progress",
+        data: {
+          chatRunId: run.id,
+          attempt: run.attempts,
+          sequence: input.sequence,
+          text: input.text,
+        },
+      },
+    );
+
+    return { accepted: true };
+  }
+
+  return { start, reportProgress };
 }

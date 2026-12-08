@@ -4,7 +4,8 @@ import { createPayoutsService, type PayoutsServiceOptions } from "../modules/pay
 import { createPayoutFeePolicy } from "./fees.js";
 import { sendInTransaction } from "./jobs.js";
 
-export interface PayoutsBootstrapOptions extends Pick<PayoutsServiceOptions, "db" | "changes"> {
+export interface PayoutsBootstrapOptions
+  extends Pick<PayoutsServiceOptions, "db" | "changes" | "getRunAction"> {
   queue: Pick<JobQueue, "send">;
   config?: FeesConfig;
   quoteFee?: PayoutsServiceOptions["quoteFee"];
@@ -16,10 +17,12 @@ export function createConfiguredPayoutsService({
   changes,
   config,
   quoteFee,
+  getRunAction,
 }: PayoutsBootstrapOptions) {
   return createPayoutsService({
     db,
     ...(changes ? { changes } : {}),
+    ...(getRunAction ? { getRunAction } : {}),
     quoteFee: quoteFee ?? createPayoutFeePolicy(config),
 
     async enqueueProcessing(trx, target) {

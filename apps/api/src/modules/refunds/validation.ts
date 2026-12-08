@@ -1,4 +1,5 @@
 import {
+  type ChatActionCard,
   type ListRefundsQuery,
   ListRefundsQuerySchema,
   type RequestRefundBody,
@@ -27,6 +28,20 @@ export function parseRefundRequest(body: RequestRefundBody): RequestRefundBody {
     paymentId: parsed.data.paymentId.toLowerCase(),
     amountMinor: BigInt(parsed.data.amountMinor).toString(),
   };
+}
+
+export function assertRefundMatchesChatAction(
+  action: ChatActionCard,
+  refund: RequestRefundBody,
+): void {
+  if (
+    action.type !== "refund_proposal" ||
+    action.paymentId.toLowerCase() !== refund.paymentId ||
+    action.amountMinor !== refund.amountMinor ||
+    action.reason !== refund.reason
+  ) {
+    throw new AppError("conflict", "The refund details do not match the chat proposal.");
+  }
 }
 
 export function parseRefundQuery(query: ListRefundsQuery) {

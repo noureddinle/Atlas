@@ -1,4 +1,5 @@
 import {
+  type ChatActionCard,
   type PaginationQuery,
   PaginationQuerySchema,
   type PayoutQuoteQuery,
@@ -42,6 +43,20 @@ export function parsePayoutRequest(body: RequestPayoutBody): RequestPayoutBody {
     sourceAccountId: parsed.data.sourceAccountId.toLowerCase(),
     recipientId: parsed.data.recipientId.toLowerCase(),
   };
+}
+
+export function assertPayoutMatchesChatAction(
+  action: ChatActionCard,
+  payout: RequestPayoutBody,
+): void {
+  if (
+    action.type !== "payout_proposal" ||
+    action.sourceAccountId.toLowerCase() !== payout.sourceAccountId ||
+    action.recipientId.toLowerCase() !== payout.recipientId ||
+    action.amountMinor !== payout.amountMinor
+  ) {
+    throw new AppError("conflict", "The payout details do not match the chat proposal.");
+  }
 }
 
 export function assertPayoutFee(amount: bigint, fee: unknown): asserts fee is bigint {

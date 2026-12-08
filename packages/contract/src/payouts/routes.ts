@@ -11,7 +11,11 @@ import {
   conflictErrorResponses,
   EmptyBodySchema,
 } from "../common/responses.js";
-import { PayoutParamsSchema, PayoutQuoteQuerySchema, RequestPayoutBodySchema } from "./requests.js";
+import {
+  PayoutParamsSchema,
+  PayoutQuoteQuerySchema,
+  RequestPayoutHttpBodySchema,
+} from "./requests.js";
 import {
   PayoutListResponseSchema,
   PayoutQuoteResponseSchema,
@@ -63,7 +67,7 @@ export const payoutsContract = {
       security: [{ sessionBearer: [] }, { sessionCookie: [] }, { merchantApiKey: [] }],
       headers: AuthenticatedMutationHeadersSchema,
       params: MerchantParamsSchema,
-      body: RequestPayoutBodySchema,
+      body: RequestPayoutHttpBodySchema,
       response: {
         ...authenticatedErrorResponses,
         ...conflictErrorResponses,

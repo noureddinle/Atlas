@@ -1,4 +1,5 @@
 import {
+  type ChatActionRef,
   type PayoutQuoteQuery,
   type PayoutQuoteResponse,
   type PayoutResponse,
@@ -7,6 +8,7 @@ import {
   type RequestPayoutBody,
 } from "@atlas/contract";
 import {
+  type AuditMetadata,
   cancelPayoutRequest,
   type DatabaseTransaction,
   findAccountRoute,
@@ -31,6 +33,7 @@ import { toPayoutDto } from "./mappers.js";
 import type { PayoutsServiceOptions } from "./service.js";
 import {
   assertPayoutFee,
+  assertPayoutMatchesChatAction,
   parsePayoutQuote,
   parsePayoutRequest,
   parsePayoutUuid,
@@ -43,8 +46,8 @@ export function createPayoutsWriteService({
   quoteFee,
   enqueueProcessing,
   enqueuePublication,
+  getRunAction,
 }: PayoutsWriteServiceOptions) {
-  /** Resolves the source account and checks the destination is an active recipient. */
   async function sourceRoute(
     trx: DatabaseTransaction,
     scope: PayoutScope,
@@ -103,7 +106,6 @@ export function createPayoutsWriteService({
         let free: bigint;
         let overallocated = false;
 
-        // Earmarks allocate the Main account only; a pot's own balance is free to pay out.
         if (route.pot_id === null) {
           const balance = await findWalletBalance(trx, {
             ...access.scope,
@@ -141,11 +143,25 @@ export function createPayoutsWriteService({
     context: AuthContext | null,
     body: RequestPayoutBody,
     key: string,
+    chatAction?: ChatActionRef,
   ): Promise<PayoutResponse> {
     const access = requirePayoutActor(context);
     const { scope, actor } = access;
     const input = parsePayoutRequest(body);
     const route = payoutsContract.request;
+    let confirmation: { ref: ChatActionRef; userId: string } | undefined;
+
+    if (chatAction !== undefined) {
+      if (access.principal.kind !== "session") {
+        throw new AppError("forbidden", "A merchant user session is required.");
+      }
+
+      confirmation = {
+        ref: { chatRunId: chatAction.chatRunId.toLowerCase(), actionIndex: chatAction.actionIndex },
+        userId: access.principal.user.id,
+      };
+    }
+
     try {
       return await executeIdempotently<PayoutResponse>({
         db,
@@ -153,22 +169,47 @@ export function createPayoutsWriteService({
         key,
         method: route.method,
         path: route.url.replace(":merchantId", scope.merchant_id),
-        body: input,
+        body:
+          confirmation === undefined
+            ? input
+            : { ...input, chatAction: confirmation.ref, approvedBy: confirmation.userId },
         responseCode: 201,
         responseSchema: PayoutResponseSchema,
         authorize: (trx) => authorizePayoutWrite(trx, access, "request"),
         execute: async (trx) => {
+          let auditChatAction: AuditMetadata["chat_action"];
+
+          if (confirmation !== undefined) {
+            if (!getRunAction) {
+              throw new AppError(
+                "service_unavailable",
+                "Chat proposal verification is unavailable.",
+              );
+            }
+
+            const stored = await getRunAction(context, confirmation.ref, trx);
+            assertPayoutMatchesChatAction(stored.action, input);
+            auditChatAction = {
+              chat_run_id: stored.chatRunId,
+              action_index: stored.actionIndex,
+            };
+          }
+
           const previous = await findPayoutByIdempotencyKey(trx, {
             ...scope,
             idempotency_key: key,
           });
+
           if (!previous) await sourceRoute(trx, scope, input);
+
           const fee = previous?.fee_minor ?? (await currentFee(trx, scope, input));
           assertPayoutFee(BigInt(input.amountMinor), fee);
+
           if (fee !== BigInt(input.expectedFeeMinor ?? "0")) {
             if (previous) throw new PayoutIdempotencyConflictError();
             throw new AppError("conflict", "Confirm the current payout fee using a new quote.");
           }
+
           const result = await requestPayout(trx, {
             ...scope,
             actor,
@@ -179,13 +220,16 @@ export function createPayoutsWriteService({
             fee_minor: fee,
             release_earmarks: input.releaseEarmarks === true,
             idempotency_key: key,
+            ...(auditChatAction === undefined ? {} : { chat_action: auditChatAction }),
           });
+
           const payout = toPayoutDto(result.payout);
           if (!result.replayed) {
             await appendPayoutEvent(trx, payout);
             await enqueueProcessing(trx, { ...scope, payout_id: result.payout.id });
             await enqueuePublication(trx);
           }
+
           return { payout };
         },
       });

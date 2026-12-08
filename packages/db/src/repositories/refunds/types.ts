@@ -1,6 +1,6 @@
 import type { Selectable } from "kysely";
 import type { Database } from "../../client/types.js";
-import type { AuditActor } from "../audit-logs/types.js";
+import type { AuditActor, AuditMetadata } from "../audit-logs/types.js";
 import type { refundColumns } from "./columns.js";
 
 export type Refund = Pick<Selectable<Database["refunds"]>, (typeof refundColumns)[number]>;
@@ -23,6 +23,7 @@ export interface RequestRefundInput extends RefundScope {
   idempotency_key: string;
   actor: AuditActor;
   request_id?: string;
+  chat_action?: NonNullable<AuditMetadata["chat_action"]>;
 }
 
 export interface CancelRefundInput extends RefundTarget {
