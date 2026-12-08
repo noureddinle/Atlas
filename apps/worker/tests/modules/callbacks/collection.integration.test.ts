@@ -246,7 +246,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
         const outcome = await processPaymentCallback(trx, callback(dispatch.payment));
         expect(outcome.invoicePayment?.invoice.status).toBe("paid");
         expect(outcome.checkout?.session.status).toBe("complete");
-        expect(await appendCallbackEvents(trx, outcome)).toBe(4);
+        expect(await appendCallbackEvents(trx, outcome)).toMatchObject({
+          eventsCreated: 4,
+          paymentEvent: { merchant_id: fixture.scope.merchant_id, type: "payment.succeeded" },
+        });
         expect(
           await findSubscriptionById(trx, {
             ...fixture.scope,
@@ -259,7 +262,10 @@ describe.skipIf(!process.env.DATABASE_URL)(
         });
         const replay = await processPaymentCallback(trx, callback(dispatch.payment));
         expect(replay.invoicePayment?.replayed).toBe(true);
-        expect(await appendCallbackEvents(trx, replay)).toBe(0);
+        expect(await appendCallbackEvents(trx, replay)).toEqual({
+          eventsCreated: 0,
+          paymentEvent: null,
+        });
         expect((await listInvoicePayments(trx, fixture.target)).items).toHaveLength(1);
         await expect(
           createCheckoutSession(trx, {

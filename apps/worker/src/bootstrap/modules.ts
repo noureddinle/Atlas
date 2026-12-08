@@ -4,6 +4,7 @@ import {
   createChatGrants,
   createChatRunEncryption,
   deleteStorageObjectJob,
+  dispatchMoneyRuleRunsJob,
   emailJob,
   expireCheckoutSessionsJob,
   importSettlementJob,
@@ -39,7 +40,6 @@ import {
   recoverRefundsJob,
   recoverVerificationCasesJob,
   relayOutboxJob,
-  dispatchMoneyRuleRunsJob
 } from "@atlas/infra";
 import { createConfiguredVerificationProvider } from "../clients/index.js";
 import {
@@ -102,6 +102,12 @@ import {
   createRefundsService,
 } from "../modules/refunds/index.js";
 import {
+  createMoneyRuleDispatchHandler,
+  createMoneyRuleProcessor,
+  createMoneyRuleRunHandler,
+  executePaymentEarmark,
+} from "../modules/rules/index.js";
+import {
   createSettlementsHandler,
   createSettlementsService,
 } from "../modules/settlements/index.js";
@@ -118,12 +124,6 @@ import {
   createVerificationsHandler,
   createVerificationsService,
 } from "../modules/verifications/index.js";
-import {
-  createMoneyRuleProcessor,
-  createMoneyRuleRunHandler,
-  executePaymentEarmark,
-  createMoneyRuleDispatchHandler,
-} from "../modules/rules/index.js";
 import type { WorkerProcessingOptions, WorkerRuntime } from "./types.js";
 import { createConfiguredKybPolicy } from "./verifications.js";
 
@@ -188,7 +188,7 @@ export function createWorkerModules({
     worker(emailJob, () => createEmailsHandler({ encryption, transport })),
     worker(processPaymentCallbacksJob, (queue) =>
       createPaymentCallbacksHandler({
-        service: createPaymentCallbacksService({ db }),
+        service: createPaymentCallbacksService({ db, queue }),
         queue,
       }),
     ),

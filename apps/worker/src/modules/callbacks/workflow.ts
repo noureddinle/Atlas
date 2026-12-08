@@ -7,11 +7,18 @@ import {
   rejectPaymentProviderCallback,
   withTransaction,
 } from "@atlas/db";
+import { dispatchMoneyRuleRunsJob, type JobQueue } from "@atlas/infra";
 import { describeCallbackFailure } from "./errors.js";
 import { appendCallbackEvents } from "./events.js";
 import { processPaymentCallback } from "./processing.js";
 
-export function createPaymentCallbacksWorkflow({ db }: { db: DatabaseClient }) {
+export function createPaymentCallbacksWorkflow({
+  db,
+  queue,
+}: {
+  db: DatabaseClient;
+  queue: Pick<JobQueue, "send">;
+}) {
   async function processNext(signal?: AbortSignal) {
     signal?.throwIfAborted();
 
@@ -38,7 +45,23 @@ export function createPaymentCallbacksWorkflow({ db }: { db: DatabaseClient }) {
         const result = await processPaymentCallback(trx, callback);
         signal?.throwIfAborted();
 
-        const eventsCreated = await appendCallbackEvents(trx, result);
+        const { eventsCreated, paymentEvent } = await appendCallbackEvents(trx, result);
+
+        if (paymentEvent?.type === "payment.succeeded") {
+          const jobId = await queue.send(
+            dispatchMoneyRuleRunsJob,
+            {
+              version: 1,
+              merchantId: paymentEvent.merchant_id,
+              sourceEventId: paymentEvent.id,
+            },
+            { transaction: trx },
+          );
+
+          if (jobId === null) {
+            throw new Error(`Failed to schedule ${dispatchMoneyRuleRunsJob.name}`);
+          }
+        }
 
         await markPaymentProviderCallbackProcessed(trx, {
           callback_id: callback.id,
