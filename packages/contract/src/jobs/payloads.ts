@@ -40,6 +40,10 @@ import {
   RecoverVerificationCasesPayloadSchema,
 } from "./verifications/payload.js";
 import { DeliverWebhooksPayloadSchema } from "./webhooks/payload.js";
+import {
+  DispatchMoneyRuleRunsPayloadSchema,
+  ProcessMoneyRuleRunPayloadSchema,
+} from "./rules/payload.js";
 
 export const JobPayloadSchemas = {
   [JOB_NAMES.pruneIdempotencyKeys]: PruneIdempotencyKeysPayloadSchema,
@@ -76,6 +80,8 @@ export const JobPayloadSchemas = {
   [JOB_NAMES.recoverMainAccountOpenings]: RecoverMainAccountOpeningsPayloadSchema,
   [JOB_NAMES.reconcileAccount]: ReconcileAccountPayloadSchema,
   [JOB_NAMES.pollPayoutReturns]: PollPayoutReturnsPayloadSchema,
+  [JOB_NAMES.processMoneyRuleRun]: ProcessMoneyRuleRunPayloadSchema,
+  [JOB_NAMES.dispatchMoneyRuleRuns]: DispatchMoneyRuleRunsPayloadSchema,
 } as const satisfies Record<JobName, z.ZodType<object>>;
 
 export type JobPayloadByName = {

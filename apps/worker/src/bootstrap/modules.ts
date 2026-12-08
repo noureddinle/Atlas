@@ -15,6 +15,7 @@ import {
   processAccountVerificationJob,
   processChatRunJob,
   processMainAccountOpeningJob,
+  processMoneyRuleRunJob,
   processPaymentCallbacksJob,
   processPaymentJob,
   processPayoutJob,
@@ -38,6 +39,7 @@ import {
   recoverRefundsJob,
   recoverVerificationCasesJob,
   relayOutboxJob,
+  dispatchMoneyRuleRunsJob
 } from "@atlas/infra";
 import { createConfiguredVerificationProvider } from "../clients/index.js";
 import {
@@ -116,6 +118,12 @@ import {
   createVerificationsHandler,
   createVerificationsService,
 } from "../modules/verifications/index.js";
+import {
+  createMoneyRuleProcessor,
+  createMoneyRuleRunHandler,
+  executePaymentEarmark,
+  createMoneyRuleDispatchHandler,
+} from "../modules/rules/index.js";
 import type { WorkerProcessingOptions, WorkerRuntime } from "./types.js";
 import { createConfiguredKybPolicy } from "./verifications.js";
 
@@ -203,6 +211,12 @@ export function createWorkerModules({
       }),
     ),
     worker(pruneIdempotencyKeysJob, () => createIdempotencyPruningHandler({ db })),
+    worker(processMoneyRuleRunJob, () =>
+      createMoneyRuleRunHandler(
+        createMoneyRuleProcessor({ db, executeAction: executePaymentEarmark }),
+      ),
+    ),
+    worker(dispatchMoneyRuleRunsJob, (queue) => createMoneyRuleDispatchHandler({ db, queue })),
   ];
   const relay = eventPublisher
     ? createOutboxRelayProcessor({ db, publisher: eventPublisher })

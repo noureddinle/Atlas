@@ -14,3 +14,4 @@ export * from "./storage/index.js";
 export * from "./subscriptions/index.js";
 export * from "./verifications/index.js";
 export * from "./webhooks/index.js";
+export * from "./rules/index.js";

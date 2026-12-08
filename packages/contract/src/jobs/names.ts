@@ -35,6 +35,8 @@ export const JOB_NAMES = {
   processMainAccountOpening: "process-main-account-opening",
   recoverMainAccountOpenings: "recover-main-account-openings",
   reconcileAccount: "reconcile-account",
+  processMoneyRuleRun: "process-money-rule-run",
+  dispatchMoneyRuleRuns: "dispatch-money-rule-runs",
 } as const;
 
 export const JobNameSchema = z.enum(JOB_NAMES);
