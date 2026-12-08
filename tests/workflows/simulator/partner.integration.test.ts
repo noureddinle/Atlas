@@ -5,7 +5,13 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { getConfig, getSimulatorConfig } from "@atlas/config";
 import type { PaymentResponse } from "@atlas/contract";
-import { createDatabase } from "@atlas/db";
+import {
+  createDatabase,
+  createEarmark,
+  findEarmarkById,
+  insertMoneyRule,
+  withTransaction,
+} from "@atlas/db";
 import {
   createSimulatorPaymentCallback,
   EMPTY_SIMULATOR_FIXTURES,
@@ -781,7 +787,43 @@ describe.skipIf(!adminUrl)("local partner simulator through the API, worker and 
     }
   });
 
-  it("captures a direct API payment once through the signed callback", async () => {
+  it("dispatches one earmark update after a signed payment callback and its replays", async () => {
+    const ruleId = randomUUID();
+    const earmark = await withTransaction(db, async (trx) => {
+      const earmark = await createEarmark(trx, {
+        merchant_id: merchantId,
+        wallet_id: state.mainId,
+        amount_minor: 100n,
+        name: "Tax reserve",
+        actor: { kind: "system", name: "api" },
+      });
+
+      await insertMoneyRule(trx, {
+        merchant_id: merchantId,
+        rule_id: ruleId,
+        definition: {
+          name: "Reserve 20% of captured payments",
+          trigger: { type: "payment.succeeded", walletId: state.mainId },
+          action: {
+            type: "set_earmark",
+            earmarkId: earmark.id,
+            allocation: { type: "percentage", basisPoints: 2000 },
+          },
+          dailyAmountCapMinor: null,
+        },
+      });
+
+      await trx
+        .updateTable("money_rules")
+        .set({ enabled: true })
+        .where("id", "=", ruleId)
+        .where("merchant_id", "=", merchantId)
+        .executeTakeFirstOrThrow();
+
+      return earmark;
+    });
+
+    const before = await balance(state.mainId);
     const body = { walletId: state.mainId, amountMinor: "1000", currency: "MAD" };
     const key = randomUUID();
     const created = await call<PaymentResponse>("POST", m("/payments"), { body, key });
@@ -799,5 +841,70 @@ describe.skipIf(!adminUrl)("local partner simulator through the API, worker and 
       .where("type", "=", "payment_captured")
       .execute();
     expect(journal).toHaveLength(1);
+    const payment = await db
+      .selectFrom("payments")
+      .select("order_ref")
+      .where("id", "=", captured.id)
+      .executeTakeFirstOrThrow();
+
+    const signed = createSimulatorPaymentCallback(secret, {
+      orderRef: payment.order_ref,
+      amountMinor: 1000n,
+      currency: "MAD",
+      status: "succeeded",
+    });
+
+    for (let delivery = 0; delivery < 2; delivery++) {
+      const response = await app.inject({
+        method: "POST",
+        url: `/v1/callbacks/payments/${captured.id}`,
+        payload: signed.body,
+        headers: signed.headers,
+      });
+      expect(response.statusCode, response.body).toBe(202);
+    }
+
+    const run = await eventually(async () => {
+      const result = await db
+        .selectFrom("money_rule_runs")
+        .selectAll()
+        .where("rule_id", "=", ruleId)
+        .where("merchant_id", "=", merchantId)
+        .executeTakeFirst();
+
+      return result?.status === "queued" || result?.status === "running" ? undefined : result;
+    });
+
+    expect(run).toMatchObject({
+      status: "succeeded",
+      result: { type: "earmark_updated", earmarkId: earmark.id, amountMinor: "200" },
+    });
+
+    const event = await db
+      .selectFrom("events")
+      .select(["type", "data"])
+      .where("merchant_id", "=", merchantId)
+      .where("id", "=", run.source_event_id)
+      .executeTakeFirstOrThrow();
+
+    expect(event).toMatchObject({
+      type: "payment.succeeded",
+      data: { payment: { id: captured.id } },
+    });
+
+    expect(
+      await db.selectFrom("money_rule_runs").select("id").where("rule_id", "=", ruleId).execute(),
+    ).toHaveLength(1);
+
+    expect(
+      await findEarmarkById(db, {
+        merchant_id: merchantId,
+        earmark_id: earmark.id,
+      }),
+    ).toMatchObject({ amount_minor: 300n });
+
+    const after = await balance(state.mainId);
+    expect(after.availableMinor).toBe(before.availableMinor);
+    expect(after.pendingMinor).toBe((BigInt(before.pendingMinor ?? "0") + 1000n).toString());
   }, 60_000);
 });
