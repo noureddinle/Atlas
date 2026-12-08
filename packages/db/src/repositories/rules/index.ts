@@ -8,6 +8,7 @@ export {
   findMoneyRuleById,
   listEnabledMoneyRulesByTrigger,
   lockMoneyRuleForRun,
+  sumSuccessfulRuleAmountMinor,
 } from "./queries.js";
 export type {
   InsertMoneyRuleInput,
@@ -19,4 +20,5 @@ export type {
   StoredMoneyRuleRun,
   MoneyRuleRunOutcome,
   MoneyRuleRunTarget,
+  MoneyRuleAmountPeriodInput,
 } from "./types.js";

@@ -34,3 +34,8 @@ export type MoneyRuleRunOutcome =
   | { status: "succeeded"; result: MoneyRuleRunResult }
   | { status: "skipped"; skip_reason: MoneyRuleRunSkipReason }
   | { status: "failed"; failure_code: MoneyRuleRunFailureCode };
+
+export interface MoneyRuleAmountPeriodInput extends MoneyRuleTarget {
+  period_start: Date;
+  period_end: Date;
+}

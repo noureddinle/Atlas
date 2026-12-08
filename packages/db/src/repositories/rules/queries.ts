@@ -1,8 +1,8 @@
 import { MoneyRuleTriggerTypeSchema } from "@atlas/contract";
 import { sql } from "kysely";
 import type { DatabaseClient, DatabaseTransaction } from "../../client/types.js";
-import { billingUuid } from "../shared/billing.js";
-import type { ListEnabledMoneyRulesInput, MoneyRuleRunTarget, MoneyRuleTarget, StoredMoneyRule } from "./types.js";
+import { assertBillingPeriod, billingUuid } from "../shared/billing.js";
+import type { ListEnabledMoneyRulesInput, MoneyRuleAmountPeriodInput, MoneyRuleRunTarget, MoneyRuleTarget, StoredMoneyRule } from "./types.js";
 
 export function findMoneyRuleById(
   db: DatabaseClient,
@@ -49,4 +49,25 @@ export function lockMoneyRuleForRun(trx: DatabaseTransaction, target: MoneyRuleR
     .where("run.status", "=", "queued")
     .forNoKeyUpdate("rule")
     .executeTakeFirst();
+}
+
+export async function sumSuccessfulRuleAmountMinor(
+  db: DatabaseClient,
+  input: MoneyRuleAmountPeriodInput,
+): Promise<bigint> {
+  assertBillingPeriod(input.period_start, input.period_end);
+
+  const row = await db
+    .selectFrom("money_rule_runs")
+    .select(
+      sql<string>`coalesce(sum((result ->> 'amountMinor')::bigint), 0)::text`.as("amount_minor"),
+    )
+    .where("merchant_id", "=", billingUuid(input.merchant_id))
+    .where("rule_id", "=", billingUuid(input.rule_id))
+    .where("status", "=", "succeeded")
+    .where("started_at", ">=", input.period_start)
+    .where("started_at", "<", input.period_end)
+    .executeTakeFirstOrThrow();
+
+  return BigInt(row.amount_minor);
 }
