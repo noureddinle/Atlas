@@ -212,7 +212,6 @@ export interface ChatRuns {
   lease_expires_at: Timestamp | null;
   lease_token: string | null;
   merchant_id: string;
-  next_attempt_at: Generated<Timestamp>;
   request_encrypted: string;
   result_encrypted: string | null;
   session_id: string;
@@ -655,6 +654,15 @@ export interface MerchantVerifications {
   payment_provider_id: number;
   provider_reference: string;
   status: Generated<VerificationStatus>;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface MoneyRules {
+  created_at: Generated<Timestamp>;
+  definition: Json;
+  enabled: Generated<boolean>;
+  id: Generated<string>;
+  merchant_id: string;
   updated_at: Generated<Timestamp>;
 }
 
@@ -1311,6 +1319,7 @@ export interface DB {
   merchant_tax_settings: MerchantTaxSettings;
   merchant_verifications: MerchantVerifications;
   merchants: Merchants;
+  money_rules: MoneyRules;
   monitoring_alerts: MonitoringAlerts;
   onboarding_decisions: OnboardingDecisions;
   payment_events: PaymentEvents;

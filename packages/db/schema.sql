@@ -8750,6 +8750,22 @@ COMMENT ON COLUMN public.merchants.vat_exemption_reference IS 'Optional legal re
 
 
 --
+-- Name: money_rules; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.money_rules (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    merchant_id uuid NOT NULL,
+    definition jsonb NOT NULL,
+    enabled boolean DEFAULT false NOT NULL,
+    created_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL,
+    updated_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL,
+    CONSTRAINT money_rules_definition_object CHECK ((jsonb_typeof(definition) = 'object'::text)),
+    CONSTRAINT money_rules_timestamps_check CHECK ((isfinite(created_at) AND isfinite(updated_at) AND (updated_at >= created_at)))
+);
+
+
+--
 -- Name: monitoring_alerts; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -10462,6 +10478,22 @@ ALTER TABLE ONLY public.merchants
 
 
 --
+-- Name: money_rules money_rules_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.money_rules
+    ADD CONSTRAINT money_rules_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: money_rules money_rules_scope_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.money_rules
+    ADD CONSTRAINT money_rules_scope_key UNIQUE (id, merchant_id);
+
+
+--
 -- Name: monitoring_alerts monitoring_alerts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -11552,6 +11584,13 @@ CREATE INDEX merchant_tax_settings_default_rate_idx ON public.merchant_tax_setti
 --
 
 CREATE INDEX merchant_verifications_merchant_created_idx ON public.merchant_verifications USING btree (merchant_id, created_at DESC, id DESC);
+
+
+--
+-- Name: money_rules_enabled_trigger_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX money_rules_enabled_trigger_idx ON public.money_rules USING btree (merchant_id, ((definition #>> '{trigger,type}'::text[]))) WHERE enabled;
 
 
 --
@@ -13708,6 +13747,14 @@ ALTER TABLE ONLY public.merchant_verifications
 
 ALTER TABLE ONLY public.merchant_verifications
     ADD CONSTRAINT merchant_verifications_payment_provider_id_fkey FOREIGN KEY (payment_provider_id) REFERENCES public.payment_providers(id);
+
+
+--
+-- Name: money_rules money_rules_merchant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.money_rules
+    ADD CONSTRAINT money_rules_merchant_id_fkey FOREIGN KEY (merchant_id) REFERENCES public.merchants(id) ON DELETE RESTRICT;
 
 
 --
