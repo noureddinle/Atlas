@@ -657,6 +657,22 @@ export interface MerchantVerifications {
   updated_at: Generated<Timestamp>;
 }
 
+export interface MoneyRuleRuns {
+  completed_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  definition: Json;
+  failure_code: string | null;
+  id: Generated<string>;
+  merchant_id: string;
+  result: Json | null;
+  rule_id: string;
+  skip_reason: string | null;
+  source_event_id: string;
+  started_at: Timestamp | null;
+  status: Generated<string>;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface MoneyRules {
   created_at: Generated<Timestamp>;
   definition: Json;
@@ -1319,6 +1335,7 @@ export interface DB {
   merchant_tax_settings: MerchantTaxSettings;
   merchant_verifications: MerchantVerifications;
   merchants: Merchants;
+  money_rule_runs: MoneyRuleRuns;
   money_rules: MoneyRules;
   monitoring_alerts: MonitoringAlerts;
   onboarding_decisions: OnboardingDecisions;

@@ -1,0 +1,1 @@
+DROP TABLE public.money_rule_runs;

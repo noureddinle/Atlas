@@ -72,6 +72,7 @@ import * as eventBusRelay from "./0070_event_bus_relay.js";
 import * as accountNaming from "./0071_account_naming.js";
 import * as chatRunQueue from "./0072_chat_run_queue.js";
 import * as moneyRules from "./0073_money_rules.js";
+import * as moneyRuleRuns from "./0074_money_rule_runs.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -149,6 +150,7 @@ export const migrationProvider: MigrationProvider = {
       "0071_account_naming": accountNaming,
       "0072_chat_run_queue": chatRunQueue,
       "0073_money_rules": moneyRules,
+      "0074_money_rule_runs": moneyRuleRuns,
     };
   },
 };

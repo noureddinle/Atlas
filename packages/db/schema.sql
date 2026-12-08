@@ -8750,6 +8750,32 @@ COMMENT ON COLUMN public.merchants.vat_exemption_reference IS 'Optional legal re
 
 
 --
+-- Name: money_rule_runs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.money_rule_runs (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    merchant_id uuid NOT NULL,
+    rule_id uuid NOT NULL,
+    source_event_id uuid NOT NULL,
+    definition jsonb NOT NULL,
+    status text DEFAULT 'queued'::text NOT NULL,
+    result jsonb,
+    skip_reason text,
+    failure_code text,
+    started_at timestamp with time zone,
+    completed_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL,
+    updated_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL,
+    CONSTRAINT money_rule_runs_definition_object CHECK ((jsonb_typeof(definition) = 'object'::text)),
+    CONSTRAINT money_rule_runs_result_object CHECK (((result IS NULL) OR (jsonb_typeof(result) = 'object'::text))),
+    CONSTRAINT money_rule_runs_state_check CHECK ((((status <> 'queued'::text) OR (started_at IS NULL)) AND ((status <> ALL (ARRAY['running'::text, 'succeeded'::text])) OR (started_at IS NOT NULL)) AND ((completed_at IS NOT NULL) = (status = ANY (ARRAY['succeeded'::text, 'skipped'::text, 'failed'::text]))) AND ((result IS NOT NULL) = (status = 'succeeded'::text)) AND ((skip_reason IS NOT NULL) = (status = 'skipped'::text)) AND ((failure_code IS NOT NULL) = (status = 'failed'::text)))),
+    CONSTRAINT money_rule_runs_status_check CHECK ((status = ANY (ARRAY['queued'::text, 'running'::text, 'succeeded'::text, 'skipped'::text, 'failed'::text]))),
+    CONSTRAINT money_rule_runs_timestamps_check CHECK ((isfinite(created_at) AND isfinite(updated_at) AND (updated_at >= created_at) AND ((started_at IS NULL) OR ((started_at >= created_at) AND (started_at <= updated_at))) AND ((completed_at IS NULL) OR ((completed_at >= COALESCE(started_at, created_at)) AND (completed_at <= updated_at)))))
+);
+
+
+--
 -- Name: money_rules; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -10475,6 +10501,22 @@ ALTER TABLE ONLY public.merchant_verifications
 
 ALTER TABLE ONLY public.merchants
     ADD CONSTRAINT merchants_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: money_rule_runs money_rule_runs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.money_rule_runs
+    ADD CONSTRAINT money_rule_runs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: money_rule_runs money_rule_runs_rule_source_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.money_rule_runs
+    ADD CONSTRAINT money_rule_runs_rule_source_key UNIQUE (rule_id, source_event_id);
 
 
 --
@@ -13747,6 +13789,14 @@ ALTER TABLE ONLY public.merchant_verifications
 
 ALTER TABLE ONLY public.merchant_verifications
     ADD CONSTRAINT merchant_verifications_payment_provider_id_fkey FOREIGN KEY (payment_provider_id) REFERENCES public.payment_providers(id);
+
+
+--
+-- Name: money_rule_runs money_rule_runs_scope_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.money_rule_runs
+    ADD CONSTRAINT money_rule_runs_scope_fk FOREIGN KEY (rule_id, merchant_id) REFERENCES public.money_rules(id, merchant_id) ON DELETE RESTRICT;
 
 
 --
