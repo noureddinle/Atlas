@@ -14,6 +14,7 @@ export interface MoneyRuleTarget extends MoneyRuleScope {
 
 export interface ListEnabledMoneyRulesInput extends MoneyRuleScope {
   trigger_type: MoneyRuleTriggerType;
+  occurred_at: Date;
 }
 
 export interface InsertMoneyRuleInput extends MoneyRuleTarget {
@@ -24,6 +25,7 @@ export type StoredMoneyRuleRun = Selectable<Database["money_rule_runs"]>;
 
 export interface QueueMoneyRuleRunInput extends MoneyRuleTarget {
   source_event_id: string;
+  occurred_at: Date;
 }
 
 export interface MoneyRuleRunTarget extends MoneyRuleTarget {

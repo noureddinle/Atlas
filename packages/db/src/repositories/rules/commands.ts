@@ -39,6 +39,7 @@ export async function queueMoneyRuleRun(
     .where("merchant_id", "=", merchantId)
     .where("id", "=", ruleId)
     .where("enabled", "=", true)
+    .where("activated_at", "<=", input.occurred_at)
     .forShare()
     .executeTakeFirst();
 

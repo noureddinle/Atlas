@@ -19,6 +19,7 @@ export type MoneyRuleRunStatus = z.infer<typeof MoneyRuleRunStatusSchema>;
 export const MoneyRuleRunSkipReasonSchema = z.enum([
   "rule_disabled",
   "rule_changed",
+  "captured_before_activation",
   "trigger_mismatch",
   "conditions_not_met",
   "daily_cap_exceeded",

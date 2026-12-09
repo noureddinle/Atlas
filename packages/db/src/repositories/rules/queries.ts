@@ -28,6 +28,7 @@ export function listEnabledMoneyRulesByTrigger(
     .where("merchant_id", "=", billingUuid(input.merchant_id))
     .where(sql<boolean>`enabled`)
     .where(sql<string>`definition #>> '{trigger,type}'`, "=", triggerType)
+    .where("activated_at", "<=", input.occurred_at)
     .orderBy("created_at")
     .orderBy("id")
     .execute();
@@ -41,6 +42,7 @@ export function lockMoneyRuleForRun(trx: DatabaseTransaction, target: MoneyRuleR
     )
     .select([
       "rule.enabled",
+      "rule.activated_at",
       sql<boolean>`rule.definition = (run.definition - 'version')`.as("definition_matches"),
     ])
     .where("run.merchant_id", "=", billingUuid(target.merchant_id))
