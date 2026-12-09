@@ -2,7 +2,7 @@ import { sql } from "kysely";
 import { MoneyRuleDefinitionSchema, MoneyRuleRunSchema, type MoneyRuleDefinitionSnapshot, type MoneyRuleRun } from "@atlas/contract";
 import type { DatabaseTransaction } from "../../client/types.js";
 import { billingUuid } from "../shared/billing.js";
-import type { InsertMoneyRuleInput, MoneyRuleRunOutcome, MoneyRuleRunTarget, QueueMoneyRuleRunInput, StoredMoneyRule, StoredMoneyRuleRun } from "./types.js";
+import type { InsertMoneyRuleInput, MoneyRuleRunOutcome, MoneyRuleRunTarget, MoneyRuleTarget, QueueMoneyRuleRunInput, StoredMoneyRule, StoredMoneyRuleRun } from "./types.js";
 
 export async function insertMoneyRule(
   trx: DatabaseTransaction,
@@ -21,6 +21,22 @@ export async function insertMoneyRule(
       activated_at: enabled ? sql<Date>`statement_timestamp()` : null,
     })
     .onConflict((conflict) => conflict.column("id").doNothing())
+    .returningAll()
+    .executeTakeFirst();
+}
+
+export function disableMoneyRule(
+  trx: DatabaseTransaction,
+  input: MoneyRuleTarget,
+): Promise<StoredMoneyRule | undefined> {
+  const now = sql<Date>`statement_timestamp()`;
+
+  return trx
+    .updateTable("money_rules")
+    .set({ enabled: false, updated_at: now })
+    .where("merchant_id", "=", billingUuid(input.merchant_id))
+    .where("id", "=", billingUuid(input.rule_id))
+    .where("enabled", "=", true)
     .returningAll()
     .executeTakeFirst();
 }

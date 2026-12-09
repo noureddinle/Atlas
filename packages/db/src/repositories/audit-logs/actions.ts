@@ -154,5 +154,6 @@ export const auditActions = [
   "main_account_opening.failed",
   "account_reconciliation.recorded",
   "chat.tool_called",
-  "money_rule.enabled"
+  "money_rule.enabled",
+  "money_rule.disabled"
 ] as const;

@@ -50,6 +50,7 @@ import { createVerificationCasesService } from "../modules/verifications/index.j
 import { createWalletsService } from "../modules/wallets/index.js";
 import { createWebhooksService } from "../modules/webhooks/index.js";
 import type { PayoutsService } from "../modules/payouts/index.js";
+import { createMoneyRulesService } from "../modules/rules/index.js";
 import type { AppRuntime } from "./runtime.js";
 
 export async function createAppAccessServices(
@@ -280,6 +281,7 @@ export function createAppServices(
     db,
     ...createTransferProcessing({ queue: jobs }),
   });
+  const moneyRulesService = createMoneyRulesService({ db });
 
   return {
     authService,
@@ -318,6 +320,7 @@ export function createAppServices(
     healthService,
     storageService,
     earmarksService,
+    moneyRulesService,
   };
 }
 

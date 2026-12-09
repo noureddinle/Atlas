@@ -163,6 +163,7 @@ export const MoneyRuleSchema = MoneyRuleDefinitionSchema.safeExtend({
   id: UuidSchema,
   merchantId: UuidSchema,
   enabled: z.boolean(),
+  activatedAt: TimestampSchema.nullable(),
   createdAt: TimestampSchema,
   updatedAt: TimestampSchema,
 });

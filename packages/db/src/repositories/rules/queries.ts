@@ -2,7 +2,16 @@ import { MoneyRuleTriggerTypeSchema } from "@atlas/contract";
 import { sql } from "kysely";
 import type { DatabaseClient, DatabaseTransaction } from "../../client/types.js";
 import { assertBillingPeriod, billingUuid } from "../shared/billing.js";
-import type { ListEnabledMoneyRulesInput, MoneyRuleAmountPeriodInput, MoneyRuleRunTarget, MoneyRuleTarget, StoredMoneyRule } from "./types.js";
+import { pageLimit } from "../shared/validation.js";
+import type {
+  ListEnabledMoneyRulesInput,
+  ListMoneyRulesInput,
+  MoneyRuleAmountPeriodInput,
+  MoneyRulePage,
+  MoneyRuleRunTarget,
+  MoneyRuleTarget,
+  StoredMoneyRule,
+} from "./types.js";
 
 export function findMoneyRuleById(
   db: DatabaseClient,
@@ -14,6 +23,38 @@ export function findMoneyRuleById(
     .where("merchant_id", "=", billingUuid(input.merchant_id))
     .where("id", "=", billingUuid(input.rule_id))
     .executeTakeFirst();
+}
+
+export async function listMoneyRules(
+  db: DatabaseClient,
+  input: ListMoneyRulesInput,
+): Promise<MoneyRulePage> {
+  const limit = pageLimit(input.limit, "Money rules");
+  const scoped = db
+    .selectFrom("money_rules")
+    .where("merchant_id", "=", billingUuid(input.merchant_id));
+
+  let query = scoped
+    .selectAll()
+    .orderBy("created_at", "desc")
+    .orderBy("id", "desc")
+    .limit(limit + 1);
+
+  if (input.after_rule_id !== undefined) {
+    const cursor = scoped
+      .select(["created_at", "id"])
+      .where("id", "=", billingUuid(input.after_rule_id));
+
+    query = query.where(sql<boolean>`(created_at, id) < (${cursor})`);
+  }
+
+  const rows = await query.execute();
+  const items = rows.slice(0, limit);
+
+  return {
+    items,
+    next_cursor: rows.length > limit ? (items.at(-1)?.id ?? null) : null,
+  };
 }
 
 export function listEnabledMoneyRulesByTrigger(

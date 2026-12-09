@@ -9,6 +9,7 @@ import {
   MoneyRuleRunSchema,
   MoneyRuleSchema,
   MoneyRuleSourceEventSchema,
+  moneyRulesContract,
 } from "../../src/index.js";
 
 const merchantId = "aaaaaaaa-aaaa-4aaa-8aaa-000000000001";
@@ -46,6 +47,7 @@ describe("internal money rule contracts", () => {
       id: ruleId,
       merchantId,
       enabled: false,
+      activatedAt: null,
       createdAt: at,
       updatedAt: at,
     };
@@ -161,18 +163,23 @@ describe("internal money rule contracts", () => {
     ).toBe(false);
   });
 
-  it("exposes only session-based approval of saved chat proposals", () => {
+  it("keeps money rule routes session-only for owners and admins", () => {
     const approval = chatContract.enableMoneyRule;
+    const sessionRoutes = [approval, ...Object.values(moneyRulesContract)];
     const ruleRoutes = apiContracts.filter((route) =>
       /\/(?:money-rules|rules)(?:\/|$)/.test(route.url),
     );
-    expect(ruleRoutes).toEqual([approval]);
-    expect(approval.config.access).toEqual({
-      kind: "merchant",
-      verifiedEmail: true,
-      roles: ["owner", "admin"],
-    });
-    expect(approval.schema.security).toEqual([{ sessionBearer: [] }, { sessionCookie: [] }]);
+    expect(ruleRoutes).toHaveLength(sessionRoutes.length);
+    expect(ruleRoutes).toEqual(expect.arrayContaining(sessionRoutes));
+    for (const route of sessionRoutes) {
+      expect(route.config.access).toEqual({
+        kind: "merchant",
+        verifiedEmail: true,
+        roles: ["owner", "admin"],
+      });
+      expect(route.schema.security).toEqual([{ sessionBearer: [] }, { sessionCookie: [] }]);
+    }
+
     const ref = { chatRunId: runId, actionIndex: 0 };
     expect(approval.schema.body.parse(ref)).toEqual(ref);
     expect(approval.schema.body.safeParse({ ...ref, definition: payoutRule }).success).toBe(false);

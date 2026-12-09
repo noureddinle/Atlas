@@ -41,6 +41,7 @@ import {
 } from "../modules/verifications/index.js";
 import { walletsRoutes } from "../modules/wallets/index.js";
 import { webhooksRoutes } from "../modules/webhooks/index.js";
+import { moneyRulesRoutes } from "../modules/rules/index.js";
 import type { AppServices } from "./services.js";
 
 export async function registerBaseRoutes(
@@ -110,5 +111,8 @@ export async function registerAppRoutes(
   });
   await app.register(earmarksRoutes, {
     service: services.earmarksService,
+  });
+  await app.register(moneyRulesRoutes, {
+    service: services.moneyRulesService,
   });
 }

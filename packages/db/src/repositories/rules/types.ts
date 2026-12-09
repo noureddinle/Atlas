@@ -46,3 +46,13 @@ export interface InsertMoneyRuleInput extends MoneyRuleTarget {
   definition: MoneyRuleDefinition;
   enabled?: boolean;
 }
+
+export interface ListMoneyRulesInput extends MoneyRuleScope {
+  limit?: number;
+  after_rule_id?: string;
+}
+
+export interface MoneyRulePage {
+  items: StoredMoneyRule[];
+  next_cursor: string | null;
+}
