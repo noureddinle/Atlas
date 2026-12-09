@@ -1,0 +1,35 @@
+---
+import StepsStage from '@/components/motion/StepsStage';
+import { copy, links } from '@/content/en';
+const c = copy.open;
+---
+
+<section id="open" class="wrap pb-[clamp(64px,7vw,96px)]">
+  <div class="flex flex-col gap-14">
+    <div class="flex flex-wrap items-end justify-between gap-x-16 gap-y-7" data-reveal>
+      <div class="flex max-w-[680px] flex-[1_1_480px] flex-col gap-4">
+        <div class="eyebrow text-muted">{c.eyebrow}</div>
+        <h2 class="h-display m-0">{c.title}</h2>
+      </div>
+      <div class="flex max-w-[400px] flex-[1_1_300px] flex-col items-start gap-6">
+        <p class="lead m-0">{c.body}</p>
+        <a href={links.earlyAccess} class="flex min-h-[52px] items-center rounded-xl bg-cedar px-6 text-base font-medium text-white transition-transform hover:-translate-y-px">{c.cta}</a>
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-8">
+      <StepsStage client:visible />
+      <ol class="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))] gap-6 px-[clamp(0px,2.5vw,36px)]">
+        {
+          c.steps.map((step, i) => (
+            <li class="flex flex-col gap-1.5 border-t border-dashed border-dash pt-5" data-reveal style={`--reveal-delay:${i * 90}ms`}>
+              <span class="text-[14px] font-medium tabular-nums text-cedar">{step.n}</span>
+              <div class="text-xl font-[520] leading-[1.3] tracking-[-0.01em] text-ink">{step.title}</div>
+              <div class="text-base leading-[1.55] text-muted">{step.body}</div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+</section>

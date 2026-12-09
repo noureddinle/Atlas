@@ -1,0 +1,23 @@
+---
+import { copy } from '@/content/en';
+const c = copy.faq;
+---
+
+<section id="faq" class="wrap section-gap">
+  <div class="flex flex-wrap gap-x-[72px] gap-y-10">
+    <div class="flex flex-[1_1_300px] flex-col gap-4" data-reveal>
+      <h2 class="h-section m-0 max-w-[380px]">{c.title}</h2>
+      <p class="lead m-0 max-w-[360px]">{c.body}</p>
+    </div>
+    <div class="grid flex-[1.8_1_520px] grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))] gap-x-10">
+      {
+        c.items.map((item, i) => (
+          <div class="flex flex-col gap-2 border-t border-dashed border-dash py-[22px]" data-reveal style={`--reveal-delay:${(i % 2) * 80}ms`}>
+            <h3 class="m-0 text-[19px] font-[520] leading-[1.35] tracking-[-0.01em] text-ink">{item.q}</h3>
+            <p class="m-0 text-base leading-[1.55] text-muted">{item.a}</p>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>

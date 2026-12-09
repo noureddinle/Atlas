@@ -1,0 +1,62 @@
+---
+import { getImage } from 'astro:assets';
+import heroPhoto from '@/assets/atlas-hero.jpg';
+import PlayIcon from '@/components/ui/PlayIcon.astro';
+import { copy, links } from '@/content/en';
+
+const c = copy.closing;
+const photo = await getImage({ src: heroPhoto, format: 'webp', quality: 72 });
+---
+
+<section id="early-access" class="wrap scroll-mt-24 pb-24">
+  <div class="relative box-border min-h-[480px] overflow-hidden rounded-3xl bg-cedar p-[clamp(28px,4.4vw,64px)] text-white max-[720px]:min-h-[640px]" data-reveal>
+    <img src={photo.src} alt="" aria-hidden="true" loading="lazy" decoding="async" class="photo-cta" />
+    <div class="relative flex max-w-[540px] flex-col items-start gap-5">
+      <h2 class="h-display m-0">{c.title}</h2>
+      <p class="m-0 max-w-[440px] text-[17px] leading-[1.55] text-white/90 text-pretty">{c.body}</p>
+
+      <div class="flex w-full flex-col items-start gap-3.5 pt-2">
+        <!-- TODO: point this form at your waitlist endpoint. It does not send anywhere yet. -->
+        <form data-early-access-form class="box-border flex w-full max-w-[440px] flex-wrap gap-1.5 rounded-2xl bg-white p-1.5" novalidate>
+          <label for="cta-email" class="sr-only">{c.emailLabel}</label>
+          <input
+            id="cta-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            required
+            placeholder={c.emailPlaceholder}
+            class="box-border h-12 min-w-0 flex-[1_1_170px] border-0 bg-transparent px-3.5 text-base text-ink placeholder:text-muted/70 focus:outline-none"
+          />
+          <button type="submit" class="h-12 shrink-0 cursor-pointer rounded-[11px] border-0 bg-cedar px-5 text-[15.5px] font-medium text-white transition-opacity hover:opacity-90">
+            {c.cta}
+          </button>
+        </form>
+        <p data-early-access-status role="status" class="m-0 hidden text-[15px] text-white/90"></p>
+        <a href={links.demo} class="flex min-h-11 items-center gap-2.5 text-base font-medium">
+          <PlayIcon />
+          {c.demo}
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Placeholder behaviour: validates the email and confirms on screen.
+  // Replace the body of the submit handler with a request to your waitlist API.
+  const form = document.querySelector<HTMLFormElement>('[data-early-access-form]');
+  const status = document.querySelector<HTMLElement>('[data-early-access-status]');
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const input = form.querySelector<HTMLInputElement>('input[type="email"]');
+    if (!input || !status) return;
+    status.classList.remove('hidden');
+    if (!input.checkValidity()) {
+      status.textContent = 'Please enter a valid email address.';
+      input.focus();
+      return;
+    }
+    status.textContent = 'Thanks. This form is not connected yet, so nothing was sent.';
+  });
+</script>

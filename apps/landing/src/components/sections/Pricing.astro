@@ -1,0 +1,36 @@
+---
+import Tick from '@/components/ui/Tick.astro';
+import { copy, links } from '@/content/en';
+const c = copy.pricing;
+---
+
+<section id="pricing" class="wrap section-gap">
+  <div class="flex flex-col items-center gap-12">
+    <div class="flex flex-col items-center gap-4 text-center" data-reveal>
+      <div class="eyebrow text-muted">{c.eyebrow}</div>
+      <h2 class="h-display m-0 max-w-[620px]">{c.title}</h2>
+    </div>
+
+    <div class="box-border flex w-full max-w-[880px] flex-wrap overflow-hidden rounded-3xl border border-line bg-white" data-reveal>
+      <div class="box-border flex flex-[1_1_300px] flex-col items-start gap-5 p-[clamp(24px,3.2vw,44px)]">
+        <div class="label-sm text-cedar">{c.plan}</div>
+        <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+          <span class="text-[clamp(40px,4.2vw,56px)] font-[480] leading-none tracking-[-0.03em] text-ink">{c.price}</span>
+          <span class="text-base text-muted">{c.period}</span>
+        </div>
+        <div class="text-base leading-[1.55] text-muted">{c.note}</div>
+        <a href={links.earlyAccess} class="mt-1 flex min-h-[52px] items-center rounded-xl bg-cedar px-6 text-base font-medium text-white transition-transform hover:-translate-y-px">{c.cta}</a>
+      </div>
+      <ul class="m-0 box-border flex flex-[1_1_300px] list-none flex-col gap-3.5 bg-tint-soft p-[clamp(24px,3.2vw,44px)] text-base leading-[1.45] text-ink">
+        {
+          c.includes.map((line) => (
+            <li class="flex gap-3">
+              <Tick size={18} class="mt-[3px] shrink-0 text-cedar" />
+              {line}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</section>

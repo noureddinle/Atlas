@@ -1,0 +1,34 @@
+---
+import { getImage } from 'astro:assets';
+import heroPhoto from '@/assets/atlas-hero.jpg';
+import ParallaxImage from '@/components/motion/ParallaxImage';
+import PlayIcon from '@/components/ui/PlayIcon.astro';
+import { copy, links } from '@/content/en';
+
+const c = copy.hero;
+const photo = await getImage({ src: heroPhoto, format: 'webp', quality: 72 });
+---
+
+<section id="top" data-hero class="relative min-h-[860px] overflow-hidden bg-cedar text-white">
+  <ParallaxImage client:load src={photo.src} alt={c.imageAlt} imgClassName="photo-hero" />
+  <div class="wrap relative">
+    <div class="flex max-w-[600px] flex-col items-start gap-6 pb-12 pt-[calc(96px+clamp(36px,5.5vw,72px))]">
+      <div class="eyebrow rise text-white/85">{c.eyebrow}</div>
+      <h1 class="rise m-0 text-[clamp(40px,5.1vw,68px)] font-[460] leading-[1.05] tracking-[-0.03em] text-balance" style="--rise-delay:80ms">
+        {c.title}
+      </h1>
+      <p class="rise m-0 max-w-[480px] text-xl leading-[1.5] text-white/85 text-pretty" style="--rise-delay:180ms">
+        {c.body}
+      </p>
+      <div class="rise flex flex-wrap items-center gap-x-7 gap-y-3 pt-2" style="--rise-delay:280ms">
+        <a href={links.earlyAccess} class="flex min-h-[52px] items-center rounded-xl bg-white px-6 text-base font-medium text-ink transition-transform hover:-translate-y-px">
+          {c.cta}
+        </a>
+        <a href={links.demo} class="flex min-h-[52px] items-center gap-2.5 text-base font-medium opacity-95 transition-opacity hover:opacity-100">
+          <PlayIcon />
+          {c.demo}
+        </a>
+      </div>
+    </div>
+  </div>
+</section>

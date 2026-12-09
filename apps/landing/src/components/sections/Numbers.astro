@@ -1,0 +1,22 @@
+---
+import CountUp from '@/components/motion/CountUp';
+import { copy } from '@/content/en';
+---
+
+<section aria-label="Atlas in numbers" class="wrap section-gap">
+  <div class="grid grid-cols-[repeat(auto-fit,minmax(min(250px,100%),1fr))] gap-10 border-y border-line py-14">
+    {
+      copy.numbers.map((item, i) => (
+        <div class="flex flex-col gap-2.5" data-reveal style={`--reveal-delay:${i * 90}ms`}>
+          <div class="flex items-baseline gap-2.5 text-cedar">
+            <span class="text-[clamp(64px,7.2vw,100px)] font-[440] leading-[0.95] tracking-[-0.04em]">
+              <CountUp client:visible value={item.value} />
+            </span>
+            {item.unit && <span class="text-[22px] font-medium">{item.unit}</span>}
+          </div>
+          <div class="max-w-[300px] text-[17px] leading-[1.5] text-muted">{item.body}</div>
+        </div>
+      ))
+    }
+  </div>
+</section>

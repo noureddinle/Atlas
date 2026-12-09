@@ -1,0 +1,27 @@
+---
+import ChatDemo from '@/components/motion/ChatDemo';
+import { copy } from '@/content/en';
+const c = copy.assistant;
+---
+
+<section id="assistant" class="wrap section-gap">
+  <!-- Text first in the markup (so it leads on phones); row-reverse puts the panel on the left on desktop. -->
+  <div class="flex flex-row-reverse flex-wrap items-center gap-x-[72px] gap-y-12">
+    <div class="flex flex-[1_1_380px] flex-col gap-9" data-reveal>
+      <div class="flex flex-col gap-4">
+        <div class="eyebrow text-muted">{c.eyebrow}</div>
+        <h2 class="h-section m-0 max-w-[480px]">{c.title}</h2>
+        <p class="lead m-0 max-w-[460px]">{c.body}</p>
+      </div>
+      <div class="flex max-w-[480px] flex-col">
+        <div class="pb-3 label-sm text-faint">{c.tryLabel}</div>
+        {
+          c.examples.map((q, i) => (
+            <div class:list={['border-t border-dashed border-dash py-4 text-[17px] leading-[1.45] text-ink', i === c.examples.length - 1 && 'border-b']}>{q}</div>
+          ))
+        }
+      </div>
+    </div>
+    <ChatDemo client:visible />
+  </div>
+</section>
