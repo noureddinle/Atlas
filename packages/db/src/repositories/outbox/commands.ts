@@ -1,7 +1,7 @@
 import { type Kysely, sql, type Transaction } from "kysely";
 import type { Database } from "../../client/types.js";
 import { normalizeLedgerScope, normalizeLedgerUuid } from "../ledger/validation.js";
-import { assertJsonObject, batchLimit } from "../shared/validation.js";
+import { assertJsonObject, assertValidDate, batchLimit } from "../shared/validation.js";
 import { outboxEventColumns } from "./columns.js";
 import { assertOutboxEventType } from "./event-types.js";
 import type {
@@ -20,12 +20,16 @@ export async function appendOutboxEvent(
   const scope = normalizeLedgerScope(input);
   assertOutboxEventType(input.type);
   assertJsonObject(input.data, "Outbox event data", MAX_OUTBOX_EVENT_BYTES);
+  const sourceTime = input.source_occurred_at ?? null;
+  if (sourceTime !== null) assertValidDate(sourceTime, "Outbox source occurrence time");
+
   return trx
     .insertInto("events")
     .values({
       merchant_id: scope.merchant_id,
       type: input.type,
       data: input.data,
+      source_occurred_at: sourceTime,
       created_at: sql<Date>`statement_timestamp()`,
     })
     .returning(outboxEventColumns)

@@ -23,6 +23,7 @@ export interface AppendOutboxEventInput extends OutboxScope {
    * Money and IDs as strings; never secrets, contact data or provider payloads.
    */
   data: JsonObject;
+  source_occurred_at?: Date | null;
 }
 
 export interface ClaimOutboxEventsInput {

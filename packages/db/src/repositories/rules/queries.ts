@@ -75,6 +75,22 @@ export function listEnabledMoneyRulesByTrigger(
     .execute();
 }
 
+export async function wasMoneyRuleActiveAt(
+  trx: DatabaseTransaction,
+  input: MoneyRuleTarget & { occurred_at: Date },
+): Promise<boolean> {
+  const rule = await trx
+    .selectFrom("money_rules")
+    .select("id")
+    .where("merchant_id", "=", billingUuid(input.merchant_id))
+    .where("id", "=", billingUuid(input.rule_id))
+    .where("enabled", "=", true)
+    .where("activated_at", "<=", input.occurred_at)
+    .executeTakeFirst();
+
+  return rule !== undefined;
+}
+
 export function lockMoneyRuleForRun(trx: DatabaseTransaction, target: MoneyRuleRunTarget) {
   return trx
     .selectFrom("money_rule_runs as run")
@@ -83,7 +99,6 @@ export function lockMoneyRuleForRun(trx: DatabaseTransaction, target: MoneyRuleR
     )
     .select([
       "rule.enabled",
-      "rule.activated_at",
       sql<boolean>`rule.definition = (run.definition - 'version')`.as("definition_matches"),
     ])
     .where("run.merchant_id", "=", billingUuid(target.merchant_id))

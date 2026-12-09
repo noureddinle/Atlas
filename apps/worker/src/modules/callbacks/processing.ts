@@ -92,12 +92,18 @@ export async function processPaymentCallback(
     return {
       payment,
       paymentChanged: false,
+      providerCapturedAt: null,
       checkout: null,
       invoicePayment: null,
       invoicePaidChanged: false,
       subscriptionChange: null,
     };
   }
+
+  const providerCapturedAt =
+    callback.status === "succeeded" && callback.succeededAt !== null
+      ? new Date(callback.succeededAt)
+      : null;
 
   const input: ProviderPaymentOutcomeInput = {
     ...target,
@@ -123,10 +129,7 @@ export async function processPaymentCallback(
         ...input,
 
         // Preserve the recorded capture time across retries.
-        succeeded_at:
-          callback.succeededAt === null
-            ? (payment.succeeded_at ?? inbox.received_at)
-            : new Date(callback.succeededAt),
+        succeeded_at: providerCapturedAt ?? payment.succeeded_at ?? inbox.received_at,
       });
 
       // Also run on replay: the repository reuses an existing receipt safely.
@@ -177,6 +180,7 @@ export async function processPaymentCallback(
   return {
     payment: outcome.payment,
     paymentChanged: !outcome.replayed,
+    providerCapturedAt,
     checkout,
     invoicePayment,
     invoicePaidChanged:

@@ -38,7 +38,7 @@ function sign(secret: Buffer, rawBody: string): string {
 /** Builds the signed partner notification that the demo delivers to Atlas. */
 export function createSimulatorPaymentCallback(
   callbackSecret: Buffer,
-  payment: SimulatorPaymentFacts & { status: SimulatorPaymentStatus },
+  payment: SimulatorPaymentFacts & { status: SimulatorPaymentStatus; succeededAt?: Date },
 ): { body: string; headers: Record<string, string> } {
   assertSecret(callbackSecret);
   const body = JSON.stringify({
@@ -50,6 +50,9 @@ export function createSimulatorPaymentCallback(
     status: payment.status,
     transactionReference:
       payment.status === "succeeded" ? simulatorPaymentTransactionReference(payment) : null,
+    ...(payment.status === "succeeded" && payment.succeededAt !== undefined
+      ? { succeededAt: payment.succeededAt.toISOString() }
+      : {}),
   });
 
   return {
@@ -81,7 +84,7 @@ function normalize(body: unknown): CallbackResult {
   if (fields.event !== "payment.updated") {
     return { kind: "unsupported_event", signatureValid: true };
   }
-  const { orderRef, amountMinor, currency, status, transactionReference } = fields;
+  const { orderRef, amountMinor, currency, status, transactionReference, succeededAt } = fields;
   if (
     fields.version !== 1 ||
     typeof orderRef !== "string" ||
@@ -107,7 +110,7 @@ function normalize(body: unknown): CallbackResult {
     currency,
     providerTransactionReference: expectedReference,
     status,
-    ...(status === "succeeded" ? { succeededAt: null } : {}),
+    ...(status === "succeeded" ? { succeededAt: succeededAt ?? null } : {}),
   });
 
   return callback.success

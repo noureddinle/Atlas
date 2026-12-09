@@ -415,7 +415,7 @@ describe.skipIf(!adminUrl)("money rule lifecycle across the API and the rules wo
       currency: "MAD",
       orderRef: `rules-${randomUUID()}`,
       failureCode: null,
-      succeededAt: capturedAt?.toISOString() ?? null,
+      succeededAt: capturedAt?.toISOString() ?? writtenAt,
       createdAt: capturedAt?.toISOString() ?? writtenAt,
       updatedAt: writtenAt,
       version: 1,
@@ -424,6 +424,7 @@ describe.skipIf(!adminUrl)("money rule lifecycle across the API and the rules wo
       appendOutboxEvent(trx, {
         merchant_id: value.merchantId,
         type: "payment.succeeded",
+        source_occurred_at: capturedAt,
         data: { payment },
       }),
     );
@@ -535,39 +536,55 @@ describe.skipIf(!adminUrl)("money rule lifecycle across the API and the rules wo
   });
 
   it("ignores a payment captured before approval even when its event is written later", async () => {
-    const { owner: value, ruleId, earmarkId, activatedAt } = await enabledRule();
+    const { owner: value, ruleId, earmarkId } = await enabledRule();
     const worker = rulesWorker();
 
-    // A delayed first callback: the event is new, the recorded capture predates approval.
-    const delayed = await paymentEvent(value, new Date(activatedAt.getTime() - 60_000));
+    const activation = sql<Date>`date_trunc('milliseconds', created_at)
+      + interval '1 millisecond' + interval '456 microseconds'`;
+
+    const rule = await db
+      .updateTable("money_rules")
+      .set({ activated_at: activation, updated_at: activation })
+      .where("merchant_id", "=", value.merchantId)
+      .where("id", "=", ruleId)
+      .returningAll()
+      .executeTakeFirstOrThrow();
+
+    expect(rule.activated_at).not.toBeNull();
+    const delayed = await paymentEvent(value, rule.activated_at);
     await worker.dispatch(value.merchantId, delayed.id);
     expect(worker.sent).toEqual([]);
     expect(await runs(ruleId)).toEqual([]);
 
-    // A run already queued for that event (for example before this cutoff shipped) is
-    // refused by the locked execution check.
-    const rule = await storedRule(ruleId);
-    const queued = await db
-      .insertInto("money_rule_runs")
-      .values({
-        merchant_id: value.merchantId,
-        rule_id: ruleId,
-        source_event_id: delayed.id,
-        definition: { ...(rule.definition as object), version: 1 },
-      })
-      .returning("id")
-      .executeTakeFirstOrThrow();
-    expect(
-      await worker.process({ merchantId: value.merchantId, ruleId, runId: queued.id }),
-    ).toMatchObject({ status: "skipped", skipReason: "captured_before_activation" });
+    async function processQueuedEvent(eventId: string) {
+      const queued = await db
+        .insertInto("money_rule_runs")
+        .values({
+          merchant_id: value.merchantId,
+          rule_id: ruleId,
+          source_event_id: eventId,
+          definition: { ...(rule.definition as object), version: 1 },
+        })
+        .returning("id")
+        .executeTakeFirstOrThrow();
+      return worker.process({ merchantId: value.merchantId, ruleId, runId: queued.id });
+    }
 
-    // A succeeded payment without a valid capture time never counts as eligible.
+    expect(await processQueuedEvent(delayed.id)).toMatchObject({
+      status: "skipped",
+      skipReason: "captured_before_activation",
+    });
+
+    // The payment snapshot still carries its receipt-time fallback.
     const undated = await paymentEvent(value, null);
     await worker.dispatch(value.merchantId, undated.id);
     expect(worker.sent).toEqual([]);
-    expect(worker.warnings).toEqual(["Payment event has no valid capture time"]);
-
+    expect(worker.warnings).toEqual(["Payment event has no provider capture time"]);
     expect(await runs(ruleId)).toHaveLength(1);
+    expect(await processQueuedEvent(undated.id)).toMatchObject({
+      status: "skipped",
+      skipReason: "capture_time_unavailable",
+    });
     expect(await earmarkedMinor(value, earmarkId)).toBe(100n);
   });
 

@@ -8168,7 +8168,9 @@ CREATE TABLE public.events (
     data jsonb NOT NULL,
     published_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    relayed_at timestamp with time zone
+    relayed_at timestamp with time zone,
+    source_occurred_at timestamp with time zone,
+    CONSTRAINT events_source_occurred_at_check CHECK (((source_occurred_at IS NULL) OR isfinite(source_occurred_at)))
 );
 
 
@@ -8177,6 +8179,13 @@ CREATE TABLE public.events (
 --
 
 COMMENT ON COLUMN public.events.relayed_at IS 'When the event bus accepted this event; NULL = not relayed yet. Independent of published_at (webhook fan-out). Consumers de-duplicate on the event id.';
+
+
+--
+-- Name: COLUMN events.source_occurred_at; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.events.source_occurred_at IS 'Verified source occurrence time when supplied by the originating system. NULL means the source time is unknown.';
 
 
 --

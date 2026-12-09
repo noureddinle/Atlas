@@ -20,6 +20,7 @@ export const MoneyRuleRunSkipReasonSchema = z.enum([
   "rule_disabled",
   "rule_changed",
   "captured_before_activation",
+  "capture_time_unavailable",
   "trigger_mismatch",
   "conditions_not_met",
   "daily_cap_exceeded",

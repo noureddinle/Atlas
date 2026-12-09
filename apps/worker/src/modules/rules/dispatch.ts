@@ -29,12 +29,13 @@ export function createMoneyRuleDispatchHandler({
 
       if (event?.type !== "payment.succeeded") return;
 
-      // Use the persisted capture time, not when the event was written: a delayed first
-      // callback can write the event after approval for a payment captured before it.
-      const capture = readCapturedPayment(event.data);
+      const capture = readCapturedPayment(event);
       if (!capture) {
-        // Stored data will not change on retry, so queue nothing instead of guessing a time.
-        logger.warn({ merchantId, sourceEventId }, "Payment event has no valid capture time");
+        logger.warn({ merchantId, sourceEventId }, "Payment event has an invalid capture snapshot");
+        return;
+      }
+      if (capture.capturedAt === null) {
+        logger.warn({ merchantId, sourceEventId }, "Payment event has no provider capture time");
         return;
       }
 

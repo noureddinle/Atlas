@@ -18,6 +18,7 @@ export async function appendCallbackEvents(
     paymentEvent = await appendOutboxEvent(trx, {
       merchant_id: payment.merchant_id,
       type: `payment.${payment.status}`,
+      source_occurred_at: result.providerCapturedAt,
       data: {
         payment: toPaymentDto(payment),
       },

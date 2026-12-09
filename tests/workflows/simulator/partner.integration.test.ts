@@ -380,7 +380,11 @@ describe.skipIf(!adminUrl)("local partner simulator through the API, worker and 
 
     const callbackUrl = `/v1/callbacks/payments/${state.paymentId}`;
     const facts = { orderRef: state.orderRef, amountMinor: 150_000n, currency: "MAD" };
-    const signed = createSimulatorPaymentCallback(secret, { ...facts, status: "succeeded" });
+    const signed = createSimulatorPaymentCallback(secret, {
+      ...facts,
+      status: "succeeded",
+      succeededAt: new Date(),
+    });
     const post = (body: string, headers: Record<string, string>) =>
       app.inject({ method: "POST", url: callbackUrl, payload: body, headers });
 
@@ -835,17 +839,13 @@ describe.skipIf(!adminUrl)("local partner simulator through the API, worker and 
       .where("type", "=", "payment_captured")
       .execute();
     expect(journal).toHaveLength(1);
-    const payment = await db
-      .selectFrom("payments")
-      .select("order_ref")
-      .where("id", "=", captured.id)
-      .executeTakeFirstOrThrow();
-
+    if (captured.succeededAt === null) throw new Error("Expected a capture timestamp");
     const signed = createSimulatorPaymentCallback(secret, {
-      orderRef: payment.order_ref,
+      orderRef: captured.orderRef,
       amountMinor: 1000n,
       currency: "MAD",
       status: "succeeded",
+      succeededAt: new Date(captured.succeededAt),
     });
 
     for (let delivery = 0; delivery < 2; delivery++) {
@@ -876,13 +876,14 @@ describe.skipIf(!adminUrl)("local partner simulator through the API, worker and 
 
     const event = await db
       .selectFrom("events")
-      .select(["type", "data"])
+      .select(["type", "data", "source_occurred_at"])
       .where("merchant_id", "=", merchantId)
       .where("id", "=", run.source_event_id)
       .executeTakeFirstOrThrow();
 
     expect(event).toMatchObject({
       type: "payment.succeeded",
+      source_occurred_at: new Date(captured.succeededAt),
       data: { payment: { id: captured.id } },
     });
 

@@ -170,6 +170,7 @@ describe.skipIf(!process.env.DATABASE_URL)(
     function callback(
       payment: Payment,
       status: "succeeded" | "failed" | "canceled" = "succeeded",
+      succeededAt: Date | null = null,
     ): PaymentProviderCallbackPayload {
       const fields = {
         version: 1 as const,
@@ -193,7 +194,9 @@ describe.skipIf(!process.env.DATABASE_URL)(
         attempts: 0,
         next_attempt_at: null,
         normalized_payload:
-          status === "succeeded" ? { ...fields, status, succeededAt: null } : { ...fields, status },
+          status === "succeeded"
+            ? { ...fields, status, succeededAt: succeededAt?.toISOString() ?? null }
+            : { ...fields, status },
       };
     }
     async function prepare(
@@ -243,12 +246,18 @@ describe.skipIf(!process.env.DATABASE_URL)(
             subscription_id: fixture.subscription.id,
           }),
         ).toMatchObject({ status: "pending" });
-        const outcome = await processPaymentCallback(trx, callback(dispatch.payment));
+        const inbox = callback(dispatch.payment);
+        const outcome = await processPaymentCallback(trx, inbox);
+        expect(outcome.payment.succeeded_at).toEqual(inbox.received_at);
         expect(outcome.invoicePayment?.invoice.status).toBe("paid");
         expect(outcome.checkout?.session.status).toBe("complete");
         expect(await appendCallbackEvents(trx, outcome)).toMatchObject({
           eventsCreated: 4,
-          paymentEvent: { merchant_id: fixture.scope.merchant_id, type: "payment.succeeded" },
+          paymentEvent: {
+            merchant_id: fixture.scope.merchant_id,
+            type: "payment.succeeded",
+            source_occurred_at: null,
+          },
         });
         expect(
           await findSubscriptionById(trx, {
@@ -273,6 +282,24 @@ describe.skipIf(!process.env.DATABASE_URL)(
             public_token_hash: randomBytes(32).toString("hex"),
           }),
         ).rejects.toMatchObject({ code: "invoice_not_payable" });
+      }));
+
+    it("stores the provider capture time on the outbox event", async () =>
+      run(async (trx) => {
+        const fixture = await seed(trx);
+        const session = await createCheckoutSession(trx, fixture.create);
+        const { payment } = await prepare(trx, fixture, session.id);
+        const capturedAt = new Date();
+        const inbox = {
+          ...callback(payment, "succeeded", capturedAt),
+          received_at: new Date(capturedAt.getTime() + 1_000),
+        };
+
+        const outcome = await processPaymentCallback(trx, inbox);
+        expect(outcome.payment.succeeded_at).toEqual(capturedAt);
+        expect(await appendCallbackEvents(trx, outcome)).toMatchObject({
+          paymentEvent: { type: "payment.succeeded", source_occurred_at: capturedAt },
+        });
       }));
 
     it("blocks a competing collection and void while the first payment may succeed", async () =>

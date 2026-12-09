@@ -11,6 +11,7 @@ export {
   listMoneyRules,
   lockMoneyRuleForRun,
   sumSuccessfulRuleAmountMinor,
+  wasMoneyRuleActiveAt,
 } from "./queries.js";
 export type {
   InsertMoneyRuleInput,

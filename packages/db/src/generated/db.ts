@@ -387,6 +387,10 @@ export interface Events {
    * When the event bus accepted this event; NULL = not relayed yet. Independent of published_at (webhook fan-out). Consumers de-duplicate on the event id.
    */
   relayed_at: Timestamp | null;
+  /**
+   * Verified source occurrence time when supplied by the originating system. NULL means the source time is unknown.
+   */
+  source_occurred_at: Timestamp | null;
   type: string;
 }
 

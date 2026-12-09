@@ -174,7 +174,12 @@ describe("simulator payments", () => {
 
   it("authenticates the raw body before interpreting it", async () => {
     const gateway = createSimulatorPaymentGateway({ callbackSecret: secret });
-    const signed = createSimulatorPaymentCallback(secret, { ...facts, status: "succeeded" });
+    const succeededAt = new Date("2026-12-01T10:00:00Z");
+    const signed = createSimulatorPaymentCallback(secret, {
+      ...facts,
+      status: "succeeded",
+      succeededAt,
+    });
     const sign = (body: string) => ({
       "x-simulator-signature": `v1=${createHmac("sha256", secret).update(body).digest("hex")}`,
     });
@@ -215,8 +220,13 @@ describe("simulator payments", () => {
         currency: "MAD",
         providerTransactionReference: simulatorPaymentTransactionReference(facts),
         status: "succeeded",
-        succeededAt: null,
+        succeededAt: succeededAt.toISOString(),
       },
+    });
+    const undated = createSimulatorPaymentCallback(secret, { ...facts, status: "succeeded" });
+    expect(await gateway.verifyCallback(undated.body, undated.headers)).toMatchObject({
+      kind: "verified",
+      callback: { succeededAt: null },
     });
   });
 

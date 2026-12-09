@@ -84,6 +84,9 @@ function createSimulatorProcessing({
     });
     signal?.throwIfAborted();
     if (checkout) return;
+    if (payment.pending_at === null) {
+      throw new Error("Simulator payment has no processing timestamp.");
+    }
 
     const path = paymentCallbacksContract.receive.url.replace(":paymentId", payment.id);
     const callback = createSimulatorPaymentCallback(callbackSecret, {
@@ -91,6 +94,8 @@ function createSimulatorProcessing({
       amountMinor: payment.amount_minor,
       currency: payment.currency,
       status: "succeeded",
+      // The simulator captures at submission. A retry sends the same signed timestamp.
+      succeededAt: payment.pending_at,
     });
     const timeout = AbortSignal.timeout(5_000);
     const response = await fetch(new URL(path, `http://127.0.0.1:${apiPort}`), {

@@ -43,6 +43,7 @@ function event(n: number, status = "succeeded"): OutboxEvent {
       },
     },
     published_at: null,
+    source_occurred_at: createdAt,
     created_at: createdAt,
   };
 }

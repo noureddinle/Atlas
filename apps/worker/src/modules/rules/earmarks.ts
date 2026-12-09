@@ -12,6 +12,7 @@ import {
   type MoneyRuleRunOutcome,
   sumSuccessfulRuleAmountMinor,
   updateEarmark,
+  wasMoneyRuleActiveAt,
 } from "@atlas/db";
 import { readCapturedPayment } from "./capture.js";
 import type { MoneyRuleActionInput } from "./processing.js";
@@ -19,7 +20,7 @@ import type { MoneyRuleActionInput } from "./processing.js";
 interface PaymentEarmarkPlanInput {
   merchant_id: string;
   source_event_id: string;
-  activated_at: Date;
+  rule_id: string;
   trigger: Extract<MoneyRuleTrigger, { type: "payment.succeeded" }>;
   action: Extract<MoneyRuleAction, { type: "set_earmark" }>;
 }
@@ -42,16 +43,26 @@ export async function planPaymentEarmark(
     return { status: "skipped", skip_reason: "trigger_mismatch" };
   }
 
-  const capture = readCapturedPayment(event.data);
+  const capture = readCapturedPayment(event);
   if (!capture) return { status: "failed", failure_code: "internal_error" };
 
   const { payment, capturedAt } = capture;
   const captured = BillingPositiveMinorAmountSchema.safeParse(payment.amountMinor);
-  if (payment.merchantId.toLowerCase() !== event.merchant_id || !captured.success) {
+  if (!captured.success) {
     return { status: "failed", failure_code: "internal_error" };
   }
 
-  if (capturedAt.getTime() < input.activated_at.getTime()) {
+  if (capturedAt === null) {
+    return { status: "skipped", skip_reason: "capture_time_unavailable" };
+  }
+
+  if (
+    !(await wasMoneyRuleActiveAt(trx, {
+      merchant_id: input.merchant_id,
+      rule_id: input.rule_id,
+      occurred_at: capturedAt,
+    }))
+  ) {
     return { status: "skipped", skip_reason: "captured_before_activation" };
   }
 

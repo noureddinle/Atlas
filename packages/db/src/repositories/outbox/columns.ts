@@ -5,6 +5,7 @@ export const outboxEventColumns = [
   "merchant_id",
   "type",
   "data",
+  "source_occurred_at",
   "published_at",
   "created_at",
 ] as const satisfies readonly (keyof Database["events"])[];

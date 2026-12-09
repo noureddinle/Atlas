@@ -240,7 +240,11 @@ export async function runSimulatorDemo({
   const paymentPath = `${merchant}/payments/${paymentId}`;
   const { orderRef } = (await call<{ payment: { orderRef: string } }>("GET", paymentPath)).payment;
   const payment = { orderRef, amountMinor: AMOUNTS.payment, currency: "MAD" };
-  const callback = createSimulatorPaymentCallback(secret, { ...payment, status: "succeeded" });
+  const callback = createSimulatorPaymentCallback(secret, {
+    ...payment,
+    status: "succeeded",
+    succeededAt: new Date(),
+  });
   const callbackPath = `/v1/callbacks/payments/${paymentId}`;
   const unsigned = await request("POST", callbackPath, callback.body, { auth: false });
   log(`Unsigned callback rejected with HTTP ${unsigned.status}`);
