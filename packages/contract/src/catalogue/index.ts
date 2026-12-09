@@ -25,6 +25,7 @@ import { pricesContract } from "../prices/index.js";
 import { productsContract } from "../products/index.js";
 import { recipientsContract } from "../recipients/index.js";
 import { refundsContract } from "../refunds/routes.js";
+import { moneyRulesContract } from "../rules/routes.js";
 import { sessionsContract } from "../sessions/routes.js";
 import { settlementsContract } from "../settlements/routes.js";
 import { storageContract } from "../storage/index.js";
@@ -42,7 +43,6 @@ import { recipientVerificationsContract } from "../verifications/recipients/rout
 import { voiceContract } from "../voice/routes.js";
 import { walletsContract } from "../wallets/routes.js";
 import { webhooksContract } from "../webhooks/routes.js";
-import { moneyRulesContract } from "../rules/routes.js";
 
 export const featureContracts: Readonly<Record<string, ContractGroup>> = {
   auth: authContract,

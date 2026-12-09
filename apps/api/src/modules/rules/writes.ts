@@ -36,9 +36,7 @@ export function createMoneyRulesWriteService({ db }: MoneyRulesWriteServiceOptio
       scope: access.scope,
       key,
       method: route.method,
-      path: route.url
-        .replace(":merchantId", target.merchant_id)
-        .replace(":ruleId", target.rule_id),
+      path: route.url.replace(":merchantId", target.merchant_id).replace(":ruleId", target.rule_id),
       body: {},
       responseCode: 200,
       responseSchema: MoneyRuleResponseSchema,

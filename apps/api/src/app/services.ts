@@ -35,10 +35,12 @@ import { createInvoicesService } from "../modules/invoices/index.js";
 import { createLedgerService } from "../modules/ledger/index.js";
 import { createMembershipsService } from "../modules/memberships/index.js";
 import { createMerchantsService } from "../modules/merchants/index.js";
+import type { PayoutsService } from "../modules/payouts/index.js";
 import { createPlansService } from "../modules/plans/index.js";
 import { createPricesService } from "../modules/prices/index.js";
 import { createProductsService } from "../modules/products/index.js";
 import { createRecipientsService } from "../modules/recipients/index.js";
+import { createMoneyRulesService } from "../modules/rules/index.js";
 import { createSessionsService } from "../modules/sessions/index.js";
 import { createSettlementsService } from "../modules/settlements/index.js";
 import { createStorageService } from "../modules/storage/index.js";
@@ -49,8 +51,6 @@ import { createUsersService } from "../modules/users/index.js";
 import { createVerificationCasesService } from "../modules/verifications/index.js";
 import { createWalletsService } from "../modules/wallets/index.js";
 import { createWebhooksService } from "../modules/webhooks/index.js";
-import type { PayoutsService } from "../modules/payouts/index.js";
-import { createMoneyRulesService } from "../modules/rules/index.js";
 import type { AppRuntime } from "./runtime.js";
 
 export async function createAppAccessServices(

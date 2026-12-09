@@ -14,7 +14,7 @@ import {
 import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
 import type { AuthContext } from "../auth/identity/index.js";
-import type { ChatReadService } from "../chat/reads.js";
+import type { ChatReadService } from "../chat/index.js";
 import { authorizeTransferWrite, requireTransferActor } from "./access.js";
 import { throwTransferError } from "./errors.js";
 import { toTransferDto } from "./mappers.js";

@@ -1,4 +1,10 @@
-import type { MoneyRuleDefinition, MoneyRuleRunFailureCode, MoneyRuleRunResult, MoneyRuleRunSkipReason, MoneyRuleTriggerType } from "@atlas/contract";
+import type {
+  MoneyRuleDefinition,
+  MoneyRuleRunFailureCode,
+  MoneyRuleRunResult,
+  MoneyRuleRunSkipReason,
+  MoneyRuleTriggerType,
+} from "@atlas/contract";
 import type { Selectable } from "kysely";
 import type { Database } from "../../client/types.js";
 

@@ -26,6 +26,7 @@ import { pricesRoutes } from "../modules/prices/index.js";
 import { productsRoutes } from "../modules/products/index.js";
 import { recipientsRoutes } from "../modules/recipients/index.js";
 import { refundsRoutes } from "../modules/refunds/index.js";
+import { moneyRulesRoutes } from "../modules/rules/index.js";
 import { sessionsRoutes } from "../modules/sessions/index.js";
 import { settlementsRoutes } from "../modules/settlements/index.js";
 import { storageRoutes } from "../modules/storage/index.js";
@@ -41,7 +42,6 @@ import {
 } from "../modules/verifications/index.js";
 import { walletsRoutes } from "../modules/wallets/index.js";
 import { webhooksRoutes } from "../modules/webhooks/index.js";
-import { moneyRulesRoutes } from "../modules/rules/index.js";
 import type { AppServices } from "./services.js";
 
 export async function registerBaseRoutes(

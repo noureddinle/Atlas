@@ -1,8 +1,21 @@
+import {
+  MoneyRuleDefinitionSchema,
+  type MoneyRuleDefinitionSnapshot,
+  type MoneyRuleRun,
+  MoneyRuleRunSchema,
+} from "@atlas/contract";
 import { sql } from "kysely";
-import { MoneyRuleDefinitionSchema, MoneyRuleRunSchema, type MoneyRuleDefinitionSnapshot, type MoneyRuleRun } from "@atlas/contract";
 import type { DatabaseTransaction } from "../../client/types.js";
 import { billingUuid } from "../shared/billing.js";
-import type { InsertMoneyRuleInput, MoneyRuleRunOutcome, MoneyRuleRunTarget, MoneyRuleTarget, QueueMoneyRuleRunInput, StoredMoneyRule, StoredMoneyRuleRun } from "./types.js";
+import type {
+  InsertMoneyRuleInput,
+  MoneyRuleRunOutcome,
+  MoneyRuleRunTarget,
+  MoneyRuleTarget,
+  QueueMoneyRuleRunInput,
+  StoredMoneyRule,
+  StoredMoneyRuleRun,
+} from "./types.js";
 
 export async function insertMoneyRule(
   trx: DatabaseTransaction,

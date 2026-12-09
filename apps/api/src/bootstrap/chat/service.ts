@@ -10,10 +10,10 @@ import {
   createChatGrants,
   createChatService,
   createChatToolsService,
+  createChatWorkerService,
 } from "../../modules/chat/index.js";
-import { createChatWorkerService } from "../../modules/chat/worker.js";
 import type { ApiCrypto } from "../../modules/crypto/index.js";
-import { createEarmarksReadService } from "../../modules/earmarks/reads.js";
+import { createEarmarksReadService } from "../../modules/earmarks/index.js";
 import { createPaymentsReadService } from "../../modules/payments/index.js";
 import { createPayoutsReadService, type PayoutsService } from "../../modules/payouts/index.js";
 import { createRecipientsReadService } from "../../modules/recipients/index.js";
