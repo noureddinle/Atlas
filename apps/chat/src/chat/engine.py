@@ -187,6 +187,7 @@ class ChatEngine:
                     message=message,
                     locale=locale,
                     history=history,
+                    allow_money_rule_proposals=workload == "background",
                 )
             ) as events:
                 async for event in events:
@@ -199,12 +200,20 @@ class ChatEngine:
         message: str,
         locale: Locale,
         history: Sequence[HistoryMessage] = (),
+        allow_money_rule_proposals: bool,
     ) -> AsyncGenerator[ChatEvent, None]:
         if not 0 < len(message) <= 4000 or len(history) > 8:
             raise ChatUnavailable()
-        tools = tool_definitions(search_enabled=self._search is not None)
+        tools = tool_definitions(
+            search_enabled=self._search is not None,
+            allow_money_rule_proposals=allow_money_rule_proposals,
+        )
         session = ToolSession(
-            api=self._api, search=self._search, scope=scope, locale=locale
+            api=self._api,
+            search=self._search,
+            scope=scope,
+            locale=locale,
+            allow_money_rule_proposals=allow_money_rule_proposals,
         )
         messages: list[ChatCompletionMessageParam] = [
             {

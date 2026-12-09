@@ -69,6 +69,16 @@ class PaymentResult(Contract):
     payment: Payment
 
 
+class Earmark(MerchantRecord):
+    walletId: Identifier
+    name: str = Field(min_length=1, max_length=200)
+    amountMinor: MinorAmount
+    targetAmountMinor: PositiveAmount | None
+    archivedAt: str | None
+    createdAt: str
+    updatedAt: str
+
+
 class PayoutReturn(Contract):
     amountMinor: PositiveAmount
     creditedAccountId: Identifier

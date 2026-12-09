@@ -8,6 +8,7 @@ from src.chat.records import (
     Account,
     AccountBalanceResult,
     ChatRecipients,
+    Earmark,
     Page,
     Payment,
     PaymentResult,
@@ -25,6 +26,7 @@ from src.chat.records import (
 from .arguments import (
     AccountArguments,
     AccountListArguments,
+    MoneyRuleProposalArguments,
     NoArguments,
     PageArguments,
     PaymentArguments,
@@ -61,6 +63,11 @@ READ_TOOLS: dict[str, ReadTool] = {
         "List saved payout recipients with display name and status. Contains no bank details.",
         NoArguments,
         ChatRecipients,
+    ),
+    "list_earmarks": ReadTool(
+        "List active earmarks with names, IDs, and the Main account ID for each earmark.",
+        PageArguments,
+        Page[Earmark],
     ),
     "quote_payout": ReadTool(
         "Get the server-computed fee, total and amount free to pay out for a payout of an amount from one account to one recipient. Moves no money.",
@@ -130,10 +137,18 @@ LOCAL_TOOLS: dict[str, tuple[str, type[BaseModel]]] = {
         "Prepare a confirmation card to move money between the merchant's own accounts (Main and pots). Requires both accounts read and get_account_balance for the source in this turn, plus an explicit user request. Executes nothing.",
         TransferProposalArguments,
     ),
+    "propose_money_rule": (
+        "Prepare a card to add a fixed amount or percentage to an existing earmark "
+        "when a payment succeeds. Requires an explicit rule request and an earmark "
+        "read with list_earmarks in this turn. Creates no rule until user approval.",
+        MoneyRuleProposalArguments,
+    ),
 }
 
 
-def tool_definitions(*, search_enabled: bool) -> list[ChatCompletionToolParam]:
+def tool_definitions(
+    *, search_enabled: bool, allow_money_rule_proposals: bool = False
+) -> list[ChatCompletionToolParam]:
     definitions: list[ChatCompletionToolParam] = []
     entries = [
         (name, tool.description, tool.arguments) for name, tool in READ_TOOLS.items()
@@ -144,6 +159,8 @@ def tool_definitions(*, search_enabled: bool) -> list[ChatCompletionToolParam]:
     )
     for name, description, arguments in entries:
         if name == "search_public_information" and not search_enabled:
+            continue
+        if name == "propose_money_rule" and not allow_money_rule_proposals:
             continue
         definitions.append(
             cast(

@@ -1,7 +1,6 @@
 import {
   type AccountBalanceResponse,
   type AccountListResponse,
-  accountsContract,
   type ChatRecipient,
   ChatToolCallSchema,
   type ChatToolResult,
@@ -18,6 +17,7 @@ import {
 import { type DatabaseClient, findActiveUserSessionById } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../auth/identity/index.js";
+import type { EarmarksReadService } from "../../earmarks/reads.js";
 import { requireMerchantActor } from "../../merchants/access/index.js";
 import type { PaymentsReadService } from "../../payments/index.js";
 import type { PayoutsReadService } from "../../payouts/index.js";
@@ -51,6 +51,7 @@ export interface ChatToolsOptions {
   payouts: Pick<PayoutsReadService, "list" | "get">;
   settlements: Pick<SettlementsService, "list" | "get">;
   accounts: ChatAccountsReader;
+  earmarks: Pick<EarmarksReadService, "list">;
   recipients: ChatRecipientsReader;
   transfers: ChatTransfersReader;
   payoutQuotes: ChatPayoutQuoter;
@@ -65,6 +66,7 @@ export function createChatToolsService({
   payouts,
   settlements,
   accounts,
+  earmarks,
   recipients,
   transfers,
   payoutQuotes,
@@ -172,6 +174,19 @@ export function createChatToolsService({
         return ChatToolResultSchema.parse({
           name: call.name,
           result: await transfers.get(context, call.arguments.transferId),
+        });
+      }
+
+      case "list_earmarks": {
+        const { limit, cursor } = call.arguments;
+
+        return ChatToolResultSchema.parse({
+          name: call.name,
+          result: await earmarks.list(context, {
+            limit: String(limit),
+            archived: "false",
+            ...(cursor ? { cursor } : {}),
+          }),
         });
       }
 

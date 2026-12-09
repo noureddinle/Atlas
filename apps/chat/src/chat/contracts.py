@@ -1,7 +1,9 @@
 from typing import Annotated, Literal
+from unicodedata import category
 from urllib.parse import urlsplit
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
@@ -121,8 +123,73 @@ class TransferProposal(Contract):
     amountMinor: PositiveAmount
 
 
+def _bounded_billing_amount(value: str) -> str:
+    if int(value) > 2**63 - 1:
+        raise ValueError("Amount exceeds BIGINT bounds.")
+    return value
+
+
+def _validate_rule_name(value: str) -> str:
+    if not value.strip() or any(category(char) == "Cc" for char in value):
+        raise ValueError("Rule name must contain text without control characters.")
+    return value
+
+
+RuleName = Annotated[
+    str, Field(min_length=1, max_length=200), AfterValidator(_validate_rule_name)
+]
+RuleMinorAmount = Annotated[
+    MinorAmount, Field(max_length=19), AfterValidator(_bounded_billing_amount)
+]
+RulePositiveAmount = Annotated[
+    PositiveAmount, Field(max_length=19), AfterValidator(_bounded_billing_amount)
+]
+
+
+class FixedRuleAllocation(Contract):
+    type: Literal["fixed"]
+    amountMinor: RulePositiveAmount
+
+
+class PercentageRuleAllocation(Contract):
+    type: Literal["percentage"]
+    basisPoints: int = Field(ge=1, le=10_000)
+
+
+MoneyRuleAllocation = Annotated[
+    FixedRuleAllocation | PercentageRuleAllocation, Field(discriminator="type")
+]
+
+
+class PaymentSucceededTrigger(Contract):
+    type: Literal["payment.succeeded"] = "payment.succeeded"
+    walletId: Identifier
+    minimumAmountMinor: RuleMinorAmount | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+
+
+class SetEarmarkRuleAction(Contract):
+    type: Literal["set_earmark"] = "set_earmark"
+    earmarkId: Identifier
+    allocation: MoneyRuleAllocation
+
+
+class PaymentEarmarkRuleDefinition(Contract):
+    name: RuleName
+    trigger: PaymentSucceededTrigger
+    action: SetEarmarkRuleAction
+    dailyAmountCapMinor: RulePositiveAmount | None = None
+
+
+class MoneyRuleProposal(Contract):
+    type: Literal["money_rule_proposal"] = "money_rule_proposal"
+    requiresConfirmation: Literal[True] = True
+    definition: PaymentEarmarkRuleDefinition
+
+
 Action = Annotated[
-    RefundProposal | PayoutProposal | TransferProposal,
+    RefundProposal | PayoutProposal | TransferProposal | MoneyRuleProposal,
     Field(discriminator="type"),
 ]
 

@@ -4,6 +4,7 @@ import { AccountBalanceResponseSchema, AccountListResponseSchema } from "../acco
 import { UuidSchema } from "../common/identifiers.js";
 import { PositiveMinorAmountSchema } from "../common/money.js";
 import { DisplayNameSchema } from "../common/text.js";
+import { EarmarkListResponseSchema } from "../earmarks/responses.js";
 import { PaymentListResponseSchema, PaymentResponseSchema } from "../payments/responses.js";
 import {
   PayoutListResponseSchema,
@@ -22,6 +23,7 @@ export const ChatReadToolSchema = z.enum([
   "list_accounts",
   "get_account_balance",
   "list_recipients",
+  "list_earmarks",
   "quote_payout",
   "list_transfers",
   "get_transfer",
@@ -83,6 +85,10 @@ export const ChatToolCallSchema = z.discriminatedUnion("name", [
     arguments: z.strictObject({}),
   }),
   z.strictObject({
+    name: z.literal("list_earmarks"),
+    arguments: ChatToolPageArgumentsSchema,
+  }),
+  z.strictObject({
     name: z.literal("quote_payout"),
     arguments: ChatPayoutQuoteArgumentsSchema,
   }),
@@ -133,6 +139,7 @@ export const ChatToolResultSchema = z.discriminatedUnion("name", [
   z.strictObject({ name: z.literal("list_accounts"), result: AccountListResponseSchema }),
   z.strictObject({ name: z.literal("get_account_balance"), result: AccountBalanceResponseSchema }),
   z.strictObject({ name: z.literal("list_recipients"), result: ChatRecipientListResultSchema }),
+  z.strictObject({ name: z.literal("list_earmarks"), result: EarmarkListResponseSchema }),
   z.strictObject({ name: z.literal("quote_payout"), result: PayoutQuoteResponseSchema }),
   z.strictObject({ name: z.literal("list_transfers"), result: TransferListResponseSchema }),
   z.strictObject({ name: z.literal("get_transfer"), result: TransferResponseSchema }),

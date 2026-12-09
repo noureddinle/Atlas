@@ -7,7 +7,7 @@ from pydantic import ValidationError
 
 from src.chat.contracts import ChatScope
 from src.chat.errors import ToolFailure
-from src.chat.tools import ToolSession
+from src.chat.tools import ToolSession, tool_definitions
 
 
 MERCHANT = "aaaaaaaa-aaaa-4aaa-8aaa-000000000002"
@@ -19,6 +19,7 @@ OTHER_MAIN = "bbbbbbbb-bbbb-4bbb-8bbb-000000000004"
 FOREIGN_POT = "bbbbbbbb-bbbb-4bbb-8bbb-000000000005"
 RECIPIENT = "cccccccc-cccc-4ccc-8ccc-000000000001"
 PENDING_RECIPIENT = "cccccccc-cccc-4ccc-8ccc-000000000002"
+EARMARK = "cccccccc-cccc-4ccc-8ccc-000000000003"
 TIME = "2026-11-30T10:00:00Z"
 
 SCOPE = ChatScope(
@@ -133,8 +134,8 @@ def session(**responses):
     return ToolSession(api=FakeAPI(defaults), search=None, scope=SCOPE, locale="fr")
 
 
-async def run(tool_session, name, **arguments):
-    return await tool_session.execute(name, json.dumps(arguments))
+async def run(tool_session, tool_name, **arguments):
+    return await tool_session.execute(tool_name, json.dumps(arguments))
 
 
 async def ready_for_payout(s, source, amount):
@@ -309,3 +310,93 @@ async def test_failed_read_leaves_no_evidence():
         s, "propose_transfer", sourceAccountId=MAIN, destinationAccountId=TVA, amountMinor="1"
     )
     assert result == {"error": "read_active_account_first"}
+
+
+RULE_ARGUMENTS = {
+    "name": "Taxes",
+    "earmarkId": EARMARK,
+    "allocation": {"type": "percentage", "basisPoints": 2000},
+}
+
+
+def earmark_session(*, allow_proposals=True, merchant=MERCHANT, archived_at=None):
+    page = {
+        "items": [
+            {
+                "id": EARMARK,
+                "merchantId": merchant,
+                "walletId": MAIN,
+                "name": "Taxes",
+                "amountMinor": "100",
+                "targetAmountMinor": None,
+                "archivedAt": archived_at,
+                "createdAt": TIME,
+                "updatedAt": TIME,
+            }
+        ],
+        "nextCursor": None,
+    }
+    return ToolSession(
+        api=FakeAPI({"list_earmarks": page}),
+        search=None,
+        scope=SCOPE,
+        locale="en",
+        allow_money_rule_proposals=allow_proposals,
+    )
+
+
+async def test_rule_proposal_uses_the_wallet_from_current_earmark_evidence():
+    s = earmark_session()
+    assert await run(s, "propose_money_rule", **RULE_ARGUMENTS) == {
+        "error": "read_active_earmark_first"
+    }
+    await run(s, "list_earmarks")
+    result = await run(s, "propose_money_rule", **RULE_ARGUMENTS)
+    assert result == {
+        "executed": False,
+        "proposal": {
+            "type": "money_rule_proposal",
+            "requiresConfirmation": True,
+            "definition": {
+                "name": "Taxes",
+                "trigger": {"type": "payment.succeeded", "walletId": MAIN},
+                "action": {
+                    "type": "set_earmark",
+                    "earmarkId": EARMARK,
+                    "allocation": RULE_ARGUMENTS["allocation"],
+                },
+                "dailyAmountCapMinor": None,
+            },
+        },
+    }
+    assert await run(s, "propose_money_rule", **RULE_ARGUMENTS) == result
+    assert len(s.actions) == 1
+
+
+@pytest.mark.parametrize(
+    ("merchant", "archived_at"),
+    [(OTHER_MERCHANT, None), (MERCHANT, TIME)],
+)
+async def test_rule_proposal_rejects_foreign_and_archived_earmark_evidence(
+    merchant, archived_at
+):
+    s = earmark_session(merchant=merchant, archived_at=archived_at)
+    result = await run(s, "list_earmarks")
+    if merchant != MERCHANT:
+        assert result == {"error": "invalid_response"}
+    assert await run(s, "propose_money_rule", **RULE_ARGUMENTS) == {
+        "error": "read_active_earmark_first"
+    }
+    assert s.actions == []
+
+
+async def test_rule_proposal_requires_a_saved_chat_run():
+    s = earmark_session(allow_proposals=False)
+    await run(s, "list_earmarks")
+    assert await run(s, "propose_money_rule", **RULE_ARGUMENTS) == {
+        "error": "unknown_tool"
+    }
+    assert "propose_money_rule" not in {
+        tool["function"]["name"] for tool in tool_definitions(search_enabled=False)
+    }
+    assert s.actions == []

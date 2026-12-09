@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ApiKeyPermissionSchema,
   apiContracts,
+  chatContract,
   MoneyRuleDefinitionSchema,
   MoneyRulePreviewInputSchema,
   MoneyRulePreviewSchema,
@@ -160,10 +161,21 @@ describe("internal money rule contracts", () => {
     ).toBe(false);
   });
 
-  it("keeps rule management off the merchant API surface", () => {
-    expect(apiContracts.some((route) => /\/(?:money-rules|rules)(?:\/|$)/.test(route.url))).toBe(
-      false,
+  it("exposes only session-based approval of saved chat proposals", () => {
+    const approval = chatContract.enableMoneyRule;
+    const ruleRoutes = apiContracts.filter((route) =>
+      /\/(?:money-rules|rules)(?:\/|$)/.test(route.url),
     );
+    expect(ruleRoutes).toEqual([approval]);
+    expect(approval.config.access).toEqual({
+      kind: "merchant",
+      verifiedEmail: true,
+      roles: ["owner", "admin"],
+    });
+    expect(approval.schema.security).toEqual([{ sessionBearer: [] }, { sessionCookie: [] }]);
+    const ref = { chatRunId: runId, actionIndex: 0 };
+    expect(approval.schema.body.parse(ref)).toEqual(ref);
+    expect(approval.schema.body.safeParse({ ...ref, definition: payoutRule }).success).toBe(false);
     expect(
       ApiKeyPermissionSchema.options.some((permission) => permission.startsWith("money_rules:")),
     ).toBe(false);

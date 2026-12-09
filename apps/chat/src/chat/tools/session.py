@@ -9,8 +9,12 @@ from src.chat.contracts import (
     ChatScope,
     Citation,
     Locale,
+    MoneyRuleProposal,
+    PaymentEarmarkRuleDefinition,
+    PaymentSucceededTrigger,
     PayoutProposal,
     RefundProposal,
+    SetEarmarkRuleAction,
     TransferProposal,
 )
 from src.chat.errors import ToolFailure
@@ -19,6 +23,7 @@ from src.chat.records import (
     AccountBalance,
     AccountBalanceResult,
     ChatRecipients,
+    Earmark,
     MerchantRecord,
     Page,
     Payment,
@@ -34,6 +39,7 @@ from src.chat.search import PublicSearchClient
 
 from .arguments import (
     AccountArguments,
+    MoneyRuleProposalArguments,
     PaymentArguments,
     PayoutArguments,
     PayoutProposalArguments,
@@ -60,14 +66,17 @@ class ToolSession:
         search: PublicSearchClient | None,
         scope: ChatScope,
         locale: Locale,
+        allow_money_rule_proposals: bool = False,
     ) -> None:
         self._api = api
         self._search = search
         self._scope = scope
         self._locale = locale
+        self._allow_money_rule_proposals = allow_money_rule_proposals
         self._payments: dict[str, Payment] = {}
         self._balances: dict[str, WalletBalance] = {}
         self._accounts: dict[str, Account] = {}
+        self._earmarks: dict[str, Earmark] = {}
         self._account_balances: dict[str, AccountBalance] = {}
         self._recipients: set[str] = set()
         self._quotes: dict[QuoteKey, PayoutQuote] = {}
@@ -165,6 +174,27 @@ class ToolSession:
                     raise ToolFailure("amount_exceeds_available_balance")
                 action = TransferProposal(**parsed_transfer.model_dump())
                 return self._add_action(action)
+            if name == "propose_money_rule" and self._allow_money_rule_proposals:
+                parsed_rule = MoneyRuleProposalArguments.model_validate(arguments)
+                earmark = self._earmarks.get(parsed_rule.earmarkId.lower())
+                if earmark is None:
+                    raise ToolFailure("read_active_earmark_first")
+                return self._add_action(
+                    MoneyRuleProposal(
+                        definition=PaymentEarmarkRuleDefinition(
+                            name=parsed_rule.name,
+                            trigger=PaymentSucceededTrigger(
+                                walletId=earmark.walletId,
+                                minimumAmountMinor=parsed_rule.minimumAmountMinor,
+                            ),
+                            action=SetEarmarkRuleAction(
+                                earmarkId=earmark.id,
+                                allocation=parsed_rule.allocation,
+                            ),
+                            dailyAmountCapMinor=parsed_rule.dailyAmountCapMinor,
+                        ),
+                    )
+                )
             return {"error": "unknown_tool"}
         except (ValidationError, ValueError, RecursionError):
             return {"error": "invalid_arguments"}
@@ -222,6 +252,8 @@ class ToolSession:
             for item in result.items:
                 if isinstance(item, Account):
                     self._accounts[item.id.lower()] = item
+                if isinstance(item, Earmark) and item.archivedAt is None:
+                    self._earmarks[item.id.lower()] = item
         if isinstance(result, AccountBalanceResult):
             self._accounts[result.account.id.lower()] = result.account
             self._account_balances[result.account.id.lower()] = result.balance

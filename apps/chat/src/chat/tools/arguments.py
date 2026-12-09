@@ -5,8 +5,12 @@ from pydantic import Field
 from src.chat.contracts import (
     Contract,
     Identifier,
+    MoneyRuleAllocation,
     PositiveAmount,
     RefundReason,
+    RuleMinorAmount,
+    RuleName,
+    RulePositiveAmount,
 )
 from src.chat.search import PublicTopic
 
@@ -44,6 +48,14 @@ class RefundArguments(Contract):
     paymentId: Identifier
     amountMinor: PositiveAmount
     reason: RefundReason
+
+
+class MoneyRuleProposalArguments(Contract):
+    name: RuleName
+    earmarkId: Identifier
+    allocation: MoneyRuleAllocation
+    minimumAmountMinor: RuleMinorAmount | None = None
+    dailyAmountCapMinor: RulePositiveAmount | None = None
 
 
 class PayoutProposalArguments(Contract):
