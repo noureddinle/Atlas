@@ -801,6 +801,7 @@ describe.skipIf(!adminUrl)("local partner simulator through the API, worker and 
       await insertMoneyRule(trx, {
         merchant_id: merchantId,
         rule_id: ruleId,
+        enabled: true,
         definition: {
           name: "Reserve 20% of captured payments",
           trigger: { type: "payment.succeeded", walletId: state.mainId },
@@ -812,13 +813,6 @@ describe.skipIf(!adminUrl)("local partner simulator through the API, worker and 
           dailyAmountCapMinor: null,
         },
       });
-
-      await trx
-        .updateTable("money_rules")
-        .set({ enabled: true })
-        .where("id", "=", ruleId)
-        .where("merchant_id", "=", merchantId)
-        .executeTakeFirstOrThrow();
 
       return earmark;
     });

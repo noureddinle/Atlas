@@ -9,6 +9,7 @@ export async function insertMoneyRule(
   input: InsertMoneyRuleInput,
 ): Promise<StoredMoneyRule | undefined> {
   const definition = MoneyRuleDefinitionSchema.parse(input.definition);
+  const enabled = input.enabled ?? false;
 
   return trx
     .insertInto("money_rules")
@@ -16,7 +17,8 @@ export async function insertMoneyRule(
       id: billingUuid(input.rule_id),
       merchant_id: billingUuid(input.merchant_id),
       definition,
-      enabled: input.enabled,
+      enabled,
+      activated_at: enabled ? sql<Date>`statement_timestamp()` : null,
     })
     .onConflict((conflict) => conflict.column("id").doNothing())
     .returningAll()

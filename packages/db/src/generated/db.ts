@@ -674,6 +674,10 @@ export interface MoneyRuleRuns {
 }
 
 export interface MoneyRules {
+  /**
+   * Start of the current activation period. Set when the rule is enabled and kept after it is disabled. Payments captured before it never trigger the rule.
+   */
+  activated_at: Timestamp | null;
   created_at: Generated<Timestamp>;
   definition: Json;
   enabled: Generated<boolean>;

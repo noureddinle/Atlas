@@ -33,3 +33,5 @@ __pycache__/
 backend.hcl
 !*.tfvars.example
 !*.tfvars.json.example
+
+docsMe/

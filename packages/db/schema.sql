@@ -8786,9 +8786,18 @@ CREATE TABLE public.money_rules (
     enabled boolean DEFAULT false NOT NULL,
     created_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL,
     updated_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL,
+    activated_at timestamp with time zone,
+    CONSTRAINT money_rules_activation_check CHECK ((((NOT enabled) OR (activated_at IS NOT NULL)) AND ((activated_at IS NULL) OR (isfinite(activated_at) AND ((activated_at >= created_at) AND (activated_at <= updated_at)))))),
     CONSTRAINT money_rules_definition_object CHECK ((jsonb_typeof(definition) = 'object'::text)),
     CONSTRAINT money_rules_timestamps_check CHECK ((isfinite(created_at) AND isfinite(updated_at) AND (updated_at >= created_at)))
 );
+
+
+--
+-- Name: COLUMN money_rules.activated_at; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.money_rules.activated_at IS 'Start of the current activation period. Set when the rule is enabled and kept after it is disabled. Payments captured before it never trigger the rule.';
 
 
 --
