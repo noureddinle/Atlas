@@ -18,6 +18,7 @@ import {
 export interface MoneyRuleActionInput extends MoneyRuleRunTarget {
   source_event_id: string;
   started_at: Date;
+  activated_at: Date;
   definition: MoneyRuleDefinitionSnapshot;
 }
 
@@ -48,7 +49,7 @@ export function createMoneyRuleProcessor({ db, executeAction }: MoneyRuleProcess
       signal?.throwIfAborted();
 
       let outcome: MoneyRuleRunOutcome;
-      if (!rule.enabled) {
+      if (!rule.enabled || rule.activated_at === null) {
         outcome = { status: "skipped", skip_reason: "rule_disabled" };
       } else if (!rule.definition_matches) {
         outcome = { status: "skipped", skip_reason: "rule_changed" };
@@ -61,6 +62,7 @@ export function createMoneyRuleProcessor({ db, executeAction }: MoneyRuleProcess
           run_id: run.id,
           source_event_id: run.source_event_id,
           started_at: run.started_at,
+          activated_at: rule.activated_at,
           definition: MoneyRuleDefinitionSnapshotSchema.parse(run.definition),
         });
       }

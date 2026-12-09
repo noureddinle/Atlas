@@ -7,6 +7,7 @@ import {
   withTransaction,
 } from "@atlas/db";
 import { type JobHandler, type JobQueue, processMoneyRuleRunJob } from "@atlas/infra";
+import { readCapturedPayment } from "./capture.js";
 
 interface MoneyRuleDispatchOptions {
   db: DatabaseClient;
@@ -28,9 +29,19 @@ export function createMoneyRuleDispatchHandler({
 
       if (event?.type !== "payment.succeeded") return;
 
+      // Use the persisted capture time, not when the event was written: a delayed first
+      // callback can write the event after approval for a payment captured before it.
+      const capture = readCapturedPayment(event.data);
+      if (!capture) {
+        // Stored data will not change on retry, so queue nothing instead of guessing a time.
+        logger.warn({ merchantId, sourceEventId }, "Payment event has no valid capture time");
+        return;
+      }
+
       const rules = await listEnabledMoneyRulesByTrigger(trx, {
         merchant_id: event.merchant_id,
         trigger_type: event.type,
+        occurred_at: capture.capturedAt,
       });
 
       for (const rule of rules) {
@@ -47,6 +58,7 @@ export function createMoneyRuleDispatchHandler({
           merchant_id: event.merchant_id,
           rule_id: rule.id,
           source_event_id: event.id,
+          occurred_at: capture.capturedAt,
         });
         if (!run) continue;
 
