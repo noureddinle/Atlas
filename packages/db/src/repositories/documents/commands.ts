@@ -74,3 +74,25 @@ export async function completeDocumentIndex(
 
   return true;
 }
+
+export async function failDocumentIndex(
+  trx: DatabaseTransaction,
+  input: StorageFileTarget & { failure_code: "unsupported_pdf" | "retry_exhausted" },
+): Promise<boolean> {
+  const target = normalizeStorageFileTarget(input);
+
+  const row = await trx
+    .updateTable("document_indexes")
+    .set({
+      status: "failed",
+      failure_code: input.failure_code,
+      updated_at: sql<Date>`statement_timestamp()`,
+    })
+    .where("merchant_id", "=", target.merchant_id)
+    .where("file_id", "=", target.file_id)
+    .where("status", "=", "queued")
+    .returning("file_id")
+    .executeTakeFirst();
+
+  return row !== undefined;
+}
