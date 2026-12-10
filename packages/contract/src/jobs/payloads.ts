@@ -44,6 +44,7 @@ import {
   DispatchMoneyRuleRunsPayloadSchema,
   ProcessMoneyRuleRunPayloadSchema,
 } from "./rules/payload.js";
+import { IndexDocumentPayloadSchema } from "./documents/payload.js";
 
 export const JobPayloadSchemas = {
   [JOB_NAMES.pruneIdempotencyKeys]: PruneIdempotencyKeysPayloadSchema,
@@ -82,6 +83,7 @@ export const JobPayloadSchemas = {
   [JOB_NAMES.pollPayoutReturns]: PollPayoutReturnsPayloadSchema,
   [JOB_NAMES.processMoneyRuleRun]: ProcessMoneyRuleRunPayloadSchema,
   [JOB_NAMES.dispatchMoneyRuleRuns]: DispatchMoneyRuleRunsPayloadSchema,
+  [JOB_NAMES.indexDocument]: IndexDocumentPayloadSchema,
 } as const satisfies Record<JobName, z.ZodType<object>>;
 
 export type JobPayloadByName = {

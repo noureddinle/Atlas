@@ -7,6 +7,7 @@ export * from "./repositories/callbacks/index.js";
 export * from "./repositories/chat/index.js";
 export * from "./repositories/checkout/index.js";
 export * from "./repositories/customers/index.js";
+export * from "./repositories/documents/index.js";
 export * from "./repositories/earmarks/index.js";
 export * from "./repositories/idempotency/index.js";
 export * from "./repositories/invoices/index.js";

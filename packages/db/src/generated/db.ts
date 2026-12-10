@@ -342,6 +342,26 @@ export interface Customers {
   updated_at: Generated<Timestamp>;
 }
 
+export interface DocumentChunks {
+  content: string;
+  end_offset: number;
+  file_id: string;
+  merchant_id: string;
+  page_number: number;
+  search_vector: Generated<string | null>;
+  start_offset: number;
+}
+
+export interface DocumentIndexes {
+  created_at: Generated<Timestamp>;
+  failure_code: string | null;
+  file_id: string;
+  merchant_id: string;
+  page_count: number | null;
+  status: Generated<string>;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface EarmarkEvents {
   /**
    * Trusted actor serialized using the existing audit actor serializer.
@@ -1325,6 +1345,8 @@ export interface DB {
   checkout_origins: CheckoutOrigins;
   checkout_sessions: CheckoutSessions;
   customers: Customers;
+  document_chunks: DocumentChunks;
+  document_indexes: DocumentIndexes;
   earmark_events: EarmarkEvents;
   earmarks: Earmarks;
   events: Events;

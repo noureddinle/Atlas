@@ -8055,6 +8055,42 @@ CREATE TABLE public.customers (
 
 
 --
+-- Name: document_chunks; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.document_chunks (
+    merchant_id uuid NOT NULL,
+    file_id uuid NOT NULL,
+    page_number smallint NOT NULL,
+    start_offset integer NOT NULL,
+    end_offset integer NOT NULL,
+    content text NOT NULL,
+    search_vector tsvector GENERATED ALWAYS AS (to_tsvector('simple'::regconfig, content)) STORED,
+    CONSTRAINT document_chunks_content_check CHECK (((char_length(content) >= 1) AND (char_length(content) <= 1200))),
+    CONSTRAINT document_chunks_offsets_check CHECK (((start_offset >= 0) AND ((end_offset)::bigint = ((start_offset)::bigint + char_length(content))))),
+    CONSTRAINT document_chunks_page_check CHECK (((page_number >= 1) AND (page_number <= 30)))
+);
+
+
+--
+-- Name: document_indexes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.document_indexes (
+    merchant_id uuid NOT NULL,
+    file_id uuid NOT NULL,
+    status text DEFAULT 'queued'::text NOT NULL,
+    page_count smallint,
+    failure_code text,
+    created_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL,
+    updated_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL,
+    CONSTRAINT document_indexes_failure_code_check CHECK (((failure_code IS NULL) OR (failure_code = ANY (ARRAY['unsupported_pdf'::text, 'retry_exhausted'::text])))),
+    CONSTRAINT document_indexes_state_check CHECK ((((status = 'queued'::text) AND (page_count IS NULL) AND (failure_code IS NULL)) OR ((status = 'ready'::text) AND (page_count IS NOT NULL) AND ((page_count >= 1) AND (page_count <= 30)) AND (failure_code IS NULL)) OR ((status = 'failed'::text) AND (page_count IS NULL) AND (failure_code IS NOT NULL)))),
+    CONSTRAINT document_indexes_timestamps_check CHECK ((isfinite(created_at) AND isfinite(updated_at) AND (updated_at >= created_at)))
+);
+
+
+--
 -- Name: earmark_events; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -10166,6 +10202,22 @@ ALTER TABLE ONLY public.customers
 
 
 --
+-- Name: document_chunks document_chunks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_chunks
+    ADD CONSTRAINT document_chunks_pkey PRIMARY KEY (merchant_id, file_id, page_number, start_offset);
+
+
+--
+-- Name: document_indexes document_indexes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_indexes
+    ADD CONSTRAINT document_indexes_pkey PRIMARY KEY (merchant_id, file_id);
+
+
+--
 -- Name: earmark_events earmark_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -11413,6 +11465,13 @@ CREATE UNIQUE INDEX customers_email_key ON public.customers USING btree (merchan
 --
 
 CREATE INDEX customers_phone_idx ON public.customers USING btree (merchant_id, phone_index) WHERE (phone_index IS NOT NULL);
+
+
+--
+-- Name: document_chunks_search_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX document_chunks_search_idx ON public.document_chunks USING gin (search_vector);
 
 
 --
@@ -13471,6 +13530,22 @@ ALTER TABLE ONLY public.checkout_sessions
 
 ALTER TABLE ONLY public.customers
     ADD CONSTRAINT customers_merchant_id_fkey FOREIGN KEY (merchant_id) REFERENCES public.merchants(id);
+
+
+--
+-- Name: document_chunks document_chunks_index_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_chunks
+    ADD CONSTRAINT document_chunks_index_fk FOREIGN KEY (merchant_id, file_id) REFERENCES public.document_indexes(merchant_id, file_id) ON DELETE CASCADE;
+
+
+--
+-- Name: document_indexes document_indexes_file_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.document_indexes
+    ADD CONSTRAINT document_indexes_file_fk FOREIGN KEY (file_id, merchant_id) REFERENCES public.storage_files(id, merchant_id) ON DELETE CASCADE;
 
 
 --
