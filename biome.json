@@ -3,6 +3,7 @@
   "files": {
     "includes": [
       "**",
+      "!!apps/web",
       "!!**/dist",
       "!!**/node_modules",
       "!!**/.turbo",

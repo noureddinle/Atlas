@@ -35,3 +35,4 @@ backend.hcl
 !*.tfvars.json.example
 
 docsMe/
+/apps/web/
