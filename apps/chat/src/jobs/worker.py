@@ -1,4 +1,4 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from psycopg import AsyncConnection
@@ -8,7 +8,9 @@ from src.config.worker import get_chat_worker_settings
 
 
 @asynccontextmanager
-async def open_chat_run_pool() -> AsyncIterator[AsyncConnectionPool[AsyncConnection]]:
+async def open_chat_run_pool() -> AsyncGenerator[
+    AsyncConnectionPool[AsyncConnection], None
+]:
     settings = get_chat_worker_settings()
 
     async with AsyncConnectionPool[AsyncConnection](

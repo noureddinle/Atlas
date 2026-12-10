@@ -1,4 +1,4 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from os import environ
 
@@ -21,7 +21,7 @@ def create_app() -> FastAPI:
         raise ValueError("VLLM_MODEL must name the served model.")
 
     @asynccontextmanager
-    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         async with AsyncOpenAI(
             base_url=model_url,
             api_key=environ.get("VLLM_API_KEY") or "self-hosted",
