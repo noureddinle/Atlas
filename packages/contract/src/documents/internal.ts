@@ -44,7 +44,7 @@ const PdfIndexChunksSchema = z
     { path: ["chunks"], message: "Chunk page exceeds the PDF page count." },
   );
 
-export const intelligenceContract = {
+export const documentContract = {
   extractSupplierInvoice: {
     method: "POST",
     url: "/internal/documents/supplier-invoice-extractions",

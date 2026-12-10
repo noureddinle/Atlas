@@ -1,18 +1,23 @@
 import asyncio
 import re
 from collections.abc import Awaitable, Callable
+from dataclasses import asdict
 from hmac import compare_digest
 
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
 from openai import APIConnectionError, APIError, APIStatusError
+from pypdf.errors import PdfReadError
 
+from src.documents.chunking import DocumentChunk, chunk_page
 from src.documents.contract import SupplierInvoiceExtraction
 from src.documents.pdf import PdfTextReader
 
-_PATH = "/internal/documents/supplier-invoice-extractions"
+_INVOICE_PATH = "/internal/documents/supplier-invoice-extractions"
+_INDEX_PATH = "/internal/documents/pdf-index-chunks"
 _MAX_PDF_BYTES = 10 * 1024 * 1024
 _MAX_PDF_PAGES = 30
+_MAX_INDEX_CHUNKS = 512
 _SECRET_FORMAT = re.compile(r"[!-~]{32,256}")
 
 
@@ -22,6 +27,16 @@ def _error(status: int, code: str, message: str) -> JSONResponse:
         status_code=status,
         headers={"Cache-Control": "no-store"},
     )
+
+
+def _collect_index_chunks(reader: PdfTextReader) -> list[DocumentChunk] | None:
+    chunks: list[DocumentChunk] = []
+    for page in range(1, reader.page_count + 1):
+        for chunk in chunk_page(page, reader.read_page(page)):
+            if len(chunks) == _MAX_INDEX_CHUNKS:
+                return None
+            chunks.append(chunk)
+    return chunks
 
 
 def create_documents_router(
@@ -34,10 +49,7 @@ def create_documents_router(
 
     router = APIRouter()
 
-    @router.post(_PATH, response_model=SupplierInvoiceExtraction)
-    async def extract_supplier_invoice(
-        request: Request, response: Response
-    ) -> SupplierInvoiceExtraction | JSONResponse:
+    async def open_pdf(request: Request) -> PdfTextReader | JSONResponse:
         secrets = request.headers.getlist("x-internal-secret")
         if (
             len(secrets) != 1
@@ -57,11 +69,19 @@ def create_documents_router(
             body.extend(chunk)
 
         try:
-            reader = await asyncio.to_thread(
+            return await asyncio.to_thread(
                 PdfTextReader, bytes(body), max_bytes=_MAX_PDF_BYTES, max_pages=_MAX_PDF_PAGES
             )
         except ValueError:
             return _error(400, "validation_error", "The PDF is invalid or unsupported.")
+
+    @router.post(_INVOICE_PATH, response_model=SupplierInvoiceExtraction)
+    async def extract_supplier_invoice(
+        request: Request, response: Response
+    ) -> SupplierInvoiceExtraction | JSONResponse:
+        reader = await open_pdf(request)
+        if isinstance(reader, JSONResponse):
+            return reader
 
         try:
             result = await extract(reader)
@@ -76,5 +96,24 @@ def create_documents_router(
 
         response.headers["Cache-Control"] = "no-store"
         return result
+
+    @router.post(_INDEX_PATH)
+    async def read_pdf_index_chunks(request: Request) -> JSONResponse:
+        reader = await open_pdf(request)
+        if isinstance(reader, JSONResponse):
+            return reader
+
+        try:
+            chunks = await asyncio.to_thread(_collect_index_chunks, reader)
+        except (PdfReadError, ValueError):
+            return _error(400, "validation_error", "The PDF text could not be read.")
+
+        if chunks is None:
+            return _error(413, "validation_error", "The PDF exceeds the index chunk limit.")
+
+        return JSONResponse(
+            {"pageCount": reader.page_count, "chunks": [asdict(chunk) for chunk in chunks]},
+            headers={"Cache-Control": "no-store"},
+        )
 
     return router
