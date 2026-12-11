@@ -8,6 +8,7 @@ from pydantic import (
     Field,
     StringConstraints,
     model_validator,
+    FiniteFloat,
 )
 from pydantic.alias_generators import to_camel
 
@@ -69,4 +70,42 @@ class SupplierInvoiceExtraction(_DocumentContract):
         amounts = (self.subtotal_minor, self.tax_minor, self.total_minor, self.amount_due_minor)
         if self.currency is None and any(amount is not None for amount in amounts):
             raise ValueError("Include evidence of MAD before returning amounts.")
+        return self
+
+def _require_embedding_text(value: str) -> str:
+    if not value.strip():
+        raise ValueError("Embedding text must contain between 1 and 1200 characters.")
+    return value
+
+
+EmbeddingText = Annotated[
+    str,
+    StringConstraints(min_length=1, max_length=1_200),
+    AfterValidator(_require_embedding_text),
+]
+EmbeddingVector = Annotated[list[FiniteFloat], Field(min_length=1, max_length=4_096)]
+
+
+class TextEmbeddingRequest(_DocumentContract):
+    purpose: Literal["document", "query"]
+    texts: Annotated[list[EmbeddingText], Field(min_length=1, max_length=16)]
+
+    @model_validator(mode="after")
+    def require_single_query(self) -> Self:
+        if self.purpose == "query" and len(self.texts) != 1:
+            raise ValueError("A search query requires exactly one text.")
+        return self
+
+
+class TextEmbeddingResponse(_DocumentContract):
+    model: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=256)
+    ]
+    dimensions: Annotated[int, Field(ge=1, le=4_096)]
+    vectors: Annotated[list[EmbeddingVector], Field(min_length=1, max_length=16)]
+
+    @model_validator(mode="after")
+    def check_vectors(self) -> Self:
+        if any(len(vector) != self.dimensions or not any(vector) for vector in self.vectors):
+            raise ValueError("Each vector must be nonzero and match the declared dimensions.")
         return self

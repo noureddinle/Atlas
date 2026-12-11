@@ -12,12 +12,13 @@ const pdfRequest = {
   maxPages: MAX_PDF_PAGES,
 } as const;
 
-const pdfErrors = {
+const internalErrors = {
   400: errorResponseSchema("validation_error"),
   401: errorResponseSchema("unauthorized"),
   413: errorResponseSchema("validation_error"),
   415: errorResponseSchema("validation_error"),
   500: errorResponseSchema("internal_error"),
+  503: errorResponseSchema("service_unavailable"),
 };
 
 const PdfPageNumberSchema = z.int().min(1).max(MAX_PDF_PAGES);
@@ -44,16 +45,48 @@ const PdfIndexChunksSchema = z
     { path: ["chunks"], message: "Chunk page exceeds the PDF page count." },
   );
 
+const MAX_EMBEDDING_BATCH_SIZE = 16;
+const MAX_EMBEDDING_DIMENSIONS = 4_096;
+
+const EmbeddingTextSchema = z.string().max(MAX_CHUNK_CHARS * 2).refine(
+  (text) => text.trim().length > 0 && Array.from(text).length <= MAX_CHUNK_CHARS,
+  "Embedding text must contain between 1 and 1200 characters.",
+);
+
+const TextEmbeddingRequestSchema = z
+  .strictObject({
+    purpose: z.enum(["document", "query"]),
+    texts: z.array(EmbeddingTextSchema).min(1).max(MAX_EMBEDDING_BATCH_SIZE),
+  })
+  .refine(({ purpose, texts }) => purpose !== "query" || texts.length === 1, {
+    path: ["texts"],
+    message: "A search query requires exactly one text.",
+  });
+
+const TextEmbeddingResponseSchema = z
+  .strictObject({
+    model: z.string().trim().min(1).max(256),
+    dimensions: z.int().min(1).max(MAX_EMBEDDING_DIMENSIONS),
+    vectors: z
+      .array(z.array(z.number()).min(1).max(MAX_EMBEDDING_DIMENSIONS))
+      .min(1)
+      .max(MAX_EMBEDDING_BATCH_SIZE),
+  })
+  .refine(
+    ({ dimensions, vectors }) =>
+      vectors.every((vector) => vector.length === dimensions && vector.some((value) => value !== 0)),
+    { path: ["vectors"], message: "Each vector must be nonzero and match the declared dimensions." },
+  );
+
 export const documentContract = {
   extractSupplierInvoice: {
     method: "POST",
     url: "/internal/documents/supplier-invoice-extractions",
     request: pdfRequest,
     response: {
-      ...pdfErrors,
+      ...internalErrors,
       200: SupplierInvoiceExtractionSchema,
       502: errorResponseSchema("gateway_error"),
-      503: errorResponseSchema("service_unavailable"),
     },
   },
   readPdfIndexChunks: {
@@ -61,8 +94,24 @@ export const documentContract = {
     url: "/internal/documents/pdf-index-chunks",
     request: pdfRequest,
     response: {
-      ...pdfErrors,
+      ...internalErrors,
       200: PdfIndexChunksSchema,
+    },
+  },
+
+  embedTexts: {
+    method: "POST",
+    url: "/internal/documents/embeddings",
+    request: {
+      contentType: "application/json",
+      authHeader: "x-internal-secret",
+      maxBytes: 128 * 1024,
+      body: TextEmbeddingRequestSchema,
+    },
+    response: {
+      ...internalErrors,
+      200: TextEmbeddingResponseSchema,
+      502: errorResponseSchema("gateway_error"),
     },
   },
 } as const;
