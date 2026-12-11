@@ -23,12 +23,15 @@ const internalErrors = {
 
 const PdfPageNumberSchema = z.int().min(1).max(MAX_PDF_PAGES);
 
-const PdfIndexChunkSchema = z
+export const PdfIndexChunkSchema = z
   .strictObject({
     page: PdfPageNumberSchema,
     start: z.int().nonnegative(),
     end: z.int().positive(),
-    text: z.string().min(1).max(MAX_CHUNK_CHARS * 2),
+    text: z
+      .string()
+      .min(1)
+      .max(MAX_CHUNK_CHARS * 2),
   })
   .refine(({ start, end, text }) => {
     const chars = Array.from(text).length;
@@ -40,18 +43,21 @@ const PdfIndexChunksSchema = z
     pageCount: PdfPageNumberSchema,
     chunks: z.array(PdfIndexChunkSchema).max(512),
   })
-  .refine(
-    ({ pageCount, chunks }) => chunks.every(({ page }) => page <= pageCount),
-    { path: ["chunks"], message: "Chunk page exceeds the PDF page count." },
-  );
+  .refine(({ pageCount, chunks }) => chunks.every(({ page }) => page <= pageCount), {
+    path: ["chunks"],
+    message: "Chunk page exceeds the PDF page count.",
+  });
 
 const MAX_EMBEDDING_BATCH_SIZE = 16;
 const MAX_EMBEDDING_DIMENSIONS = 4_096;
 
-const EmbeddingTextSchema = z.string().max(MAX_CHUNK_CHARS * 2).refine(
-  (text) => text.trim().length > 0 && Array.from(text).length <= MAX_CHUNK_CHARS,
-  "Embedding text must contain between 1 and 1200 characters.",
-);
+const EmbeddingTextSchema = z
+  .string()
+  .max(MAX_CHUNK_CHARS * 2)
+  .refine(
+    (text) => text.trim().length > 0 && Array.from(text).length <= MAX_CHUNK_CHARS,
+    "Embedding text must contain between 1 and 1200 characters.",
+  );
 
 const TextEmbeddingRequestSchema = z
   .strictObject({
@@ -74,8 +80,13 @@ const TextEmbeddingResponseSchema = z
   })
   .refine(
     ({ dimensions, vectors }) =>
-      vectors.every((vector) => vector.length === dimensions && vector.some((value) => value !== 0)),
-    { path: ["vectors"], message: "Each vector must be nonzero and match the declared dimensions." },
+      vectors.every(
+        (vector) => vector.length === dimensions && vector.some((value) => value !== 0),
+      ),
+    {
+      path: ["vectors"],
+      message: "Each vector must be nonzero and match the declared dimensions.",
+    },
   );
 
 export const documentContract = {

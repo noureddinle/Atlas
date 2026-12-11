@@ -4,6 +4,7 @@ import { AccountBalanceResponseSchema, AccountListResponseSchema } from "../acco
 import { UuidSchema } from "../common/identifiers.js";
 import { PositiveMinorAmountSchema } from "../common/money.js";
 import { DisplayNameSchema } from "../common/text.js";
+import { PdfIndexChunkSchema } from "../documents/internal.js";
 import { EarmarkListResponseSchema } from "../earmarks/responses.js";
 import { PaymentListResponseSchema, PaymentResponseSchema } from "../payments/responses.js";
 import {
@@ -16,6 +17,7 @@ import {
   SettlementListResponseSchema,
   SettlementResponseSchema,
 } from "../settlements/responses.js";
+import { StorageFileNameSchema } from "../storage/schemas.js";
 import { TransferListResponseSchema, TransferResponseSchema } from "../transfers/responses.js";
 import { WalletBalanceResponseSchema, WalletListResponseSchema } from "../wallets/responses.js";
 
@@ -35,6 +37,7 @@ export const ChatReadToolSchema = z.enum([
   "get_payout",
   "list_settlements",
   "get_settlement",
+  "search_documents",
 ]);
 export type ChatReadTool = z.infer<typeof ChatReadToolSchema>;
 
@@ -44,10 +47,6 @@ export const ChatToolPageArgumentsSchema = z.strictObject({
 });
 export type ChatToolPageArguments = z.infer<typeof ChatToolPageArgumentsSchema>;
 
-/**
- * Recipient projection for chat: only what a proposal needs. No holder name,
- * bank name or RIB digits reach the model.
- */
 export const ChatRecipientSchema = z.strictObject({
   id: UuidSchema,
   merchantId: UuidSchema,
@@ -70,6 +69,28 @@ export const ChatPayoutQuoteArgumentsSchema = z.strictObject({
   amountMinor: PositiveMinorAmountSchema,
 });
 export type ChatPayoutQuoteArguments = z.infer<typeof ChatPayoutQuoteArgumentsSchema>;
+
+export const CHAT_DOCUMENT_SEARCH_LIMIT = 8;
+
+const ChatDocumentSearchArgumentsSchema = z.strictObject({
+  query: z
+    .string()
+    .trim()
+    .min(1)
+    .max(256)
+    .refine((query) => !query.includes("\0"), "Search query must not contain null bytes."),
+});
+
+const ChatDocumentSearchResultSchema = z.strictObject({
+  items: z
+    .array(
+      PdfIndexChunkSchema.safeExtend({
+        fileId: UuidSchema,
+        filename: StorageFileNameSchema,
+      }),
+    )
+    .max(CHAT_DOCUMENT_SEARCH_LIMIT),
+});
 
 export const ChatToolCallSchema = z.discriminatedUnion("name", [
   z.strictObject({
@@ -132,6 +153,10 @@ export const ChatToolCallSchema = z.discriminatedUnion("name", [
     name: z.literal("get_settlement"),
     arguments: z.strictObject({ settlementId: UuidSchema }),
   }),
+  z.strictObject({
+    name: z.literal("search_documents"),
+    arguments: ChatDocumentSearchArgumentsSchema,
+  }),
 ]);
 export type ChatToolCall = z.infer<typeof ChatToolCallSchema>;
 
@@ -151,5 +176,9 @@ export const ChatToolResultSchema = z.discriminatedUnion("name", [
   z.strictObject({ name: z.literal("get_payout"), result: PayoutResponseSchema }),
   z.strictObject({ name: z.literal("list_settlements"), result: SettlementListResponseSchema }),
   z.strictObject({ name: z.literal("get_settlement"), result: SettlementResponseSchema }),
+  z.strictObject({
+    name: z.literal("search_documents"),
+    result: ChatDocumentSearchResultSchema,
+  }),
 ]);
 export type ChatToolResult = z.infer<typeof ChatToolResultSchema>;

@@ -1,6 +1,7 @@
 import {
   type AccountBalanceResponse,
   type AccountListResponse,
+  CHAT_DOCUMENT_SEARCH_LIMIT,
   type ChatRecipient,
   ChatToolCallSchema,
   type ChatToolResult,
@@ -11,14 +12,15 @@ import {
   type PayoutQuoteQuery,
   type PayoutQuoteResponse,
   type RecipientListResponse,
+  storageContract,
   type TransferListResponse,
   type TransferResponse,
 } from "@atlas/contract";
-import { type DatabaseClient, findActiveUserSessionById } from "@atlas/db";
+import { type DatabaseClient, findActiveUserSessionById, searchDocumentChunks } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../auth/identity/index.js";
 import type { EarmarksReadService } from "../../earmarks/index.js";
-import { requireMerchantActor } from "../../merchants/access/index.js";
+import { authorizeMerchantRead, requireMerchantActor } from "../../merchants/access/index.js";
 import type { PaymentsReadService } from "../../payments/index.js";
 import type { PayoutsReadService } from "../../payouts/index.js";
 import type { SettlementsService } from "../../settlements/index.js";
@@ -255,6 +257,30 @@ export function createChatToolsService({
         return ChatToolResultSchema.parse({
           name: call.name,
           result: await settlements.get(context, call.arguments.settlementId),
+        });
+      }
+
+      case "search_documents": {
+        await authorizeMerchantRead(db, access, storageContract.download.config.access);
+
+        const chunks = await searchDocumentChunks(db, {
+          ...access.scope,
+          query: call.arguments.query,
+          limit: CHAT_DOCUMENT_SEARCH_LIMIT,
+        });
+
+        return ChatToolResultSchema.parse({
+          name: call.name,
+          result: {
+            items: chunks.map((chunk) => ({
+              fileId: chunk.file_id,
+              filename: chunk.filename,
+              page: chunk.page_number,
+              start: chunk.start_offset,
+              end: chunk.end_offset,
+              text: chunk.content,
+            })),
+          },
         });
       }
     }
