@@ -1,5 +1,11 @@
 import json
 
+from unittest.mock import Mock
+
+import httpx
+
+from src.chat.client import MerchantAPIClient
+from src.inference.gemma.client import GemmaClient
 from openai.types.chat import ChatCompletionMessage
 from openai.types.chat.chat_completion_message_function_tool_call import (
     ChatCompletionMessageFunctionToolCall,
@@ -102,3 +108,66 @@ async def test_without_tools_metadata_joins_the_user_message():
     roles = [m["role"] for m in gemma.final_messages]
     assert roles == ["system", "user"]  # no two user messages in a row
     assert gemma.final_messages[-1]["content"].startswith("Hello\n\n<server_metadata>")
+
+async def test_document_search_excerpt_reaches_final_answer():
+    query = "date échéance INV-42"
+    excerpt = "Échéance : 11 décembre 2026."
+    answer = "Échéance : 11 décembre 2026 (Facture.pdf, p. 2)."
+    hit = {
+        "fileId": "aaaaaaaa-aaaa-4aaa-8aaa-000000000003",
+        "filename": "Facture.pdf",
+        "page": 2,
+        "start": 0,
+        "end": len(excerpt),
+        "text": excerpt,
+    }
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        assert request.method == "POST"
+        assert request.url.path == "/internal/chat/tools"
+        assert request.headers["Authorization"] == (
+            f"Bearer {SCOPE.tool_token.get_secret_value()}"
+        )
+        assert json.loads(request.content) == {
+            "name": "search_documents",
+            "arguments": {"query": query},
+        }
+        return httpx.Response(
+            200, json={"name": "search_documents", "result": {"items": [hit]}}
+        )
+
+    gemma = Mock(spec=GemmaClient)
+    gemma.choose_tools.side_effect = [
+        ChatCompletionMessage(
+            role="assistant",
+            content=None,
+            tool_calls=[
+                ChatCompletionMessageFunctionToolCall(
+                    id="document_search",
+                    type="function",
+                    function=Function(
+                        name="search_documents",
+                        arguments=json.dumps({"query": query}),
+                    ),
+                )
+            ],
+        ),
+        ChatCompletionMessage(role="assistant", content=None),
+    ]
+
+    async def stream_reply(messages, *, tools):
+        assert any(tool["function"]["name"] == "search_documents" for tool in tools)
+        (tool_message,) = [message for message in messages if message["role"] == "tool"]
+        assert json.loads(tool_message["content"]) == {"items": [hit]}
+        assert excerpt not in messages[0]["content"]
+        yield answer
+
+    gemma.stream_reply.side_effect = stream_reply
+
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(respond), base_url="http://atlas.test"
+    ) as client:
+        chat = ChatEngine(gemma=gemma, api=MerchantAPIClient(client=client), search=None)
+        result = await finish(chat, "Quelle est la date d’échéance de la facture INV-42 ?")
+
+    assert result.response.reply == answer

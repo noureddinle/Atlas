@@ -344,6 +344,97 @@ describe.skipIf(!DATABASE_URL)(
       };
     }
 
+    it("searches only ready documents in the chat grant's merchant", async () => {
+      const [userId] = userIds;
+      const [sessionId] = sessionIds;
+      if (!userId || !sessionId) throw new Error("Missing chat fixture");
+
+      const otherMerchantId = randomUUID();
+      const ownFileId = randomUUID();
+      const filename = "facture.pdf";
+      const text = "Facture INV-42, echeance au 15 decembre.";
+      const fixtures = [
+        { id: ownFileId, merchant: merchantId, fileStatus: "ready", indexStatus: "ready" },
+        { id: randomUUID(), merchant: otherMerchantId, fileStatus: "ready", indexStatus: "ready" },
+        { id: randomUUID(), merchant: merchantId, fileStatus: "pending", indexStatus: "ready" },
+        { id: randomUUID(), merchant: merchantId, fileStatus: "ready", indexStatus: "queued" },
+      ];
+      const fileIds = fixtures.map(({ id }) => id);
+
+      try {
+        await db.transaction().execute(async (trx) => {
+          await trx
+            .insertInto("merchants")
+            .values({
+              id: otherMerchantId,
+              type: "auto_entrepreneur",
+              status: "draft",
+              legal_name: "Other chat fixture",
+              display_name: "Other chat fixture",
+            })
+            .execute();
+
+          for (const fixture of fixtures) {
+            await trx
+              .insertInto("storage_files")
+              .values({
+                id: fixture.id,
+                merchant_id: fixture.merchant,
+                created_by_user_id: userId,
+                purpose: "document",
+                object_key: `documents/${fixture.merchant}/${fixture.id}.pdf`,
+                filename,
+                content_type: "application/pdf",
+                size_bytes: 1024n,
+                status: fixture.fileStatus,
+                etag: fixture.fileStatus === "ready" ? '"fixture-etag"' : null,
+              })
+              .execute();
+
+            const target = { merchant_id: fixture.merchant, file_id: fixture.id };
+            await trx
+              .insertInto("document_indexes")
+              .values({
+                ...target,
+                status: fixture.indexStatus,
+                page_count: fixture.indexStatus === "ready" ? 2 : null,
+                failure_code: null,
+              })
+              .execute();
+            await trx
+              .insertInto("document_chunks")
+              .values({
+                ...target,
+                page_number: 2,
+                start_offset: 0,
+                end_offset: text.length,
+                content: text,
+              })
+              .execute();
+          }
+        });
+
+        const token = grants.issue({ userId, sessionId, merchantId }, "chat");
+        const response = await app.inject({
+          method: "POST",
+          url: "/internal/chat/tools",
+          headers: { authorization: `Bearer ${token}` },
+          payload: { name: "search_documents", arguments: { query: "facture INV-42" } },
+        });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({
+          name: "search_documents",
+          result: {
+            items: [{ fileId: ownFileId, filename, page: 2, start: 0, end: text.length, text }],
+          },
+        });
+      } finally {
+        await db.deleteFrom("storage_files").where("id", "in", fileIds).execute();
+        await db.deleteFrom("merchants").where("id", "=", otherMerchantId).execute();
+      }
+    });
+
     it("creates one encrypted request and one queue message, including authorized replay", async () => {
       const id = await submit();
       expect(await submit()).toBe(id);
