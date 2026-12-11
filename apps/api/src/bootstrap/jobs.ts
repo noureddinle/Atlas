@@ -17,6 +17,7 @@ import {
   processVerificationCaseJob,
   relayOutboxJob,
   type SendJobOptions,
+  indexDocumentJob
 } from "@atlas/infra";
 import { AppError } from "@atlas/shared";
 import { createApiQueueClient } from "../clients/index.js";
@@ -54,5 +55,6 @@ export function createApiJobQueue(
     processPotTransferJob,
     processPotClosureJob,
     processAccountApplicationJob,
+    indexDocumentJob
   ]);
 }

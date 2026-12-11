@@ -7,6 +7,7 @@ import {
   type DeletedResponse,
   DeletedResponseSchema,
   type DeleteStorageObjectPayload,
+  type IndexDocumentPayload,
   type StorageFileResponse,
   StorageFileResponseSchema,
   storageContract,
@@ -21,6 +22,7 @@ import {
   failStorageFile,
   findActiveUserSessionById,
   findStorageFilePrivateById,
+  queueDocumentIndex,
   StorageFileError,
   type StorageFilePrivate,
   withTransaction,
@@ -41,6 +43,7 @@ export interface StorageWriteServiceOptions {
   storage?: ObjectStorage;
   responseEncryption: IdempotencyResponseEncryption;
   enqueueDeletion(trx: DatabaseTransaction, payload: DeleteStorageObjectPayload): Promise<void>;
+  enqueueIndexing?(trx: DatabaseTransaction, payload: IndexDocumentPayload): Promise<void>;
 }
 
 const UPLOAD_URL_TTL_SECONDS = 5 * 60;
@@ -68,6 +71,7 @@ export function createStorageWriteService({
   storage,
   responseEncryption,
   enqueueDeletion,
+  enqueueIndexing,
 }: StorageWriteServiceOptions) {
   async function create(
     context: AuthContext | null,
@@ -232,11 +236,25 @@ export function createStorageWriteService({
               });
             }
 
-            return completeStorageFile(trx, {
+            const completed = await completeStorageFile(trx, {
               ...target,
               actor: access.actor,
               etag: metadata.etag,
             });
+
+            if (
+              enqueueIndexing &&
+              completed.purpose === "document" &&
+              (await queueDocumentIndex(trx, target))
+            ) {
+              await enqueueIndexing(trx, {
+                version: 1,
+                merchantId: target.merchant_id,
+                fileId: target.file_id,
+              });
+            }
+
+            return completed;
           });
 
           if (!matchesUpload) {

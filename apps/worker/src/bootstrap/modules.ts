@@ -1,4 +1,4 @@
-import { getVerificationConfig } from "@atlas/config";
+import { getDocumentsConfig, getVerificationConfig } from "@atlas/config";
 import {
   createChatClient,
   createChatGrants,
@@ -8,6 +8,7 @@ import {
   emailJob,
   expireCheckoutSessionsJob,
   importSettlementJob,
+  indexDocumentJob,
   type JobDefinition,
   type JobHandler,
   type JobQueue,
@@ -41,7 +42,7 @@ import {
   recoverVerificationCasesJob,
   relayOutboxJob,
 } from "@atlas/infra";
-import { createConfiguredVerificationProvider } from "../clients/index.js";
+import { createConfiguredVerificationProvider, createDocumentsClient } from "../clients/index.js";
 import {
   createAccountApplicationRecoveryHandler,
   createAccountApplicationsHandler,
@@ -126,6 +127,7 @@ import {
 } from "../modules/verifications/index.js";
 import type { WorkerProcessingOptions, WorkerRuntime } from "./types.js";
 import { createConfiguredKybPolicy } from "./verifications.js";
+import { createDocumentIndexHandler } from "../modules/documents/index.js";
 
 interface WorkerModule {
   job: JobDefinition<object>;
@@ -155,6 +157,7 @@ export function createWorkerModules({
 }) {
   const { db, encryption, eventPublisher, chatProgress, logger, storage } = runtime;
   const verificationConfig = getVerificationConfig();
+  const documentsConfig = getDocumentsConfig();
   const verificationProvider =
     processing.hostedVerifications ?? createConfiguredVerificationProvider(verificationConfig);
   const kybPolicy = processing.kybPolicy ?? createConfiguredKybPolicy(verificationConfig);
@@ -229,6 +232,16 @@ export function createWorkerModules({
   );
   if (storage) {
     modules.push(worker(deleteStorageObjectJob, () => createStorageDeletionHandler({ storage })));
+  }
+  if (storage && documentsConfig) {
+    const intelligence = createDocumentsClient({
+      baseUrl: documentsConfig.INTELLIGENCE_SERVICE_URL,
+      internalSecret: documentsConfig.INTELLIGENCE_SERVICE_SECRET,
+    });
+
+    modules.push(
+      worker(indexDocumentJob, () => createDocumentIndexHandler({ db, storage, intelligence })),
+    );
   }
   if (processing.payments) {
     const service = createPaymentsService({ ...processing.payments, db });

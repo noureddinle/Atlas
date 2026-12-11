@@ -4,6 +4,7 @@ import {
   processPaymentCallbacksJob,
   processVerificationCaseJob,
   relayOutboxJob,
+  indexDocumentJob
 } from "@atlas/infra";
 import {
   type ApiIntegrationOptions,
@@ -111,6 +112,7 @@ export function createAppServices(
     resourceChanges,
     readinessState,
     storage,
+    documentIndexingEnabled,
     emailPublisher,
   }: AppRuntime,
   integrations: ApiIntegrationOptions,
@@ -266,6 +268,18 @@ export function createAppServices(
     db,
     responseEncryption: crypto.fieldEncryptor,
     ...(storage ? { storage } : {}),
+    ...(storage && documentIndexingEnabled
+      ? {
+          enqueueIndexing: (trx, payload) =>
+            sendInTransaction(
+              jobs,
+              trx,
+              indexDocumentJob,
+              payload,
+              "Document indexing could not be scheduled.",
+            ),
+        }
+      : {}),
 
     async enqueueDeletion(trx, payload) {
       await sendInTransaction(

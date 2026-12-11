@@ -1,4 +1,4 @@
-import { getCheckoutConfig, getConfig, getPaymentLinksConfig } from "@atlas/config";
+import { getCheckoutConfig, getConfig, getPaymentLinksConfig, getDocumentsConfig } from "@atlas/config";
 import { createDatabase } from "@atlas/db";
 import { type Logger, noopLogger } from "@atlas/infra";
 import {
@@ -29,6 +29,7 @@ export async function createAppRuntime(options: AppOptions, logger: Logger = noo
   const checkoutConfig = options.checkoutConfig ?? getCheckoutConfig();
   const paymentLinksConfig = options.paymentLinksConfig ?? getPaymentLinksConfig();
   const keySecret = Buffer.from(config.API_KEY_PEPPER, "hex");
+  const documentIndexingEnabled = getDocumentsConfig() !== undefined;
 
   const authRateLimiter = options.authRateLimiter
     ? { limiter: options.authRateLimiter, async close(): Promise<void> {} }
@@ -155,6 +156,7 @@ export async function createAppRuntime(options: AppOptions, logger: Logger = noo
       config,
       checkoutConfig,
       paymentLinksConfig,
+      documentIndexingEnabled,
       db,
       crypto,
       storage,
