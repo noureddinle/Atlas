@@ -1,6 +1,6 @@
-from typing import Generic, Literal, TypeVar
+from typing import Generic, Literal, Self, TypeVar
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from src.chat.contracts import (
     Contract,
@@ -206,6 +206,23 @@ class TransferResult(Contract):
 
 Item = TypeVar("Item")
 
+class DocumentSearchHit(Contract):
+    fileId: Identifier
+    filename: str = Field(min_length=1, max_length=255)
+    page: int = Field(ge=1, le=30)
+    start: int = Field(ge=0)
+    end: int = Field(gt=0)
+    text: str = Field(min_length=1, max_length=1200, repr=False)
+
+    @model_validator(mode="after")
+    def validate_offsets(self) -> Self:
+        if self.end - self.start != len(self.text):
+            raise ValueError("Offsets must match the excerpt length.")
+        return self
+
+
+class DocumentSearchResult(Contract):
+    items: list[DocumentSearchHit] = Field(max_length=8)
 
 class Page(Contract, Generic[Item]):
     items: list[Item] = Field(max_length=100)

@@ -8,6 +8,7 @@ from src.chat.records import (
     Account,
     AccountBalanceResult,
     ChatRecipients,
+    DocumentSearchResult,
     Earmark,
     Page,
     Payment,
@@ -26,6 +27,7 @@ from src.chat.records import (
 from .arguments import (
     AccountArguments,
     AccountListArguments,
+    DocumentSearchArguments,
     MoneyRuleProposalArguments,
     NoArguments,
     PageArguments,
@@ -117,6 +119,11 @@ READ_TOOLS: dict[str, ReadTool] = {
         "Read one authorized merchant settlement.",
         SettlementArguments,
         SettlementResult,
+    ),
+    "search_documents": ReadTool(
+        "Find excerpts in the merchant's indexed documents using short keywords.",
+        DocumentSearchArguments,
+        DocumentSearchResult,
     ),
 }
 

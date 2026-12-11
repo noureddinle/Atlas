@@ -1,6 +1,6 @@
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import Field, StringConstraints, field_validator
 
 from src.chat.contracts import (
     Contract,
@@ -43,6 +43,20 @@ class NoArguments(Contract):
 class SearchArguments(Contract):
     topic: PublicTopic
 
+class DocumentSearchArguments(Contract):
+    query: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=1, max_length=256, pattern=r"^[^\x00]+$"
+        ),
+    ]
+
+    @field_validator("query")
+    @classmethod
+    def validate_query_length(cls, value: str) -> str:
+        if len(value.encode("utf-16-le", errors="surrogatepass")) > 256 * 2:
+            raise ValueError("Search query exceeds 256 UTF-16 code units.")
+        return value
 
 class RefundArguments(Contract):
     paymentId: Identifier
