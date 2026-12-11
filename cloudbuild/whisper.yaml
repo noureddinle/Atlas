@@ -7,9 +7,9 @@ steps:
       - build
       - --pull
       - --platform=linux/amd64
-      - --file=apps/chat/docker/whisper/Dockerfile
+      - --file=apps/models/whisper/Dockerfile
       - --tag=${_IMAGE_PREFIX}/whisper:${BUILD_ID}
-      - apps/chat/docker/whisper
+      - apps/models/whisper
 
 images:
   - ${_IMAGE_PREFIX}/whisper:${BUILD_ID}

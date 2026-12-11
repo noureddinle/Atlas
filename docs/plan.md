@@ -15,7 +15,8 @@ that expose authorized snapshots of existing workflows.
 ├── apps/
 │   ├── api/                  # Fastify public API and browser SSE endpoints
 │   ├── worker/               # Durable background processing with pg-boss
-│   └── chat/                 # Python/FastAPI inference orchestration and voice
+│   ├── chat/                 # Python/FastAPI inference orchestration and voice
+│   └── models/               # Gemma and Whisper serving images
 ├── packages/
 │   ├── contract/             # Zod schemas, DTOs, HTTP contracts, job payloads
 │   ├── shared/               # Pure helpers and shared domain primitives
@@ -178,7 +179,7 @@ Python orchestration, and background workers have separate capacity limits.
 | [Worker](../apps/worker/Dockerfile)                                                               | Repository root                  | `node dist/index.js`        |
 | [Database job](../packages/db/Dockerfile)                                                         | Repository root                  | Finite migration command    |
 | [Chat](../apps/chat/Dockerfile)                                                                   | `apps/chat`                      | `python -m src`             |
-| [Gemma](../apps/chat/docker/gemma/Dockerfile) / [Whisper](../apps/chat/docker/whisper/Dockerfile) | Their own Dockerfile directories | Dedicated inference servers |
+| [Gemma](../apps/models/gemma/Dockerfile) / [Whisper](../apps/models/whisper/Dockerfile)             | Their own Dockerfile directories | Dedicated inference servers |
 
 Keep the Dockerfile beside its application, while choosing a context that contains
 its build dependencies. Workspace applications need the root context to resolve

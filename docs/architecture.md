@@ -12,6 +12,7 @@ independent processes, resource lifecycles and deployment capacity.
 | `apps/api`    | Public Fastify HTTP API, current authorization, idempotent mutations, JSON reads and SSE |
 | `apps/worker` | Durable queue consumers, processing claims, external I/O, recovery and recorded outcomes |
 | `apps/chat`   | Python inference orchestration, voice and constrained calls to merchant read tools       |
+| `apps/models` | Gemma and Whisper serving images, pinned model revisions and serving configuration       |
 
 `apps/api/src/app/` owns composition. `clients/` creates external clients;
 `bootstrap/` binds configuration and policies; `modules/<feature>/` owns routes,
@@ -214,6 +215,7 @@ See [sessions](browser-sessions.md), [KYB](kyb-decisions.md), and [chat](chat.md
 API, worker, Python, model servers and migrations have separate container
 responsibilities. Node builds deploy production dependency closures; Python uses
 a locked uv environment. Runtime users are non-root.
+Gemma and Whisper each build from their model directory under `apps/models/`.
 Migrations run as an explicit release step before consumers that need the schema.
 
 [Terraform modules](../terraform/README.md) describe Google Cloud infrastructure.

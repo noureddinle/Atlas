@@ -7,9 +7,9 @@ steps:
       - build
       - --pull
       - --platform=linux/amd64
-      - --file=apps/chat/docker/gemma/Dockerfile
+      - --file=apps/models/gemma/Dockerfile
       - --tag=${_IMAGE_PREFIX}/gemma:${BUILD_ID}
-      - apps/chat/docker/gemma
+      - apps/models/gemma
 
 images:
   - ${_IMAGE_PREFIX}/gemma:${BUILD_ID}
