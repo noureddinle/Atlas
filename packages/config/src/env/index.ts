@@ -10,3 +10,4 @@ export * from "./simulator.js";
 export * from "./storage.js";
 export * from "./verifications.js";
 export * from "./webhooks.js";
+export * from "./documents.js";
