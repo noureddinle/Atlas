@@ -36,4 +36,5 @@ backend.hcl
 
 docsMe/
 /apps/web/
+/apps/interface
 sdk/

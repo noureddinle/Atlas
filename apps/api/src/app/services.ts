@@ -1,10 +1,10 @@
 import { PasswordHasher } from "@atlas/crypto";
 import {
   deleteStorageObjectJob,
+  indexDocumentJob,
   processPaymentCallbacksJob,
   processVerificationCaseJob,
   relayOutboxJob,
-  indexDocumentJob
 } from "@atlas/infra";
 import {
   type ApiIntegrationOptions,
@@ -113,6 +113,7 @@ export function createAppServices(
     readinessState,
     storage,
     documentIndexingEnabled,
+    documentEmbeddings,
     emailPublisher,
   }: AppRuntime,
   integrations: ApiIntegrationOptions,
@@ -213,6 +214,7 @@ export function createAppServices(
       quote: (context, query) => payoutsService.quote(context, query),
     },
     ...(chatProgress ? { progress: chatProgress } : {}),
+    ...(documentEmbeddings ? { documentEmbeddings } : {}),
   });
   const payoutsService: PayoutsService = createConfiguredPayoutsService({
     db,

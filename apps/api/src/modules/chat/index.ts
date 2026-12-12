@@ -7,5 +7,9 @@ export {
   type ChatServiceOptions,
   createChatService,
 } from "./service.js";
-export { type ChatToolsService, createChatToolsService } from "./tools/reads.js";
+export {
+  type ChatToolsOptions,
+  type ChatToolsService,
+  createChatToolsService,
+} from "./tools/reads.js";
 export { createChatWorkerService } from "./worker.js";

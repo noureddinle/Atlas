@@ -6,6 +6,7 @@ import {
   ChatToolCallSchema,
   type ChatToolResult,
   ChatToolResultSchema,
+  DOCUMENT_EMBEDDING_DIMENSIONS,
   type ListAccountsQuery,
   type ListRecipientsQuery,
   type ListTransfersQuery,
@@ -16,7 +17,13 @@ import {
   type TransferListResponse,
   type TransferResponse,
 } from "@atlas/contract";
-import { type DatabaseClient, findActiveUserSessionById, searchDocumentChunks } from "@atlas/db";
+import {
+  type DatabaseClient,
+  findActiveUserSessionById,
+  searchDocumentChunks,
+  searchDocumentChunksByEmbedding,
+} from "@atlas/db";
+import type { DocumentsClient } from "@atlas/infra";
 import { AppError } from "@atlas/shared";
 import type { AuthContext } from "../../auth/identity/index.js";
 import type { EarmarksReadService } from "../../earmarks/index.js";
@@ -57,6 +64,7 @@ export interface ChatToolsOptions {
   recipients: ChatRecipientsReader;
   transfers: ChatTransfersReader;
   payoutQuotes: ChatPayoutQuoter;
+  documentEmbeddings?: { model: string; client: Pick<DocumentsClient, "embedTexts"> };
 }
 
 const CHAT_RECIPIENT_LIMIT = 50;
@@ -72,6 +80,7 @@ export function createChatToolsService({
   recipients,
   transfers,
   payoutQuotes,
+  documentEmbeddings,
 }: ChatToolsOptions) {
   async function listChatRecipients(context: Context): Promise<ChatRecipient[]> {
     const items: ChatRecipient[] = [];
@@ -96,6 +105,33 @@ export function createChatToolsService({
     }
 
     return items;
+  }
+
+  async function searchDocuments(merchantId: string, query: string) {
+    const scope = { merchant_id: merchantId, limit: CHAT_DOCUMENT_SEARCH_LIMIT };
+    const keywordHits = await searchDocumentChunks(db, { ...scope, query });
+    if (keywordHits.length > 0 || !documentEmbeddings) return keywordHits;
+
+    const deadline = AbortSignal.timeout(5_000);
+    const result = await documentEmbeddings.client
+      .embedTexts({ purpose: "query", texts: [query] }, deadline)
+      .catch((error: unknown) => {
+        if (deadline.aborted) {
+          throw new AppError("service_unavailable", "Document search timed out.");
+        }
+        throw error;
+      });
+
+    const [embedding] = result.vectors;
+    if (
+      !embedding ||
+      result.model !== documentEmbeddings.model ||
+      result.dimensions !== DOCUMENT_EMBEDDING_DIMENSIONS
+    ) {
+      throw new AppError("gateway_error", "Unexpected document query embedding.");
+    }
+
+    return searchDocumentChunksByEmbedding(db, { ...scope, model: result.model, embedding });
   }
 
   async function execute(context: Context, input: unknown): Promise<ChatToolResult> {
@@ -263,11 +299,7 @@ export function createChatToolsService({
       case "search_documents": {
         await authorizeMerchantRead(db, access, storageContract.download.config.access);
 
-        const chunks = await searchDocumentChunks(db, {
-          ...access.scope,
-          query: call.arguments.query,
-          limit: CHAT_DOCUMENT_SEARCH_LIMIT,
-        });
+        const chunks = await searchDocuments(access.scope.merchant_id, call.arguments.query);
 
         return ChatToolResultSchema.parse({
           name: call.name,

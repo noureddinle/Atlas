@@ -1,6 +1,11 @@
-import { getCheckoutConfig, getConfig, getPaymentLinksConfig, getDocumentsConfig } from "@atlas/config";
+import {
+  getCheckoutConfig,
+  getConfig,
+  getDocumentsConfig,
+  getPaymentLinksConfig,
+} from "@atlas/config";
 import { createDatabase } from "@atlas/db";
-import { type Logger, noopLogger } from "@atlas/infra";
+import { createDocumentsClient, type Logger, noopLogger } from "@atlas/infra";
 import {
   createApiJobQueue,
   createConfiguredApiCrypto,
@@ -29,7 +34,19 @@ export async function createAppRuntime(options: AppOptions, logger: Logger = noo
   const checkoutConfig = options.checkoutConfig ?? getCheckoutConfig();
   const paymentLinksConfig = options.paymentLinksConfig ?? getPaymentLinksConfig();
   const keySecret = Buffer.from(config.API_KEY_PEPPER, "hex");
-  const documentIndexingEnabled = getDocumentsConfig() !== undefined;
+  const documentsConfig = getDocumentsConfig();
+  const embeddingModel = documentsConfig?.INTELLIGENCE_EMBEDDING_MODEL;
+  const documentIndexingEnabled = documentsConfig !== undefined;
+  const documentEmbeddings =
+    documentsConfig && embeddingModel
+      ? {
+          model: embeddingModel,
+          client: createDocumentsClient({
+            baseUrl: documentsConfig.INTELLIGENCE_SERVICE_URL,
+            internalSecret: documentsConfig.INTELLIGENCE_SERVICE_SECRET,
+          }),
+        }
+      : undefined;
 
   const authRateLimiter = options.authRateLimiter
     ? { limiter: options.authRateLimiter, async close(): Promise<void> {} }
@@ -157,6 +174,7 @@ export async function createAppRuntime(options: AppOptions, logger: Logger = noo
       checkoutConfig,
       paymentLinksConfig,
       documentIndexingEnabled,
+      documentEmbeddings,
       db,
       crypto,
       storage,

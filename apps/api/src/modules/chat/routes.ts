@@ -5,6 +5,7 @@ import {
   chatContract,
   chatWorkerContract,
   conflictErrorResponses,
+  gatewayErrorResponses,
   voiceContract,
 } from "@atlas/contract";
 import { safeEqual } from "@atlas/crypto";
@@ -82,6 +83,7 @@ export const chatRoutes: FastifyPluginAsyncZod<ChatRoutesOptions> = async (
       response: {
         ...authenticatedErrorResponses,
         ...conflictErrorResponses,
+        ...gatewayErrorResponses,
         200: ChatToolResultSchema,
       },
     },

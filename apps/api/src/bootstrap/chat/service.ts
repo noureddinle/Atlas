@@ -6,6 +6,7 @@ import { createChatClient } from "../../clients/index.js";
 import { createAccountsReadService } from "../../modules/accounts/index.js";
 import {
   type ChatServiceOptions,
+  type ChatToolsOptions,
   createChatAccess,
   createChatGrants,
   createChatService,
@@ -21,7 +22,9 @@ import { createSettlementsService } from "../../modules/settlements/index.js";
 import { createTransfersReadService } from "../../modules/transfers/index.js";
 import { createWalletsService } from "../../modules/wallets/index.js";
 
-export interface ChatBootstrapOptions extends Pick<ChatServiceOptions, "progress" | "changes"> {
+export interface ChatBootstrapOptions
+  extends Pick<ChatServiceOptions, "progress" | "changes">,
+    Pick<ChatToolsOptions, "documentEmbeddings"> {
   db: DatabaseClient;
   crypto: ApiCrypto;
   queue: Pick<JobQueue, "send">;
@@ -37,6 +40,7 @@ export function createConfiguredChatService({
   progress,
   changes,
   payoutQuotes,
+  documentEmbeddings,
 }: ChatBootstrapOptions) {
   const client = createChatClient(config);
   const grants = createChatGrants(Buffer.from(config.CHAT_TOOL_SIGNING_KEY, "hex"));
@@ -52,6 +56,7 @@ export function createConfiguredChatService({
     recipients: createRecipientsReadService({ db }),
     transfers: createTransfersReadService({ db }),
     payoutQuotes,
+    ...(documentEmbeddings ? { documentEmbeddings } : {}),
   });
 
   const encryption = createChatRunEncryption(crypto.fieldEncryptor);
