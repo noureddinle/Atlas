@@ -1,15 +1,18 @@
 import { documentContract } from "@atlas/contract";
 import { AppError } from "@atlas/shared";
+import type { z } from "zod";
 
 const MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
 const REQUEST_TIMEOUT_MS = 75_000;
 
-interface PdfOperation<Result> {
+interface DocumentsOperation<Result> {
   method: "POST";
   url: string;
   request: { contentType: string; authHeader: string; maxBytes: number };
   response: { 200: { parse(value: unknown): Result } };
 }
+
+type EmbeddingRequest = z.input<typeof documentContract.embedTexts.request.body>;
 
 async function readJson(response: Response): Promise<unknown> {
   const reader = response.body?.getReader();
@@ -48,13 +51,16 @@ export function createDocumentsClient(options: { baseUrl: string; internalSecret
 
   baseUrl.pathname = `${baseUrl.pathname.replace(/\/+$/, "")}/`;
 
-  async function postPdf<Result>(
-    operation: PdfOperation<Result>,
-    pdf: Uint8Array,
+  async function post<Result>(
+    operation: DocumentsOperation<Result>,
+    payload: Uint8Array,
     signal?: AbortSignal,
   ): Promise<Result> {
-    if (pdf.byteLength === 0 || pdf.byteLength > operation.request.maxBytes) {
-      throw new AppError("validation_error", "PDF size is outside the supported range.");
+    if (payload.byteLength === 0 || payload.byteLength > operation.request.maxBytes) {
+      throw new AppError(
+        "validation_error",
+        "Document request size is outside the supported range.",
+      );
     }
 
     const deadline = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
@@ -70,10 +76,13 @@ export function createDocumentsClient(options: { baseUrl: string; internalSecret
           "Content-Type": operation.request.contentType,
           [operation.request.authHeader]: options.internalSecret,
         },
-        body: Buffer.from(pdf),
+        body: Buffer.from(payload),
       });
 
-      if ([400, 413, 415].includes(response.status)) {
+      if (
+        operation.request.contentType === "application/pdf" &&
+        [400, 413, 415].includes(response.status)
+      ) {
         throw new AppError("validation_error", "The intelligence service rejected the PDF.");
       }
       if (response.status !== 200) {
@@ -101,10 +110,30 @@ export function createDocumentsClient(options: { baseUrl: string; internalSecret
 
   return {
     extractSupplierInvoice(pdf: Uint8Array, signal?: AbortSignal) {
-      return postPdf(documentContract.extractSupplierInvoice, pdf, signal);
+      return post(documentContract.extractSupplierInvoice, pdf, signal);
     },
     readPdfIndexChunks(pdf: Uint8Array, signal?: AbortSignal) {
-      return postPdf(documentContract.readPdfIndexChunks, pdf, signal);
+      return post(documentContract.readPdfIndexChunks, pdf, signal);
+    },
+    async embedTexts(input: EmbeddingRequest, signal?: AbortSignal) {
+      const operation = documentContract.embedTexts;
+      const parsed = operation.request.body.safeParse(input);
+      if (!parsed.success) {
+        throw new AppError("validation_error", "Invalid embedding request.");
+      }
+
+      const body = Buffer.from(JSON.stringify(parsed.data), "utf8");
+      const result = await post(operation, body, signal);
+      if (result.vectors.length !== parsed.data.texts.length) {
+        throw new AppError(
+          "gateway_error",
+          "Documents service returned the wrong number of embeddings.",
+        );
+      }
+
+      return result;
     },
   };
 }
+
+export type DocumentsClient = ReturnType<typeof createDocumentsClient>;

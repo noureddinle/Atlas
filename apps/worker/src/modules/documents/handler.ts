@@ -1,4 +1,8 @@
-import { documentContract, type IndexDocumentPayload } from "@atlas/contract";
+import {
+  DOCUMENT_EMBEDDING_DIMENSIONS,
+  documentContract,
+  type IndexDocumentPayload,
+} from "@atlas/contract";
 import {
   completeDocumentIndex,
   type DatabaseClient,
@@ -6,16 +10,21 @@ import {
   findQueuedDocumentIndexFile,
   withTransaction,
 } from "@atlas/db";
-import { indexDocumentJob, type JobHandler, type ObjectStorage } from "@atlas/infra";
+import {
+  type DocumentsClient,
+  indexDocumentJob,
+  type JobHandler,
+  type ObjectStorage,
+} from "@atlas/infra";
 import { AppError } from "@atlas/shared";
-import type { createDocumentsClient } from "../../clients/documents.js";
 
 const MAX_PDF_BYTES = BigInt(documentContract.readPdfIndexChunks.request.maxBytes);
 
 interface DocumentIndexHandlerOptions {
   db: DatabaseClient;
   storage: Pick<ObjectStorage, "get">;
-  intelligence: Pick<ReturnType<typeof createDocumentsClient>, "readPdfIndexChunks">;
+  intelligence: Pick<DocumentsClient, "readPdfIndexChunks" | "embedTexts">;
+  embeddingModel?: string;
 }
 
 async function readPdf(
@@ -61,10 +70,35 @@ async function readPdf(
   }
 }
 
+async function embedDocumentChunks(
+  intelligence: Pick<DocumentsClient, "embedTexts">,
+  texts: string[],
+  model: string,
+  signal: AbortSignal,
+) {
+  const { maxTexts } = documentContract.embedTexts.request;
+  const vectors: number[][] = [];
+
+  for (let start = 0; start < texts.length; start += maxTexts) {
+    signal.throwIfAborted();
+    const batch = await intelligence.embedTexts(
+      { purpose: "document", texts: texts.slice(start, start + maxTexts) },
+      signal,
+    );
+    if (batch.model !== model || batch.dimensions !== DOCUMENT_EMBEDDING_DIMENSIONS) {
+      throw new AppError("gateway_error", "Unexpected document embedding model or dimensions.");
+    }
+    vectors.push(...batch.vectors);
+  }
+
+  return { model, vectors };
+}
+
 export function createDocumentIndexHandler({
   db,
   storage,
   intelligence,
+  embeddingModel,
 }: DocumentIndexHandlerOptions): JobHandler<IndexDocumentPayload> {
   return async ({ merchantId, fileId }, { signal, attempt, logger }) => {
     signal.throwIfAborted();
@@ -72,13 +106,28 @@ export function createDocumentIndexHandler({
     const source = await findQueuedDocumentIndexFile(db, target);
     if (!source) return;
 
+    let readingPdf = true;
     try {
       const pdf = await readPdf(storage, source, signal);
       const result = await intelligence.readPdfIndexChunks(pdf, signal);
+      readingPdf = false;
+      const embeddings =
+        embeddingModel === undefined
+          ? undefined
+          : await embedDocumentChunks(
+              intelligence,
+              result.chunks.map(({ text }) => text),
+              embeddingModel,
+              signal,
+            );
       signal.throwIfAborted();
 
       const completed = await withTransaction(db, (trx) =>
-        completeDocumentIndex(trx, { ...target, result }),
+        completeDocumentIndex(trx, {
+          ...target,
+          result,
+          ...(embeddings === undefined ? {} : { embeddings }),
+        }),
       );
 
       if (completed) {
@@ -87,7 +136,8 @@ export function createDocumentIndexHandler({
     } catch (error) {
       signal.throwIfAborted();
 
-      const unsupported = error instanceof AppError && error.code === "validation_error";
+      const unsupported =
+        readingPdf && error instanceof AppError && error.code === "validation_error";
       if (!unsupported && attempt < indexDocumentJob.queue.retryLimit) throw error;
 
       const failureCode = unsupported ? "unsupported_pdf" : "retry_exhausted";

@@ -50,6 +50,7 @@ const PdfIndexChunksSchema = z
 
 const MAX_EMBEDDING_BATCH_SIZE = 16;
 const MAX_EMBEDDING_DIMENSIONS = 4_096;
+export const DOCUMENT_EMBEDDING_DIMENSIONS = 1_024;
 
 const EmbeddingTextSchema = z
   .string()
@@ -117,6 +118,7 @@ export const documentContract = {
       contentType: "application/json",
       authHeader: "x-internal-secret",
       maxBytes: 128 * 1024,
+      maxTexts: MAX_EMBEDDING_BATCH_SIZE,
       body: TextEmbeddingRequestSchema,
     },
     response: {

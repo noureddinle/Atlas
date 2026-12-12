@@ -9,7 +9,8 @@ export const indexDocumentJob = defineJob({
     retryLimit: 5,
     retryDelaySeconds: 15,
     retryDelayMaxSeconds: 300,
-    expireInSeconds: 180,
+    // A full PDF can require up to 32 sequential embedding requests.
+    expireInSeconds: 45 * 60,
     deadLetter: true,
   },
 });

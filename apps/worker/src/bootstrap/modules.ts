@@ -3,6 +3,7 @@ import {
   createChatClient,
   createChatGrants,
   createChatRunEncryption,
+  createDocumentsClient,
   deleteStorageObjectJob,
   dispatchMoneyRuleRunsJob,
   emailJob,
@@ -42,7 +43,7 @@ import {
   recoverVerificationCasesJob,
   relayOutboxJob,
 } from "@atlas/infra";
-import { createConfiguredVerificationProvider, createDocumentsClient } from "../clients/index.js";
+import { createConfiguredVerificationProvider } from "../clients/index.js";
 import {
   createAccountApplicationRecoveryHandler,
   createAccountApplicationsHandler,
@@ -64,6 +65,7 @@ import {
   createCheckoutExpiryHandler,
   createCheckoutExpiryService,
 } from "../modules/checkout/index.js";
+import { createDocumentIndexHandler } from "../modules/documents/index.js";
 import type { EmailsHandlerOptions } from "../modules/emails/index.js";
 import { createEmailsHandler } from "../modules/emails/index.js";
 import { createIdempotencyPruningHandler } from "../modules/idempotency/index.js";
@@ -127,7 +129,6 @@ import {
 } from "../modules/verifications/index.js";
 import type { WorkerProcessingOptions, WorkerRuntime } from "./types.js";
 import { createConfiguredKybPolicy } from "./verifications.js";
-import { createDocumentIndexHandler } from "../modules/documents/index.js";
 
 interface WorkerModule {
   job: JobDefinition<object>;
@@ -238,9 +239,17 @@ export function createWorkerModules({
       baseUrl: documentsConfig.INTELLIGENCE_SERVICE_URL,
       internalSecret: documentsConfig.INTELLIGENCE_SERVICE_SECRET,
     });
+    const embeddingModel = documentsConfig.INTELLIGENCE_EMBEDDING_MODEL;
 
     modules.push(
-      worker(indexDocumentJob, () => createDocumentIndexHandler({ db, storage, intelligence })),
+      worker(indexDocumentJob, () =>
+        createDocumentIndexHandler({
+          db,
+          storage,
+          intelligence,
+          ...(embeddingModel === undefined ? {} : { embeddingModel }),
+        }),
+      ),
     );
   }
   if (processing.payments) {

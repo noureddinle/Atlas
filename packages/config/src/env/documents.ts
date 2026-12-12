@@ -12,6 +12,7 @@ const documentsEnvSchema = z.object({
   INTELLIGENCE_SERVICE_SECRET: z
     .string()
     .regex(/^[!-~]{32,256}$/, "Must contain 32–256 printable ASCII characters without spaces"),
+  INTELLIGENCE_EMBEDDING_MODEL: z.string().trim().min(1).max(256).optional(),
 });
 
 export type DocumentsConfig = z.infer<typeof documentsEnvSchema>;
@@ -25,7 +26,9 @@ export function getDocumentsConfig(
 
   const result = documentsEnvSchema.safeParse(env);
   if (!result.success) {
-    const issues = result.error.issues.map((issue) => `  ${issue.path.join(".")}: ${issue.message}`);
+    const issues = result.error.issues.map(
+      (issue) => `  ${issue.path.join(".")}: ${issue.message}`,
+    );
     throw new Error(`Invalid documents environment:\n${issues.join("\n")}`);
   }
 
