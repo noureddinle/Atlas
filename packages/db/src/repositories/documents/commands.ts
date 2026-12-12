@@ -37,10 +37,18 @@ export async function queueDocumentIndex(
 
 export async function completeDocumentIndex(
   trx: DatabaseTransaction,
-  input: StorageFileTarget & { result: ReturnType<typeof PdfIndexChunksSchema.parse> },
+  input: StorageFileTarget & {
+    result: ReturnType<typeof PdfIndexChunksSchema.parse>;
+    embeddings?: { model: string; vectors: readonly (readonly number[])[] };
+  },
 ): Promise<boolean> {
   const target = normalizeStorageFileTarget(input);
   const { pageCount, chunks } = PdfIndexChunksSchema.parse(input.result);
+  const { embeddings } = input;
+
+  if (embeddings && embeddings.vectors.length !== chunks.length) {
+    throw new RangeError("Document index requires one embedding per chunk.");
+  }
 
   const row = await trx
     .updateTable("document_indexes")
@@ -61,13 +69,22 @@ export async function completeDocumentIndex(
     await trx
       .insertInto("document_chunks")
       .values(
-        chunks.map((chunk) => ({
-          ...target,
-          page_number: chunk.page,
-          start_offset: chunk.start,
-          end_offset: chunk.end,
-          content: chunk.text,
-        })),
+        chunks.map((chunk, index) => {
+          const vector = embeddings?.vectors[index];
+          if (embeddings && vector === undefined) {
+            throw new RangeError("Document chunk embedding is missing.");
+          }
+
+          return {
+            ...target,
+            page_number: chunk.page,
+            start_offset: chunk.start,
+            end_offset: chunk.end,
+            content: chunk.text,
+            embedding: vector === undefined ? null : JSON.stringify(vector),
+            embedding_model: embeddings?.model ?? null,
+          };
+        }),
       )
       .execute();
   }
