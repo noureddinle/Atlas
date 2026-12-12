@@ -8066,7 +8066,10 @@ CREATE TABLE public.document_chunks (
     end_offset integer NOT NULL,
     content text NOT NULL,
     search_vector tsvector GENERATED ALWAYS AS (to_tsvector('simple'::regconfig, content)) STORED,
+    embedding public.vector(1024),
+    embedding_model text,
     CONSTRAINT document_chunks_content_check CHECK (((char_length(content) >= 1) AND (char_length(content) <= 1200))),
+    CONSTRAINT document_chunks_embedding_check CHECK ((((embedding IS NULL) AND (embedding_model IS NULL)) OR ((embedding IS NOT NULL) AND (embedding_model IS NOT NULL) AND ((char_length(embedding_model) >= 1) AND (char_length(embedding_model) <= 256)) AND (btrim(embedding_model) = embedding_model) AND (public.vector_norm(embedding) > (0)::double precision)))),
     CONSTRAINT document_chunks_offsets_check CHECK (((start_offset >= 0) AND ((end_offset)::bigint = ((start_offset)::bigint + char_length(content))))),
     CONSTRAINT document_chunks_page_check CHECK (((page_number >= 1) AND (page_number <= 30)))
 );

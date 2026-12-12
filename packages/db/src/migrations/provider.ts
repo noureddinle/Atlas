@@ -76,6 +76,7 @@ import * as moneyRuleRuns from "./0074_money_rule_runs.js";
 import * as moneyRuleActivation from "./0075_money_rule_activation.js";
 import * as eventSourceTime from "./0076_event_source_time.js";
 import * as documentIndex from "./0077_document_index.js";
+import * as documentEmbeddings from "./0078_document_embeddings.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -157,6 +158,7 @@ export const migrationProvider: MigrationProvider = {
       "0075_money_rule_activation": moneyRuleActivation,
       "0076_event_source_time": eventSourceTime,
       "0077_document_index": documentIndex,
+      "0078_document_embeddings": documentEmbeddings,
     };
   },
 };
