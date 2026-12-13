@@ -1,5 +1,5 @@
-import { type NotNull, sql } from "kysely";
 import { DOCUMENT_EMBEDDING_DIMENSIONS } from "@atlas/contract";
+import { type NotNull, sql } from "kysely";
 import type { DatabaseClient } from "../../client/types.js";
 import { pageLimit } from "../shared/validation.js";
 import type { StorageFileScope, StorageFileTarget } from "../storage/types.js";

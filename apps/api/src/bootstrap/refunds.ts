@@ -15,7 +15,7 @@ export function createConfiguredRefundsService({
 }: RefundsBootstrapOptions) {
   return createRefundsService({
     db,
-    ...(changes ? { changes } : {}),  
+    ...(changes ? { changes } : {}),
     ...(getRunAction ? { getRunAction } : {}),
     async enqueueProcessing(trx, target) {
       await sendInTransaction(

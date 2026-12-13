@@ -256,10 +256,20 @@ jobs:
           tests/modules/refunds/stream.integration.test.ts
           tests/modules/recipients/http.integration.test.ts
 
+      - name: Install uv
+        run: pipx install uv==0.10.4
+
+      - name: Install documents dependencies
+        working-directory: apps/documents
+        env:
+          UV_PYTHON_DOWNLOADS: never
+        run: uv sync --locked --python 3.12
+
       - name: Test API and worker workflows
         run: >-
           pnpm --filter @atlas/workflow-tests exec vitest run --no-file-parallelism
           chat/runs.integration.test.ts
+          documents/search.integration.test.ts
           verifications/workflow.integration.test.ts
           verifications/stream.integration.test.ts
 

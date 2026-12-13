@@ -1,8 +1,8 @@
+import type { ChatReadTool } from "@atlas/contract";
 import type { Selectable } from "kysely";
 import type { Database } from "../../client/types.js";
 import type { ApiKeyPermission } from "../api-keys/types.js";
 import type { auditActions } from "./actions.js";
-import type { ChatReadTool } from "@atlas/contract";
 
 export type AuditLog = Selectable<Database["audit_logs"]>;
 

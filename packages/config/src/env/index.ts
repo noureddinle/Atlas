@@ -1,6 +1,7 @@
 export * from "./account-onboarding.js";
 export * from "./auth.js";
 export * from "./checkout.js";
+export * from "./documents.js";
 export * from "./event-bus.js";
 export * from "./fees.js";
 export * from "./load.js";
@@ -10,4 +11,3 @@ export * from "./simulator.js";
 export * from "./storage.js";
 export * from "./verifications.js";
 export * from "./webhooks.js";
-export * from "./documents.js";

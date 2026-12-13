@@ -1,10 +1,10 @@
 import { z } from "zod";
+import { ChatActionRefSchema } from "../chat/schemas.js";
 import { UuidSchema } from "../common/identifiers.js";
 import { CurrencySchema, PositiveMinorAmountSchema } from "../common/money.js";
 import { PaginationQuerySchema } from "../common/pagination.js";
 import { MerchantParamsSchema } from "../common/params.js";
 import { RefundReasonSchema } from "./schemas.js";
-import { ChatActionRefSchema } from "../chat/schemas.js";
 
 export const RefundParamsSchema = MerchantParamsSchema.extend({ refundId: UuidSchema });
 export type RefundParams = z.infer<typeof RefundParamsSchema>;

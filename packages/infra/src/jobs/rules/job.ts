@@ -1,4 +1,9 @@
-import { JOB_NAMES, JobPayloadSchemas, type DispatchMoneyRuleRunsPayload, type ProcessMoneyRuleRunPayload } from "@atlas/contract";
+import {
+  type DispatchMoneyRuleRunsPayload,
+  JOB_NAMES,
+  JobPayloadSchemas,
+  type ProcessMoneyRuleRunPayload,
+} from "@atlas/contract";
 import { defineJob } from "../../queue/definition.js";
 
 export const processMoneyRuleRunJob = defineJob<ProcessMoneyRuleRunPayload>({

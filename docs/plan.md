@@ -173,13 +173,13 @@ Python orchestration, and background workers have separate capacity limits.
 
 ### One image for each executable responsibility
 
-| Dockerfile                                                                                        | Build context                    | Runtime responsibility      |
-| ------------------------------------------------------------------------------------------------- | -------------------------------- | --------------------------- |
-| [API](../apps/api/Dockerfile)                                                                     | Repository root                  | `node dist/server.js`       |
-| [Worker](../apps/worker/Dockerfile)                                                               | Repository root                  | `node dist/index.js`        |
-| [Database job](../packages/db/Dockerfile)                                                         | Repository root                  | Finite migration command    |
-| [Chat](../apps/chat/Dockerfile)                                                                   | `apps/chat`                      | `python -m src`             |
-| [Gemma](../apps/models/gemma/Dockerfile) / [Whisper](../apps/models/whisper/Dockerfile)             | Their own Dockerfile directories | Dedicated inference servers |
+| Dockerfile                                                                              | Build context                    | Runtime responsibility      |
+| --------------------------------------------------------------------------------------- | -------------------------------- | --------------------------- |
+| [API](../apps/api/Dockerfile)                                                           | Repository root                  | `node dist/server.js`       |
+| [Worker](../apps/worker/Dockerfile)                                                     | Repository root                  | `node dist/index.js`        |
+| [Database job](../packages/db/Dockerfile)                                               | Repository root                  | Finite migration command    |
+| [Chat](../apps/chat/Dockerfile)                                                         | `apps/chat`                      | `python -m src`             |
+| [Gemma](../apps/models/gemma/Dockerfile) / [Whisper](../apps/models/whisper/Dockerfile) | Their own Dockerfile directories | Dedicated inference servers |
 
 Keep the Dockerfile beside its application, while choosing a context that contains
 its build dependencies. Workspace applications need the root context to resolve

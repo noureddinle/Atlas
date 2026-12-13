@@ -128,7 +128,7 @@ const services = [
       "getRun",
       "getRunAction",
       "streamRun",
-      "enableMoneyRule"
+      "enableMoneyRule",
     ],
   },
   {

@@ -8,6 +8,7 @@ import {
 import { ProcessPaymentCallbacksPayloadSchema } from "./callbacks/payload.js";
 import { ProcessChatRunPayloadSchema, RecoverChatRunsPayloadSchema } from "./chat/payload.js";
 import { ExpireCheckoutSessionsPayloadSchema } from "./checkout/payload.js";
+import { IndexDocumentPayloadSchema } from "./documents/payload.js";
 import { EncryptedEmailJobSchema } from "./email/payload.js";
 import { PruneIdempotencyKeysPayloadSchema } from "./idempotency/payload.js";
 import { JOB_NAMES, type JobName } from "./names.js";
@@ -31,6 +32,10 @@ import {
   ReconcileProviderPayloadSchema,
 } from "./reconciliation/payload.js";
 import { ProcessRefundPayloadSchema, RecoverRefundsPayloadSchema } from "./refunds/payload.js";
+import {
+  DispatchMoneyRuleRunsPayloadSchema,
+  ProcessMoneyRuleRunPayloadSchema,
+} from "./rules/payload.js";
 import { ImportSettlementPayloadSchema } from "./settlements/payload.js";
 import { DeleteStorageObjectPayloadSchema } from "./storage/payload.js";
 import { ProcessSubscriptionsPayloadSchema } from "./subscriptions/payload.js";
@@ -40,11 +45,6 @@ import {
   RecoverVerificationCasesPayloadSchema,
 } from "./verifications/payload.js";
 import { DeliverWebhooksPayloadSchema } from "./webhooks/payload.js";
-import {
-  DispatchMoneyRuleRunsPayloadSchema,
-  ProcessMoneyRuleRunPayloadSchema,
-} from "./rules/payload.js";
-import { IndexDocumentPayloadSchema } from "./documents/payload.js";
 
 export const JobPayloadSchemas = {
   [JOB_NAMES.pruneIdempotencyKeys]: PruneIdempotencyKeysPayloadSchema,

@@ -1,15 +1,29 @@
 import { createHash, randomUUID } from "node:crypto";
-import type { ChatActionRef, ChatRunResponse, CreateChatRunBody, EnableChatMoneyRuleResponse, ProcessChatRunPayload } from "@atlas/contract";
+import type {
+  ChatActionRef,
+  ChatRunResponse,
+  CreateChatRunBody,
+  EnableChatMoneyRuleResponse,
+  ProcessChatRunPayload,
+} from "@atlas/contract";
 import {
+  ChatActionRefSchema,
   ChatRunResponseSchema,
   CreateChatRunBodySchema,
   chatContract,
-  LocaleSchema,
-  ChatActionRefSchema,
   EnableChatMoneyRuleResponseSchema,
+  LocaleSchema,
 } from "@atlas/contract";
 import type { DatabaseClient, DatabaseTransaction } from "@atlas/db";
-import { appendAuditLog, findActiveUserSessionById, findEarmarkById, findMoneyRuleById, findWalletById, insertChatRun, insertMoneyRule } from "@atlas/db";
+import {
+  appendAuditLog,
+  findActiveUserSessionById,
+  findEarmarkById,
+  findMoneyRuleById,
+  findWalletById,
+  insertChatRun,
+  insertMoneyRule,
+} from "@atlas/db";
 import type { ChatRunEncryption } from "@atlas/infra";
 import { AppError } from "@atlas/shared";
 import { executeIdempotently } from "../../idempotency/index.js";
@@ -166,7 +180,10 @@ export function createChatWriteService({
         if (!earmark || earmark.archived_at !== null) {
           throw new AppError("not_found", "Active earmark not found.");
         }
-        if (trigger.walletId !== undefined && trigger.walletId.toLowerCase() !== earmark.wallet_id) {
+        if (
+          trigger.walletId !== undefined &&
+          trigger.walletId.toLowerCase() !== earmark.wallet_id
+        ) {
           throw new AppError("conflict", "The proposed account does not match the earmark.");
         }
 
@@ -198,7 +215,6 @@ export function createChatWriteService({
   }
 
   return { createRun, enableMoneyRule };
-
 }
 
 export type ChatWriteService = ReturnType<typeof createChatWriteService>;

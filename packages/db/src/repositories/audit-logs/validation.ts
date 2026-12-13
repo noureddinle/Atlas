@@ -1,9 +1,9 @@
 import { isIP } from "node:net";
+import { ChatReadToolSchema } from "@atlas/contract";
 import type { JsonObject } from "../../generated/db.js";
 import { assertApiKeyPermissions } from "../api-keys/validation.js";
 import { auditActions } from "./actions.js";
 import type { AuditAction, AuditActor, AuditMetadata, AuditTarget } from "./types.js";
-import { ChatReadToolSchema } from "@atlas/contract";
 
 export function assertUuid(value: string): void {
   if (typeof value !== "string" || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)) {
@@ -96,7 +96,7 @@ export function serializeAuditTarget(target: AuditTarget): string {
       "monitoring_alert",
       "checkout_origin",
       "storage_file",
-      "money_rule"
+      "money_rule",
     ].includes(target.kind)
   ) {
     throw new RangeError("Unknown audit target");

@@ -5,13 +5,20 @@ import {
 } from "../common/headers.js";
 import type { ContractGroup } from "../common/http.js";
 import { MerchantParamsSchema } from "../common/params.js";
-import { AcknowledgedResponseSchema, authenticatedErrorResponses, conflictErrorResponses } from "../common/responses.js";
-import { ChatActionRefSchema } from "./schemas.js";
-import { ChatBodySchema, ChatRunParamsSchema, CreateChatRunBodySchema } from "./requests.js";
-import { ChatResponseSchema, ChatRunResponseSchema, EnableChatMoneyRuleResponseSchema } from "./responses.js";
+import {
+  AcknowledgedResponseSchema,
+  authenticatedErrorResponses,
+  conflictErrorResponses,
+} from "../common/responses.js";
 import { ChatWorkerLeaseSchema, ChatWorkerStartResponseSchema } from "./internal.js";
+import { ChatBodySchema, ChatRunParamsSchema, CreateChatRunBodySchema } from "./requests.js";
+import {
+  ChatResponseSchema,
+  ChatRunResponseSchema,
+  EnableChatMoneyRuleResponseSchema,
+} from "./responses.js";
+import { ChatActionRefSchema } from "./schemas.js";
 import { ChatRunProgressEventSchema } from "./stream.js";
-
 
 const chatWorkerHeadersSchema = z.looseObject({
   "x-internal-secret": z.string().regex(/^[!-~]{32,256}$/),
@@ -147,7 +154,7 @@ export const chatWorkerContract = {
       tags: ["chat"],
       summary: "Load a claimed chat run for the worker",
       security: [],
-      headers:chatWorkerHeadersSchema,
+      headers: chatWorkerHeadersSchema,
       body: ChatWorkerLeaseSchema,
       response: {
         ...authenticatedErrorResponses,

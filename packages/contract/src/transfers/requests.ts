@@ -1,10 +1,10 @@
 import { z } from "zod";
+import { ChatActionRefSchema } from "../chat/schemas.js";
 import { BillingPositiveMinorAmountSchema } from "../common/billing.js";
 import { UuidSchema } from "../common/identifiers.js";
 import { PaginationQuerySchema } from "../common/pagination.js";
 import { MerchantParamsSchema } from "../common/params.js";
 import { TransferStatusSchema } from "./schemas.js";
-import { ChatActionRefSchema } from "../chat/schemas.js";
 
 export const TransferParamsSchema = MerchantParamsSchema.extend({ transferId: UuidSchema });
 export type TransferParams = z.infer<typeof TransferParamsSchema>;

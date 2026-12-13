@@ -1,6 +1,6 @@
 packages:
   - apps/*
-  - '!apps/web'
+  - "!apps/web"
   - packages/*
   - sdks/ts
   - tests/*

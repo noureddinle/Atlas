@@ -15,7 +15,6 @@ import { sendSseEvents } from "../../http/sse/index.js";
 import type { RefundsService } from "./service.js";
 
 export function createRefundsHandlers(service: RefundsService, shutdownSignal?: AbortSignal) {
-    
   async function request(
     request: FastifyRequest<{
       Params: MerchantParams;

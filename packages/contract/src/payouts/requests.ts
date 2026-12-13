@@ -1,8 +1,8 @@
 import { z } from "zod";
+import { ChatActionRefSchema } from "../chat/schemas.js";
 import { UuidSchema } from "../common/identifiers.js";
 import { CurrencySchema, MinorAmountSchema, PositiveMinorAmountSchema } from "../common/money.js";
 import { MerchantParamsSchema } from "../common/params.js";
-import { ChatActionRefSchema } from "../chat/schemas.js";
 
 export const PayoutParamsSchema = MerchantParamsSchema.extend({ payoutId: UuidSchema });
 export type PayoutParams = z.infer<typeof PayoutParamsSchema>;
