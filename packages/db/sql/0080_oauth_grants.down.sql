@@ -1,0 +1,1 @@
+DROP TABLE public.oauth_grants;
