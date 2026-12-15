@@ -3,7 +3,6 @@ import { buildApp } from "./app/index.js";
 import { configureSimulatorIntegrations } from "./bootstrap/index.js";
 
 const config = getConfig();
-// Partner integrations stay unset unless the local simulator is explicitly selected.
 const configureIntegrations = configureSimulatorIntegrations(config);
 const app = await buildApp(
   configureIntegrations

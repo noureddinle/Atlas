@@ -237,6 +237,7 @@ jobs:
           tests/repositories/invoices/taxes.integration.test.ts
           tests/repositories/subscriptions/invoices.integration.test.ts
           tests/repositories/subscriptions/claims.integration.test.ts
+          tests/repositories/oauth.integration.test.ts
 
       - name: Test queues and PostgreSQL notifications
         run: >-
@@ -273,6 +274,7 @@ jobs:
           pnpm --filter @atlas/workflow-tests exec vitest run --no-file-parallelism
           chat/runs.integration.test.ts
           documents/search.integration.test.ts
+          mcp/connection.integration.test.ts
           verifications/workflow.integration.test.ts
           verifications/stream.integration.test.ts
 
