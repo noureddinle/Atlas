@@ -1,10 +1,7 @@
-import { z } from "zod";
+import type { z } from "zod";
 import { McpGetAccountBalanceInputSchema, McpListAccountsInputSchema } from "./requests.js";
 import { McpGetAccountBalanceOutputSchema, McpListAccountsOutputSchema } from "./responses.js";
-import type { McpReadTool } from "./schemas.js";
-
-export const McpReadScopeSchema = z.enum(["accounts:read"]);
-export type McpReadScope = z.infer<typeof McpReadScopeSchema>;
+import type { McpReadScope, McpReadTool } from "./schemas.js";
 
 type McpReadToolDefinition = {
   description: string;

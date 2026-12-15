@@ -25,6 +25,7 @@ export interface HttpContract {
     headers?: z.ZodType;
     params?: z.ZodType;
     querystring?: z.ZodType;
+    consumes?: string[];
     body?: z.ZodType;
     responseContentTypes?: Partial<Record<number, string>>;
     response: Record<number, z.ZodType>;
