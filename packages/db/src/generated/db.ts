@@ -729,6 +729,65 @@ export interface MonitoringAlerts {
   wallet_id: string | null;
 }
 
+export interface OauthAccessTokens {
+  client_id: string;
+  created_at: Generated<Timestamp>;
+  expires_at: Timestamp;
+  grant_id: string;
+  id: Generated<string>;
+  resource: string;
+  token_hash: Buffer;
+}
+
+export interface OauthAuthorizationCodes {
+  client_id: string;
+  code_hash: Buffer;
+  consumed_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  expires_at: Timestamp;
+  grant_id: string;
+  id: Generated<string>;
+  pkce_s256: Buffer;
+  redirect_uri: string;
+  resource: string;
+}
+
+export interface OauthClientRedirectUris {
+  client_id: string;
+  redirect_uri: string;
+}
+
+export interface OauthClients {
+  created_at: Generated<Timestamp>;
+  disabled_at: Timestamp | null;
+  id: Generated<string>;
+  name: string;
+}
+
+export interface OauthGrants {
+  client_id: string;
+  created_at: Generated<Timestamp>;
+  id: Generated<string>;
+  merchant_id: string;
+  revoked_at: Timestamp | null;
+  scopes: string[];
+  user_id: string;
+}
+
+export interface OauthRefreshTokens {
+  client_id: string;
+  /**
+   * Set when the token is rotated. Presenting a consumed token again must revoke its grant.
+   */
+  consumed_at: Timestamp | null;
+  created_at: Generated<Timestamp>;
+  expires_at: Timestamp;
+  grant_id: string;
+  id: Generated<string>;
+  resource: string;
+  token_hash: Buffer;
+}
+
 export interface OnboardingDecisions {
   created_at: Generated<Timestamp>;
   decided_by: string;
@@ -1371,6 +1430,12 @@ export interface DB {
   money_rule_runs: MoneyRuleRuns;
   money_rules: MoneyRules;
   monitoring_alerts: MonitoringAlerts;
+  oauth_access_tokens: OauthAccessTokens;
+  oauth_authorization_codes: OauthAuthorizationCodes;
+  oauth_client_redirect_uris: OauthClientRedirectUris;
+  oauth_clients: OauthClients;
+  oauth_grants: OauthGrants;
+  oauth_refresh_tokens: OauthRefreshTokens;
   onboarding_decisions: OnboardingDecisions;
   payment_events: PaymentEvents;
   payment_links: PaymentLinks;

@@ -79,6 +79,8 @@ import * as documentIndex from "./0077_document_index.js";
 import * as documentEmbeddings from "./0078_document_embeddings.js";
 import * as oauthClients from "./0079_oauth_clients.js";
 import * as oauthGrants from "./0080_oauth_grants.js";
+import * as oauthAuthorizationCodes from "./0081_oauth_authorization_codes.js";
+import * as oauthTokens from "./0082_oauth_tokens.js";
 
 export const migrationProvider: MigrationProvider = {
   async getMigrations() {
@@ -163,6 +165,8 @@ export const migrationProvider: MigrationProvider = {
       "0078_document_embeddings": documentEmbeddings,
       "0079_oauth_clients": oauthClients,
       "0080_oauth_grants": oauthGrants,
+      "0081_oauth_authorization_codes": oauthAuthorizationCodes,
+      "0082_oauth_tokens": oauthTokens,
     };
   },
 };

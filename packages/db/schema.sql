@@ -8871,6 +8871,114 @@ CREATE TABLE public.monitoring_alerts (
 
 
 --
+-- Name: oauth_access_tokens; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.oauth_access_tokens (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    client_id uuid NOT NULL,
+    grant_id uuid NOT NULL,
+    resource text NOT NULL COLLATE pg_catalog."C",
+    token_hash bytea NOT NULL,
+    created_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    CONSTRAINT oauth_access_tokens_hash_check CHECK ((octet_length(token_hash) = 32)),
+    CONSTRAINT oauth_access_tokens_resource_check CHECK ((((octet_length(resource) >= 1) AND (octet_length(resource) <= 2048)) AND (resource !~ '[[:space:][:cntrl:]#]'::text))),
+    CONSTRAINT oauth_access_tokens_timestamps_check CHECK ((isfinite(created_at) AND (expires_at > created_at) AND (expires_at <= (created_at + '01:00:00'::interval))))
+);
+
+
+--
+-- Name: oauth_authorization_codes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.oauth_authorization_codes (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    client_id uuid NOT NULL,
+    grant_id uuid NOT NULL,
+    redirect_uri text NOT NULL COLLATE pg_catalog."C",
+    resource text NOT NULL COLLATE pg_catalog."C",
+    code_hash bytea NOT NULL,
+    pkce_s256 bytea NOT NULL,
+    created_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    consumed_at timestamp with time zone,
+    CONSTRAINT oauth_authorization_codes_hashes_check CHECK (((octet_length(code_hash) = 32) AND (octet_length(pkce_s256) = 32))),
+    CONSTRAINT oauth_authorization_codes_redirect_uri_check CHECK ((((octet_length(redirect_uri) >= 1) AND (octet_length(redirect_uri) <= 2048)) AND (redirect_uri !~ '[[:space:][:cntrl:]#]'::text))),
+    CONSTRAINT oauth_authorization_codes_resource_check CHECK ((((octet_length(resource) >= 1) AND (octet_length(resource) <= 2048)) AND (resource !~ '[[:space:][:cntrl:]#]'::text))),
+    CONSTRAINT oauth_authorization_codes_timestamps_check CHECK ((isfinite(created_at) AND (expires_at > created_at) AND (expires_at <= (created_at + '00:05:00'::interval)) AND ((consumed_at IS NULL) OR ((consumed_at >= created_at) AND (consumed_at < expires_at)))))
+);
+
+
+--
+-- Name: oauth_client_redirect_uris; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.oauth_client_redirect_uris (
+    client_id uuid NOT NULL,
+    redirect_uri text NOT NULL COLLATE pg_catalog."C",
+    CONSTRAINT oauth_client_redirect_uris_format_check CHECK ((((octet_length(redirect_uri) >= 1) AND (octet_length(redirect_uri) <= 2048)) AND (redirect_uri !~ '[[:space:][:cntrl:]#*]'::text) AND ((redirect_uri ~ '^https://[^/?@]+([/?]|$)'::text) OR (redirect_uri ~ '^http://(127[.]0[.]0[.]1|\[::1\]|localhost)(:[0-9]+)?([/?]|$)'::text))))
+);
+
+
+--
+-- Name: oauth_clients; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.oauth_clients (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    name text NOT NULL,
+    created_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL,
+    disabled_at timestamp with time zone,
+    CONSTRAINT oauth_clients_name_check CHECK ((((char_length(name) >= 1) AND (char_length(name) <= 120)) AND (name = btrim(name)) AND (name !~ '[[:cntrl:]]'::text))),
+    CONSTRAINT oauth_clients_timestamps_check CHECK ((isfinite(created_at) AND ((disabled_at IS NULL) OR (isfinite(disabled_at) AND (disabled_at >= created_at)))))
+);
+
+
+--
+-- Name: oauth_grants; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.oauth_grants (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    client_id uuid NOT NULL,
+    merchant_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    scopes text[] NOT NULL,
+    created_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL,
+    revoked_at timestamp with time zone,
+    CONSTRAINT oauth_grants_scopes_check CHECK ((scopes = ARRAY['accounts:read'::text])),
+    CONSTRAINT oauth_grants_timestamps_check CHECK ((isfinite(created_at) AND ((revoked_at IS NULL) OR (isfinite(revoked_at) AND (revoked_at >= created_at)))))
+);
+
+
+--
+-- Name: oauth_refresh_tokens; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.oauth_refresh_tokens (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    client_id uuid NOT NULL,
+    grant_id uuid NOT NULL,
+    resource text NOT NULL COLLATE pg_catalog."C",
+    token_hash bytea NOT NULL,
+    created_at timestamp with time zone DEFAULT statement_timestamp() NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    consumed_at timestamp with time zone,
+    CONSTRAINT oauth_refresh_tokens_hash_check CHECK ((octet_length(token_hash) = 32)),
+    CONSTRAINT oauth_refresh_tokens_resource_check CHECK ((((octet_length(resource) >= 1) AND (octet_length(resource) <= 2048)) AND (resource !~ '[[:space:][:cntrl:]#]'::text))),
+    CONSTRAINT oauth_refresh_tokens_timestamps_check CHECK ((isfinite(created_at) AND (expires_at > created_at) AND (expires_at <= (created_at + '30 days'::interval)) AND ((consumed_at IS NULL) OR ((consumed_at >= created_at) AND (consumed_at < expires_at)))))
+);
+
+
+--
+-- Name: COLUMN oauth_refresh_tokens.consumed_at; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.oauth_refresh_tokens.consumed_at IS 'Set when the token is rotated. Presenting a consumed token again must revoke its grant.';
+
+
+--
 -- Name: onboarding_decisions; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -10617,6 +10725,86 @@ ALTER TABLE ONLY public.monitoring_alerts
 
 
 --
+-- Name: oauth_access_tokens oauth_access_tokens_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.oauth_access_tokens
+    ADD CONSTRAINT oauth_access_tokens_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: oauth_access_tokens oauth_access_tokens_token_hash_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.oauth_access_tokens
+    ADD CONSTRAINT oauth_access_tokens_token_hash_key UNIQUE (token_hash);
+
+
+--
+-- Name: oauth_authorization_codes oauth_authorization_codes_code_hash_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.oauth_authorization_codes
+    ADD CONSTRAINT oauth_authorization_codes_code_hash_key UNIQUE (code_hash);
+
+
+--
+-- Name: oauth_authorization_codes oauth_authorization_codes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.oauth_authorization_codes
+    ADD CONSTRAINT oauth_authorization_codes_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: oauth_client_redirect_uris oauth_client_redirect_uris_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.oauth_client_redirect_uris
+    ADD CONSTRAINT oauth_client_redirect_uris_pkey PRIMARY KEY (client_id, redirect_uri);
+
+
+--
+-- Name: oauth_clients oauth_clients_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.oauth_clients
+    ADD CONSTRAINT oauth_clients_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: oauth_grants oauth_grants_client_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.oauth_grants
+    ADD CONSTRAINT oauth_grants_client_id_key UNIQUE (client_id, id);
+
+
+--
+-- Name: oauth_grants oauth_grants_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.oauth_grants
+    ADD CONSTRAINT oauth_grants_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: oauth_refresh_tokens oauth_refresh_tokens_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.oauth_refresh_tokens
+    ADD CONSTRAINT oauth_refresh_tokens_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: oauth_refresh_tokens oauth_refresh_tokens_token_hash_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.oauth_refresh_tokens
+    ADD CONSTRAINT oauth_refresh_tokens_token_hash_key UNIQUE (token_hash);
+
+
+--
 -- Name: onboarding_decisions onboarding_decisions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -11720,6 +11908,62 @@ CREATE INDEX money_rules_enabled_trigger_idx ON public.money_rules USING btree (
 --
 
 CREATE INDEX monitoring_alerts_open_idx ON public.monitoring_alerts USING btree (created_at) WHERE (status = ANY (ARRAY['open'::public.alert_status, 'reviewing'::public.alert_status]));
+
+
+--
+-- Name: oauth_access_tokens_expiry_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX oauth_access_tokens_expiry_idx ON public.oauth_access_tokens USING btree (expires_at);
+
+
+--
+-- Name: oauth_access_tokens_grant_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX oauth_access_tokens_grant_idx ON public.oauth_access_tokens USING btree (client_id, grant_id);
+
+
+--
+-- Name: oauth_authorization_codes_expiry_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX oauth_authorization_codes_expiry_idx ON public.oauth_authorization_codes USING btree (expires_at);
+
+
+--
+-- Name: oauth_authorization_codes_grant_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX oauth_authorization_codes_grant_idx ON public.oauth_authorization_codes USING btree (client_id, grant_id);
+
+
+--
+-- Name: oauth_grants_active_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX oauth_grants_active_idx ON public.oauth_grants USING btree (client_id, merchant_id, user_id) WHERE (revoked_at IS NULL);
+
+
+--
+-- Name: oauth_grants_member_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX oauth_grants_member_idx ON public.oauth_grants USING btree (merchant_id, user_id);
+
+
+--
+-- Name: oauth_refresh_tokens_expiry_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX oauth_refresh_tokens_expiry_idx ON public.oauth_refresh_tokens USING btree (expires_at);
+
+
+--
+-- Name: oauth_refresh_tokens_grant_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX oauth_refresh_tokens_grant_idx ON public.oauth_refresh_tokens USING btree (client_id, grant_id);
 
 
 --
@@ -13941,6 +14185,54 @@ ALTER TABLE ONLY public.monitoring_alerts
 
 ALTER TABLE ONLY public.monitoring_alerts
     ADD CONSTRAINT monitoring_alerts_wallet_id_fkey FOREIGN KEY (wallet_id) REFERENCES public.wallets(id);
+
+
+--
+-- Name: oauth_access_tokens oauth_access_tokens_grant_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.oauth_access_tokens
+    ADD CONSTRAINT oauth_access_tokens_grant_fk FOREIGN KEY (client_id, grant_id) REFERENCES public.oauth_grants(client_id, id) ON DELETE CASCADE;
+
+
+--
+-- Name: oauth_authorization_codes oauth_authorization_codes_grant_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.oauth_authorization_codes
+    ADD CONSTRAINT oauth_authorization_codes_grant_fk FOREIGN KEY (client_id, grant_id) REFERENCES public.oauth_grants(client_id, id) ON DELETE CASCADE;
+
+
+--
+-- Name: oauth_client_redirect_uris oauth_client_redirect_uris_client_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.oauth_client_redirect_uris
+    ADD CONSTRAINT oauth_client_redirect_uris_client_id_fkey FOREIGN KEY (client_id) REFERENCES public.oauth_clients(id) ON DELETE CASCADE;
+
+
+--
+-- Name: oauth_grants oauth_grants_client_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.oauth_grants
+    ADD CONSTRAINT oauth_grants_client_id_fkey FOREIGN KEY (client_id) REFERENCES public.oauth_clients(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: oauth_grants oauth_grants_member_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.oauth_grants
+    ADD CONSTRAINT oauth_grants_member_fk FOREIGN KEY (merchant_id, user_id) REFERENCES public.merchant_members(merchant_id, user_id) ON DELETE CASCADE;
+
+
+--
+-- Name: oauth_refresh_tokens oauth_refresh_tokens_grant_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.oauth_refresh_tokens
+    ADD CONSTRAINT oauth_refresh_tokens_grant_fk FOREIGN KEY (client_id, grant_id) REFERENCES public.oauth_grants(client_id, id) ON DELETE CASCADE;
 
 
 --

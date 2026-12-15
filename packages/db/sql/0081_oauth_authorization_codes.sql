@@ -18,10 +18,10 @@ CREATE TABLE public.oauth_authorization_codes (
     REFERENCES public.oauth_grants (client_id, id)
     ON DELETE CASCADE,
 
-  CONSTRAINT oauth_authorization_codes_redirect_fk
-    FOREIGN KEY (client_id, redirect_uri)
-    REFERENCES public.oauth_client_redirect_uris (client_id, redirect_uri)
-    ON DELETE CASCADE,
+  CONSTRAINT oauth_authorization_codes_redirect_uri_check CHECK (
+    octet_length(redirect_uri) BETWEEN 1 AND 2048
+    AND redirect_uri !~ '[[:space:][:cntrl:]#]'
+  ),
 
   CONSTRAINT oauth_authorization_codes_resource_check CHECK (
     octet_length(resource) BETWEEN 1 AND 2048

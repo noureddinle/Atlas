@@ -45,7 +45,8 @@ export async function claimUnpublishedOutboxEvents(
   if (minAge !== undefined && (!Number.isInteger(minAge) || minAge < 0 || minAge > 86_400)) {
     throw new RangeError("Outbox claim age must be between 0 and 86400 seconds");
   }
-  return trx
+
+  let query = trx
     .selectFrom("events")
     .select(outboxEventColumns)
     .where("published_at", "is", null)
@@ -53,8 +54,17 @@ export async function claimUnpublishedOutboxEvents(
     .orderBy("id", "asc")
     .limit(limit)
     .forUpdate()
-    .skipLocked()
-    .execute();
+    .skipLocked();
+
+  if (minAge !== undefined) {
+    query = query.where(
+      "created_at",
+      "<=",
+      sql<Date>`statement_timestamp() - ${minAge} * interval '1 second'`,
+    );
+  }
+
+  return query.execute();
 }
 
 export async function markOutboxEventsPublished(

@@ -1,10 +1,7 @@
 import { z } from "zod";
 import { AccountSchema } from "../accounts/schemas.js";
 
-export const McpReadToolSchema = z.enum([
-  "list_accounts",
-  "get_account_balance",
-]);
+export const McpReadToolSchema = z.enum(["list_accounts", "get_account_balance"]);
 export type McpReadTool = z.infer<typeof McpReadToolSchema>;
 
 const accountFields = {
