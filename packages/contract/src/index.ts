@@ -42,3 +42,4 @@ export * from "./verifications/index.js";
 export * from "./voice/index.js";
 export * from "./wallets/index.js";
 export * from "./webhooks/index.js";
+export * from "./oauth/index.js";

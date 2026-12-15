@@ -44,6 +44,7 @@ import { recipientVerificationsContract } from "../verifications/recipients/rout
 import { voiceContract } from "../voice/routes.js";
 import { walletsContract } from "../wallets/routes.js";
 import { webhooksContract } from "../webhooks/routes.js";
+import { oauthContract } from "../oauth/routes.js";
 
 export const featureContracts: Readonly<Record<string, ContractGroup>> = {
   auth: authContract,
@@ -87,6 +88,7 @@ export const featureContracts: Readonly<Record<string, ContractGroup>> = {
   recipients: recipientsContract,
   rules: moneyRulesContract,
   mcp: mcpContract,
+  oauth: oauthContract,
 };
 export const apiContracts: readonly (
   | HttpContract
@@ -138,4 +140,5 @@ export const apiContracts: readonly (
   ...Object.values(recipientsContract),
   ...Object.values(moneyRulesContract),
   ...Object.values(mcpContract),
+  ...Object.values(oauthContract),
 ];
