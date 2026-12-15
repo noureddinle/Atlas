@@ -10,22 +10,69 @@ import { findActiveApiKeyByHash, findApiKeyById } from "../../src/repositories/a
 import type { ApiKey, ApiKeyPermission } from "../../src/repositories/api-keys/types.js";
 
 const adminUrl = process.env.DB_TEST_ADMIN_DATABASE_URL;
-describe.skipIf(!adminUrl)("SDK API-key permissions migration PostgreSQL", () => {
+
+function useMigrationDatabase() {
   const name = `sdk_permissions_${randomUUID().replaceAll("-", "")}`;
   const url = new URL(adminUrl ?? "postgresql://synthetic@127.0.0.1:1/postgres");
   url.pathname = `/${name}`;
   const admin = new Client({ connectionString: adminUrl, connectionTimeoutMillis: 2000 });
   const db = createDatabase({ DATABASE_URL: url.href });
   const migrator = new Migrator({ db, provider: migrationProvider });
-  const merchantId = randomUUID();
   let created = false;
-  let previous: ApiKey | undefined;
-  const legacyHash = randomBytes(32).toString("hex");
 
   beforeAll(async () => {
     await admin.connect();
     await admin.query(`CREATE DATABASE "${name}" WITH TEMPLATE template0`);
     created = true;
+  }, 30_000);
+
+  afterAll(async () => {
+    await db.destroy();
+    try {
+      if (created) await admin.query(`DROP DATABASE "${name}"`);
+    } finally {
+      await admin.end();
+    }
+  });
+
+  return { db, migrator };
+}
+
+describe.skipIf(!adminUrl)("0052_sdk_api_key_permissions", () => {
+  const { migrator } = useMigrationDatabase();
+  const target = "0052_sdk_api_key_permissions";
+
+  beforeAll(async () => {
+    const applied = await migrator.migrateTo(target);
+    if (applied.error) throw applied.error;
+  }, 30_000);
+
+  it("refuses rollback without removing the recorded migration", async () => {
+    const rollback = await migrator.migrateDown();
+    expect(rollback.results).toEqual([
+      { migrationName: target, direction: "Down", status: "Error" },
+    ]);
+    expect(rollback.error).toMatchObject({
+      message: expect.stringContaining("SDK API-key permissions are forward-only"),
+    });
+    const recorded = (await migrator.getMigrations()).find((item) => item.name === target);
+    expect(recorded?.executedAt).toBeDefined();
+  });
+
+  it("does not reapply an already recorded permission migration", async () => {
+    const replay = await migrator.migrateTo(target);
+    if (replay.error) throw replay.error;
+    expect(replay.results).toEqual([]);
+  });
+});
+
+describe.skipIf(!adminUrl)("SDK API-key permissions migration PostgreSQL", () => {
+  const { db, migrator } = useMigrationDatabase();
+  const merchantId = randomUUID();
+  let previous: ApiKey | undefined;
+  const legacyHash = randomBytes(32).toString("hex");
+
+  beforeAll(async () => {
     const before = await migrator.migrateTo("0051_chat_runs_naming");
     if (before.error) throw before.error;
     await sql`
@@ -48,15 +95,6 @@ describe.skipIf(!adminUrl)("SDK API-key permissions migration PostgreSQL", () =>
     const after = await migrator.migrateToLatest();
     if (after.error) throw after.error;
   }, 30_000);
-
-  afterAll(async () => {
-    await db.destroy();
-    try {
-      if (created) await admin.query(`DROP DATABASE "${name}"`);
-    } finally {
-      await admin.end();
-    }
-  });
 
   it("preserves existing key identity, grants, expiry and revocation metadata", async () => {
     if (!previous) throw new Error("Missing legacy key fixture");
@@ -126,19 +164,5 @@ describe.skipIf(!adminUrl)("SDK API-key permissions migration PostgreSQL", () =>
         required_permission: "invoices:read",
       }),
     ).toBeUndefined();
-  });
-
-  it("refuses rollback without removing the recorded migration", async () => {
-    expect((await migrator.migrateDown()).error).toBeDefined();
-    const latest = (await migrator.getMigrations()).find(
-      (migration) => migration.name === "0052_sdk_api_key_permissions",
-    );
-    expect(latest?.executedAt).toBeDefined();
-  });
-
-  it("does not reapply an already recorded permission migration", async () => {
-    const result = await migrator.migrateToLatest();
-    expect(result.error).toBeUndefined();
-    expect(result.results).toEqual([]);
   });
 });
