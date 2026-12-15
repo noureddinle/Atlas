@@ -156,4 +156,7 @@ export const auditActions = [
   "chat.tool_called",
   "money_rule.enabled",
   "money_rule.disabled",
+  "oauth_grant.approved",
+  "oauth_grant.revoked",
+  "oauth_grant.replay_detected",
 ] as const;

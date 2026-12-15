@@ -66,7 +66,8 @@ export type AuditTarget =
         | "monitoring_alert"
         | "checkout_origin"
         | "storage_file"
-        | "money_rule";
+        | "money_rule"
+        | "oauth_grant";
       id: string;
     };
 

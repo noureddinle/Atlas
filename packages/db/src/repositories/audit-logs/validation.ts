@@ -97,6 +97,7 @@ export function serializeAuditTarget(target: AuditTarget): string {
       "checkout_origin",
       "storage_file",
       "money_rule",
+      "oauth_grant",
     ].includes(target.kind)
   ) {
     throw new RangeError("Unknown audit target");

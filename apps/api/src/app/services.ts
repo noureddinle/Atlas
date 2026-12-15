@@ -37,6 +37,7 @@ import { createLedgerService } from "../modules/ledger/index.js";
 import { createMcpService } from "../modules/mcp/index.js";
 import { createMembershipsService } from "../modules/memberships/index.js";
 import { createMerchantsService } from "../modules/merchants/index.js";
+import { createOauthService } from "../modules/oauth/index.js";
 import type { PayoutsService } from "../modules/payouts/index.js";
 import { createPlansService } from "../modules/plans/index.js";
 import { createPricesService } from "../modules/prices/index.js";
@@ -197,6 +198,7 @@ export function createAppServices(
   });
   const accountsService = createConfiguredAccountsService({ db, queue: jobs });
   const mcpService = createMcpService({ accounts: accountsService, resource: mcp });
+  const oauthService = createOauthService({ db, resource: mcp, webOrigin: config.WEB_ORIGIN });
   const accountApplicationsService = createConfiguredAccountApplicationsService({
     db,
     queue: jobs,
@@ -341,6 +343,7 @@ export function createAppServices(
     earmarksService,
     moneyRulesService,
     mcpService,
+    oauthService,
   };
 }
 

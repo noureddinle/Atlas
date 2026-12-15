@@ -19,6 +19,7 @@ import { ledgerRoutes } from "../modules/ledger/index.js";
 import { mcpRoutes } from "../modules/mcp/index.js";
 import { membershipsRoutes } from "../modules/memberships/index.js";
 import { merchantsRoutes } from "../modules/merchants/index.js";
+import { oauthRoutes } from "../modules/oauth/index.js";
 import { paymentLinksRoutes } from "../modules/payment-links/index.js";
 import { paymentsRoutes } from "../modules/payments/index.js";
 import { payoutsRoutes } from "../modules/payouts/index.js";
@@ -117,4 +118,8 @@ export async function registerAppRoutes(
     service: services.moneyRulesService,
   });
   await app.register(mcpRoutes, { service: services.mcpService });
+  await app.register(oauthRoutes, {
+    service: services.oauthService,
+    rateLimit: callbackRateLimit,
+  });
 }
