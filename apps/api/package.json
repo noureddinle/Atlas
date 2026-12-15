@@ -15,13 +15,6 @@
     "start": "node --env-file-if-exists=../../.env dist/server.js"
   },
   "dependencies": {
-    "@fastify/cookie": "11.1.5",
-    "@fastify/cors": "11.4.1",
-    "@fastify/helmet": "13.2.0",
-    "@fastify/sensible": "6.0.7",
-    "@fastify/swagger": "9.9.3",
-    "@fastify/type-provider-zod": "1.0.3",
-    "@google-cloud/kms": "6.3.0",
     "@atlas/config": "workspace:*",
     "@atlas/contract": "workspace:*",
     "@atlas/crypto": "workspace:*",
@@ -29,6 +22,14 @@
     "@atlas/gateways": "workspace:*",
     "@atlas/infra": "workspace:*",
     "@atlas/shared": "workspace:*",
+    "@fastify/cookie": "11.1.5",
+    "@fastify/cors": "11.4.1",
+    "@fastify/helmet": "13.2.0",
+    "@fastify/sensible": "6.0.7",
+    "@fastify/swagger": "9.9.3",
+    "@fastify/type-provider-zod": "1.0.3",
+    "@google-cloud/kms": "6.3.0",
+    "@modelcontextprotocol/server": "2.5.0",
     "fastify": "5.12.8",
     "ioredis": "6.0.0",
     "kysely": "0.29.8",
@@ -36,5 +37,8 @@
   },
   "files": [
     "dist"
-  ]
+  ],
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.5.0"
+  }
 }

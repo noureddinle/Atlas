@@ -1,6 +1,7 @@
 import type { ContractGroup } from "../common/http.js";
 import { authenticatedErrorResponses, requestErrorResponses } from "../common/responses.js";
-import { McpResourceMetadataSchema } from "./responses.js";
+import { McpMessageSchema } from "./requests.js";
+import { McpMessageResponseSchema, McpResourceMetadataSchema } from "./responses.js";
 
 export const mcpContract = {
   transport: {
@@ -12,7 +13,9 @@ export const mcpContract = {
       tags: ["mcp"],
       summary: "Handle MCP messages",
       security: [{ mcpBearer: [] }],
+      body: McpMessageSchema,
       response: {
+        200: McpMessageResponseSchema,
         401: authenticatedErrorResponses[401],
         403: authenticatedErrorResponses[403],
         429: authenticatedErrorResponses[429],

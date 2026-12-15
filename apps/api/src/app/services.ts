@@ -34,6 +34,7 @@ import { createEarmarksService } from "../modules/earmarks/index.js";
 import { createHealthService } from "../modules/health/index.js";
 import { createInvoicesService } from "../modules/invoices/index.js";
 import { createLedgerService } from "../modules/ledger/index.js";
+import { createMcpService } from "../modules/mcp/index.js";
 import { createMembershipsService } from "../modules/memberships/index.js";
 import { createMerchantsService } from "../modules/merchants/index.js";
 import type { PayoutsService } from "../modules/payouts/index.js";
@@ -115,6 +116,7 @@ export function createAppServices(
     documentIndexingEnabled,
     documentEmbeddings,
     emailPublisher,
+    mcp,
   }: AppRuntime,
   integrations: ApiIntegrationOptions,
   { authService, checkoutService }: AppAccessServices,
@@ -194,6 +196,7 @@ export function createAppServices(
     notifyRecipientAdded: createRecipientAddedNotifier({ config, publisher: emailPublisher }),
   });
   const accountsService = createConfiguredAccountsService({ db, queue: jobs });
+  const mcpService = createMcpService({ accounts: accountsService, resource: mcp });
   const accountApplicationsService = createConfiguredAccountApplicationsService({
     db,
     queue: jobs,
@@ -337,6 +340,7 @@ export function createAppServices(
     storageService,
     earmarksService,
     moneyRulesService,
+    mcpService,
   };
 }
 

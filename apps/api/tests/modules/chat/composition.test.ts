@@ -6,6 +6,7 @@ import { Cache, MemoryCacheStore, ResourceChangeHub } from "@atlas/infra";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppRuntime } from "../../../src/app/runtime.js";
 import { createAppServices } from "../../../src/app/services.js";
+import { createMcpResource } from "../../../src/http/index.js";
 import type { AuthContext } from "../../../src/modules/auth/identity/index.js";
 import { createApiCrypto } from "../../../src/modules/crypto/index.js";
 
@@ -83,6 +84,7 @@ const crypto = createApiCrypto({
 function compose() {
   const changes = new ResourceChangeHub();
   const runtime = {
+    mcp: createMcpResource("https://api.example.test"),
     config,
     db: {} as DatabaseClient,
     crypto,

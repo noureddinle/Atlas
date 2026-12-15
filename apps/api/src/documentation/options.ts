@@ -31,6 +31,11 @@ export function createOpenApiOptions(cookieName = "__Host-software-session"): Sw
             description:
               "Merchant secret API key (`sk_` followed by 32 base62 characters) scoped to one merchant and its permissions.",
           },
+          mcpBearer: {
+            type: "http",
+            scheme: "bearer",
+            description: "OAuth access token of an MCP client, limited to one user and merchant.",
+          },
         },
       },
     },

@@ -15,3 +15,7 @@ export const McpGetAccountBalanceInputSchema = AccountParamsSchema.pick({
 });
 
 export type McpGetAccountBalanceInput = z.infer<typeof McpGetAccountBalanceInputSchema>;
+
+/** One JSON-RPC message, never a batch. The MCP server validates the rest. */
+export const McpMessageSchema = z.looseObject({ jsonrpc: z.literal("2.0") });
+export type McpMessage = z.infer<typeof McpMessageSchema>;

@@ -23,3 +23,8 @@ export const McpResourceMetadataSchema = z.strictObject({
   bearer_methods_supported: z.tuple([z.literal("header")]),
 });
 export type McpResourceMetadata = z.infer<typeof McpResourceMetadataSchema>;
+
+/** The MCP server builds this, so the API does not check it again. */
+export const McpMessageResponseSchema = z
+  .unknown()
+  .describe("A JSON-RPC response, sent as JSON or as an event stream.");

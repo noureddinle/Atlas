@@ -16,6 +16,7 @@ import { echoRoutes } from "../modules/echo/index.js";
 import { type HealthService, healthRoutes } from "../modules/health/index.js";
 import { invoicesRoutes } from "../modules/invoices/index.js";
 import { ledgerRoutes } from "../modules/ledger/index.js";
+import { mcpRoutes } from "../modules/mcp/index.js";
 import { membershipsRoutes } from "../modules/memberships/index.js";
 import { merchantsRoutes } from "../modules/merchants/index.js";
 import { paymentLinksRoutes } from "../modules/payment-links/index.js";
@@ -115,4 +116,5 @@ export async function registerAppRoutes(
   await app.register(moneyRulesRoutes, {
     service: services.moneyRulesService,
   });
+  await app.register(mcpRoutes, { service: services.mcpService });
 }
