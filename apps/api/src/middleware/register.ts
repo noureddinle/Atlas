@@ -2,6 +2,7 @@ import { AppError } from "@atlas/shared";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { createAuthentication } from "./authentication.js";
 import { createAuthorization } from "./authorization.js";
+import { mcpChallenge } from "./mcp.js";
 import type { RateLimitPolicy } from "./rate-limit.js";
 import type { MiddlewareOptions } from "./types.js";
 
@@ -67,10 +68,23 @@ export function createAccessMiddleware(options: MiddlewareOptions) {
         error.code === "unauthorized" &&
         policy.kind !== "checkout_token"
       ) {
-        reply.header("WWW-Authenticate", "Bearer");
+        reply.header(
+          "WWW-Authenticate",
+          policy.kind === "mcp_token" && options.mcp
+            ? mcpChallenge(options.mcp, request.headers.authorization !== undefined)
+            : "Bearer",
+        );
       }
 
       throw error;
+    }
+
+    // A separate budget, so a looping AI client cannot block the merchant's own API requests.
+    if (policy.kind === "mcp_token") {
+      await applyRateLimit(request, reply, {
+        bucket: "mcp",
+        subject: "merchant",
+      });
     }
 
     if (policy.kind === "merchant") {

@@ -76,7 +76,9 @@ export function createSseAdmission(options: SseAdmissionOptions): SseAdmission {
         { key: `checkout-ip:${fingerprint(request.ip)}`, capacity: options.maxPerIp },
       ];
     } else {
-      if (!auth.merchant) throw new AppError("forbidden", "Merchant stream access is required.");
+      if (!auth.merchant || auth.principal.kind === "mcp_token") {
+        throw new AppError("forbidden", "Merchant stream access is required.");
+      }
       const principal = auth.principal;
       const id = principal.kind === "api_key" ? principal.apiKey.id : principal.session.id;
       limits = [

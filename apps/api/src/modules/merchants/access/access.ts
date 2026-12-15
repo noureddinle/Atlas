@@ -18,7 +18,8 @@ export interface MerchantOperationPolicy {
 export function requireMerchantActor(context: AuthContext | null) {
   if (!context) throw new AppError("unauthorized", "Authentication failed.");
   const { principal, merchant } = context;
-  if (!merchant || principal.kind === "checkout_token") {
+  // MCP tokens are refused here, so a service stays closed to them until it opts in.
+  if (!merchant || principal.kind === "checkout_token" || principal.kind === "mcp_token") {
     throw new AppError("forbidden", "Merchant access is required.");
   }
   const parsed = MerchantParamsSchema.safeParse({ merchantId: merchant.merchantId });

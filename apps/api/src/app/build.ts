@@ -85,6 +85,7 @@ export async function buildApp(options: AppOptions = {}) {
       checkout: {
         authenticate: accessServices.checkoutService.authenticate,
       },
+      mcp: runtime.mcp,
     });
 
     const services = createAppServices(runtime, integrations, accessServices);

@@ -1,5 +1,5 @@
 import type { MemberRole } from "@atlas/contract";
-import type { ApiKey, Session, User } from "@atlas/db";
+import type { ApiKey, OauthAccess, Session, User } from "@atlas/db";
 
 export interface SessionPrincipal {
   kind: "session";
@@ -19,7 +19,11 @@ export interface CheckoutPrincipal {
   checkoutSessionId: string;
 }
 
-export type Principal = SessionPrincipal | ApiKeyPrincipal | CheckoutPrincipal;
+export interface McpPrincipal extends OauthAccess {
+  kind: "mcp_token";
+}
+
+export type Principal = SessionPrincipal | ApiKeyPrincipal | CheckoutPrincipal | McpPrincipal;
 
 export interface MerchantScope {
   merchantId: string;

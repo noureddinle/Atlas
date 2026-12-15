@@ -18,6 +18,7 @@ import { ledgerContract } from "../ledger/routes.js";
 import { mcpContract } from "../mcp/routes.js";
 import { membershipsContract } from "../memberships/routes.js";
 import { merchantsContract } from "../merchants/routes.js";
+import { oauthContract } from "../oauth/routes.js";
 import { paymentLinksContract } from "../payment-links/routes.js";
 import { paymentsContract } from "../payments/routes.js";
 import { payoutsContract } from "../payouts/routes.js";
@@ -44,7 +45,6 @@ import { recipientVerificationsContract } from "../verifications/recipients/rout
 import { voiceContract } from "../voice/routes.js";
 import { walletsContract } from "../wallets/routes.js";
 import { webhooksContract } from "../webhooks/routes.js";
-import { oauthContract } from "../oauth/routes.js";
 
 export const featureContracts: Readonly<Record<string, ContractGroup>> = {
   auth: authContract,

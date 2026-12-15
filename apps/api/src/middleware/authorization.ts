@@ -1,4 +1,4 @@
-import { type DatabaseClient, touchApiKey, withTransaction } from "@atlas/db";
+import { type DatabaseClient, findMerchantForUser, touchApiKey, withTransaction } from "@atlas/db";
 import { AppError } from "@atlas/shared";
 import { parseMerchantScope, requireMerchantAccess } from "../modules/merchants/access/index.js";
 import type { AuthorizeRequest } from "./types.js";
@@ -37,8 +37,23 @@ export function createAuthorization(db: DatabaseClient): AuthorizeRequest {
       return { principal };
     }
 
-    if (policy.kind !== "merchant") {
-      throw new Error("Unsupported access policy.");
+    if (policy.kind === "mcp_token") {
+      if (principal.kind !== "mcp_token") {
+        throw authenticationFailed();
+      }
+
+      const { merchant_id, user_id } = principal.grant;
+      const merchant = await findMerchantForUser(db, merchant_id, user_id);
+
+      // A 401 makes the client ask for access again; any other status would leave it stuck.
+      if (!merchant) {
+        throw authenticationFailed();
+      }
+
+      return {
+        principal,
+        merchant: { merchantId: merchant_id, role: merchant.membership_role },
+      };
     }
 
     const scope = parseMerchantScope(params);

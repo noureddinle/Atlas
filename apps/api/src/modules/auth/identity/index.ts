@@ -3,6 +3,7 @@ export type {
   ApiKeyPrincipal,
   AuthContext,
   CheckoutPrincipal,
+  McpPrincipal,
   MerchantScope,
   Principal,
   SessionPrincipal,

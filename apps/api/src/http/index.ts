@@ -1,3 +1,4 @@
+export { createMcpResource, type McpResource } from "./mcp.js";
 export {
   createSessionCookiePolicy,
   createSessionCookies,

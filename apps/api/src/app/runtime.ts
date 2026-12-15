@@ -23,6 +23,7 @@ import {
   type ManagedSseAdmission,
 } from "../bootstrap/index.js";
 import { createApiEmailPublisher, createConfiguredStorage } from "../clients/index.js";
+import { createMcpResource } from "../http/index.js";
 import { createRateLimitMiddleware } from "../middleware/index.js";
 import { createAuthEmailScheduler } from "../modules/auth/index.js";
 import type { AppOptions } from "./types.js";
@@ -33,6 +34,7 @@ export async function createAppRuntime(options: AppOptions, logger: Logger = noo
   const config = options.config ?? getConfig();
   const checkoutConfig = options.checkoutConfig ?? getCheckoutConfig();
   const paymentLinksConfig = options.paymentLinksConfig ?? getPaymentLinksConfig();
+  const mcp = createMcpResource(checkoutConfig.API_PUBLIC_ORIGIN);
   const keySecret = Buffer.from(config.API_KEY_PEPPER, "hex");
   const documentsConfig = getDocumentsConfig();
   const embeddingModel = documentsConfig?.INTELLIGENCE_EMBEDDING_MODEL;
@@ -173,6 +175,7 @@ export async function createAppRuntime(options: AppOptions, logger: Logger = noo
       config,
       checkoutConfig,
       paymentLinksConfig,
+      mcp,
       documentIndexingEnabled,
       documentEmbeddings,
       db,

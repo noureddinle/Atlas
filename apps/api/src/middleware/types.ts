@@ -1,7 +1,7 @@
 import type { AccessPolicy } from "@atlas/contract";
 import type { ApiKeyHasher } from "@atlas/crypto";
 import type { DatabaseClient, Session, User } from "@atlas/db";
-import type { SessionCookies } from "../http/index.js";
+import type { McpResource, SessionCookies } from "../http/index.js";
 import type { AuthContext, CheckoutPrincipal, Principal } from "../modules/auth/identity/index.js";
 import type { RateLimitMiddleware } from "./rate-limit.js";
 
@@ -24,6 +24,7 @@ export interface MiddlewareOptions {
   checkout?: {
     authenticate(token: string): Promise<CheckoutPrincipal>;
   };
+  mcp?: McpResource;
 }
 
 export type AuthenticateRequest = (
