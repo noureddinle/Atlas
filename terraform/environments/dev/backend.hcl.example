@@ -1,2 +1,0 @@
-bucket = "atlas-example-tfstate"
-prefix = "environments/dev"
