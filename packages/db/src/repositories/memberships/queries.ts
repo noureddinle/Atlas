@@ -74,7 +74,6 @@ export function findMerchantMemberDetails(
     .executeTakeFirst();
 }
 
-/** Contact addresses for merchant notifications that must reach every enabled owner. */
 export async function listMerchantOwnerEmails(
   db: Kysely<Database>,
   merchantId: string,

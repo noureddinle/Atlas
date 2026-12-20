@@ -1,0 +1,112 @@
+# Copy to terraform.tfvars, which git ignores. Never put a secret value in this file.
+#
+# Enable one stage at a time. Review the complete saved plan before each separate apply.
+# "Deployment order" in terraform/README.md covers the manual steps between stages.
+
+# --- 1. Foundation ------------------------------------------------------------------------------
+# Network, roles, image repositories, encryption key, empty secrets, file bucket, event queues and
+# an empty cluster. Budget for KMS, secrets and the private DNS zone even with no tasks.
+
+aws_account_id = "000000000000"
+aws_region     = "eu-west-3"
+
+network = {
+  vpc_cidr           = "10.20.0.0/16"
+  availability_zones = ["eu-west-3a", "eu-west-3b"]
+
+  # Change to "single" in stage 2. The gateway is billed by the hour, even when idle.
+  nat_gateway_mode = "none"
+}
+
+# GitHub Actions roles for publishing images and running releases.
+# github_actions = {
+#   # Repositories that use immutable subject claims need OWNER@OWNER_ID/REPO@REPO_ID.
+#   subject_repository  = "OWNER/REPO"
+#   release_environment = "dev"
+#   # oidc_provider_arn = "arn:aws:iam::000000000000:oidc-provider/token.actions.githubusercontent.com"
+# }
+
+# --- 2. Data stores and migrations --------------------------------------------------------------
+# Set nat_gateway_mode = "single" above first. While redis is set, every plan and apply needs the
+# environment variable TF_VAR_redis_auth_token.
+
+# database = {
+#   instance_class = "db.t4g.small"
+# }
+#
+# redis = {
+#   node_type = "cache.t4g.micro"
+# }
+#
+# migrations = {
+#   image_digest = "sha256:REPLACE_WITH_THE_DIGEST_FROM_ECR"
+# }
+
+# --- 3. Application settings --------------------------------------------------------------------
+
+# domain = {
+#   name           = "dev.example.com"
+#   hosted_zone_id = "REPLACE_WITH_A_ROUTE_53_ZONE_ID"
+# }
+#
+# email = {
+#   from_name    = "Atlas"
+#   from_address = "no-reply@dev.example.com"
+#   # Creates and verifies the SES identity. Email still goes through Resend until the application
+#   # has an SES adapter.
+#   ses = { domain = "dev.example.com" }
+# }
+#
+# application = {
+#   web_origin                   = "https://app.dev.example.com"
+#   checkout_public_base_url     = "https://pay.dev.example.com"
+#   payment_link_public_base_url = "https://pay.dev.example.com/links"
+# }
+
+# --- 4. Services --------------------------------------------------------------------------------
+# The API, the worker and webhooks cannot start on AWS yet: they need the runtime adapters listed
+# under "Runtime migration" in terraform/README.md. When an adapter is released, name here the
+# variables that it reads.
+
+# runtime_adapters = {
+#   kms     = { key_variable = "REPLACE", environment = { CRYPTO_KEY_PROVIDER = "REPLACE" } }
+#   events  = { topic_variable = "REPLACE", queue_variable = "REPLACE" }
+#   storage = { bucket_variable = "REPLACE" }
+# }
+#
+# services = {
+#   api      = { image_digest = "sha256:REPLACE" }
+#   worker   = { image_digest = "sha256:REPLACE" }
+#   webhooks = { image_digest = "sha256:REPLACE" }
+#
+#   # Chat also needs the Gemma and Whisper models below, or external https endpoints:
+#   # chat = {
+#   #   image_digest   = "sha256:REPLACE"
+#   #   language_model = { url = "https://MODEL_HOST/v1", name = "MODEL_NAME" }
+#   #   speech_model   = { url = "https://MODEL_HOST/v1", name = "MODEL_NAME" }
+#   # }
+#
+#   # Documents needs a Dockerfile in the repository first.
+#   # documents = { image_digest = "sha256:REPLACE" }
+# }
+
+# --- 5. GPU models ------------------------------------------------------------------------------
+# Each model keeps one GPU instance running all the time. Check the G instance quota first.
+
+# models = {
+#   instance_type = "g6.2xlarge"
+#   gemma         = { image_digest = "sha256:REPLACE" }
+#   whisper       = { image_digest = "sha256:REPLACE" }
+#   embeddings    = { image_digest = "sha256:REPLACE" }
+# }
+
+# --- 6. Public access and alarms ----------------------------------------------------------------
+
+# edge = {
+#   allowed_cidrs              = ["0.0.0.0/0"]
+#   waf_requests_per_5_minutes = 2000
+# }
+#
+# monitoring = {
+#   alert_emails = ["alerts@example.com"]
+# }

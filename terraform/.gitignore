@@ -1,0 +1,20 @@
+# Provider binaries and module caches. Commit .terraform.lock.hcl.
+.terraform/
+
+# State and plans can contain resource details and must never be committed.
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+
+# Per-operator configuration. Commit only the .example files.
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+backend.hcl
+*_override.tf
+*_override.tf.json
+override.tf
+override.tf.json

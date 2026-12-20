@@ -25,8 +25,6 @@ async function hasOwner(
   return (await query.executeTakeFirst()) !== undefined;
 }
 
-// Services enforce the actor's permissions. Every membership mutation locks
-// the merchant first so concurrent owner changes cannot remove the last owner.
 export async function addMerchantMember(
   trx: Transaction<Database>,
   input: AddMerchantMemberInput,

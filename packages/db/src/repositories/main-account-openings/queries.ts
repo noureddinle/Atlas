@@ -38,7 +38,6 @@ export function findMainAccountOpeningsByApplications(
     .execute();
 }
 
-/** Lock order: merchant, then Main account opening. */
 export async function lockMainAccountOpeningById(
   trx: Transaction<Database>,
   input: MainAccountOpeningTarget,
