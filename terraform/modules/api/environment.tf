@@ -5,6 +5,7 @@ locals {
     AWS_REGION                   = var.aws_region
     CRYPTO_KEY_PROVIDER          = "aws-kms"
     AWS_KMS_KEY_ARN              = var.kms_key_arn
+    S3_BUCKET                    = var.files_bucket_name
     WEB_ORIGIN                   = var.settings.web_origin
     API_PUBLIC_ORIGIN            = var.settings.api_public_origin
     CHECKOUT_PUBLIC_BASE_URL     = var.settings.checkout_public_base_url
@@ -31,7 +32,7 @@ locals {
   }
 
   environment = {
-    for name, value in merge(var.extra_environment, var.adapter_environment, local.managed_environment) :
+    for name, value in merge(var.extra_environment, local.managed_environment) :
     name => value if value != null
   }
 }

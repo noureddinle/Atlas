@@ -128,7 +128,11 @@ run "file_storage" {
   }
 
   assert {
-    condition     = one(aws_s3_bucket_cors_configuration.files[0].cors_rule).allowed_origins == toset(["https://app.example.com"]) && one(aws_s3_bucket_cors_configuration.files[0].cors_rule).allowed_methods == toset(["GET", "PUT"])
+    condition = (
+      one(aws_s3_bucket_cors_configuration.files[0].cors_rule).allowed_origins == toset(["https://app.example.com"]) &&
+      one(aws_s3_bucket_cors_configuration.files[0].cors_rule).allowed_methods == toset(["GET", "PUT"]) &&
+      toset(one(aws_s3_bucket_cors_configuration.files[0].cors_rule).allowed_headers) == toset(["content-type", "if-none-match"])
+    )
     error_message = "Browser access must be limited to the web origin and presigned reads and writes."
   }
 }

@@ -18,9 +18,10 @@ module "worker" {
   secrets      = local.workload_secrets["worker"]
   database_tls = module.database[0].client_tls
 
-  kms_key_arn      = module.kms.key_arn
-  files_bucket_arn = module.storage.bucket_arn
-  events_topic_arn = module.events.topic_arn
+  kms_key_arn       = module.kms.key_arn
+  files_bucket_arn  = module.storage.bucket_arn
+  files_bucket_name = module.storage.bucket_name
+  events_topic_arn  = module.events.topic_arn
   email = local.ses_enabled ? {
     identity_arn          = module.email[0].identity_arn
     configuration_set_arn = module.email[0].configuration_set_arn
@@ -35,9 +36,8 @@ module "worker" {
     verification            = var.application.verification
   }
 
-  adapter_environment = merge(
-    local.storage_environment,
+  extra_environment = merge(
+    var.services.worker.environment,
     var.runtime_adapters.email == null ? {} : var.runtime_adapters.email.environment,
   )
-  extra_environment = var.services.worker.environment
 }

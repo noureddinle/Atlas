@@ -64,13 +64,9 @@ network = {
 # }
 
 # --- 4. Services --------------------------------------------------------------------------------
-# The service modules configure AWS KMS, SNS and SQS themselves. Files still use R2 and email
-# still uses Resend: when the S3 or SES adapter is released, name here the variables it reads.
-# See "Runtime migration" in terraform/README.md.
-
-# runtime_adapters = {
-#   storage = { bucket_variable = "REPLACE" }
-# }
+# The service modules configure AWS KMS, S3, SNS and SQS. The API and worker receive the same
+# S3_BUCKET and AWS_REGION. To change the 30-second storage timeout, set a service's
+# environment = { S3_TIMEOUT_MS = "15000" }.
 #
 # services = {
 #   api      = { image_digest = "sha256:REPLACE" }

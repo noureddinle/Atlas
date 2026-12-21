@@ -1,16 +1,24 @@
 import { Readable } from "node:stream";
 import type { S3ClientConfig } from "@aws-sdk/client-s3";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createR2Storage, type R2StorageOptions } from "../../src/storage/r2.js";
-import type { ObjectStorage } from "../../src/storage/types.js";
+import {
+  createS3Storage,
+  type ObjectStorage,
+  type S3StorageOptions,
+} from "../../src/storage/index.js";
 
 const harness = vi.hoisted(() => ({
+  credentials: {
+    accessKeyId: "synthetic-access-key",
+    secretAccessKey: "synthetic-secret-key",
+    sessionToken: "synthetic-session-token",
+  },
   handle: vi.fn(),
   destroy: vi.fn(),
   configs: [] as S3ClientConfig[],
 }));
 
-// Exercise the installed SDK's serialization and signing, replacing HTTP only.
+// Keep SDK serialization and signing real without consulting local credentials or sending HTTP.
 vi.mock("@aws-sdk/client-s3", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@aws-sdk/client-s3")>();
   return {
@@ -18,7 +26,12 @@ vi.mock("@aws-sdk/client-s3", async (importOriginal) => {
     S3Client: class extends actual.S3Client {
       constructor(config: S3ClientConfig) {
         harness.configs.push(config);
-        super({ ...config, requestHandler: { handle: harness.handle } });
+        super({
+          ...config,
+          credentials: harness.credentials,
+          ignoreConfiguredEndpointUrls: true,
+          requestHandler: { handle: harness.handle },
+        });
       }
       override destroy() {
         harness.destroy();
@@ -28,18 +41,17 @@ vi.mock("@aws-sdk/client-s3", async (importOriginal) => {
   };
 });
 
-const options: R2StorageOptions = {
-  accountId: "0123456789abcdef0123456789abcdef",
+const options: S3StorageOptions = {
+  region: "eu-west-3",
   bucket: "atlas-private-test",
-  accessKeyId: "synthetic-access-key",
-  secretAccessKey: "synthetic-secret-key",
 };
+const hostname = `${options.bucket}.s3.${options.region}.amazonaws.com`;
 const key = "documents/merchant-1/file-1.pdf";
 const etag = '"synthetic-etag"';
 const stores: ObjectStorage[] = [];
 
-function create(overrides: Partial<R2StorageOptions> = {}) {
-  const storage = createR2Storage({ ...options, ...overrides });
+function create(overrides: Partial<S3StorageOptions> = {}) {
+  const storage = createS3Storage({ ...options, ...overrides });
   stores.push(storage);
   return storage;
 }
@@ -91,8 +103,22 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("R2 storage adapter", () => {
-  it("sends bytes to the configured account and bucket without changing the payload", async () => {
+describe("S3 storage adapter", () => {
+  it("leaves credentials and regional endpoint resolution to the SDK", () => {
+    create();
+    const [config] = harness.configs;
+    expect(config).toMatchObject({
+      region: options.region,
+      maxAttempts: 3,
+      requestChecksumCalculation: "WHEN_REQUIRED",
+      responseChecksumValidation: "WHEN_REQUIRED",
+    });
+    expect(config).not.toHaveProperty("credentials");
+    expect(config).not.toHaveProperty("endpoint");
+    expect(config).not.toHaveProperty("forcePathStyle");
+  });
+
+  it("sends bytes to the regional bucket endpoint without changing the payload", async () => {
     response(200, { etag });
     const body = Buffer.from("%PDF-synthetic");
     const storage = create();
@@ -106,20 +132,14 @@ describe("R2 storage adapter", () => {
 
     expect(request()).toMatchObject({
       method: "PUT",
-      hostname: `${options.accountId}.r2.cloudflarestorage.com`,
-      path: `/${options.bucket}/${key}`,
+      hostname,
+      path: `/${key}`,
       headers: {
         "content-type": "application/pdf",
         "content-length": String(body.byteLength),
+        "x-amz-security-token": harness.credentials.sessionToken,
       },
       body,
-    });
-    expect(harness.configs[0]).toMatchObject({
-      region: "auto",
-      forcePathStyle: true,
-      maxAttempts: 3,
-      requestChecksumCalculation: "WHEN_REQUIRED",
-      responseChecksumValidation: "WHEN_REQUIRED",
     });
     expect(request().headers).not.toHaveProperty("x-amz-checksum-crc32");
   });
@@ -165,7 +185,8 @@ describe("R2 storage adapter", () => {
     await expect(create().delete({ key })).resolves.toBeUndefined();
     expect(request()).toMatchObject({
       method: "DELETE",
-      path: `/${options.bucket}/${key}`,
+      hostname,
+      path: `/${key}`,
     });
   });
 
@@ -218,13 +239,17 @@ describe("R2 storage adapter", () => {
       headers: { "Content-Type": "application/pdf", "If-None-Match": "*" },
       expiresAt: new Date("2030-01-01T00:05:00Z"),
     });
-    expect(url.hostname).toBe(`${options.accountId}.r2.cloudflarestorage.com`);
-    expect(url.pathname).toBe(`/${options.bucket}/${key}`);
+    expect(url.origin).toBe(`https://${hostname}`);
+    expect(url.pathname).toBe(`/${key}`);
+    expect(url.searchParams.get("X-Amz-Credential")).toBe(
+      `${harness.credentials.accessKeyId}/20300101/${options.region}/s3/aws4_request`,
+    );
+    expect(url.searchParams.get("X-Amz-Security-Token")).toBe(harness.credentials.sessionToken);
     expect(url.searchParams.get("X-Amz-SignedHeaders")?.split(";")).toContain("content-type");
     expect(url.searchParams.get("X-Amz-SignedHeaders")?.split(";")).toContain("if-none-match");
     expect(url.searchParams.get("X-Amz-Expires")).toBe("300");
     expect(url.searchParams.get("X-Amz-Signature")).toMatch(/^[a-f0-9]{64}$/);
-    expect(upload.url).not.toContain(options.secretAccessKey);
+    expect(upload.url).not.toContain(harness.credentials.secretAccessKey);
     expect(upload.url.toLowerCase()).not.toContain("x-amz-checksum-crc32");
     const other = await storage.signUpload({
       key,
@@ -249,9 +274,15 @@ describe("R2 storage adapter", () => {
   });
 
   it("signs downloads without requiring upload headers", async () => {
-    const download = await create().signDownload({ key, expiresInSeconds: 60 });
+    const storage = create({ region: "eu-central-1", bucket: "atlas-downloads" });
+    const download = await storage.signDownload({ key, expiresInSeconds: 60 });
+    const url = new URL(download.url);
     expect(download).toMatchObject({ method: "GET", headers: {} });
-    expect(new URL(download.url).searchParams.get("X-Amz-SignedHeaders")).toBe("host");
+    expect(url.origin).toBe("https://atlas-downloads.s3.eu-central-1.amazonaws.com");
+    expect(url.pathname).toBe(`/${key}`);
+    expect(url.searchParams.get("X-Amz-SignedHeaders")).toBe("host");
+    expect(url.searchParams.get("X-Amz-Security-Token")).toBe(harness.credentials.sessionToken);
+    expect(download.url).not.toContain(harness.credentials.secretAccessKey);
     expect(harness.handle).not.toHaveBeenCalled();
   });
 
@@ -331,12 +362,13 @@ describe("R2 storage adapter", () => {
   });
 
   it.each([
-    { accountId: "invalid" },
+    { region: "" },
+    { region: "auto" },
+    { region: "EU-WEST-3" },
+    { region: "eu-west-3a" },
     { bucket: "UPPERCASE" },
     { bucket: "ab" },
     { bucket: "a.b" },
-    { accessKeyId: "" },
-    { secretAccessKey: "contains space" },
     { timeoutMs: 0 },
     { timeoutMs: 0.5 },
     { timeoutMs: 120_001 },

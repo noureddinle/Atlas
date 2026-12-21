@@ -13,11 +13,9 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { assertArgument, InfraError } from "../shared/errors.js";
 import type { ObjectStorage, SignedStorageRequest, StoredObjectMetadata } from "./types.js";
 
-export interface R2StorageOptions {
-  accountId: string;
+export interface S3StorageOptions {
+  region: string;
   bucket: string;
-  accessKeyId: string;
-  secretAccessKey: string;
   timeoutMs?: number;
 }
 
@@ -73,19 +71,15 @@ function metadata(
   };
 }
 
-export function createR2Storage(options: R2StorageOptions): ObjectStorage {
-  assertArgument(/^[a-f0-9]{32}$/.test(options.accountId), "Invalid R2 account ID");
-
+export function createS3Storage(options: S3StorageOptions): ObjectStorage {
   assertArgument(
-    /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(options.bucket),
-    "Invalid R2 bucket name",
+    /^[a-z]{2}(?:-[a-z]+)+-\d$/.test(options.region),
+    "Invalid AWS region",
   );
 
   assertArgument(
-    [options.accessKeyId, options.secretAccessKey].every((value) =>
-      /^[\x21-\x7E]{1,256}$/.test(value),
-    ),
-    "Invalid R2 credentials",
+    /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(options.bucket),
+    "Invalid S3 bucket name",
   );
 
   const timeoutMs = options.timeoutMs ?? 30_000;
@@ -96,14 +90,9 @@ export function createR2Storage(options: R2StorageOptions): ObjectStorage {
   );
 
   const bucket = options.bucket;
+
   const client = new S3Client({
-    region: "auto",
-    endpoint: `https://${options.accountId}.r2.cloudflarestorage.com`,
-    credentials: {
-      accessKeyId: options.accessKeyId,
-      secretAccessKey: options.secretAccessKey,
-    },
-    forcePathStyle: true,
+    region: options.region,
     maxAttempts: 3,
     requestChecksumCalculation: "WHEN_REQUIRED",
     responseChecksumValidation: "WHEN_REQUIRED",

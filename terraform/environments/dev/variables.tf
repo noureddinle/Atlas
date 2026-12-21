@@ -272,18 +272,8 @@ variable "application" {
 }
 
 variable "runtime_adapters" {
-  description = <<-EOT
-    Declares the optional AWS adapters that exist in the deployed images. Files still use
-    Cloudflare R2 and email still uses Resend, so both fields start unset. When an adapter is
-    released, name the environment variables it reads; Terraform supplies the AWS identifiers.
-    `environment` holds its other non-secret settings. AWS KMS, SNS and SQS are always configured
-    by the service modules.
-  EOT
+  description = "Optional non-secret settings for the worker's SES transport. Leave email unset while the worker uses Resend."
   type = object({
-    storage = optional(object({
-      bucket_variable = string
-      environment     = optional(map(string), {})
-    }))
     email = optional(object({
       environment = optional(map(string), {})
     }))

@@ -18,9 +18,9 @@ variables {
 
   database_tls            = { ca_directory = "/etc/rds-ca", download_command = ["node", "-e", "download"] }
   database_url_secret_arn = "arn:aws:secretsmanager:eu-test-1:123456789012:secret:database"
-  adapter_environment     = { TEST_ADAPTER_SETTING = "enabled" }
   kms_key_arn             = "arn:aws:kms:eu-test-1:123456789012:key/00000000-0000-0000-0000-000000000000"
   files_bucket_arn        = "arn:aws:s3:::files"
+  files_bucket_name       = "files"
   events_topic_arn        = "arn:aws:sns:eu-test-1:123456789012:events"
   events_queue = {
     arn = "arn:aws:sqs:eu-test-1:123456789012:webhooks"
@@ -73,6 +73,8 @@ run "api" {
       NODE_ENV            = "development"
       CRYPTO_KEY_PROVIDER = "local"
       AWS_KMS_KEY_ARN     = "arn:aws:kms:eu-test-1:123456789012:key/11111111-1111-1111-1111-111111111111"
+      AWS_REGION          = "us-west-2"
+      S3_BUCKET           = "other-bucket"
     }
     settings = {
       web_origin                   = "https://app.example.com"
@@ -88,10 +90,18 @@ run "api" {
   assert {
     condition = (
       local.environment["NODE_ENV"] == "production" && local.environment["LOG_LEVEL"] == "debug" &&
-      local.environment["TEST_ADAPTER_SETTING"] == "enabled" && local.environment["VERIFICATION_PROVIDER"] == "disabled" &&
+      local.environment["VERIFICATION_PROVIDER"] == "disabled" &&
       local.environment["API_TRUSTED_PROXIES"] == "10.20.0.0/24,10.20.1.0/24"
     )
     error_message = "Managed variables must win over extra ones, which must still pass through."
+  }
+
+  assert {
+    condition = (
+      [for entry in jsondecode(aws_ecs_task_definition.this.container_definitions)[1].environment : entry.value if entry.name == "S3_BUCKET"] == [var.files_bucket_name] &&
+      !contains(keys(local.environment), "S3_TIMEOUT_MS")
+    )
+    error_message = "The API must use the managed file bucket and default to the storage client's timeout."
   }
 
   assert {
@@ -137,13 +147,26 @@ run "worker" {
     source = "../../modules/worker"
   }
   variables {
-    settings          = { web_origin = "https://app.example.com", chat_url = "http://chat.atlas-dev.internal:8080" }
-    extra_environment = { EVENT_BUS_TOPIC = "arn:aws:sns:eu-test-1:123456789012:other" }
+    settings = { web_origin = "https://app.example.com", chat_url = "http://chat.atlas-dev.internal:8080" }
+    extra_environment = {
+      EVENT_BUS_TOPIC = "arn:aws:sns:eu-test-1:123456789012:other"
+      AWS_REGION      = "us-west-2"
+      S3_BUCKET       = "other-bucket"
+      S3_TIMEOUT_MS   = "15000"
+    }
   }
 
   assert {
     condition     = !can(jsondecode(aws_ecs_task_definition.this.container_definitions)[1].portMappings) && length(aws_ecs_service.this.load_balancer) == 0
     error_message = "The worker must not listen on any port."
+  }
+
+  assert {
+    condition = (
+      [for entry in jsondecode(aws_ecs_task_definition.this.container_definitions)[1].environment : entry.value if entry.name == "S3_BUCKET"] == [var.files_bucket_name] &&
+      local.environment["S3_TIMEOUT_MS"] == "15000"
+    )
+    error_message = "The worker must use the managed file bucket and accept a custom storage timeout."
   }
 
   assert {

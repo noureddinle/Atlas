@@ -56,6 +56,11 @@ run "foundation_only" {
     condition     = length(output.repository_urls) == 9 && output.github_role_arns == {}
     error_message = "The foundation must create nine repositories and no GitHub role."
   }
+
+  assert {
+    condition     = output.files_bucket_name == "atlas-dev-files-123456789012"
+    error_message = "The file bucket name must include the environment and AWS account ID."
+  }
 }
 
 run "data_stores_and_migrations" {

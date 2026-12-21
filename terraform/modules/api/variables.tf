@@ -99,12 +99,6 @@ variable "database_tls" {
   nullable = false
 }
 
-variable "adapter_environment" {
-  description = "Settings of the optional adapters declared in runtime_adapters. Variables managed by this module take precedence."
-  type        = map(string)
-  nullable    = false
-}
-
 variable "container_port" {
   description = "Port the service listens on."
   type        = number
@@ -144,7 +138,13 @@ variable "kms_key_arn" {
 }
 
 variable "files_bucket_arn" {
-  description = "Application file bucket."
+  description = "ARN of the application file bucket for the task role policy."
+  type        = string
+  nullable    = false
+}
+
+variable "files_bucket_name" {
+  description = "Name of the application file bucket for the S3 client."
   type        = string
   nullable    = false
 }

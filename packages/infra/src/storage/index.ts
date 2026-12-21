@@ -1,4 +1,4 @@
-export { createR2Storage, type R2StorageOptions } from "./r2.js";
+export { createS3Storage, type S3StorageOptions } from "./s3.js";
 
 export type {
   ObjectStorage,

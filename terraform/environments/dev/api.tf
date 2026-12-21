@@ -28,8 +28,9 @@ module "api" {
     local.chat_enabled ? { private = module.private_edge[0].target_group_arns["api"] } : {},
   )
 
-  kms_key_arn      = module.kms.key_arn
-  files_bucket_arn = module.storage.bucket_arn
+  kms_key_arn       = module.kms.key_arn
+  files_bucket_arn  = module.storage.bucket_arn
+  files_bucket_name = module.storage.bucket_name
 
   settings = {
     web_origin                   = var.application.web_origin
@@ -46,6 +47,5 @@ module "api" {
     verification                 = var.application.verification
   }
 
-  adapter_environment = local.storage_environment
-  extra_environment   = var.services.api.environment
+  extra_environment = var.services.api.environment
 }

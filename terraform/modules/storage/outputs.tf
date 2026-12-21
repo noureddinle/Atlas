@@ -1,6 +1,6 @@
 output "bucket_name" {
   description = "Name of the application file bucket."
-  value       = aws_s3_bucket.files.id
+  value       = aws_s3_bucket.files.bucket
 }
 
 output "bucket_arn" {

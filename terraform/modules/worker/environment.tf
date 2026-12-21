@@ -4,6 +4,7 @@ locals {
     AWS_REGION              = var.aws_region
     CRYPTO_KEY_PROVIDER     = "aws-kms"
     AWS_KMS_KEY_ARN         = var.kms_key_arn
+    S3_BUCKET               = var.files_bucket_name
     EVENT_BUS_TOPIC         = var.events_topic_arn
     WEB_ORIGIN              = var.settings.web_origin
     AI_SERVICE_URL          = var.settings.chat_url
@@ -20,7 +21,7 @@ locals {
   }
 
   environment = {
-    for name, value in merge(var.extra_environment, var.adapter_environment, local.managed_environment) :
+    for name, value in merge(var.extra_environment, local.managed_environment) :
     name => value if value != null
   }
 }

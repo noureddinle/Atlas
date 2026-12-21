@@ -3,11 +3,15 @@ import pino from "pino";
 import { describe, expect, it } from "vitest";
 
 const secrets = {
-  R2_ACCESS_KEY_ID: "synthetic-env-access-key",
-  R2_SECRET_ACCESS_KEY: "synthetic-env-secret-key",
+  AWS_ACCESS_KEY_ID: "synthetic-env-access-key",
+  AWS_SECRET_ACCESS_KEY: "synthetic-env-secret-key",
+  AWS_SESSION_TOKEN: "synthetic-env-session-token",
   accessKeyId: "synthetic-sdk-access-key",
   secretAccessKey: "synthetic-sdk-secret-key",
+  sessionToken: "synthetic-sdk-session-token",
 };
+
+const redacted = Object.fromEntries(Object.keys(secrets).map((field) => [field, "[REDACTED]"]));
 
 function capture() {
   const lines: string[] = [];
@@ -31,10 +35,7 @@ describe("shared storage credential log redaction", () => {
     const { logger, entry, output } = capture();
     logger.info({ ...secrets, fileId: "synthetic-file-id", sizeBytes: 123 }, "Storage request");
     expect(entry()).toMatchObject({
-      R2_ACCESS_KEY_ID: "[REDACTED]",
-      R2_SECRET_ACCESS_KEY: "[REDACTED]",
-      accessKeyId: "[REDACTED]",
-      secretAccessKey: "[REDACTED]",
+      ...redacted,
       fileId: "synthetic-file-id",
       sizeBytes: 123,
     });
@@ -45,12 +46,7 @@ describe("shared storage credential log redaction", () => {
     const { logger, entry, output } = capture();
     logger.info({ config: { ...secrets }, storage: { ...secrets } }, "Storage request");
     for (const object of [entry().config, entry().storage]) {
-      expect(object).toEqual({
-        R2_ACCESS_KEY_ID: "[REDACTED]",
-        R2_SECRET_ACCESS_KEY: "[REDACTED]",
-        accessKeyId: "[REDACTED]",
-        secretAccessKey: "[REDACTED]",
-      });
+      expect(object).toEqual(redacted);
     }
     for (const secret of Object.values(secrets)) expect(output()).not.toContain(secret);
   });
@@ -58,13 +54,7 @@ describe("shared storage credential log redaction", () => {
   it("also protects credentials supplied as child logger bindings", () => {
     const { logger, entry, output } = capture();
     logger.child({ ...secrets, component: "storage" }).info("Storage request");
-    expect(entry()).toMatchObject({
-      R2_ACCESS_KEY_ID: "[REDACTED]",
-      R2_SECRET_ACCESS_KEY: "[REDACTED]",
-      accessKeyId: "[REDACTED]",
-      secretAccessKey: "[REDACTED]",
-      component: "storage",
-    });
+    expect(entry()).toMatchObject({ ...redacted, component: "storage" });
     for (const secret of Object.values(secrets)) expect(output()).not.toContain(secret);
   });
 

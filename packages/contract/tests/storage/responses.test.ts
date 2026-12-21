@@ -19,14 +19,14 @@ const file = {
 };
 
 const upload = {
-  url: "https://synthetic-account.r2.cloudflarestorage.com/atlas-private/documents/file-1?X-Amz-Signature=synthetic",
+  url: "https://atlas-private-test.s3.eu-west-3.amazonaws.com/documents/file-1?X-Amz-Signature=synthetic-upload",
   method: "PUT",
   headers: { "Content-Type": "application/pdf", "If-None-Match": "*" },
   expiresAt: "2030-01-01T00:05:00Z",
 };
 
 const download = {
-  url: "https://synthetic-account.r2.cloudflarestorage.com/atlas-private/documents/file-1?X-Amz-Signature=synthetic",
+  url: "https://atlas-private-test.s3.eu-west-3.amazonaws.com/documents/file-1?X-Amz-Signature=synthetic-download",
   method: "GET",
   headers: {},
   expiresAt: "2030-01-01T00:05:00Z",

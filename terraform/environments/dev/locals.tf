@@ -64,10 +64,4 @@ locals {
   api_public_origin = try(var.application.api_public_origin, null) != null ? var.application.api_public_origin : (
     var.domain == null ? null : "https://${local.hostnames.api}"
   )
-
-  # What the optional storage adapter reads, under the variable name declared in runtime_adapters.
-  storage_environment = var.runtime_adapters.storage == null ? {} : merge(
-    var.runtime_adapters.storage.environment,
-    { (var.runtime_adapters.storage.bucket_variable) = module.storage.bucket_name },
-  )
 }

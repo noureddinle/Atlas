@@ -2,7 +2,7 @@
 
 Terraform for the AWS infrastructure of Atlas. It provisions resources only. It never builds images, runs migrations, writes secret values or deploys by itself.
 
-**Status — local validation only.** Nothing has been deployed. The API, worker and webhooks encrypt with AWS KMS and exchange domain events through SNS and SQS; the service modules configure both. Files still use Cloudflare R2 and email still uses Resend, as described in [Runtime migration](#runtime-migration). See [Validation](#validation) for what has been checked.
+**Status — local validation only.** Nothing has been deployed. Terraform configures AWS KMS for field encryption, SNS and SQS for domain events, and a [private S3 bucket](#file-storage) for the API and worker. Email still uses [Resend](#resend-to-ses). See [Validation](#validation) for what has been checked.
 
 ## Architecture
 
@@ -340,14 +340,7 @@ Deletion is blocked on purpose. The database and the public load balancer have d
 
 ## Runtime migration
 
-The API, worker and webhooks already use AWS KMS, SNS and SQS. Two provider changes remain. The AWS resources and IAM permissions for them already exist, but an engineer must write the adapters.
-
-When an adapter is released, declare it in `runtime_adapters` with the names of the variables it reads. Terraform then supplies the AWS identifiers. Names marked _proposed_ do not exist in the code today. Fargate provides the region and temporary credentials, so adapters need no keys.
-
-| From   | To  | Code change     | Blocks                        |
-| ------ | --- | --------------- | ----------------------------- |
-| R2     | S3  | Storage client  | File uploads and downloads    |
-| Resend | SES | Email transport | Nothing: Resend keeps working |
+The service modules configure KMS, SNS, SQS and S3 directly. Only the email transport still needs an AWS adapter. Leave `runtime_adapters.email` unset while the worker uses Resend.
 
 ### Field encryption
 
@@ -365,13 +358,11 @@ The worker sets `EVENT_BUS_TOPIC` to the SNS topic ARN and webhooks sets `EVENT_
 - Duplicates are safe: the fan-out ignores an event that is already published. The outbox sweeper picks up events left unpublished for two minutes.
 - On SIGTERM, webhooks stops receiving, finishes the messages in progress, then stops its jobs and closes its connections.
 
-### R2 to S3
+### File storage
 
-- **Source:** `packages/infra/src/storage/r2.ts`, `apps/api/src/clients/storage.ts`, `apps/worker/src/clients/storage.ts`, `packages/config/src/env/storage.ts`.
-- **Interface:** `ObjectStorage` in `packages/infra/src/storage/types.ts`.
-- **Adapter:** the code already uses the AWS SDK. Remove the R2 endpoint, the `auto` region and the stored keys, and let the SDK use the task role. Proposed variable: `S3_BUCKET`. All `R2_*` variables go away, and Terraform creates no secret for them.
-- **Tests:** `packages/infra/tests/storage/r2.test.ts`, plus a browser upload and download with presigned URLs. URLs signed by a task role stop working when its temporary credentials expire, which is later than the five minutes used today.
-- **Data:** copy all objects with unchanged keys and compare counts and checksums. The web applications must allow the new bucket host if they set a content security policy.
+The foundation creates `atlas-<environment>-files-<account-id>`. Run `terraform output -raw files_bucket_name` to see the name. The API and worker receive it as `S3_BUCKET` alongside `AWS_REGION`. Both values take precedence over service environment overrides. The [S3 client](../packages/infra/src/storage/s3.ts) uses the ECS task role for credentials. Its timeout defaults to 30 seconds. To tune it, set `S3_TIMEOUT_MS` in the service's `environment` map to a value from `1` to `120000`.
+
+The API signs uploads and downloads and checks uploaded objects. The worker reads and deletes files. Bucket CORS allows `GET` and `PUT` from `application.web_origin` with the `Content-Type` and `If-None-Match` headers. After deployment, test an upload and download from that origin using the signed URLs and headers returned by the API.
 
 ### Resend to SES
 
