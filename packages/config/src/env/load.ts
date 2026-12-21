@@ -87,7 +87,9 @@ export function getPaymentLinksConfig(env: NodeJS.ProcessEnv = process.env): Pay
 }
 
 export function getStorageConfig(env: NodeJS.ProcessEnv = process.env): StorageConfig | undefined {
-  const configured = Object.keys(storageEnvSchema.shape).some((field) => env[field] !== undefined);
+  const configured = Object.keys(storageEnvSchema.shape).some(
+    (field) => field !== "AWS_REGION" && env[field] !== undefined,
+  );
 
   if (!configured) return undefined;
 
