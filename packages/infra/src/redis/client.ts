@@ -10,7 +10,7 @@ import { withTimeout } from "../shared/time.js";
 import { createRedisTlsOptions, type RedisTlsOptions } from "./tls.js";
 
 export interface RedisClientOptions {
-  /** `redis://` or `rediss://` (TLS). Memorystore with in-transit encryption uses `rediss://`. */
+  /** `redis://` or `rediss://` (TLS). ElastiCache with in-transit encryption uses `rediss://`. */
   url: string;
   /** Optional CA trust and expected certificate name; requires a rediss:// URL. */
   tls?: RedisTlsOptions;

@@ -20,15 +20,7 @@ module "webhooks" {
   database_tls   = module.database[0].client_tls
 
   kms_key_arn             = module.kms.key_arn
-  events_queue_arn        = module.events.webhook_queue.arn
+  events_queue            = module.events.webhook_queue
   job_queue_database_role = local.job_queue_database_role
-
-  adapter_environment = merge(
-    local.kms_environment,
-    var.runtime_adapters.events == null ? {} : merge(
-      var.runtime_adapters.events.consumer_environment,
-      { (var.runtime_adapters.events.queue_variable) = module.events.webhook_queue.url },
-    ),
-  )
-  extra_environment = var.services.webhooks.environment
+  extra_environment       = var.services.webhooks.environment
 }

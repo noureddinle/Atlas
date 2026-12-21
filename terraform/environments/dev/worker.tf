@@ -36,12 +36,7 @@ module "worker" {
   }
 
   adapter_environment = merge(
-    local.kms_environment,
     local.storage_environment,
-    var.runtime_adapters.events == null ? {} : merge(
-      var.runtime_adapters.events.publisher_environment,
-      { (var.runtime_adapters.events.topic_variable) = module.events.topic_arn },
-    ),
     var.runtime_adapters.email == null ? {} : var.runtime_adapters.email.environment,
   )
   extra_environment = var.services.worker.environment

@@ -18,16 +18,19 @@ variables {
 
   database_tls            = { ca_directory = "/etc/rds-ca", download_command = ["node", "-e", "download"] }
   database_url_secret_arn = "arn:aws:secretsmanager:eu-test-1:123456789012:secret:database"
-  adapter_environment     = { CRYPTO_KEY_PROVIDER = "test-kms" }
-  kms_key_arn             = "arn:aws:kms:eu-test-1:123456789012:key/test"
+  adapter_environment     = { TEST_ADAPTER_SETTING = "enabled" }
+  kms_key_arn             = "arn:aws:kms:eu-test-1:123456789012:key/00000000-0000-0000-0000-000000000000"
   files_bucket_arn        = "arn:aws:s3:::files"
   events_topic_arn        = "arn:aws:sns:eu-test-1:123456789012:events"
-  events_queue_arn        = "arn:aws:sqs:eu-test-1:123456789012:webhooks"
-  discovery_namespace_id  = "ns-test"
-  container_port          = 8080
-  task_count              = 1
-  target_group_arns       = {}
-  scaling                 = { min_tasks = 1, max_tasks = 3, cpu_percent = 60 }
+  events_queue = {
+    arn = "arn:aws:sqs:eu-test-1:123456789012:webhooks"
+    url = "https://sqs.eu-test-1.amazonaws.com/123456789012/webhooks"
+  }
+  discovery_namespace_id = "ns-test"
+  container_port         = 8080
+  task_count             = 1
+  target_group_arns      = {}
+  scaling                = { min_tasks = 1, max_tasks = 3, cpu_percent = 60 }
 }
 
 run "migrations" {
@@ -38,7 +41,7 @@ run "migrations" {
 
   assert {
     condition     = jsondecode(aws_ecs_task_definition.this.container_definitions)[1].command == ["node", "dist/cli/migrate.js", "up"]
-    error_message = "The task must run the migration command itself, not the Cloud SQL wrapper."
+    error_message = "The task must run the migration CLI directly against PostgreSQL."
   }
 
   assert {
@@ -65,7 +68,12 @@ run "api" {
   }
   variables {
     target_group_arns = { public = "arn:aws:elasticloadbalancing:eu-test-1:123456789012:targetgroup/api/0123456789abcdef" }
-    extra_environment = { LOG_LEVEL = "debug", NODE_ENV = "development" }
+    extra_environment = {
+      LOG_LEVEL           = "debug"
+      NODE_ENV            = "development"
+      CRYPTO_KEY_PROVIDER = "local"
+      AWS_KMS_KEY_ARN     = "arn:aws:kms:eu-test-1:123456789012:key/11111111-1111-1111-1111-111111111111"
+    }
     settings = {
       web_origin                   = "https://app.example.com"
       api_public_origin            = "https://api.example.com"
@@ -80,10 +88,24 @@ run "api" {
   assert {
     condition = (
       local.environment["NODE_ENV"] == "production" && local.environment["LOG_LEVEL"] == "debug" &&
-      local.environment["CRYPTO_KEY_PROVIDER"] == "test-kms" && local.environment["VERIFICATION_PROVIDER"] == "disabled" &&
+      local.environment["TEST_ADAPTER_SETTING"] == "enabled" && local.environment["VERIFICATION_PROVIDER"] == "disabled" &&
       local.environment["API_TRUSTED_PROXIES"] == "10.20.0.0/24,10.20.1.0/24"
     )
     error_message = "Managed variables must win over extra ones, which must still pass through."
+  }
+
+  assert {
+    condition = (
+      local.environment["CRYPTO_KEY_PROVIDER"] == "aws-kms" &&
+      local.environment["AWS_KMS_KEY_ARN"] == "arn:aws:kms:eu-test-1:123456789012:key/00000000-0000-0000-0000-000000000000" &&
+      local.environment["AWS_REGION"] == "eu-test-1"
+    )
+    error_message = "The API must encrypt with the environment's KMS key, whatever extra_environment says."
+  }
+
+  assert {
+    condition     = length(setintersection(keys(local.environment), ["ENCRYPTION_KEY", "EVENT_BUS_TOPIC", "EVENT_QUEUE_URL"])) == 0
+    error_message = "The API must not receive a local key or event settings it does not use."
   }
 
   assert {
@@ -115,12 +137,23 @@ run "worker" {
     source = "../../modules/worker"
   }
   variables {
-    settings = { web_origin = "https://app.example.com", chat_url = "http://chat.atlas-dev.internal:8080" }
+    settings          = { web_origin = "https://app.example.com", chat_url = "http://chat.atlas-dev.internal:8080" }
+    extra_environment = { EVENT_BUS_TOPIC = "arn:aws:sns:eu-test-1:123456789012:other" }
   }
 
   assert {
     condition     = !can(jsondecode(aws_ecs_task_definition.this.container_definitions)[1].portMappings) && length(aws_ecs_service.this.load_balancer) == 0
     error_message = "The worker must not listen on any port."
+  }
+
+  assert {
+    condition = (
+      local.environment["CRYPTO_KEY_PROVIDER"] == "aws-kms" &&
+      local.environment["AWS_KMS_KEY_ARN"] == "arn:aws:kms:eu-test-1:123456789012:key/00000000-0000-0000-0000-000000000000" &&
+      local.environment["EVENT_BUS_TOPIC"] == "arn:aws:sns:eu-test-1:123456789012:events" &&
+      local.environment["AWS_REGION"] == "eu-test-1" && !contains(keys(local.environment), "EVENT_QUEUE_URL")
+    )
+    error_message = "The worker must encrypt with the KMS key and publish to the environment's topic only."
   }
 
   assert {
@@ -155,6 +188,34 @@ run "webhooks" {
   command = plan
   module {
     source = "../../modules/webhooks"
+  }
+  variables {
+    extra_environment = { LOG_LEVEL = "debug", EVENT_QUEUE_URL = "https://sqs.eu-test-1.amazonaws.com/123456789012/other" }
+  }
+
+  assert {
+    condition = sort(keys(local.environment)) == tolist([
+      "AWS_KMS_KEY_ARN", "AWS_REGION", "CRYPTO_KEY_PROVIDER", "EVENT_QUEUE_URL", "LOG_LEVEL", "NODE_ENV", "PORT",
+    ])
+    error_message = "Webhooks must receive the KMS key and its queue, and no settings of other services."
+  }
+
+  assert {
+    condition = (
+      local.environment["CRYPTO_KEY_PROVIDER"] == "aws-kms" &&
+      local.environment["AWS_KMS_KEY_ARN"] == "arn:aws:kms:eu-test-1:123456789012:key/00000000-0000-0000-0000-000000000000" &&
+      local.environment["EVENT_QUEUE_URL"] == "https://sqs.eu-test-1.amazonaws.com/123456789012/webhooks" &&
+      local.environment["AWS_REGION"] == "eu-test-1"
+    )
+    error_message = "Webhooks must consume the environment's queue, whatever extra_environment says."
+  }
+
+  assert {
+    condition = alltrue([
+      for statement in data.aws_iam_policy_document.runtime.statement :
+      statement.resources == toset(startswith(statement.sid, "Consume") ? ["arn:aws:sqs:eu-test-1:123456789012:webhooks"] : ["arn:aws:kms:eu-test-1:123456789012:key/00000000-0000-0000-0000-000000000000"])
+    ])
+    error_message = "Webhooks may only consume its own queue and use the application key."
   }
 
   assert {

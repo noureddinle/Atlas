@@ -1,7 +1,2 @@
-export {
-  createConfiguredPushAuthenticator,
-  createGooglePushAuthenticator,
-  type GooglePushAuthenticatorOptions,
-  type IdTokenVerifier,
-} from "./auth.js";
+export { createConfiguredEventQueue } from "./events.js";
 export { createWebhooksJobQueue } from "./queue.js";

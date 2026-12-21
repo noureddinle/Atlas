@@ -9,7 +9,7 @@ import { randomBase62 } from "./random.js";
  *
  * - Shown to the merchant ONCE at creation, never stored in clear.
  * - Stored as HMAC-SHA256(pepper, key): a database leak alone cannot be
- *   used to authenticate, and the pepper lives in Secret Manager.
+ *   used to authenticate, and the pepper lives in AWS Secrets Manager.
  * - `prefix` is the first 16 characters (e.g. "sk_8fK2p9QxAbCd"), safe to store and display.
  * - The distinctive format lets secret scanners (GitHub etc.) spot leaks.
  *
@@ -38,7 +38,7 @@ export interface ParsedApiKey {
 export class ApiKeyHasher {
   readonly #pepper: Buffer;
 
-  /** `pepper`: 32-byte secret (Buffer or base64), loaded from Secret Manager. */
+  /** `pepper`: 32-byte secret (Buffer or base64), loaded from AWS Secrets Manager. */
   constructor(pepper: Buffer | string) {
     this.#pepper =
       typeof pepper === "string" ? decodeKey(pepper, 32, "API key pepper") : Buffer.from(pepper);

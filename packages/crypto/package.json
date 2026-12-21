@@ -29,15 +29,8 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@aws-sdk/client-kms": "^3.1194.0",
     "@node-rs/argon2": "^2.0.2"
-  },
-  "peerDependencies": {
-    "@google-cloud/kms": "^5.0.0 || ^6.0.0"
-  },
-  "peerDependenciesMeta": {
-    "@google-cloud/kms": {
-      "optional": true
-    }
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

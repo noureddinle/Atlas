@@ -29,6 +29,7 @@ import {
 | `redis`         | Optional Redis connections, TLS and health helpers.                  |
 | `http`          | SSE encoding, response writes, backpressure and connection limits.   |
 | `notifications` | Scoped resource wakeups and dedicated PostgreSQL/Redis listeners.    |
+| `event`         | Domain event publishing to SNS and consumption from SQS.             |
 
 Each capability owns its implementations and exports them through a local
 `index.ts`: `cache/redis.ts`, `rate-limit/redis.ts` and `concurrency/redis.ts`.
@@ -125,8 +126,9 @@ const loginLimiter = new RedisRateLimiter({
 await closeRedis(redis);
 ```
 
-For Memorystore TLS, use an authenticated `rediss://` URL from Secret Manager
-and pass `tls: { ca: instanceCaBundle }`. The CA bundle contains PEM certificates
+For TLS, use an authenticated `rediss://` URL from Secrets Manager. ElastiCache
+certificates are publicly trusted, so it needs no CA bundle. For a server whose
+CA is private, pass `tls: { ca: caBundle }`. The CA bundle contains PEM certificates
 with real newline characters, including both old and new CAs during rotation.
 An optional `tls.servername` supplies the expected certificate DNS name when it
 differs from the URL host. Certificate chain and hostname verification remain
@@ -137,10 +139,23 @@ The API bootstrap reads `REDIS_TLS_CA` and optional `REDIS_TLS_SERVERNAME` from
 configuration and passes them to this client. Both settings require a
 `rediss://` `REDIS_URL`. The runtime connection URL contains the AUTH credential
 and must remain in secrets; its named configuration field is redacted in logs.
-See the [Redis Terraform module](../../terraform/modules/redis/README.md)
-for instance provisioning and state handling.
+See the [Redis Terraform module](../../terraform/modules/redis) and
+[terraform/README.md](../../terraform/README.md) for provisioning and token rotation.
 
 Memory rate limits apply to one process. Use a shared backend for security limits across multiple instances. Cache entries must not authorize access or decide balances, limits or money movements.
+
+## Domain events
+
+The worker relays outbox events with `createSnsEventPublisher({ topicArn })`. Each
+publish sends the message body and the String attributes `eventId` and `eventType`,
+and resolves only after SNS returns a message ID; the relay marks an event relayed
+only then. Webhooks reads the raw-delivery SQS subscription with
+`createSqsEventQueue({ queueUrl })`: long-polled batches of up to ten messages, deletion
+by receipt handle and visibility extension while a message is processed. The topic
+ARN and queue URL are validated, and both clients take their region from them.
+Credentials come from the SDK's default provider chain, which is the ECS task role on
+AWS. Each factory accepts an injected client for tests; `close()` releases only a
+client the factory created.
 
 ## Server-sent events
 

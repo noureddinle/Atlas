@@ -41,14 +41,9 @@ describe("configuration", () => {
     expect(() => getConfig({ ...env, ...settings })).toThrow("Invalid environment");
   });
   it("requires HTTPS for the production web origin", () => {
-    expect(() =>
-      getConfig({
-        ...env,
-        NODE_ENV: "production",
-        CRYPTO_KEY_PROVIDER: "gcp-kms",
-        GCP_KMS_KEY_NAME: "projects/synthetic/locations/global/keyRings/auth/cryptoKeys/session",
-      }),
-    ).toThrow("HTTPS WEB_ORIGIN");
+    expect(() => getConfig({ ...env, ...production, WEB_ORIGIN: "http://app.example" })).toThrow(
+      "HTTPS WEB_ORIGIN",
+    );
   });
   it("validates and coerces environment values", () => {
     expect(getConfig({ ...env, PORT: "3001" })).toMatchObject({ PORT: 3001, LOG_LEVEL: "info" });
@@ -69,5 +64,89 @@ describe("configuration", () => {
     expect(() =>
       getConfig({ ...env, NODE_ENV: "production", ENCRYPTION_KEY: "0".repeat(64) }),
     ).toThrow("replace development secrets");
+  });
+});
+
+const keyArn = "arn:aws:kms:eu-west-3:123456789012:key/0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0";
+const production = {
+  NODE_ENV: "production",
+  WEB_ORIGIN: "https://app.example",
+  CRYPTO_KEY_PROVIDER: "aws-kms",
+  AWS_KMS_KEY_ARN: keyArn,
+  AWS_REGION: "eu-west-3",
+};
+
+describe("field encryption key provider", () => {
+  it("encrypts with AWS KMS in production", () => {
+    const config = getConfig({ ...env, ...production });
+
+    expect(config).toMatchObject({
+      CRYPTO_KEY_PROVIDER: "aws-kms",
+      AWS_KMS_KEY_ARN: keyArn,
+      AWS_REGION: "eu-west-3",
+    });
+    expect(config).not.toHaveProperty("ENCRYPTION_KEY");
+  });
+
+  it("accepts AWS KMS without AWS_REGION, which the key ARN already names", () => {
+    expect(getConfig({ ...env, ...production, AWS_REGION: undefined })).toMatchObject({
+      AWS_KMS_KEY_ARN: keyArn,
+    });
+  });
+
+  it("refuses a local key in production", () => {
+    expect(() => getConfig({ ...env, ...production, CRYPTO_KEY_PROVIDER: "local" })).toThrow(
+      "production requires CRYPTO_KEY_PROVIDER=aws-kms",
+    );
+  });
+
+  it("keeps the local key outside production", () => {
+    expect(getConfig(env)).toMatchObject({ CRYPTO_KEY_PROVIDER: "local" });
+  });
+
+  it.each([
+    ["an alias", "arn:aws:kms:eu-west-3:987654321098:alias/atlas-fields"],
+    ["a bare key ID", "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"],
+    [
+      "another partition",
+      "arn:aws-cn:kms:cn-north-1:987654321098:key/0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0",
+    ],
+    ["a short account", "arn:aws:kms:eu-west-3:98765:key/0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"],
+    ["an invalid key ID", "arn:aws:kms:eu-west-3:987654321098:key/not-a-key-id"],
+    ["trailing text", `${keyArn}\n`],
+  ])("rejects %s as the key, without echoing it", (_case, arn) => {
+    const load = () => getConfig({ ...env, ...production, AWS_KMS_KEY_ARN: arn });
+
+    expect(load).toThrow("AWS_KMS_KEY_ARN: Must be a full AWS KMS key ARN");
+    expect(load).not.toThrow("987654321098");
+  });
+
+  it("requires the key ARN with AWS KMS", () => {
+    expect(() => getConfig({ ...env, ...production, AWS_KMS_KEY_ARN: undefined })).toThrow(
+      "AWS_KMS_KEY_ARN",
+    );
+  });
+
+  it("rejects a key from another region than AWS_REGION", () => {
+    expect(() => getConfig({ ...env, ...production, AWS_REGION: "eu-west-1" })).toThrow(
+      "AWS_KMS_KEY_ARN: Must be a key in AWS_REGION",
+    );
+  });
+
+  it.each(["EU-WEST-3", "europe", "eu-west-3a"])("rejects the region %s", (region) => {
+    expect(() => getConfig({ ...env, ...production, AWS_REGION: region })).toThrow("AWS_REGION");
+  });
+
+  it.each(["gcp-kms", "kms", ""])("rejects the key provider %j", (provider) => {
+    expect(() => getConfig({ ...env, CRYPTO_KEY_PROVIDER: provider })).toThrow(
+      "CRYPTO_KEY_PROVIDER",
+    );
+  });
+
+  it("leaves event settings to the worker and webhooks", () => {
+    expect(() =>
+      getConfig({ ...env, EVENT_BUS_TOPIC: "not-a-topic", EVENT_QUEUE_URL: "not-a-queue" }),
+    ).not.toThrow();
+    expect(getConfig({ ...env, ...production })).not.toHaveProperty("EVENT_BUS_TOPIC");
   });
 });

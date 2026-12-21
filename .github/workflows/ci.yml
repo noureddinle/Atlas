@@ -163,6 +163,7 @@ jobs:
       CHECKOUT_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
       PAYOUTS_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
       REFUNDS_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+      WEBHOOKS_TEST_ADMIN_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
       CHAT_TEST_REDIS_URL: redis://127.0.0.1:6379/0
 
     services:
@@ -259,6 +260,11 @@ jobs:
           tests/modules/payouts/stream.integration.test.ts
           tests/modules/refunds/stream.integration.test.ts
           tests/modules/recipients/http.integration.test.ts
+
+      - name: Test webhook event consumption
+        run: >-
+          pnpm --filter @atlas/webhooks exec vitest run --no-file-parallelism
+          tests/modules/fan-out/consumer.integration.test.ts
 
       - name: Install uv
         run: pipx install uv==0.10.4

@@ -5,7 +5,7 @@ import type { CacheStore } from "./store.js";
 /**
  * Shared cache across instances. Values are plain strings in Redis: do not
  * cache secrets, tokens or personal data unless the caller encrypts them first
- * (the crypto package's `FieldEncryptor`). Memorystore is inside your VPC, but
+ * (the crypto package's `FieldEncryptor`). The cache is inside your VPC, but
  * anyone with access to it reads keys and values in clear.
  */
 export class RedisCacheStore implements CacheStore {

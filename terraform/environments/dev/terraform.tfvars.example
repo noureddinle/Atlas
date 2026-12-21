@@ -64,13 +64,11 @@ network = {
 # }
 
 # --- 4. Services --------------------------------------------------------------------------------
-# The API, the worker and webhooks cannot start on AWS yet: they need the runtime adapters listed
-# under "Runtime migration" in terraform/README.md. When an adapter is released, name here the
-# variables that it reads.
+# The service modules configure AWS KMS, SNS and SQS themselves. Files still use R2 and email
+# still uses Resend: when the S3 or SES adapter is released, name here the variables it reads.
+# See "Runtime migration" in terraform/README.md.
 
 # runtime_adapters = {
-#   kms     = { key_variable = "REPLACE", environment = { CRYPTO_KEY_PROVIDER = "REPLACE" } }
-#   events  = { topic_variable = "REPLACE", queue_variable = "REPLACE" }
 #   storage = { bucket_variable = "REPLACE" }
 # }
 #

@@ -1,6 +1,10 @@
 locals {
   managed_environment = {
     NODE_ENV                = "production"
+    AWS_REGION              = var.aws_region
+    CRYPTO_KEY_PROVIDER     = "aws-kms"
+    AWS_KMS_KEY_ARN         = var.kms_key_arn
+    EVENT_BUS_TOPIC         = var.events_topic_arn
     WEB_ORIGIN              = var.settings.web_origin
     AI_SERVICE_URL          = var.settings.chat_url
     JOB_QUEUE_DATABASE_ROLE = var.settings.job_queue_database_role

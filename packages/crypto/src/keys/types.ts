@@ -1,6 +1,6 @@
 /**
  * A KeyProvider protects data-encryption keys (DEKs) with a key-encryption
- * key (KEK) it controls: a local key in development, Cloud KMS in production.
+ * key (KEK) it controls: a local key in development, AWS KMS in production.
  * The KEK itself never leaves the provider.
  */
 export interface WrappedKey {
@@ -22,7 +22,10 @@ export interface KeyProvider {
 
   /** Decrypt (unwrap) a DEK. Must fail if keyId, wrapped bytes or context differ. */
   unwrapDataKey(keyId: string, wrapped: Buffer, context: string): Promise<Buffer>;
+
+  /** Releases connections the provider opened. Call once, at shutdown. */
+  close?(): void;
 }
 
-/** Characters allowed in key ids (covers KMS resource names). No "|" or ".". */
+/** Characters allowed in key ids (covers KMS key ARNs). No "|" or ".". */
 export const KEY_ID_RE = /^[A-Za-z0-9_\-/:]{1,512}$/;

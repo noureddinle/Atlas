@@ -100,7 +100,7 @@ variable "database_tls" {
 }
 
 variable "adapter_environment" {
-  description = "Variables read by the AWS runtime adapters once they exist in the image, including CRYPTO_KEY_PROVIDER."
+  description = "Settings of the optional adapters declared in runtime_adapters. Variables managed by this module take precedence."
   type        = map(string)
   nullable    = false
 }

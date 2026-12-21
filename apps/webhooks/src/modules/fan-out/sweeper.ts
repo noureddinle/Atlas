@@ -23,7 +23,7 @@ export interface OutboxSweepResult {
 }
 
 /**
- * The safety net under the push endpoint: fans out events the event bus has
+ * The safety net under the event consumer: fans out events the event bus has
  * not delivered in time (a dead-lettered message, an outage, or no bus at all).
  */
 export function createOutboxSweeper({

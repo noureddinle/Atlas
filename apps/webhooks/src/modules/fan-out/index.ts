@@ -1,6 +1,5 @@
-export { decodePushEnvelope, type PushedEvent } from "./envelope.js";
+export { createEventConsumer, type EventConsumerOptions } from "./consumer.js";
 export { createOutboxSweepHandler, type OutboxSweepHandlerOptions } from "./handler.js";
-export { type FanOutRoutesOptions, fanOutRoutes } from "./routes.js";
 export {
   createEventFanOutService,
   type EventFanOutService,
@@ -13,4 +12,3 @@ export {
   type OutboxSweeperOptions,
   type OutboxSweepResult,
 } from "./sweeper.js";
-export type { PushAuthenticator } from "./types.js";

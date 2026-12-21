@@ -30,12 +30,7 @@ export {
 // Hashing / HMAC / key derivation
 export { type DigestEncoding, deriveKey, hmacSha256, hmacSha256Raw, sha256 } from "./hmac.js";
 export { createConfiguredKeyProvider, type KeyProviderConfiguration } from "./keys/configure.js";
-// The optional KMS SDK is loaded lazily when the provider performs an operation.
-export {
-  GcpKmsKeyProvider,
-  type GcpKmsKeyProviderOptions,
-  type KmsClientLike,
-} from "./keys/gcp-kms.js";
+export { AwsKmsKeyProvider, type AwsKmsKeyProviderOptions } from "./keys/kms.js";
 export { LocalKeyProvider, type LocalKeyProviderOptions } from "./keys/local.js";
 export type { KeyProvider, WrappedKey } from "./keys/types.js";
 // Display masking

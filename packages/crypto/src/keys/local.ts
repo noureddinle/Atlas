@@ -29,7 +29,7 @@ function localKeysAllowed(explicit: boolean | undefined): boolean {
 
 /**
  * Development / test key provider. Wraps DEKs with AES-256-GCM using a
- * local keyring. Use GcpKmsKeyProvider in production.
+ * local keyring. Use AwsKmsKeyProvider in production.
  */
 export class LocalKeyProvider implements KeyProvider {
   readonly name = "local";
@@ -40,7 +40,7 @@ export class LocalKeyProvider implements KeyProvider {
     if (!localKeysAllowed(options.allowOutsideDev)) {
       throw new CryptoError(
         "CONFIG_ERROR",
-        "LocalKeyProvider is only allowed in development/test (NODE_ENV) or with CRYPTO_ALLOW_LOCAL_KEYS=1; use GcpKmsKeyProvider in production",
+        "LocalKeyProvider is only allowed in development/test (NODE_ENV) or with CRYPTO_ALLOW_LOCAL_KEYS=1; use AwsKmsKeyProvider in production",
       );
     }
     this.#keys = new Map();

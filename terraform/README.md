@@ -2,7 +2,7 @@
 
 Terraform for the AWS infrastructure of Atlas. It provisions resources only. It never builds images, runs migrations, writes secret values or deploys by itself.
 
-**Status — local validation only.** Atlas still needs runtime changes before deployment to AWS. The application still uses Google Cloud KMS, Pub/Sub, Cloudflare R2 and Resend. The API, worker and webhooks services refuse to start in production mode without Google Cloud KMS, so Terraform refuses to enable them until an AWS adapter is declared. See [Runtime migration](#runtime-migration) for the missing code and [Validation](#validation) for what has been checked.
+**Status — local validation only.** Nothing has been deployed. The API, worker and webhooks encrypt with AWS KMS and exchange domain events through SNS and SQS; the service modules configure both. Files still use Cloudflare R2 and email still uses Resend, as described in [Runtime migration](#runtime-migration). See [Validation](#validation) for what has been checked.
 
 ## Architecture
 
@@ -38,31 +38,31 @@ The private load balancer exists because the chat service requires HTTPS for the
 
 ## Layout
 
-| Path | Purpose |
-| --- | --- |
-| `bootstrap/` | S3 bucket that stores Terraform state |
+| Path                | Purpose                                              |
+| ------------------- | ---------------------------------------------------- |
+| `bootstrap/`        | S3 bucket that stores Terraform state                |
 | `environments/dev/` | The dev environment: one file per module, plus tests |
-| `modules/` | Reusable building blocks |
+| `modules/`          | Reusable building blocks                             |
 
-| Module | Creates |
-| --- | --- |
-| `network` | VPC, subnets, NAT, S3 endpoint, one security group per workload, private service names |
-| `identity` | Task role and execution role per workload, GitHub Actions roles |
-| `registry` | One ECR repository per image |
-| `kms` | Key that wraps application data keys |
-| `secrets` | Empty Secrets Manager secrets and read access for the workloads that use them |
-| `database` | RDS for PostgreSQL 16 |
-| `redis` | ElastiCache for Valkey |
-| `storage` | Private S3 bucket for application files |
-| `events` | SNS topic, SQS webhook queue and two dead-letter queues |
-| `email` | SES domain identity |
-| `cluster` | ECS cluster |
-| `migrations` | Task definition for database migrations, without a service |
-| `api`, `worker`, `webhooks`, `chat`, `documents` | One ECS service each, with its permissions and logs |
-| `models` | GPU instances and the Gemma, Whisper and embeddings services |
-| `edge` | Load balancer, certificate, routing and optional WAF for public and private traffic |
-| `dns` | Route 53 zone and records; used for public and private names |
-| `monitoring` | Alarms, failure notifications and the alert topic |
+| Module                                           | Creates                                                                                |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `network`                                        | VPC, subnets, NAT, S3 endpoint, one security group per workload, private service names |
+| `identity`                                       | Task role and execution role per workload, GitHub Actions roles                        |
+| `registry`                                       | One ECR repository per image                                                           |
+| `kms`                                            | Key that wraps application data keys                                                   |
+| `secrets`                                        | Empty Secrets Manager secrets and read access for the workloads that use them          |
+| `database`                                       | RDS for PostgreSQL 16                                                                  |
+| `redis`                                          | ElastiCache for Valkey                                                                 |
+| `storage`                                        | Private S3 bucket for application files                                                |
+| `events`                                         | SNS topic, SQS webhook queue and two dead-letter queues                                |
+| `email`                                          | SES domain identity                                                                    |
+| `cluster`                                        | ECS cluster                                                                            |
+| `migrations`                                     | Task definition for database migrations, without a service                             |
+| `api`, `worker`, `webhooks`, `chat`, `documents` | One ECS service each, with its permissions and logs                                    |
+| `models`                                         | GPU instances and the Gemma, Whisper and embeddings services                           |
+| `edge`                                           | Load balancer, certificate, routing and optional WAF for public and private traffic    |
+| `dns`                                            | Route 53 zone and records; used for public and private names                           |
+| `monitoring`                                     | Alarms, failure notifications and the alert topic                                      |
 
 To add another environment, copy `environments/dev`, change `environment`, the state key and the sizes. Modules contain no environment-specific values.
 
@@ -76,7 +76,7 @@ Each root configuration names its account in `aws_account_id`. Terraform stops i
 
 ## Remote state
 
-State lives in `atlas-<account-id>-tfstate`, versioned, encrypted, private and TLS-only. Locking uses an S3 lock file, so there is no DynamoDB table. The old Google Cloud state is never read or changed.
+State lives in `atlas-<account-id>-tfstate`, versioned, encrypted, private and TLS-only. Locking uses an S3 lock file, so there is no DynamoDB table.
 
 The bucket must exist before it can hold state, so the first run keeps state locally:
 
@@ -132,14 +132,24 @@ terraform show dev.tfplan
 
 Review the target account and region, every resource action, IAM permissions and recurring costs. Stop on unexpected changes. Run `terraform apply dev.tfplan` separately only after approval. A saved plan [skips Terraform's interactive confirmation](https://developer.hashicorp.com/terraform/cli/commands/apply). Re-plan after editing any inputs.
 
-1. **Foundation.** Review [ongoing costs](#cost) before provisioning. Afterwards, push the images to the new repositories and [provide the secrets](#secret-provisioning). Terraform refers to images by digest, never by tag.
+1. **Foundation.** Review [ongoing costs](#cost) before provisioning. Afterwards, [publish the images](#images) to the new repositories and [provide the secrets](#secret-provisioning). Terraform refers to images by digest, never by tag.
 2. **Data stores and migrations.** Set `nat_gateway_mode = "single"`, `database` and `redis`, apply, and [prepare the database roles](#database-preparation). Then set `migrations`, apply, and [run the task](#running-migrations). Apply and verify the [runtime grants](#runtime-grants) before starting any service.
 3. **Application settings.** If you use `create_hosted_zone`, copy the `name_servers` output to the registrar now. Certificates for chat and public access cannot be issued until the zone is delegated. If DNS stays outside Route 53, supply `certificate_arn` and `internal_certificate_arn` instead.
-4. **API, worker and webhooks.** Requires the [runtime adapters](#runtime-migration).
+4. **API, worker and webhooks.** Set `services.api`, `services.worker` and `services.webhooks` to the digests that the [images workflow](#images) reported.
 5. **GPU models**, then `services.chat` and `services.documents`, which use them.
 6. **Public access and alarms.** Confirm the subscription email that AWS sends to each alert address.
 
 On subsequent releases, run the migration task with the new digest and wait for exit code 0. Apply and verify the matching grants before deploying new service digests. Keep privileges required by any service version still running.
+
+## Images
+
+The manual [Images workflow](../.github/workflows/images.yml) builds images and pushes them to ECR. It never deploys, applies Terraform or runs migrations.
+
+1. Apply the foundation with `github_actions` set, then add the repository variables `AWS_ACCOUNT_ID` and `AWS_REGION` in GitHub. No AWS key is stored: the workflow assumes the `image-publish` role through OIDC.
+2. Run _Images_ from a branch listed in `github_actions.publish_branches` (`main` by default). Choose the environment, the images and the architecture, which must match `cpu_architecture`. Model images are always built for X86_64.
+3. Each job summary reports the image's digest. Put it in `terraform.tfvars`, then review and apply a plan as usual.
+
+ECR tags are immutable. The workflow reuses an image only when both the commit and the architecture match (`<sha>-amd64` or `<sha>-arm64`). Model images are large, so their jobs first free disk space on the runner. The repository has no Dockerfile for documents, so the workflow cannot build it.
 
 ## Secret provisioning
 
@@ -152,15 +162,15 @@ openssl rand -hex 32 | tr -d '\n' |
   aws secretsmanager put-secret-value --secret-id atlas-dev-api-key-pepper --secret-string file:///dev/stdin
 ```
 
-| Secret | Value |
-| --- | --- |
-| `api-key-pepper`, `blind-index-key`, `chat-tool-signing-key` | 64 hexadecimal characters, as generated above |
-| `ai-service-secret`, `voice-token-signing-key`, `intelligence-service-secret`, `redis-auth-token` | Generate the same way |
-| `redis-url` | `rediss://:TOKEN@ADDRESS:6379`, using the `redis` output and the token |
-| `migrations-`, `api-`, `worker-` and `webhooks-database-url` | See [Database preparation](#database-preparation) |
-| `resend-api-key` | From Resend, until the SES adapter exists |
-| `vove-api-key`, `vove-webhook-secret` | From Vove. Created only when `application.verification` is set |
-| Names in `optional_secrets` | Optional provider and model keys, `kyb-policy` and `hugging-face-token` |
+| Secret                                                                                            | Value                                                                   |
+| ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `api-key-pepper`, `blind-index-key`, `chat-tool-signing-key`                                      | 64 hexadecimal characters, as generated above                           |
+| `ai-service-secret`, `voice-token-signing-key`, `intelligence-service-secret`, `redis-auth-token` | Generate the same way                                                   |
+| `redis-url`                                                                                       | `rediss://:TOKEN@ADDRESS:6379`, using the `redis` output and the token  |
+| `migrations-`, `api-`, `worker-` and `webhooks-database-url`                                      | See [Database preparation](#database-preparation)                       |
+| `resend-api-key`                                                                                  | From Resend, until the SES adapter exists                               |
+| `vove-api-key`, `vove-webhook-secret`                                                             | From Vove. Created only when `application.verification` is set          |
+| Names in `optional_secrets`                                                                       | Optional provider and model keys, `kyb-policy` and `hugging-face-token` |
 
 > **Warning:** If you migrate existing data, copy `api-key-pepper` and `blind-index-key` from the current environment. New values invalidate every existing API key and break searches on encrypted fields.
 
@@ -240,11 +250,11 @@ PostgreSQL [row locks](https://www.postgresql.org/docs/16/sql-select.html) requi
 
 ## Networking
 
-| Subnets | Contain | Internet |
-| --- | --- | --- |
-| Public | Public load balancer, NAT gateway | Direct |
+| Subnets     | Contain                                              | Internet             |
+| ----------- | ---------------------------------------------------- | -------------------- |
+| Public      | Public load balancer, NAT gateway                    | Direct               |
 | Application | Every ECS task, GPU instances, private load balancer | Outbound through NAT |
-| Database | PostgreSQL, Valkey | None |
+| Database    | PostgreSQL, Valkey                                   | None                 |
 
 `modules/network/security-groups.tf` lists every allowed connection between workloads. A missing pair is blocked.
 
@@ -260,22 +270,22 @@ Timeouts depend on each other — chat turn 100 s, then load balancer idle 115 s
 
 Each workload has a task role, used by its code, and an execution role, used by ECS to start it.
 
-| Workload | Task role may |
-| --- | --- |
-| API | Encrypt and decrypt with the application key; read and write files |
-| Worker | Encrypt and decrypt; read and delete files; publish events; send from the configured address |
-| Webhooks | Decrypt; consume the webhook queue |
-| Chat, documents, migrations, models | Nothing |
+| Workload                            | Task role may                                                                                |
+| ----------------------------------- | -------------------------------------------------------------------------------------------- |
+| API                                 | Encrypt and decrypt with the application key; read and write files                           |
+| Worker                              | Encrypt and decrypt; read and delete files; publish events; send from the configured address |
+| Webhooks                            | Decrypt; consume the webhook queue                                                           |
+| Chat, documents, migrations, models | Nothing                                                                                      |
 
 Four statements use `Resource: "*"`. `ecr:GetAuthorizationToken` (execution and image publishing roles) and `ecs:DiscoverPollEndpoint` (GPU instances) support nothing narrower. In the key policy, `*` means the key itself.
 
 **GitHub Actions** uses OIDC, without stored keys:
 
-| Role | Trusted for | May |
-| --- | --- | --- |
-| `image-publish` | Listed branches | Push images |
-| `release` | One GitHub environment | Run the migration task, restart and observe services |
-| `infrastructure` | One GitHub environment | Whatever the operator attaches |
+| Role             | Trusted for            | May                                                  |
+| ---------------- | ---------------------- | ---------------------------------------------------- |
+| `image-publish`  | Listed branches        | Push images                                          |
+| `release`        | One GitHub environment | Run the migration task, restart and observe services |
+| `infrastructure` | One GitHub environment | Whatever the operator attaches                       |
 
 The infrastructure role exists only when you supply its policies. A role that can apply this configuration can create IAM roles, so it is close to an administrator; protect its GitHub environment with required reviewers.
 
@@ -289,7 +299,7 @@ Newer repositories put numeric IDs in the token subject. Check with `gh api repo
 
 Models are off by default and need a separate image each, because every image makes vLLM claim about 90% of a GPU. One model therefore occupies one GPU.
 
-1. Check that the account's quota *Running On-Demand G and VT instances* covers 8 vCPUs per `g6.2xlarge`. New accounts often have 0.
+1. Check that the account's quota _Running On-Demand G and VT instances_ covers 8 vCPUs per `g6.2xlarge`. New accounts often have 0.
 2. Push the model images and set `models`.
 3. Apply. Planning fails with a clear message if the instance type is missing from the region, has too little GPU memory, or exceeds the quota.
 4. Watch the service in ECS. Terraform does not wait, because the first start downloads the weights and can take more than 20 minutes.
@@ -300,14 +310,14 @@ Weights come from Hugging Face at the revision pinned in each image, and are cac
 
 Costs that continue with every application switched off:
 
-| Resource | Billed |
-| --- | --- |
-| RDS, Valkey | Per hour and per GB of storage |
-| NAT gateway | Per hour and per GB |
-| Each load balancer | Per hour and per use |
-| GPU instances | Per hour. By far the largest cost: each enabled model keeps one running |
-| WAF | Per month and per request |
-| Secrets, KMS key, hosted zones, alarms | Small monthly amounts each |
+| Resource                               | Billed                                                                  |
+| -------------------------------------- | ----------------------------------------------------------------------- |
+| RDS, Valkey                            | Per hour and per GB of storage                                          |
+| NAT gateway                            | Per hour and per GB                                                     |
+| Each load balancer                     | Per hour and per use                                                    |
+| GPU instances                          | Per hour. By far the largest cost: each enabled model keeps one running |
+| WAF                                    | Per month and per request                                               |
+| Secrets, KMS key, hosted zones, alarms | Small monthly amounts each                                              |
 
 The foundation incurs charges before any task runs. It creates a [customer-managed KMS key](https://aws.amazon.com/kms/pricing/), Secrets Manager resources and a Cloud Map private DNS namespace backed by a private hosted zone. Check prices in the target region. A zero task count does not eliminate those charges.
 
@@ -330,43 +340,30 @@ Deletion is blocked on purpose. The database and the public load balancer have d
 
 ## Runtime migration
 
-Terraform cannot change how the application talks to its providers. An engineer must write the adapters below. The AWS resources and IAM permissions for them already exist.
+The API, worker and webhooks already use AWS KMS, SNS and SQS. Two provider changes remain. The AWS resources and IAM permissions for them already exist, but an engineer must write the adapters.
 
-When an adapter is released, declare it in `runtime_adapters` with the names of the variables it reads. Terraform then supplies the AWS identifiers. Names marked *proposed* do not exist in the code today. Fargate provides the region and temporary credentials, so adapters need no keys.
+When an adapter is released, declare it in `runtime_adapters` with the names of the variables it reads. Terraform then supplies the AWS identifiers. Names marked _proposed_ do not exist in the code today. Fargate provides the region and temporary credentials, so adapters need no keys.
 
-| From | To | Code change | Blocks |
-| --- | --- | --- | --- |
-| Cloud KMS | AWS KMS | Key provider | API, worker, webhooks |
-| Pub/Sub push | SNS and SQS | Publisher and consumer | Webhooks, event relay |
-| R2 | S3 | Storage client | File uploads and downloads |
+| From   | To  | Code change     | Blocks                        |
+| ------ | --- | --------------- | ----------------------------- |
+| R2     | S3  | Storage client  | File uploads and downloads    |
 | Resend | SES | Email transport | Nothing: Resend keeps working |
-| Cloud SQL and its proxy | RDS with verified TLS | None | Data copy |
-| Memorystore | Valkey | None | Nothing |
-| Artifact Registry, Cloud Build | ECR, GitHub Actions | Workflows | Automated delivery |
-| Cloud Logging | CloudWatch | None | Nothing |
 
-### Cloud KMS to AWS KMS
+### Field encryption
 
-- **Source:** `packages/crypto/src/keys/gcp-kms.ts`, `configure.ts`; `packages/config/src/env/crypto.ts` and `load.ts`, which accepts only `CRYPTO_KEY_PROVIDER=gcp-kms` in production.
-- **Interface:** `KeyProvider` in `packages/crypto/src/keys/types.ts`.
-- **Adapter:** wrap with `kms:Encrypt`, unwrap with `kms:Decrypt`. Put the existing `context` argument, which names a field's purpose, in the encryption context and never add merchant or customer data to it.
-- **Configuration:** proposed provider value `aws-kms` and proposed variable `AWS_KMS_KEY_ARN`. `GCP_KMS_KEY_NAME` goes away.
-- **Tests:** mirror `packages/crypto/tests/gcp-kms.test.ts`, and add a round trip against a real key.
-- **Data:** AWS KMS cannot decrypt anything Google Cloud KMS encrypted. Each stored value embeds its key ID, so keep both providers readable, re-encrypt every encrypted field with AWS KMS, verify, and only then retire the Google key. Old backups stay tied to it.
+Terraform sets `CRYPTO_KEY_PROVIDER=aws-kms`, `AWS_KMS_KEY_ARN` and `AWS_REGION` for the API, the worker and webhooks; `extra_environment` cannot override them. In production the services refuse any other key provider. The field purpose is the KMS encryption context, so CloudTrail shows which kind of field each call protects.
 
-### Pub/Sub to SNS and SQS
+A data key wrapped by any other key provider cannot be read. Values encrypted elsewhere must be re-encrypted with this key before the services use them; this repository has no tool for that.
 
-- **Source:** `packages/infra/src/event/pubsub.ts`, `apps/worker/src/clients/bus.ts`, `apps/worker/src/modules/outbox/relay/`; `apps/webhooks/src/modules/fan-out/routes.ts`, `apps/webhooks/src/clients/auth.ts`; `packages/config/src/env/event-bus.ts` and `webhooks.ts`.
-- **Interface:** `EventPublisher` in `packages/infra/src/event/types.ts`, and the message shape in `packages/contract/src/events/bus.ts`.
-- **Publisher:** publish `data` as the message body, with `eventId` and `eventType` as message attributes. `EVENT_BUS_TOPIC` exists, but its validation accepts only Pub/Sub names.
-- **Consumer:** replaces the HTTP push route and the Google token check. SQS access is controlled by the task role, so `PUBSUB_PUSH_*` goes away. Proposed variable: `EVENT_QUEUE_URL`.
-  - Long-poll for 20 seconds and request all message attributes. Delivery is raw, without an SNS envelope.
-  - Delete a message only after the fan-out transaction commits. Leave it in the queue on failure.
-  - Extend the visibility timeout (60 seconds) if processing can last longer.
-  - Expect duplicates. The current fan-out already ignores a repeated event ID.
-  - Stop receiving on SIGTERM and finish the message in progress within 60 seconds.
-- **Tests:** `packages/infra/tests/event/`, `apps/webhooks/tests/modules/fan-out/`, `apps/webhooks/tests/clients/auth.test.ts`; add failure, redelivery and shutdown cases.
-- **Data:** nothing to copy. Let the Pub/Sub subscription drain before the switch. The outbox sweeper picks up events left unpublished for two minutes. pg-boss still runs the delivery jobs.
+### Domain events
+
+The worker sets `EVENT_BUS_TOPIC` to the SNS topic ARN and webhooks sets `EVENT_QUEUE_URL` to its SQS queue; neither belongs to the API.
+
+- The outbox relay publishes each event's body with the `eventId` and `eventType` attributes. An event is marked relayed only after SNS returns a message ID, and a failed publish is retried.
+- SNS delivers raw messages to the webhook queue. Webhooks long-polls it for 20 seconds, at most five messages at a time, and extends the visibility timeout while a message is processed.
+- A message is deleted only after the fan-out transaction commits, including when no endpoint matches. A malformed message, an unknown event or a failure stays in the queue and reaches `atlas-dev-webhook-events-failed` after `max_receive_count` receptions.
+- Duplicates are safe: the fan-out ignores an event that is already published. The outbox sweeper picks up events left unpublished for two minutes.
+- On SIGTERM, webhooks stops receiving, finishes the messages in progress, then stops its jobs and closes its connections.
 
 ### R2 to S3
 
@@ -384,31 +381,25 @@ When an adapter is released, declare it in `runtime_adapters` with the names of 
 - **Configuration:** set `runtime_adapters.email = {}`. Terraform then stops creating the Resend secret.
 - **Tests:** `packages/infra/tests/email/handler.test.ts`, plus a retry after a send whose result was lost.
 
-### Cloud SQL to RDS
+### Database
 
-- **Source:** `packages/db/src/cli/migrate-job.ts` and `cloud-sql-proxy.ts` control the Cloud SQL proxy. Terraform runs `dist/cli/migrate.js up` instead, so both can be deleted later.
-- **Configuration:** `DATABASE_URL` and `JOB_QUEUE_DATABASE_ROLE` keep their meaning. TLS settings move into the URL.
-- **Data:** copy with `pg_dump` and `pg_restore` during a write freeze, or use logical replication for a shorter one. The source and target must be PostgreSQL 16 with compatible pgvector versions. Compare row counts, and decrypt sample fields after the KMS migration.
-- **Improvement:** the images could include the RDS certificate bundle, which would remove the init container and its download at every start.
+The migrations image runs `node dist/cli/migrate.js up` against RDS with verified TLS. `DATABASE_URL` and `JOB_QUEUE_DATABASE_ROLE` keep their meaning, and TLS settings are part of the URL. To load existing data, copy it with `pg_dump` and `pg_restore` during a write freeze, or use logical replication for a shorter one. Source and target must be PostgreSQL 16 with compatible pgvector versions. Compare row counts, and decrypt sample fields.
 
-### Memorystore to Valkey
+The images could include the RDS certificate bundle, which would remove the init container and its download at every start.
 
-`REDIS_URL` changes to the new `rediss://` address. ElastiCache uses publicly trusted certificates, so leave `REDIS_TLS_CA` and `REDIS_TLS_SERVERNAME` unset. All keys expire, so there is nothing to copy. Run `packages/infra/tests/redis`, `rate-limit` and `concurrency` against Valkey.
+### Redis
+
+`REDIS_URL` is the `rediss://` address of Valkey. ElastiCache uses publicly trusted certificates, so leave `REDIS_TLS_CA` and `REDIS_TLS_SERVERNAME` unset. All keys expire, so there is nothing to copy. Run `packages/infra/tests/redis`, `rate-limit` and `concurrency` against Valkey.
 
 ### Delivery and logs
 
-- **Images:** `cloudbuild/*.yaml` builds seven images for `linux/amd64`. GitHub Actions needs equivalent workflows that assume the `image-publish` role, and a new build for the embeddings image, which Cloud Build does not cover.
 - **Documents:** the repository has no Dockerfile for `apps/documents`. The image must run `src.app:create_app` on port 8080 as a non-root user, include Python on its path, and include Tesseract with French, Arabic and English data.
-- **Logs:** services write to standard output, which ECS sends to CloudWatch without changes. Existing Google Cloud log queries and alerts must be recreated.
+- **Logs:** services write to standard output, which ECS sends to CloudWatch without changes.
 
 ### Other limits
 
 - **Chat** runs exactly one task, because voice grants are kept in process memory. Running more needs a shared grant store first. Deployments interrupt it briefly.
 - **Simulator:** the partner simulator does not run in production mode and has no configuration here.
-
-### Retiring Google Cloud
-
-Stop writes, copy the database and the files, re-encrypt, switch DNS, and watch one full business cycle. Keep the old project until the key is no longer needed for data or backups. The previous Terraform code is only in git history, and its state remains in Google Cloud Storage.
 
 ## Validation
 
@@ -423,6 +414,8 @@ terraform -chdir=terraform/bootstrap validate
 terraform -chdir=terraform/environments/dev init -backend=false
 terraform -chdir=terraform/environments/dev validate
 terraform -chdir=terraform/environments/dev test
+
+docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12 .github/workflows/images.yml
 ```
 
 The tests plan every module and every stage against a mocked provider. They cover subnet and security group separation, permissions, route restrictions, disabled features and refused configurations. They cannot detect a permission that AWS denies, a missing quota, an unsupported version in a region, or whether the images start.

@@ -3,9 +3,9 @@ import { UuidSchema } from "../common/identifiers.js";
 import { EventTypeSchema, type MerchantEvent, MerchantEventSchema } from "./schemas.js";
 
 /**
- * Pub/Sub attributes of every event bus message. Consumers de-duplicate on
- * eventId and subscriptions filter on eventType without decoding the body.
- * Not strict: the Pub/Sub client may add its own googclient_* attributes.
+ * Attributes of every event bus message, carried beside the body. Consumers
+ * de-duplicate on eventId and can filter on eventType without decoding the
+ * body. Not strict: a transport may deliver attributes of its own.
  */
 export const EventBusAttributesSchema = z.object({
   eventId: UuidSchema,
@@ -16,7 +16,7 @@ export type EventBusAttributes = z.infer<typeof EventBusAttributesSchema>;
 
 /**
  * One event on the bus. `data` is the JSON envelope merchants receive by
- * webhook; transports encode it (Buffer when publishing, base64 in push).
+ * webhook; transports carry it unchanged as the message body.
  */
 export interface EventBusMessage {
   data: string;

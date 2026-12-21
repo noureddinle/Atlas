@@ -12,4 +12,6 @@
 **/.env
 **/.env.*
 **/*.log
+**/*.pem
+**/*.key
 **/*.tsbuildinfo

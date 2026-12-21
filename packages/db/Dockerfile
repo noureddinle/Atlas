@@ -15,4 +15,4 @@ ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build --chown=node:node /out/ ./
 USER node
-CMD ["node", "dist/cli/migrate-job.js"]
+CMD ["node", "dist/cli/migrate.js", "up"]

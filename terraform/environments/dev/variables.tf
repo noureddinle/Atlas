@@ -49,7 +49,7 @@ variable "network" {
 }
 
 variable "cpu_architecture" {
-  description = "CPU architecture of the Fargate images. The existing image builds target linux/amd64."
+  description = "CPU architecture of the Fargate images: X86_64 or ARM64. Must match the architecture the images workflow built them for."
   type        = string
   default     = "X86_64"
   nullable    = false
@@ -273,22 +273,13 @@ variable "application" {
 
 variable "runtime_adapters" {
   description = <<-EOT
-    Declares which AWS adapters exist in the deployed images. The application currently supports
-    Google Cloud KMS, Pub/Sub, R2 and Resend only, so every field starts unset. When an adapter is
+    Declares the optional AWS adapters that exist in the deployed images. Files still use
+    Cloudflare R2 and email still uses Resend, so both fields start unset. When an adapter is
     released, name the environment variables it reads; Terraform supplies the AWS identifiers.
-    `environment` holds its other non-secret settings, such as the provider selector.
+    `environment` holds its other non-secret settings. AWS KMS, SNS and SQS are always configured
+    by the service modules.
   EOT
   type = object({
-    kms = optional(object({
-      key_variable = string
-      environment  = optional(map(string), {})
-    }))
-    events = optional(object({
-      topic_variable        = string
-      queue_variable        = string
-      publisher_environment = optional(map(string), {})
-      consumer_environment  = optional(map(string), {})
-    }))
     storage = optional(object({
       bucket_variable = string
       environment     = optional(map(string), {})
@@ -407,18 +398,6 @@ variable "services" {
   validation {
     condition     = (var.services.api == null && var.services.worker == null && var.services.webhooks == null) || var.database != null
     error_message = "services.api, services.worker and services.webhooks require database."
-  }
-
-  # In production mode the application refuses to start without Google Cloud KMS.
-  validation {
-    condition     = (var.services.api == null && var.services.worker == null && var.services.webhooks == null) || var.runtime_adapters.kms != null
-    error_message = "services.api, services.worker and services.webhooks cannot start on AWS until the application has an AWS KMS adapter. Release it, then set runtime_adapters.kms. See terraform/README.md."
-  }
-
-  # The service only accepts Google-signed Pub/Sub pushes today.
-  validation {
-    condition     = var.services.webhooks == null || var.runtime_adapters.events != null
-    error_message = "services.webhooks cannot receive events on AWS until it has an SQS consumer. Release it, then set runtime_adapters.events. See terraform/README.md."
   }
 
   validation {

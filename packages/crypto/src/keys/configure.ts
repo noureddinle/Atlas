@@ -1,15 +1,15 @@
-import { GcpKmsKeyProvider } from "./gcp-kms.js";
+import { AwsKmsKeyProvider } from "./kms.js";
 import { LocalKeyProvider } from "./local.js";
 import type { KeyProvider } from "./types.js";
 
 export type KeyProviderConfiguration = { NODE_ENV: "development" | "test" | "production" } & (
   | { CRYPTO_KEY_PROVIDER: "local"; ENCRYPTION_KEY: string }
-  | { CRYPTO_KEY_PROVIDER: "gcp-kms"; GCP_KMS_KEY_NAME: string }
+  | { CRYPTO_KEY_PROVIDER: "aws-kms"; AWS_KMS_KEY_ARN: string }
 );
 /** Shared by API producers and workers so they use the same envelope keys. */
 export function createConfiguredKeyProvider(config: KeyProviderConfiguration): KeyProvider {
-  if (config.CRYPTO_KEY_PROVIDER === "gcp-kms")
-    return new GcpKmsKeyProvider({ keyName: config.GCP_KMS_KEY_NAME });
+  if (config.CRYPTO_KEY_PROVIDER === "aws-kms")
+    return new AwsKmsKeyProvider({ keyArn: config.AWS_KMS_KEY_ARN });
   if (config.NODE_ENV === "production")
     throw new Error("Local encryption keys cannot be used in production.");
   return new LocalKeyProvider({

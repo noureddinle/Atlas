@@ -1,0 +1,197 @@
+name: Images
+
+# Each immutable tag identifies both a commit and the architecture the image runs on.
+# It deploys nothing: set the reported digests in terraform.tfvars and review a Terraform plan.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Terraform environment whose repositories receive the images
+        type: choice
+        options: [dev]
+        default: dev
+      images:
+        description: "Comma-separated list from: api, worker, webhooks, migrations, chat, gemma, whisper, embeddings"
+        type: string
+        default: api,worker,webhooks,migrations
+      architecture:
+        description: Architecture of the service images, as cpu_architecture in Terraform. Model images are always X86_64.
+        type: choice
+        options: [X86_64, ARM64]
+        default: X86_64
+
+permissions: {}
+
+# Runs for one commit wait for each other, so a rerun finds the images and reuses them.
+concurrency:
+  group: images-${{ inputs.environment }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  select:
+    name: Select images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+
+    outputs:
+      images: ${{ steps.select.outputs.images }}
+
+    steps:
+      - name: Select images
+        id: select
+        env:
+          IMAGES: ${{ inputs.images }}
+          ARCHITECTURE: ${{ inputs.architecture }}
+        run: |
+          case "$ARCHITECTURE" in
+            X86_64) platform=linux/amd64 runner=ubuntu-24.04 ;;
+            ARM64) platform=linux/arm64 runner=ubuntu-24.04-arm ;;
+            *) echo "::error::Unknown architecture: $ARCHITECTURE"; exit 1 ;;
+          esac
+
+          catalog='[
+            {"image": "api", "dockerfile": "apps/api/Dockerfile", "context": ".", "kind": "service"},
+            {"image": "worker", "dockerfile": "apps/worker/Dockerfile", "context": ".", "kind": "service"},
+            {"image": "webhooks", "dockerfile": "apps/webhooks/Dockerfile", "context": ".", "kind": "service"},
+            {"image": "migrations", "dockerfile": "packages/db/Dockerfile", "context": ".", "kind": "service"},
+            {"image": "chat", "dockerfile": "apps/chat/Dockerfile", "context": "apps/chat", "kind": "service"},
+            {"image": "gemma", "dockerfile": "apps/models/gemma/Dockerfile", "context": "apps/models/gemma", "kind": "model"},
+            {"image": "whisper", "dockerfile": "apps/models/whisper/Dockerfile", "context": "apps/models/whisper", "kind": "model"},
+            {"image": "embeddings", "dockerfile": "apps/models/embeddings/Dockerfile", "context": "apps/models/embeddings", "kind": "model"}
+          ]'
+
+          selected=$(jq -cn --arg images "$IMAGES" \
+            '$images | split(",") | map(gsub("^\\s+|\\s+$"; "")) | map(select(. != "")) | unique')
+          unknown=$(jq -rn --argjson catalog "$catalog" --argjson selected "$selected" \
+            '$selected - ($catalog | map(.image)) | join(", ")')
+          if [ -n "$unknown" ]; then
+            echo "::error::Unknown images: $unknown"
+            exit 1
+          fi
+          if [ "$selected" = "[]" ]; then
+            echo "::error::Select at least one image."
+            exit 1
+          fi
+
+          # The model task definitions run on X86_64 GPU instances only.
+          images=$(jq -cn --argjson catalog "$catalog" --argjson selected "$selected" \
+            --arg platform "$platform" --arg runner "$runner" '
+              [$catalog[] | select(.image | IN($selected[]))
+                | if .kind == "model"
+                  then . + {platform: "linux/amd64", runner: "ubuntu-24.04"}
+                  else . + {platform: $platform, runner: $runner}
+                  end]')
+          echo "images=$images" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: Publish ${{ matrix.image }}
+    needs: select
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    # No GitHub environment: the image-publish role trusts the branch's subject claim only.
+    permissions:
+      contents: read
+      id-token: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.select.outputs.images) }}
+
+    env:
+      AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      IMAGE: ${{ matrix.image }}
+      REPOSITORY: atlas-${{ inputs.environment }}-${{ matrix.image }}
+      PLATFORM: ${{ matrix.platform }}
+
+    steps:
+      - name: Check repository variables
+        run: |
+          if ! [[ "$AWS_ACCOUNT_ID" =~ ^[0-9]{12}$ ]]; then
+            echo "::error::Set the repository variable AWS_ACCOUNT_ID to the environment's 12-digit AWS account ID."
+            exit 1
+          fi
+          if ! [[ "$AWS_REGION" =~ ^[a-z]{2}(-[a-z]+)+-[0-9]$ ]]; then
+            echo "::error::Set the repository variable AWS_REGION to the environment's AWS region, for example eu-west-3."
+            exit 1
+          fi
+          echo "REGISTRY=$AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com" >> "$GITHUB_ENV"
+          echo "TAG=$GITHUB_SHA-${PLATFORM#linux/}" >> "$GITHUB_ENV"
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Assume the image publishing role
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.AWS_ACCOUNT_ID }}:role/atlas-${{ inputs.environment }}-github-image-publish
+          role-session-name: images-${{ github.run_id }}-${{ matrix.image }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # Reuse only the image built for this commit and platform.
+      - name: Look for an existing image
+        id: existing
+        run: |
+          if digest=$(aws ecr describe-images --repository-name "$REPOSITORY" \
+            --image-ids imageTag="$TAG" --query 'imageDetails[0].imageDigest' --output text 2> "$RUNNER_TEMP/ecr-error.txt"); then
+            echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          elif grep -q ImageNotFoundException "$RUNNER_TEMP/ecr-error.txt"; then
+            echo "digest=" >> "$GITHUB_OUTPUT"
+          else
+            cat "$RUNNER_TEMP/ecr-error.txt" >&2
+            exit 1
+          fi
+
+      # The vLLM base image needs more space than the runner leaves free.
+      - name: Free disk space
+        if: steps.existing.outputs.digest == '' && matrix.kind == 'model'
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker system prune --all --force
+          df -h /
+
+      - name: Log in to ECR
+        id: login
+        if: steps.existing.outputs.digest == ''
+        run: aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+
+      - name: Build and push
+        if: steps.existing.outputs.digest == ''
+        env:
+          DOCKERFILE: ${{ matrix.dockerfile }}
+          CONTEXT: ${{ matrix.context }}
+        run: |
+          docker buildx build --pull \
+            --platform "$PLATFORM" \
+            --file "$DOCKERFILE" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --provenance=false --sbom=false \
+            --tag "$REGISTRY/$REPOSITORY:$TAG" \
+            --push \
+            "$CONTEXT"
+
+      - name: Log out of ECR
+        if: always() && steps.login.outcome == 'success'
+        run: docker logout "$REGISTRY"
+
+      - name: Report the digest
+        env:
+          EXISTING: ${{ steps.existing.outputs.digest }}
+        run: |
+          digest=$(aws ecr describe-images --repository-name "$REPOSITORY" \
+            --image-ids imageTag="$TAG" --query 'imageDetails[0].imageDigest' --output text)
+          if ! [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::ECR returned no digest for $REPOSITORY:$TAG."
+            exit 1
+          fi
+          result=$([ -n "$EXISTING" ] && echo "already published" || echo "pushed")
+          {
+            echo "| Image | Platform | Tag | Digest | Result |"
+            echo "| --- | --- | --- | --- | --- |"
+            echo "| $IMAGE | $PLATFORM | \`$TAG\` | \`$digest\` | $result |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "$REPOSITORY@$digest ($result)"

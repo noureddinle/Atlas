@@ -7,7 +7,7 @@ data "aws_iam_policy_document" "runtime" {
       "sqs:GetQueueAttributes",
       "sqs:ReceiveMessage",
     ]
-    resources = [var.events_queue_arn]
+    resources = [var.events_queue.arn]
   }
 
   # Read-only use of the key: this service never encrypts.

@@ -43,7 +43,7 @@ resource "aws_ecs_task_definition" "this" {
       name      = "migrations"
       image     = var.image
       essential = true
-      # Replaces the image's default command, which controls a Cloud SQL proxy sidecar.
+      # The image's default command, stated so the definition shows what runs.
       command                = ["node", "dist/cli/migrate.js", "up"]
       dependsOn              = [{ containerName = "rds-ca", condition = "SUCCESS" }]
       secrets                = [{ name = "DATABASE_URL", valueFrom = var.database_url_secret_arn }]

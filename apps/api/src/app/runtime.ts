@@ -22,7 +22,11 @@ import {
   type ManagedResourceChanges,
   type ManagedSseAdmission,
 } from "../bootstrap/index.js";
-import { createApiEmailPublisher, createConfiguredStorage } from "../clients/index.js";
+import {
+  createApiEmailPublisher,
+  createConfiguredKeyProvider,
+  createConfiguredStorage,
+} from "../clients/index.js";
 import { createMcpResource } from "../http/index.js";
 import { createRateLimitMiddleware } from "../middleware/index.js";
 import { createAuthEmailScheduler } from "../modules/auth/index.js";
@@ -68,7 +72,8 @@ export async function createAppRuntime(options: AppOptions, logger: Logger = noo
     keySecret,
   });
 
-  const crypto = createConfiguredApiCrypto(config);
+  const keyProvider = createConfiguredKeyProvider(config);
+  const crypto = createConfiguredApiCrypto(config, keyProvider);
   const db = options.db ?? createDatabase(config);
   const jobs = createApiJobQueue(config);
   const readinessState = { acceptingWork: false };
@@ -131,6 +136,7 @@ export async function createAppRuntime(options: AppOptions, logger: Logger = noo
       } finally {
         try {
           crypto.fieldEncryptor.clearCache();
+          keyProvider.close?.();
         } finally {
           if (!options.db) await db.destroy();
         }

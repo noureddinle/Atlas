@@ -1,16 +1,19 @@
 import { getConfig } from "@atlas/config";
 import {
+  type EventPublisher,
   JobQueue,
   noopLogger,
   pruneIdempotencyKeysJob,
   recoverPaymentsJob,
   recoverPayoutsJob,
   recoverRefundsJob,
+  relayOutboxJob,
 } from "@atlas/infra";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createWorkerApp } from "../src/app.js";
 import { createWorkerModules, recoveryJobs } from "../src/bootstrap/index.js";
 import type { WorkerProcessingOptions } from "../src/bootstrap/types.js";
+import { createConfiguredEventPublisher } from "../src/clients/index.js";
 import { moneyProcessingOptions } from "./support/money.js";
 
 // Exercise app composition without connecting to PostgreSQL or an email provider.
@@ -19,6 +22,15 @@ vi.mock("../src/bootstrap/index.js", async (original) => ({
   waitForWorkerDatabase: vi.fn(async () => {}),
   createWorkerModules: vi.fn(() => ({ jobs: [], register: vi.fn(async () => {}) })),
 }));
+
+// The SNS publisher is replaced: a real one would reach AWS with the machine's credentials.
+vi.mock("../src/clients/index.js", async (original) => {
+  const actual = await original<typeof import("../src/clients/index.js")>();
+  return {
+    ...actual,
+    createConfiguredEventPublisher: vi.fn(actual.createConfiguredEventPublisher),
+  };
+});
 
 const config = getConfig({
   DATABASE_URL: "postgresql://synthetic:synthetic@127.0.0.1:1/software_test",
@@ -63,6 +75,69 @@ describe("worker email client composition", () => {
     expect(() => createWorkerApp({ config, logger: noopLogger })).toThrow(
       "RESEND_API_KEY is required for the email worker",
     );
+  });
+});
+
+describe("worker event relay", () => {
+  function stubQueue() {
+    vi.spyOn(JobQueue.prototype, "start").mockResolvedValue();
+    vi.spyOn(JobQueue.prototype, "send").mockResolvedValue("synthetic-job");
+    return {
+      stop: vi.spyOn(JobQueue.prototype, "stop").mockResolvedValue(),
+      schedule: vi.spyOn(JobQueue.prototype, "schedule").mockResolvedValue(),
+    };
+  }
+  const relays = (schedule: ReturnType<typeof stubQueue>["schedule"]) =>
+    schedule.mock.calls.filter(([job]) => job.name === relayOutboxJob.name);
+  const publisher = () => ({
+    publish: vi.fn<EventPublisher["publish"]>(async () => {}),
+    close: vi.fn<EventPublisher["close"]>(async () => {}),
+  });
+
+  it("relays the outbox to the configured topic and closes it after the jobs stop", async () => {
+    const queue = stubQueue();
+    const configured = publisher();
+    vi.mocked(createConfiguredEventPublisher).mockReturnValueOnce(configured);
+    const app = createWorkerApp({ config, logger: noopLogger, emailTransport: { send: vi.fn() } });
+
+    await app.start();
+    expect(relays(queue.schedule)).toHaveLength(1);
+    await app.stop();
+
+    expect(configured.close).toHaveBeenCalledOnce();
+    expect(Math.max(...queue.stop.mock.invocationCallOrder)).toBeLessThan(
+      configured.close.mock.invocationCallOrder[0] ?? 0,
+    );
+    expect(configured.publish).not.toHaveBeenCalled();
+  });
+
+  it("does not relay without a topic", async () => {
+    const queue = stubQueue();
+    vi.mocked(createConfiguredEventPublisher).mockReturnValueOnce(undefined);
+    const app = createWorkerApp({ config, logger: noopLogger, emailTransport: { send: vi.fn() } });
+
+    await app.start();
+    await app.stop();
+
+    expect(relays(queue.schedule)).toEqual([]);
+  });
+
+  it("leaves an injected publisher to its owner", async () => {
+    const queue = stubQueue();
+    const injected = publisher();
+    const app = createWorkerApp({
+      config,
+      logger: noopLogger,
+      emailTransport: { send: vi.fn() },
+      eventPublisher: injected,
+    });
+
+    await app.start();
+    await app.stop();
+
+    expect(relays(queue.schedule)).toHaveLength(1);
+    expect(createConfiguredEventPublisher).not.toHaveBeenCalled();
+    expect(injected.close).not.toHaveBeenCalled();
   });
 });
 

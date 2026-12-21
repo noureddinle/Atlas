@@ -31,7 +31,7 @@ export interface PasswordHasherOptions {
   /**
    * Optional pepper (server-side secret, ≥ 32 bytes) mixed into every hash.
    * If you use one, losing it makes every password unverifiable: store it in
-   * Secret Manager and never rotate it without a migration plan.
+   * AWS Secrets Manager and never rotate it without a migration plan.
    */
   pepper?: Uint8Array;
 }

@@ -65,11 +65,7 @@ locals {
     var.domain == null ? null : "https://${local.hostnames.api}"
   )
 
-  # What the AWS runtime adapters read, under the variable names declared in runtime_adapters.
-  kms_environment = var.runtime_adapters.kms == null ? {} : merge(
-    var.runtime_adapters.kms.environment,
-    { (var.runtime_adapters.kms.key_variable) = module.kms.key_arn },
-  )
+  # What the optional storage adapter reads, under the variable name declared in runtime_adapters.
   storage_environment = var.runtime_adapters.storage == null ? {} : merge(
     var.runtime_adapters.storage.environment,
     { (var.runtime_adapters.storage.bucket_variable) = module.storage.bucket_name },

@@ -99,12 +99,6 @@ variable "database_tls" {
   nullable = false
 }
 
-variable "adapter_environment" {
-  description = "Variables read by the AWS runtime adapters once they exist in the image, including CRYPTO_KEY_PROVIDER."
-  type        = map(string)
-  nullable    = false
-}
-
 variable "container_port" {
   description = "Port of the service's health endpoints. Nothing outside the task may connect to it."
   type        = number
@@ -128,10 +122,13 @@ variable "kms_key_arn" {
   nullable    = false
 }
 
-variable "events_queue_arn" {
-  description = "Queue that delivers domain events to the service."
-  type        = string
-  nullable    = false
+variable "events_queue" {
+  description = "ARN and URL of the queue that delivers domain events to the service."
+  type = object({
+    arn = string
+    url = string
+  })
+  nullable = false
 }
 
 variable "job_queue_database_role" {

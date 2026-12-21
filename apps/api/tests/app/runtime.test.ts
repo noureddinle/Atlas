@@ -8,6 +8,8 @@ import { createAppRuntime } from "../../src/app/runtime.js";
 const mocks = vi.hoisted(() => ({
   createDatabase: vi.fn(),
   createCrypto: vi.fn(),
+  createKeyProvider: vi.fn(),
+  closeKeyProvider: vi.fn(),
   createRuns: vi.fn(),
   createAuthLimiter: vi.fn(),
   createCallbackLimiter: vi.fn(),
@@ -52,6 +54,7 @@ vi.mock("../../src/bootstrap/index.js", () => ({
 }));
 vi.mock("../../src/clients/index.js", () => ({
   createApiEmailPublisher: mocks.createEmailPublisher,
+  createConfiguredKeyProvider: mocks.createKeyProvider,
   createConfiguredStorage: mocks.createStorage,
 }));
 vi.mock("../../src/middleware/index.js", async () => {
@@ -91,6 +94,7 @@ const changes = {
   close: mocks.closeChanges,
 };
 const encryption = { clearCache: mocks.clearKeys };
+const keyProvider = { close: mocks.closeKeyProvider };
 const database = { destroy: mocks.destroy };
 const storage: ObjectStorage = {
   put: vi.fn(),
@@ -122,6 +126,7 @@ beforeEach(() => {
     close.mockResolvedValue(undefined);
   }
   mocks.createDatabase.mockReturnValue(database);
+  mocks.createKeyProvider.mockReturnValue(keyProvider);
   mocks.createCrypto.mockReturnValue({ fieldEncryptor: encryption });
   mocks.createRuns.mockReturnValue({ stop: mocks.stopJobs });
   mocks.createAuthLimiter.mockResolvedValue({ limiter: {}, close: mocks.closeAuth });
@@ -213,7 +218,22 @@ describe("API runtime resource ownership", () => {
     expect(mocks.closeMerchants).toHaveBeenCalledTimes(1);
     expect(mocks.closeApiKeys).toHaveBeenCalledTimes(1);
     expect(mocks.clearKeys).toHaveBeenCalledTimes(1);
+    expect(mocks.closeKeyProvider).toHaveBeenCalledTimes(1);
     expect(mocks.destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it("encrypts with the configured key provider and releases it after the cached keys", async () => {
+    const runtime = await createAppRuntime(options);
+    expect(mocks.createKeyProvider).toHaveBeenCalledWith(options.config);
+    expect(mocks.createCrypto).toHaveBeenCalledWith(options.config, keyProvider);
+
+    await runtime.close();
+
+    const [cleared] = mocks.clearKeys.mock.invocationCallOrder;
+    const [released] = mocks.closeKeyProvider.mock.invocationCallOrder;
+    const [destroyed] = mocks.destroy.mock.invocationCallOrder;
+    expect(cleared).toBeLessThan(released ?? 0);
+    expect(released).toBeLessThan(destroyed ?? 0);
   });
 
   it.each([
@@ -261,6 +281,7 @@ describe("API runtime resource ownership", () => {
     expect(mocks.stopJobs).toHaveBeenCalledTimes(1);
     expect(mocks.closeEmail).toHaveBeenCalledTimes(1);
     expect(mocks.clearKeys).toHaveBeenCalledTimes(1);
+    expect(mocks.closeKeyProvider).toHaveBeenCalledTimes(1);
     expect(mocks.destroy).toHaveBeenCalledTimes(1);
   });
 

@@ -15,3 +15,16 @@
 **/.env.*
 !**/.env.example
 .local
+.claude
+.vscode
+docsMe
+terraform
+**/coverage
+**/*.log
+**/*.pem
+**/*.key
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfplan
+**/*.tfvars
+**/.terraform

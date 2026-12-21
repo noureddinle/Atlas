@@ -46,7 +46,8 @@ export function createWorkerApp({
   storage: injectedStorage,
 }: WorkerAppOptions) {
   const transport = emailTransport ?? createConfiguredEmailTransport(config);
-  const encryption = new FieldEncryptor({ keyProvider: createConfiguredKeyProvider(config) });
+  const keyProvider = createConfiguredKeyProvider(config);
+  const encryption = new FieldEncryptor({ keyProvider });
   const db = createDatabase(config);
   const lifecycle = new AbortController();
   const ownsEventPublisher = injectedEventPublisher === undefined;
@@ -83,6 +84,7 @@ export function createWorkerApp({
               }
             } finally {
               encryption.clearCache();
+              keyProvider.close?.();
               await db.destroy();
             }
           }
@@ -98,7 +100,7 @@ export function createWorkerApp({
     await waitForWorkerDatabase({ config, logger, signal: lifecycle.signal });
     lifecycle.signal.throwIfAborted();
     storage ??= createConfiguredStorage();
-    eventPublisher ??= await createConfiguredEventPublisher();
+    eventPublisher ??= createConfiguredEventPublisher();
     chatProgress = await createConfiguredChatProgress(config, encryption, logger);
 
     lifecycle.signal.throwIfAborted();

@@ -46,6 +46,6 @@ module "api" {
     verification                 = var.application.verification
   }
 
-  adapter_environment = merge(local.kms_environment, local.storage_environment)
+  adapter_environment = local.storage_environment
   extra_environment   = var.services.api.environment
 }

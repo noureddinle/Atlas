@@ -9,7 +9,7 @@ import { getConfig } from "@atlas/config";
 import { paymentsContract } from "@atlas/contract";
 import type { PaymentResponse } from "@atlas/contract";
 import { createDatabase, findUserById } from "@atlas/db";
-import { FieldEncryptor, GcpKmsKeyProvider } from "@atlas/crypto";
+import { AwsKmsKeyProvider, FieldEncryptor } from "@atlas/crypto";
 import { JobQueue } from "@atlas/infra";
 import { toMinor } from "@atlas/shared";
 ```

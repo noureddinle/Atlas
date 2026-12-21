@@ -23,7 +23,7 @@ export interface MemoryCacheStoreOptions {
 
 /**
  * Per-process LRU with TTLs. Right for one instance, tests and the demo. With
- * several Cloud Run instances each has its own copy, so a `delete` on one does
+ * several service tasks each has its own copy, so a `delete` on one does
  * not reach the others: keep TTLs short for anything that changes.
  */
 export class MemoryCacheStore implements CacheStore {

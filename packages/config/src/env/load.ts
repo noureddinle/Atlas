@@ -1,3 +1,4 @@
+import { AWS_KMS_KEY_ARN_RE } from "./aws.js";
 import { type CheckoutConfig, checkoutEnvSchema } from "./checkout.js";
 import { type EventBusConfig, eventBusEnvSchema } from "./event-bus.js";
 import { type PaymentLinksConfig, paymentLinksEnvSchema } from "./payment-links.js";
@@ -34,12 +35,20 @@ export function getConfig(env: NodeJS.ProcessEnv = process.env): Config {
       throw new Error("Invalid environment: production requires an HTTPS WEB_ORIGIN");
     }
 
-    if (config.CRYPTO_KEY_PROVIDER !== "gcp-kms") {
-      throw new Error("Invalid environment: production requires CRYPTO_KEY_PROVIDER=gcp-kms");
-    }
+    assertProductionKeyProvider(config, "environment");
   }
 
   return config;
+}
+
+/** Field keys stay in AWS KMS in production: a local key would live in the task's environment. */
+function assertProductionKeyProvider(
+  config: { CRYPTO_KEY_PROVIDER: "local" | "aws-kms" },
+  scope: string,
+): void {
+  if (config.CRYPTO_KEY_PROVIDER !== "aws-kms") {
+    throw new Error(`Invalid ${scope}: production requires CRYPTO_KEY_PROVIDER=aws-kms`);
+  }
 }
 
 export function getDatabaseConfig(env: NodeJS.ProcessEnv = process.env): DatabaseConfig {
@@ -95,12 +104,32 @@ export function getStorageConfig(env: NodeJS.ProcessEnv = process.env): StorageC
   return result.data;
 }
 
+// Outside ECS, AWS_REGION can be absent. Keep the event transport in the key's region.
+function eventEnvironment(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  if (
+    env.AWS_REGION !== undefined ||
+    env.CRYPTO_KEY_PROVIDER !== "aws-kms" ||
+    !env.AWS_KMS_KEY_ARN
+  ) {
+    return env;
+  }
+  const region = AWS_KMS_KEY_ARN_RE.exec(env.AWS_KMS_KEY_ARN)?.[1];
+  return region ? { ...env, AWS_REGION: region } : env;
+}
+
+/** The worker's topic. Optional locally, where the webhooks outbox sweeper fans events out. */
 export function getEventBusConfig(
   env: NodeJS.ProcessEnv = process.env,
 ): EventBusConfig | undefined {
-  if (env.EVENT_BUS_TOPIC === undefined) return undefined;
+  if (env.EVENT_BUS_TOPIC === undefined) {
+    if (env.NODE_ENV === "production") {
+      throw new Error("Invalid event bus environment: production requires EVENT_BUS_TOPIC");
+    }
 
-  const result = eventBusEnvSchema.safeParse(env);
+    return undefined;
+  }
+
+  const result = eventBusEnvSchema.safeParse(eventEnvironment(env));
 
   if (!result.success) {
     const issues = result.error.issues.map(
@@ -114,7 +143,7 @@ export function getEventBusConfig(
 }
 
 export function getWebhooksConfig(env: NodeJS.ProcessEnv = process.env): WebhooksConfig {
-  const result = webhooksEnvSchema.safeParse(env);
+  const result = webhooksEnvSchema.safeParse(eventEnvironment(env));
 
   if (!result.success) {
     const issues = result.error.issues.map(
@@ -124,9 +153,15 @@ export function getWebhooksConfig(env: NodeJS.ProcessEnv = process.env): Webhook
     throw new Error(`Invalid webhooks environment:\n${issues.join("\n")}`);
   }
 
-  if (result.data.NODE_ENV === "production" && result.data.PUBSUB_PUSH_AUTH !== "oidc") {
-    throw new Error("Invalid webhooks environment: production requires PUBSUB_PUSH_AUTH=oidc");
+  const config = result.data;
+
+  if (config.NODE_ENV === "production") {
+    assertProductionKeyProvider(config, "webhooks environment");
+
+    if (config.EVENT_QUEUE_URL === undefined) {
+      throw new Error("Invalid webhooks environment: production requires EVENT_QUEUE_URL");
+    }
   }
 
-  return result.data;
+  return config;
 }

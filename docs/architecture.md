@@ -215,10 +215,13 @@ See [sessions](browser-sessions.md), [KYB](kyb-decisions.md), and [chat](chat.md
 API, worker, Python, model servers and migrations have separate container
 responsibilities. Node builds deploy production dependency closures; Python uses
 a locked uv environment. Runtime users are non-root.
-Gemma and Whisper each build from their model directory under `apps/models/`.
+Gemma, Whisper and embeddings each build from their model directory under `apps/models/`.
 Migrations run as an explicit release step before consumers that need the schema.
 
-[Terraform modules](../terraform/README.md) describe Google Cloud infrastructure.
+[Terraform modules](../terraform/README.md) describe the AWS infrastructure: ECS,
+RDS PostgreSQL, ElastiCache, KMS, SNS and SQS. The manual
+[images workflow](../.github/workflows/images.yml) pushes images to ECR tagged
+with their commit SHA and target architecture. Terraform deploys the selected digests.
 Model hosting, provider credentials, secret versions and actual release images
 require explicit environment configuration. No local test or example configuration
 is a claim that a public or production deployment exists.

@@ -1,14 +1,14 @@
 # @atlas/crypto
 
 Security primitives for the payments platform. A **thin wrapper over vetted
-libraries** (Node's built-in `crypto`, `@node-rs/argon2`, Google Cloud KMS).
+libraries** (Node's built-in `crypto`, `@node-rs/argon2`, AWS KMS).
 No homemade cryptography: this package chooses safe algorithms and parameters
 and gives the rest of the codebase a small, hard-to-misuse API.
 
 | Module                                   | Use it for                                                               | Built on                                |
 | ---------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------- |
 | `FieldEncryptor`                         | Encrypting RIBs, payment provider credentials, webhook secrets in the DB | AES-256-GCM + envelope encryption (KMS) |
-| `LocalKeyProvider` / `GcpKmsKeyProvider` | Protecting the data keys                                                 | AES-256-GCM / Cloud KMS                 |
+| `LocalKeyProvider` / `AwsKmsKeyProvider` | Protecting the data keys                                                 | AES-256-GCM / AWS KMS                   |
 | `BlindIndexer`                           | Looking up encrypted values ("is this RIB already used?")                | HMAC-SHA256 + HKDF                      |
 | `signWebhook` / `verifyWebhook`          | Signing webhooks sent to merchants                                       | HMAC-SHA256 + timestamp                 |
 | `ApiKeyHasher`                           | `sk_…` / `pk_…` keys, stored hashed                                      | HMAC-SHA256 with a pepper               |
@@ -24,28 +24,26 @@ and gives the rest of the codebase a small, hard-to-misuse API.
 pnpm --filter @atlas/crypto install
 pnpm --filter @atlas/crypto test
 pnpm --filter @atlas/crypto build
-# production only:
-pnpm --filter @atlas/crypto add @google-cloud/kms
 ```
 
 ## Field encryption
 
 ```ts
-import { FieldEncryptor, LocalKeyProvider } from "@atlas/crypto";
-import { GcpKmsKeyProvider } from "@atlas/crypto";
+import { getConfig } from "@atlas/config";
+import { createConfiguredKeyProvider, FieldEncryptor } from "@atlas/crypto";
 
-const keyProvider =
-  process.env.NODE_ENV === "production"
-    ? new GcpKmsKeyProvider({
-        keyName: "projects/<p>/locations/<l>/keyRings/payments/cryptoKeys/fields",
-      })
-    : LocalKeyProvider.fromEnv(); // CRYPTO_LOCAL_KEYS + CRYPTO_LOCAL_CURRENT_KEY_ID
+const keyProvider = createConfiguredKeyProvider(getConfig());
+const fields = new FieldEncryptor({ keyProvider });
 
-export const fields = new FieldEncryptor({ keyProvider });
-
-// Bind the ciphertext to its column AND its row:
-const ribEncrypted = await fields.encrypt(rib, { context: "rib", aad: `bank_account:${id}` });
-const rib = await fields.decryptString(ribEncrypted, { context: "rib", aad: `bank_account:${id}` });
+try {
+  const options = { context: "rib", aad: `bank_account:${id}` };
+  const encrypted = await fields.encrypt(rib, options);
+  const decrypted = await fields.decryptString(encrypted, options);
+} finally {
+  // In a service, do this once at shutdown after requests and jobs have finished.
+  fields.clearCache();
+  keyProvider.close?.();
+}
 ```
 
 - `context` = what the value is (`rib`, `paymentProviderCredentialsContext`, `webhook_secret`).
@@ -76,44 +74,39 @@ v1.<keyId>.<wrappedDek>.<iv>.<ciphertext>.<tag>      all parts base64url
 
 ### Key rotation
 
-- **KMS:** rotate the CryptoKey's version in Cloud KMS (e.g. every 90 days).
-  Nothing changes in code. Old values stay decryptable.
-- **Local:** add a new key to `CRYPTO_LOCAL_KEYS` and switch
-  `CRYPTO_LOCAL_CURRENT_KEY_ID`. Keep the old key until data is re-encrypted.
-- **Re-encrypt in a background job:**
-
-```ts
-if (fields.needsReEncryption(row.ribEncrypted)) {
-  row.ribEncrypted = await fields.reEncrypt(row.ribEncrypted, {
-    context: "rib",
-    aad: `bank_account:${row.id}`,
-  });
-}
-```
+Terraform enables automatic rotation of the AWS KMS key. The ARN stays the
+same, so existing ciphertexts remain readable without rewriting any rows.
+The provider accepts only the configured key ARN. Changing the ARN requires a
+separate data migration before switching keys.
 
 ### Local keys
 
+Set `CRYPTO_KEY_PROVIDER=local` and generate `ENCRYPTION_KEY` once for each
+development or test environment.
+
 ```bash
-node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
-# CRYPTO_LOCAL_KEYS="k2026a:<base64>"
-# CRYPTO_LOCAL_CURRENT_KEY_ID="k2026a"
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-`LocalKeyProvider` is **opt-in**: it only starts when `NODE_ENV` is
-`development` or `test`, when `CRYPTO_ALLOW_LOCAL_KEYS=1` is set, or with
-`allowOutsideDev: true`. Containers often leave `NODE_ENV` unset, so "not
-production" isn't enough. Use KMS in production.
+Keep that value to read existing local data. The application configuration
+rejects local keys in production.
 
-### Cloud KMS setup (production)
+### AWS KMS setup (production)
 
-1. Create a key ring and a symmetric `ENCRYPT_DECRYPT` CryptoKey, with
-   automatic rotation.
-2. Give the API/worker service accounts **only**
-   `roles/cloudkms.cryptoKeyEncrypterDecrypter` on that one key.
-3. Pass the full key name to `GcpKmsKeyProvider`. Every wrap/unwrap is
-   IAM-checked and appears in Cloud Audit Logs.
-4. Every KMS call carries CRC32C checksums that are verified both ways, as
-   Google recommends, so data corrupted in transit is never stored.
+1. Terraform's `kms` module creates one symmetric `ENCRYPT_DECRYPT` key with
+   automatic rotation. Rotated material keeps the same ARN, and older material
+   still decrypts.
+2. The API and worker task roles may call only `kms:Encrypt` and `kms:Decrypt`
+   on that key; the webhooks task role only `kms:Decrypt`.
+3. Set `CRYPTO_KEY_PROVIDER=aws-kms` and `AWS_KMS_KEY_ARN` to the full key ARN,
+   never an alias. The key's region must match `AWS_REGION` when that is set.
+   Credentials come from the SDK's default provider chain: the ECS task role
+   on AWS, never static keys in configuration.
+4. The field purpose (`context`, such as `rib`) is sent as the KMS encryption
+   context, so a wrapped key only unwraps for the purpose it was made for.
+   CloudTrail logs it with every call, so it never contains personal data or
+   secrets. KMS must report the configured key ARN, and an unwrapped data key
+   must be exactly 32 bytes; anything else is refused.
 
 **Error codes, and what to do with them:**
 
@@ -129,7 +122,7 @@ production" isn't enough. Use KMS in production.
 ```ts
 import { BlindIndexer, normalizers } from "@atlas/crypto";
 
-const indexer = new BlindIndexer({ key: process.env.BLIND_INDEX_KEY! }); // 32 bytes, base64
+const indexer = new BlindIndexer({ key: Buffer.from(config.BLIND_INDEX_KEY, "hex") });
 const ribIndex = indexer.index(rib, "rib", normalizers.digits);
 // store ribIndex in bank_accounts.rib_index (UNIQUE) next to rib_encrypted
 ```
@@ -172,13 +165,13 @@ if (!result.valid) return res.status(400).end();
 ```ts
 import { ApiKeyHasher, parseApiKey } from "@atlas/crypto";
 
-const apiKeys = new ApiKeyHasher(process.env.API_KEY_PEPPER!); // 32 bytes, base64
+const apiKeys = new ApiKeyHasher(Buffer.from(config.API_KEY_PEPPER, "hex"));
 const { key, prefix, hash } = apiKeys.generate("sk"); // "sk_" + 32 base62 characters
 // show `key` once; store prefix + hash in api_keys
 
 // On each request:
 const parsed = parseApiKey(presented); // cheap format check, no DB hit for garbage
-const row = await findByPrefix(parsed.prefix); // index on prefix
+const row = parsed && (await findByPrefix(parsed.prefix)); // index on prefix
 const ok = row && apiKeys.verify(presented, row.key_hash);
 ```
 
@@ -213,18 +206,17 @@ otp.verify("payout_confirm", payoutId, userInput, otpHash);
 // The app must also enforce: expiry ≤ 10 min, max 5 attempts, single use.
 ```
 
-## Secrets this package expects
+## Application configuration
 
-All loaded from Google Secret Manager via `packages/config`, never committed:
+ECS supplies the key ARN as a regular environment variable and injects production
+secrets from AWS Secrets Manager. `@atlas/config` validates the resulting environment.
 
-| Variable                                           | Size          | Used by                          |
-| -------------------------------------------------- | ------------- | -------------------------------- |
-| KMS key name                                       | resource name | `GcpKmsKeyProvider` (production) |
-| `CRYPTO_LOCAL_KEYS`, `CRYPTO_LOCAL_CURRENT_KEY_ID` | 32 bytes each | `LocalKeyProvider` (dev/test)    |
-| `BLIND_INDEX_KEY`                                  | 32 bytes      | `BlindIndexer`                   |
-| `API_KEY_PEPPER`                                   | 32 bytes      | `ApiKeyHasher`                   |
-| `OTP_PEPPER`                                       | 32 bytes      | `OtpService`                     |
-| `PASSWORD_PEPPER` (optional)                       | ≥ 32 bytes    | `PasswordHasher`                 |
+| Variable          | Format            | Used by                                 |
+| ----------------- | ----------------- | --------------------------------------- |
+| `AWS_KMS_KEY_ARN` | Full key ARN      | AWS KMS provider                        |
+| `ENCRYPTION_KEY`  | 64 hex characters | Local provider in development and tests |
+| `BLIND_INDEX_KEY` | 64 hex characters | Blind indexes                           |
+| `API_KEY_PEPPER`  | 64 hex characters | API key hashing                         |
 
 Use a **different** value for each. Never reuse one secret for two purposes.
 
@@ -242,10 +234,10 @@ Use a **different** value for each. Never reuse one secret for two purposes.
 
 ## Tests
 
-`pnpm test` runs 88 tests: round-trips, tamper detection on every segment,
+`pnpm --filter @atlas/crypto test` covers round-trips, tamper detection on every segment,
 non-canonical encodings, wrong context/aad/key, key rotation, DEK caching
 (including `clearCache()` and eviction during concurrent requests), KMS
-behaviour with a fake client (CRC32C, outage vs. bad-data errors), RFC 4231
+behaviour with a fake client (key ARN and context checks, outage vs. bad-data errors), RFC 4231
 HMAC vectors, webhook replay, rotation and invalid tolerances, API keys, OTPs,
 Argon2id policy limits, randomness distribution, phone normalization and
 masking.

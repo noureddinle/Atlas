@@ -1,10 +1,10 @@
 import { type EventBusConfig, getEventBusConfig } from "@atlas/config";
-import { createPubSubEventPublisher, type EventPublisher } from "@atlas/infra";
+import { createSnsEventPublisher, type EventPublisher } from "@atlas/infra";
 
-export async function createConfiguredEventPublisher(
+export function createConfiguredEventPublisher(
   config: EventBusConfig | undefined = getEventBusConfig(),
-): Promise<EventPublisher | undefined> {
+): EventPublisher | undefined {
   if (!config) return undefined;
 
-  return createPubSubEventPublisher({ topic: config.EVENT_BUS_TOPIC });
+  return createSnsEventPublisher({ topicArn: config.EVENT_BUS_TOPIC });
 }

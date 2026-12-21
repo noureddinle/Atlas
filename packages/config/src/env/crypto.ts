@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AWS_KMS_KEY_ARN_RE, awsRegionSchema, inAwsRegion } from "./aws.js";
 
 const keyHex = z
   .string()
@@ -10,15 +11,21 @@ export const encryptionKeyEnvSchema = z.discriminatedUnion("CRYPTO_KEY_PROVIDER"
     CRYPTO_KEY_PROVIDER: z.literal("local"),
     ENCRYPTION_KEY: keyHex,
   }),
-  z.object({
-    CRYPTO_KEY_PROVIDER: z.literal("gcp-kms"),
-    GCP_KMS_KEY_NAME: z
-      .string()
-      .regex(
-        /^projects\/[A-Za-z0-9_-]+\/locations\/[A-Za-z0-9_-]+\/keyRings\/[A-Za-z0-9_-]+\/cryptoKeys\/[A-Za-z0-9_-]+$/,
-        "Must be a full Cloud KMS CryptoKey resource name",
-      ),
-  }),
+  z
+    .object({
+      CRYPTO_KEY_PROVIDER: z.literal("aws-kms"),
+      AWS_KMS_KEY_ARN: z
+        .string()
+        .regex(
+          AWS_KMS_KEY_ARN_RE,
+          "Must be a full AWS KMS key ARN: arn:aws:kms:<region>:<account-id>:key/<key-id>",
+        ),
+      AWS_REGION: awsRegionSchema.optional(),
+    })
+    .refine((value) => inAwsRegion(value.AWS_REGION, value.AWS_KMS_KEY_ARN), {
+      path: ["AWS_KMS_KEY_ARN"],
+      message: "Must be a key in AWS_REGION",
+    }),
 ]);
 
 export const cryptoEnvSchema = z

@@ -2,6 +2,9 @@ locals {
   managed_environment = {
     NODE_ENV                     = "production"
     PORT                         = tostring(var.container_port)
+    AWS_REGION                   = var.aws_region
+    CRYPTO_KEY_PROVIDER          = "aws-kms"
+    AWS_KMS_KEY_ARN              = var.kms_key_arn
     WEB_ORIGIN                   = var.settings.web_origin
     API_PUBLIC_ORIGIN            = var.settings.api_public_origin
     CHECKOUT_PUBLIC_BASE_URL     = var.settings.checkout_public_base_url

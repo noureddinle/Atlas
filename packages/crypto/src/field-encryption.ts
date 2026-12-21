@@ -197,6 +197,8 @@ export class FieldEncryptor {
    */
   clearCache(): void {
     this.#generation++;
+    for (const entry of this.#encryptCache.values()) entry.dek.fill(0);
+    for (const dek of this.#decryptCache.values()) dek.fill(0);
     this.#encryptCache.clear();
     this.#decryptCache.clear();
     this.#pending.clear();
@@ -211,6 +213,10 @@ export class FieldEncryptor {
     for (let attempt = 0; attempt < 3; attempt++) {
       const cached = this.#encryptCache.get(context);
       if (cached && this.#usable(cached)) return this.#take(cached);
+      if (cached) {
+        cached.dek.fill(0);
+        this.#encryptCache.delete(context);
+      }
 
       // One wrap per context even under concurrent load.
       let pending = this.#pending.get(context);
@@ -218,6 +224,7 @@ export class FieldEncryptor {
         const generation = this.#generation;
         pending = this.#newDataKey(context).then((entry) => {
           if (this.#generation === generation) this.#encryptCache.set(context, entry);
+          else entry.dek.fill(0);
           return entry;
         });
         const p = pending;
@@ -228,7 +235,8 @@ export class FieldEncryptor {
       }
       const entry = await pending;
       // Re-check after awaiting: limits and the current key may have changed.
-      if (this.#usable(entry)) return this.#take(entry);
+      if (this.#encryptCache.get(context) === entry && this.#usable(entry))
+        return this.#take(entry);
     }
     // Extremely contended or constantly rotating: fall back to a private DEK.
     const fresh = await this.#newDataKey(context);
@@ -253,11 +261,16 @@ export class FieldEncryptor {
   async #newDataKey(context: string): Promise<CacheEntry> {
     const generation = this.#generation;
     const dek = randomBytes(DEK_BYTES);
-    const { keyId, wrapped } = await this.#provider.wrapDataKey(dek, context);
-    if (typeof keyId !== "string" || !KEY_ID_RE.test(keyId)) {
-      throw new CryptoError("KEY_PROVIDER_ERROR", "provider returned an invalid key id");
+    try {
+      const { keyId, wrapped } = await this.#provider.wrapDataKey(dek, context);
+      if (typeof keyId !== "string" || !KEY_ID_RE.test(keyId)) {
+        throw new CryptoError("KEY_PROVIDER_ERROR", "provider returned an invalid key id");
+      }
+      return { dek, wrapped, keyId, expiresAt: Date.now() + this.#ttlMs, uses: 0, generation };
+    } catch (error) {
+      dek.fill(0);
+      throw error;
     }
-    return { dek, wrapped, keyId, expiresAt: Date.now() + this.#ttlMs, uses: 0, generation };
   }
 
   /** Returns a private copy of the unwrapped DEK; the caller zeroes it. */
@@ -283,15 +296,19 @@ export class FieldEncryptor {
 
     const generation = this.#generation;
     const dek = await this.#provider.unwrapDataKey(keyId, wrapped, context);
-    if (dek.length !== DEK_BYTES)
+    if (dek.length !== DEK_BYTES) {
+      dek.fill(0);
       throw new CryptoError("DECRYPTION_FAILED", "unwrapped data key has the wrong size");
+    }
 
     if (cacheKey && generation === this.#generation) {
       // Cached entries are never handed out directly, so eviction never
       // touches a key that an in-flight operation is using.
+      this.#decryptCache.get(cacheKey)?.fill(0);
       this.#decryptCache.set(cacheKey, Buffer.from(dek));
       if (this.#decryptCache.size > this.#maxDecryptEntries) {
         const oldest = this.#decryptCache.keys().next().value as string;
+        this.#decryptCache.get(oldest)?.fill(0);
         this.#decryptCache.delete(oldest);
       }
     }

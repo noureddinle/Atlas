@@ -23,10 +23,6 @@ variables {
     api_public_origin            = "https://api.example.com"
   }
   email = { from_address = "no-reply@example.com", from_name = "Atlas" }
-  runtime_adapters = {
-    kms    = { key_variable = "TEST_KMS_KEY", environment = { CRYPTO_KEY_PROVIDER = "test-kms" } }
-    events = { topic_variable = "TEST_TOPIC", queue_variable = "TEST_QUEUE" }
-  }
 }
 
 run "foundation_only" {
@@ -40,7 +36,6 @@ run "foundation_only" {
     application      = null
     email            = null
     redis_auth_token = null
-    runtime_adapters = {}
   }
 
   assert {

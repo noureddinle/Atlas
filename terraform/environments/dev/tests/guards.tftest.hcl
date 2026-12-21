@@ -22,30 +22,8 @@ variables {
     payment_link_public_base_url = "https://pay.example.com/links"
     api_public_origin            = "https://api.example.com"
   }
-  email = { from_address = "no-reply@example.com" }
-  runtime_adapters = {
-    kms    = { key_variable = "TEST_KMS_KEY" }
-    events = { topic_variable = "TEST_TOPIC", queue_variable = "TEST_QUEUE" }
-  }
+  email  = { from_address = "no-reply@example.com" }
   domain = { name = "example.com", hosted_zone_id = "Z0123456789ABC" }
-}
-
-run "api_without_a_kms_adapter" {
-  command = plan
-  variables {
-    runtime_adapters = {}
-    services         = { api = { image_digest = "sha256:0000000000000000000000000000000000000000000000000000000000000001" } }
-  }
-  expect_failures = [var.services]
-}
-
-run "webhooks_without_an_event_adapter" {
-  command = plan
-  variables {
-    runtime_adapters = { kms = { key_variable = "TEST_KMS_KEY" } }
-    services         = { webhooks = { image_digest = "sha256:0000000000000000000000000000000000000000000000000000000000000001" } }
-  }
-  expect_failures = [var.services]
 }
 
 run "api_without_redis" {
