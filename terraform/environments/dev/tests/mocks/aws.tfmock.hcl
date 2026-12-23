@@ -92,18 +92,6 @@ mock_resource "aws_sqs_queue" {
   }
 }
 
-mock_resource "aws_sesv2_email_identity" {
-  defaults = {
-    arn = "arn:aws:ses:eu-test-1:123456789012:identity/example.com"
-  }
-}
-
-mock_resource "aws_sesv2_configuration_set" {
-  defaults = {
-    arn = "arn:aws:ses:eu-test-1:123456789012:configuration-set/mock"
-  }
-}
-
 mock_resource "aws_ecs_cluster" {
   defaults = {
     arn = "arn:aws:ecs:eu-test-1:123456789012:cluster/atlas-dev"

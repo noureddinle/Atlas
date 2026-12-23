@@ -2,7 +2,7 @@
 
 Terraform for the AWS infrastructure of Atlas. It provisions resources only. It never builds images, runs migrations, writes secret values or deploys by itself.
 
-**Status — local validation only.** Nothing has been deployed. Terraform configures AWS KMS for field encryption, SNS and SQS for domain events, and a [private S3 bucket](#file-storage) for the API and worker. Email still uses [Resend](#resend-to-ses). See [Validation](#validation) for what has been checked.
+**Status — local validation only.** Nothing has been deployed. Terraform configures AWS KMS for field encryption, SNS and SQS for domain events, and a [private S3 bucket](#file-storage) for the API and worker. [Resend](#email) delivers transactional email. See [Validation](#validation) for what has been checked.
 
 ## Architecture
 
@@ -55,7 +55,6 @@ The private load balancer exists because the chat service requires HTTPS for the
 | `redis`                                          | ElastiCache for Valkey                                                                 |
 | `storage`                                        | Private S3 bucket for application files                                                |
 | `events`                                         | SNS topic, SQS webhook queue and two dead-letter queues                                |
-| `email`                                          | SES domain identity                                                                    |
 | `cluster`                                        | ECS cluster                                                                            |
 | `migrations`                                     | Task definition for database migrations, without a service                             |
 | `api`, `worker`, `webhooks`, `chat`, `documents` | One ECS service each, with its permissions and logs                                    |
@@ -146,10 +145,10 @@ On subsequent releases, run the migration task with the new digest and wait for 
 The manual [Images workflow](../.github/workflows/images.yml) builds images and pushes them to ECR. It never deploys, applies Terraform or runs migrations.
 
 1. Apply the foundation with `github_actions` set, then add the repository variables `AWS_ACCOUNT_ID` and `AWS_REGION` in GitHub. No AWS key is stored: the workflow assumes the `image-publish` role through OIDC.
-2. Run _Images_ from a branch listed in `github_actions.publish_branches` (`main` by default). Choose the environment, the images and the architecture, which must match `cpu_architecture`. Model images are always built for X86_64.
+2. Run _Images_ from a branch listed in `github_actions.publish_branches` (`main` by default). Choose the environment, the images and the architecture, which must match `cpu_architecture`. The default selection is `api`, `worker`, `webhooks` and `migrations`; add `chat`, `documents` and the models by name. Model images are always built for X86_64.
 3. Each job summary reports the image's digest. Put it in `terraform.tfvars`, then review and apply a plan as usual.
 
-ECR tags are immutable. The workflow reuses an image only when both the commit and the architecture match (`<sha>-amd64` or `<sha>-arm64`). Model images are large, so their jobs first free disk space on the runner. The repository has no Dockerfile for documents, so the workflow cannot build it.
+ECR tags are immutable. The workflow reuses an image only when both the commit and the architecture match (`<sha>-amd64` or `<sha>-arm64`). Model images are large, so their jobs first free disk space on the runner.
 
 ## Secret provisioning
 
@@ -168,7 +167,7 @@ openssl rand -hex 32 | tr -d '\n' |
 | `ai-service-secret`, `voice-token-signing-key`, `intelligence-service-secret`, `redis-auth-token` | Generate the same way                                                   |
 | `redis-url`                                                                                       | `rediss://:TOKEN@ADDRESS:6379`, using the `redis` output and the token  |
 | `migrations-`, `api-`, `worker-` and `webhooks-database-url`                                      | See [Database preparation](#database-preparation)                       |
-| `resend-api-key`                                                                                  | From Resend, until the SES adapter exists                               |
+| `resend-api-key`                                                                                  | From Resend. Only the worker receives it                                |
 | `vove-api-key`, `vove-webhook-secret`                                                             | From Vove. Created only when `application.verification` is set          |
 | Names in `optional_secrets`                                                                       | Optional provider and model keys, `kyb-policy` and `hugging-face-token` |
 
@@ -273,7 +272,7 @@ Each workload has a task role, used by its code, and an execution role, used by 
 | Workload                            | Task role may                                                                                |
 | ----------------------------------- | -------------------------------------------------------------------------------------------- |
 | API                                 | Encrypt and decrypt with the application key; read and write files                           |
-| Worker                              | Encrypt and decrypt; read and delete files; publish events; send from the configured address |
+| Worker                              | Encrypt and decrypt; read and delete files; publish events                                   |
 | Webhooks                            | Decrypt; consume the webhook queue                                                           |
 | Chat, documents, migrations, models | Nothing                                                                                      |
 
@@ -293,7 +292,11 @@ Newer repositories put numeric IDs in the token subject. Check with `gh api repo
 
 ## Email
 
-`email.ses` creates the domain identity and, when the domain is in the managed zone, publishes its DKIM, MAIL FROM and optional DMARC records. Otherwise publish the `email_dns_records` output yourself. New SES accounts are in a sandbox that only sends to verified addresses; request production access before real use. Some regions use another DKIM target, set with `email.ses.dkim_domain`.
+[Resend](https://resend.com) delivers all transactional email.
+
+- **Sender:** set `email.from_address` and, optionally, `email.from_name`. Terraform builds `EMAIL_FROM` from them, for example `Atlas <no-reply@example.com>`, and passes it to the API, which schedules encrypted email jobs.
+- **Key:** the worker delivers those jobs with `RESEND_API_KEY`, which ECS injects from the `resend-api-key` secret. The API never receives it. [Store the key](#secret-provisioning) before starting the worker, which refuses to start without it.
+- **Domain:** verify the sender's domain in Resend and publish the DNS records it gives you. Terraform does not manage them.
 
 ## GPU models
 
@@ -340,7 +343,7 @@ Deletion is blocked on purpose. The database and the public load balancer have d
 
 ## Runtime migration
 
-The service modules configure KMS, SNS, SQS and S3 directly. Only the email transport still needs an AWS adapter. Leave `runtime_adapters.email` unset while the worker uses Resend.
+The service modules configure KMS, SNS, SQS and S3 directly.
 
 ### Field encryption
 
@@ -364,14 +367,6 @@ The foundation creates `atlas-<environment>-files-<account-id>`. Run `terraform 
 
 The API signs uploads and downloads and checks uploaded objects. The worker reads and deletes files. Bucket CORS allows `GET` and `PUT` from `application.web_origin` with the `Content-Type` and `If-None-Match` headers. After deployment, test an upload and download from that origin using the signed URLs and headers returned by the API.
 
-### Resend to SES
-
-- **Source:** `packages/infra/src/email/resend.ts`, `apps/worker/src/clients/email.ts`, which requires `RESEND_API_KEY` at startup.
-- **Interface:** `EmailTransport` in `packages/infra/src/email/types.ts`.
-- **Adapter:** `SendEmail` of the SES v2 API. SES has no idempotency key, unlike Resend. Record each sent job in PostgreSQL before acknowledging it, so a retry cannot send the same email twice. Do not add another queue.
-- **Configuration:** set `runtime_adapters.email = {}`. Terraform then stops creating the Resend secret.
-- **Tests:** `packages/infra/tests/email/handler.test.ts`, plus a retry after a send whose result was lost.
-
 ### Database
 
 The migrations image runs `node dist/cli/migrate.js up` against RDS with verified TLS. `DATABASE_URL` and `JOB_QUEUE_DATABASE_ROLE` keep their meaning, and TLS settings are part of the URL. To load existing data, copy it with `pg_dump` and `pg_restore` during a write freeze, or use logical replication for a shorter one. Source and target must be PostgreSQL 16 with compatible pgvector versions. Compare row counts, and decrypt sample fields.
@@ -384,7 +379,7 @@ The images could include the RDS certificate bundle, which would remove the init
 
 ### Delivery and logs
 
-- **Documents:** the repository has no Dockerfile for `apps/documents`. The image must run `src.app:create_app` on port 8080 as a non-root user, include Python on its path, and include Tesseract with French, Arabic and English data.
+- **Documents:** the [image](../apps/documents/Dockerfile) runs `src.app:create_app` on port 8080 as a non-root user and includes Tesseract with French, Arabic and English data. Tesseract writes temporary files, so the root filesystem stays writable.
 - **Logs:** services write to standard output, which ECS sends to CloudWatch without changes.
 
 ### Other limits
@@ -399,15 +394,17 @@ None of these commands needs AWS credentials:
 ```sh
 terraform fmt -check -recursive terraform
 
-terraform -chdir=terraform/bootstrap init -backend=false
+terraform -chdir=terraform/bootstrap init -backend=false -input=false -lockfile=readonly
 terraform -chdir=terraform/bootstrap validate
 
-terraform -chdir=terraform/environments/dev init -backend=false
+terraform -chdir=terraform/environments/dev init -backend=false -input=false -lockfile=readonly
 terraform -chdir=terraform/environments/dev validate
 terraform -chdir=terraform/environments/dev test
 
-docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12 .github/workflows/images.yml
+docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12 .github/workflows/ci.yml .github/workflows/images.yml
 ```
+
+The `terraform` job of the [CI workflow](../.github/workflows/ci.yml) runs the Terraform commands on every pull request and every push to `main`. It never initializes the remote state, authenticates to AWS or applies anything. Deployment stays [manual](#deployment-order).
 
 The tests plan every module and every stage against a mocked provider. They cover subnet and security group separation, permissions, route restrictions, disabled features and refused configurations. They cannot detect a permission that AWS denies, a missing quota, an unsupported version in a region, or whether the images start.
 

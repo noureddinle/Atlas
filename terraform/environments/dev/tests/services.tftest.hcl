@@ -105,6 +105,11 @@ run "api" {
   }
 
   assert {
+    condition     = [for entry in jsondecode(aws_ecs_task_definition.this.container_definitions)[1].environment : entry.value if entry.name == "EMAIL_FROM"] == ["Atlas <no-reply@example.com>"]
+    error_message = "The API must receive the sender of the emails it schedules."
+  }
+
+  assert {
     condition = (
       local.environment["CRYPTO_KEY_PROVIDER"] == "aws-kms" &&
       local.environment["AWS_KMS_KEY_ARN"] == "arn:aws:kms:eu-test-1:123456789012:key/00000000-0000-0000-0000-000000000000" &&
@@ -147,6 +152,7 @@ run "worker" {
     source = "../../modules/worker"
   }
   variables {
+    secrets  = { RESEND_API_KEY = "arn:aws:secretsmanager:eu-test-1:123456789012:secret:resend" }
     settings = { web_origin = "https://app.example.com", chat_url = "http://chat.atlas-dev.internal:8080" }
     extra_environment = {
       EVENT_BUS_TOPIC = "arn:aws:sns:eu-test-1:123456789012:other"
@@ -182,29 +188,42 @@ run "worker" {
   assert {
     condition = toset(flatten([for statement in data.aws_iam_policy_document.runtime.statement : statement.actions])) == toset([
       "kms:Decrypt", "kms:Encrypt", "s3:DeleteObject", "s3:GetObject", "s3:ListBucket", "sns:Publish",
-    ]) && length(aws_iam_role_policy.email) == 0
-    error_message = "The worker must have no SES permission unless a sender is configured."
+    ])
+    error_message = "The worker may only use the encryption key, read and delete files, and publish events."
+  }
+
+  assert {
+    condition = alltrue([
+      for statement in data.aws_iam_policy_document.runtime.statement :
+      statement.resources == toset(lookup({
+        EncryptAndDecryptFields = ["arn:aws:kms:eu-test-1:123456789012:key/00000000-0000-0000-0000-000000000000"]
+        ReadAndDeleteFiles      = ["arn:aws:s3:::files/*"]
+        DetectMissingFiles      = ["arn:aws:s3:::files"]
+        PublishEvents           = ["arn:aws:sns:eu-test-1:123456789012:events"]
+      }, statement.sid, []))
+    ])
+    error_message = "The worker's permissions must stay limited to its own key, bucket and topic."
+  }
+
+  assert {
+    condition = (
+      jsondecode(aws_ecs_task_definition.this.container_definitions)[1].secrets == [{ name = "RESEND_API_KEY", valueFrom = "arn:aws:secretsmanager:eu-test-1:123456789012:secret:resend" }] &&
+      !contains(keys(local.environment), "RESEND_API_KEY")
+    )
+    error_message = "The worker must receive the Resend key as a secret reference and never in plaintext."
   }
 }
 
-run "worker_with_ses" {
+run "resend_key_in_plaintext_is_refused" {
   command = plan
   module {
     source = "../../modules/worker"
   }
   variables {
-    settings = { web_origin = "https://app.example.com", chat_url = "http://chat.atlas-dev.internal:8080" }
-    email = {
-      identity_arn          = "arn:aws:ses:eu-test-1:123456789012:identity/example.com"
-      configuration_set_arn = "arn:aws:ses:eu-test-1:123456789012:configuration-set/atlas-dev"
-      from_address          = "no-reply@example.com"
-    }
+    settings          = { web_origin = "https://app.example.com", chat_url = "http://chat.atlas-dev.internal:8080" }
+    extra_environment = { RESEND_API_KEY = "test" }
   }
-
-  assert {
-    condition     = one(data.aws_iam_policy_document.email[0].statement[0].condition).values == tolist(["no-reply@example.com"])
-    error_message = "The worker may only send from the configured address."
-  }
+  expect_failures = [var.extra_environment]
 }
 
 run "webhooks" {

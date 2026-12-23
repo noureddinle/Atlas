@@ -1,6 +1,3 @@
-# The repository has no documents Dockerfile yet. The image must run the application factory on
-# container_port, for example `uvicorn src.app:create_app --factory --host 0.0.0.0 --port 8080`,
-# as a non-root user, and include Tesseract with the fra, ara and eng language data.
 resource "aws_ecs_task_definition" "this" {
   family                   = "${var.name_prefix}-documents"
   requires_compatibilities = ["FARGATE"]

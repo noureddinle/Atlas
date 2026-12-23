@@ -26,5 +26,5 @@ resource "aws_ecs_service" "this" {
     assign_public_ip = false
   }
 
-  depends_on = [aws_iam_role_policy.runtime, aws_iam_role_policy.email]
+  depends_on = [aws_iam_role_policy.runtime]
 }

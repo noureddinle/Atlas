@@ -92,11 +92,6 @@ output "name_servers" {
   value       = flatten([for dns in module.public_dns : dns.name_servers])
 }
 
-output "email_dns_records" {
-  description = "SES verification records. Publish them by hand when the sending domain is outside the managed zone."
-  value       = local.ses_records
-}
-
 output "alerts_topic_arn" {
   description = "SNS topic that receives alarms."
   value       = one(module.monitoring[*].alerts_topic_arn)

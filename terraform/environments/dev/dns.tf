@@ -1,11 +1,5 @@
 locals {
   dns_managed = try(var.domain.hosted_zone_id != null || var.domain.create_hosted_zone, false)
-
-  ses_records = local.ses_enabled ? module.email[0].dns_records : {}
-  ses_domain_in_zone = try(
-    var.email.ses.domain == var.domain.name || endswith(var.email.ses.domain, ".${var.domain.name}"),
-    false,
-  )
 }
 
 # Public names. This module reads the load balancers' outputs and nothing reads its records, so
@@ -25,7 +19,6 @@ module "public_dns" {
   )
 
   records = merge(
-    local.ses_domain_in_zone ? local.ses_records : {},
     var.edge == null ? {} : module.public_edge[0].certificate_validation_records,
     # Certificates for private names are still validated publicly.
     local.chat_enabled ? module.private_edge[0].certificate_validation_records : {},

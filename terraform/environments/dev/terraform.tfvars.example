@@ -49,12 +49,11 @@ network = {
 #   hosted_zone_id = "REPLACE_WITH_A_ROUTE_53_ZONE_ID"
 # }
 #
+# # Sender of transactional email, as EMAIL_FROM. Verify its domain in Resend, and store the Resend
+# # key in the resend-api-key secret, never here.
 # email = {
 #   from_name    = "Atlas"
 #   from_address = "no-reply@dev.example.com"
-#   # Creates and verifies the SES identity. Email still goes through Resend until the application
-#   # has an SES adapter.
-#   ses = { domain = "dev.example.com" }
 # }
 #
 # application = {
@@ -80,7 +79,7 @@ network = {
 #   #   speech_model   = { url = "https://MODEL_HOST/v1", name = "MODEL_NAME" }
 #   # }
 #
-#   # Documents needs a Dockerfile in the repository first.
+#   # Documents also needs the Gemma model below, or a language_model endpoint as for chat:
 #   # documents = { image_digest = "sha256:REPLACE" }
 # }
 

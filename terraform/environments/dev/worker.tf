@@ -22,11 +22,6 @@ module "worker" {
   files_bucket_arn  = module.storage.bucket_arn
   files_bucket_name = module.storage.bucket_name
   events_topic_arn  = module.events.topic_arn
-  email = local.ses_enabled ? {
-    identity_arn          = module.email[0].identity_arn
-    configuration_set_arn = module.email[0].configuration_set_arn
-    from_address          = var.email.from_address
-  } : null
 
   settings = {
     web_origin              = var.application.web_origin
@@ -36,8 +31,5 @@ module "worker" {
     verification            = var.application.verification
   }
 
-  extra_environment = merge(
-    var.services.worker.environment,
-    var.runtime_adapters.email == null ? {} : var.runtime_adapters.email.environment,
-  )
+  extra_environment = var.services.worker.environment
 }

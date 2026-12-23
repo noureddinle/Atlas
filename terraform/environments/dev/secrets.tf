@@ -54,9 +54,6 @@ locals {
           documents = "INTELLIGENCE_SERVICE_SECRET"
         }
       }
-    },
-    # The worker sends through Resend until its SES adapter exists.
-    var.runtime_adapters.email != null ? {} : {
       resend-api-key = {
         description = "Resend API key"
         readers     = { worker = "RESEND_API_KEY" }

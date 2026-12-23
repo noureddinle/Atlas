@@ -30,28 +30,3 @@ resource "aws_iam_role_policy" "runtime" {
   role   = var.roles.task_name
   policy = data.aws_iam_policy_document.runtime.json
 }
-
-# One sender address, through one identity and configuration set.
-data "aws_iam_policy_document" "email" {
-  count = var.email == null ? 0 : 1
-
-  statement {
-    sid       = "SendFromAtlasAddress"
-    actions   = ["ses:SendEmail"]
-    resources = [var.email.identity_arn, var.email.configuration_set_arn]
-
-    condition {
-      test     = "StringEquals"
-      variable = "ses:FromAddress"
-      values   = [var.email.from_address]
-    }
-  }
-}
-
-resource "aws_iam_role_policy" "email" {
-  count = var.email == null ? 0 : 1
-
-  name   = "send-email"
-  role   = var.roles.task_name
-  policy = data.aws_iam_policy_document.email[0].json
-}

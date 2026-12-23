@@ -49,12 +49,14 @@ application's source.
 
 ## Continuous integration
 
-[The CI workflow](../.github/workflows/ci.yml) has four jobs:
+[The CI workflow](../.github/workflows/ci.yml) has five jobs:
 
 - `typescript`: builds the workspace, checks lint and types, and runs tests without
   external-service settings.
 - `python`: installs the chat service's locked uv environment on Python 3.12 and runs
   its pytest suite. It needs no model, search or merchant API credentials.
+- `terraform`: checks formatting, validates both root configurations and runs the
+  mocked, plan-only tests. It uses no AWS credentials and no remote state.
 - `redis`: checks shared adapters, capacity leases, notifications, quotas and
   catalogue caches against a temporary Redis 7 service.
 - `postgres`: applies migrations to a temporary PostgreSQL 16 database, then runs

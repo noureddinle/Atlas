@@ -205,21 +205,18 @@ variable "edge" {
 }
 
 variable "email" {
-  description = "Sender of transactional email. ses creates and verifies an SES domain identity; it sends nothing until runtime_adapters.email is set."
+  description = "Sender of transactional email, which the worker delivers through Resend."
   type = object({
     from_address = string
     from_name    = optional(string)
-    ses = optional(object({
-      domain              = string
-      mail_from_subdomain = optional(string, "bounce")
-      dkim_domain         = optional(string, "dkim.amazonses.com")
-      dmarc_policy        = optional(string)
-    }))
   })
   default = null
 
   validation {
-    condition     = var.email == null || can(regex("^[a-z0-9._+-]+@([a-z0-9-]+\\.)+[a-z]{2,}$", var.email.from_address))
+    condition = var.email == null || can(regex(
+      "^[a-z0-9_+-]+(\\.[a-z0-9_+-]+)*@([a-z0-9][a-z0-9-]*\\.)+[a-z]{2,}$",
+      var.email.from_address,
+    ))
     error_message = "email.from_address must be one lowercase email address without a display name."
   }
 
@@ -228,9 +225,12 @@ variable "email" {
     error_message = "email.from_name must not contain quotes, commas, angle brackets or line breaks."
   }
 
+  # Zod counts Unicode code points. "Name <address>" adds a space and two angle brackets.
   validation {
-    condition     = try(var.email.ses, null) == null || try(endswith(var.email.from_address, "@${var.email.ses.domain}"), false)
-    error_message = "email.from_address must belong to email.ses.domain."
+    condition = try(var.email.from_address, null) == null || (
+      length(var.email.from_address) + (var.email.from_name == null ? 0 : length(regexall(".", var.email.from_name)) + 3) <= 320
+    )
+    error_message = "The formatted email sender must be at most 320 characters."
   }
 }
 
@@ -268,22 +268,6 @@ variable "application" {
   validation {
     condition     = try(var.application.verification, null) == null || contains(["Sandbox", "Production"], try(var.application.verification.environment, ""))
     error_message = "application.verification.environment must be Sandbox or Production."
-  }
-}
-
-variable "runtime_adapters" {
-  description = "Optional non-secret settings for the worker's SES transport. Leave email unset while the worker uses Resend."
-  type = object({
-    email = optional(object({
-      environment = optional(map(string), {})
-    }))
-  })
-  default  = {}
-  nullable = false
-
-  validation {
-    condition     = var.runtime_adapters.email == null || try(var.email.ses, null) != null
-    error_message = "runtime_adapters.email requires email.ses."
   }
 }
 

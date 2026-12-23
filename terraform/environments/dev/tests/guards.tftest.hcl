@@ -145,20 +145,90 @@ run "empty_models" {
   expect_failures = [var.models]
 }
 
-run "ses_adapter_without_ses" {
+run "null_sender_address" {
   command = plan
   variables {
-    runtime_adapters = { email = {} }
-  }
-  expect_failures = [var.runtime_adapters]
-}
-
-run "sender_outside_the_ses_domain" {
-  command = plan
-  variables {
-    email = { from_address = "no-reply@example.com", ses = { domain = "example.org" } }
+    email = { from_address = null }
   }
   expect_failures = [var.email]
+}
+
+run "sender_address_with_leading_dot" {
+  command = plan
+  variables {
+    email = { from_address = ".billing@example.com" }
+  }
+  expect_failures = [var.email]
+}
+
+run "sender_address_with_consecutive_dots" {
+  command = plan
+  variables {
+    email = { from_address = "billing..alerts@example.com" }
+  }
+  expect_failures = [var.email]
+}
+
+run "sender_address_with_trailing_dot" {
+  command = plan
+  variables {
+    email = { from_address = "billing.@example.com" }
+  }
+  expect_failures = [var.email]
+}
+
+run "sender_domain_label_with_leading_hyphen" {
+  command = plan
+  variables {
+    email = { from_address = "billing@mail.-example.com" }
+  }
+  expect_failures = [var.email]
+}
+
+run "formatted_sender_too_long" {
+  command = plan
+  variables {
+    # The flag counts as two code points, bringing the formatted sender to 321.
+    email = {
+      from_name    = "Atlas 🇲🇦"
+      from_address = "${join("", [for _ in range(298) : "a"])}@example.com"
+    }
+  }
+  expect_failures = [var.email]
+}
+
+run "sender_address_with_a_display_name" {
+  command = plan
+  variables {
+    email = { from_address = "Atlas <no-reply@example.com>" }
+  }
+  expect_failures = [var.email]
+}
+
+run "sender_name_with_a_line_break" {
+  command = plan
+  variables {
+    email = { from_address = "no-reply@example.com", from_name = "Atlas\nBcc: other@example.com" }
+  }
+  expect_failures = [var.email]
+}
+
+run "api_without_a_sender" {
+  command = plan
+  variables {
+    email    = null
+    services = { api = { image_digest = "sha256:0000000000000000000000000000000000000000000000000000000000000001" } }
+  }
+  expect_failures = [var.services]
+}
+
+run "worker_without_a_sender" {
+  command = plan
+  variables {
+    email    = null
+    services = { worker = { image_digest = "sha256:0000000000000000000000000000000000000000000000000000000000000001" } }
+  }
+  expect_failures = [var.services]
 }
 
 run "unknown_optional_secret" {

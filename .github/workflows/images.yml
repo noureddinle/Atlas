@@ -11,7 +11,7 @@ on:
         options: [dev]
         default: dev
       images:
-        description: "Comma-separated list from: api, worker, webhooks, migrations, chat, gemma, whisper, embeddings"
+        description: "Comma-separated list from: api, worker, webhooks, migrations, chat, documents, gemma, whisper, embeddings"
         type: string
         default: api,worker,webhooks,migrations
       architecture:
@@ -56,6 +56,7 @@ jobs:
             {"image": "webhooks", "dockerfile": "apps/webhooks/Dockerfile", "context": ".", "kind": "service"},
             {"image": "migrations", "dockerfile": "packages/db/Dockerfile", "context": ".", "kind": "service"},
             {"image": "chat", "dockerfile": "apps/chat/Dockerfile", "context": "apps/chat", "kind": "service"},
+            {"image": "documents", "dockerfile": "apps/documents/Dockerfile", "context": "apps/documents", "kind": "service"},
             {"image": "gemma", "dockerfile": "apps/models/gemma/Dockerfile", "context": "apps/models/gemma", "kind": "model"},
             {"image": "whisper", "dockerfile": "apps/models/whisper/Dockerfile", "context": "apps/models/whisper", "kind": "model"},
             {"image": "embeddings", "dockerfile": "apps/models/embeddings/Dockerfile", "context": "apps/models/embeddings", "kind": "model"}

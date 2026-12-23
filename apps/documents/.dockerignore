@@ -1,0 +1,14 @@
+# Only the locked dependencies and Python sources belong in the build context.
+**
+!pyproject.toml
+!uv.lock
+!src/**/*.py
+
+# Exclude tests and local tooling even when nested under src.
+**/.*
+**/.*/**
+**/__pycache__/**
+**/tests/**
+**/test_*.py
+**/*_test.py
+**/conftest.py

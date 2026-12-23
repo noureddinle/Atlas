@@ -134,16 +134,6 @@ variable "events_topic_arn" {
   nullable    = false
 }
 
-variable "email" {
-  description = "Sender address and the SES resources that may send it. Null sends nothing through SES."
-  type = object({
-    identity_arn          = string
-    configuration_set_arn = string
-    from_address          = string
-  })
-  default = null
-}
-
 variable "settings" {
   description = "Runtime settings of the worker. documents is omitted when that service is off."
   type = object({

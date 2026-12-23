@@ -179,6 +179,7 @@ Python orchestration, and background workers have separate capacity limits.
 | [Worker](../apps/worker/Dockerfile)                                                     | Repository root                  | `node dist/index.js`        |
 | [Database job](../packages/db/Dockerfile)                                               | Repository root                  | Finite migration command    |
 | [Chat](../apps/chat/Dockerfile)                                                         | `apps/chat`                      | `python -m src`             |
+| [Documents](../apps/documents/Dockerfile)                                               | `apps/documents`                 | Uvicorn and Tesseract OCR   |
 | [Gemma](../apps/models/gemma/Dockerfile) / [Whisper](../apps/models/whisper/Dockerfile) | Their own Dockerfile directories | Dedicated inference servers |
 
 Keep the Dockerfile beside its application, while choosing a context that contains
